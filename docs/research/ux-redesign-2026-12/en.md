@@ -44,7 +44,7 @@ Limits: emulator and debug build; no TalkBack, tablet or physical-device tests.
 - **Phase 3, reader and settings.** Quick sheet, sub-pages, new tree, search.
 - **Phase 4, polish.**
 
-Everything respects the fork: `// MIKO` islands, strings in `i18n-miko`, migrations `55.sqm` and `56.sqm`.
+It respects the fork: `// MIKO` islands, strings in `i18n-miko`, and migrations numbered at merge time.
 
 ## Where the evidence lives
 

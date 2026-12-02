@@ -44,7 +44,7 @@ Límites: emulador y build de depuración; sin TalkBack, tablet ni teléfono fí
 - **Fase 3, lector y ajustes.** Hoja rápida, subpáginas, árbol nuevo, búsqueda.
 - **Fase 4, pulido.**
 
-Todo respeta el fork: islas `// MIKO`, cadenas en `i18n-miko` y migraciones nuevas.
+Respeta el fork: islas `// MIKO`, cadenas en `i18n-miko` y migraciones numeradas al fusionar.
 
 ## Dónde está la evidencia
 
