@@ -611,4 +611,25 @@
     <string name="browse_feed_sort">Ordenar la portada</string>
     <string name="browse_feed_too_many">Hay demasiadas fuentes en la portada; no se pueden añadir más de 20</string>
     <string name="browse_feed_saved_searches_hint">Búsquedas guardadas (mantén pulsado para añadir a la portada)</string>
+
+    <!-- R1.8 / R1.9: scoped global search and the migration source picker -->
+    <string name="global_search_retry_failed">Reintentar fallidas (%1$d)</string>
+    <string name="migration_search_pick_target">Elige el título de destino</string>
+    <string name="migration_search_pick_target_hint">Toca el título que sustituye a «%1$s».</string>
+    <string name="migration_sources_deselect_all">Deseleccionar todo</string>
+    <string name="migration_options_what_is_copied">Qué se copia</string>
+    <string name="migration_options_after_migrating">Después de migrar</string>
+    <string name="migration_options_remove_downloads_warning">Borra los capítulos descargados de este título. Si su fuente ya no existe, quizá no puedas volver a descargarlos.</string>
+    <string name="migration_smart_search_title">Usar búsqueda inteligente</string>
+    <string name="migration_smart_search_summary">Elige sola la mejor coincidencia. Si está desactivada, eliges tú entre todos los resultados.</string>
+
+    <!-- R1.2: action journal and the "Undo" snackbar -->
+    <string name="journal_added_to_library">Añadido a la biblioteca</string>
+    <string name="journal_added_to_category">Añadido a %1$s</string>
+    <string name="journal_removed_from_library">Eliminado de la biblioteca</string>
+    <string name="journal_message_with_note">%1$s; %2$s</string>
+    <string name="journal_undone">Cambio deshecho</string>
+    <string name="journal_undo_not_possible_restore">No se puede deshacer: la biblioteca se restauró después</string>
+    <string name="journal_undo_not_possible">Este cambio ya no se puede deshacer</string>
+    <string name="journal_nothing_to_undo">Ya estaba deshecho</string>
 </resources>

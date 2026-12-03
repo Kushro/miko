@@ -87,6 +87,9 @@ fun MigrationListScreenContent(
     onCancel: (Long) -> Unit,
     openOptionsDialog: () -> Unit,
     // KMK <--
+    // MIKO --> R1.9: the list had no way back but the system gesture
+    navigateUp: (() -> Unit)? = null,
+    // MIKO <--
 ) {
     Scaffold(
         topBar = { scrollBehavior ->
@@ -96,6 +99,9 @@ fun MigrationListScreenContent(
                 } else {
                     stringResource(MR.strings.migrationListScreenTitle)
                 },
+                // MIKO -->
+                navigateUp = navigateUp,
+                // MIKO <--
                 actions = {
                     AppBarActions(
                         persistentListOf(

@@ -67,6 +67,9 @@ class MigrateSearchScreen(private val mangaId: Long) : Screen() {
             bulkFavoriteScreenModel = bulkFavoriteScreenModel,
             hasPinnedSources = screenModel.hasPinnedSources(),
             // KMK <--
+            // MIKO -->
+            onRetryFailed = screenModel::retryFailed,
+            // MIKO <--
         )
 
         when (val dialog = state.dialog) {

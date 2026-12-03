@@ -30,6 +30,7 @@ import cafe.adriel.voyager.navigator.currentOrThrow
 import cafe.adriel.voyager.navigator.tab.LocalTabNavigator
 import cafe.adriel.voyager.navigator.tab.TabOptions
 import eu.kanade.presentation.category.components.ChangeCategoryDialog
+import eu.kanade.presentation.journal.ActionSnackbarEffect
 import eu.kanade.presentation.library.DeleteLibraryMangaDialog
 import eu.kanade.presentation.library.LibrarySettingsDialog
 import eu.kanade.presentation.library.components.LibraryContent
@@ -117,6 +118,9 @@ data object LibraryTab : Tab {
         val state by screenModel.state.collectAsState()
 
         val snackbarHostState = remember { SnackbarHostState() }
+        // MIKO --> R1.2
+        ActionSnackbarEffect(snackbarHostState)
+        // MIKO <--
 
         val onClickRefresh: (Category?) -> Boolean = { category ->
             // SY -->
@@ -401,7 +405,9 @@ data object LibraryTab : Tab {
                     },
                     onConfirm = { include, exclude ->
                         screenModel.clearSelection()
-                        screenModel.setMangaCategories(dialog.manga, include, exclude)
+                        // MIKO --> R1.1: one journaled transaction
+                        screenModel.setMangaCategoriesJournaled(dialog.manga, include, exclude)
+                        // MIKO <--
                     },
                 )
             }
@@ -410,7 +416,9 @@ data object LibraryTab : Tab {
                     containsLocalManga = dialog.manga.any(Manga::isLocal),
                     onDismissRequest = onDismissRequest,
                     onConfirm = { deleteManga, deleteChapter ->
-                        screenModel.removeMangas(dialog.manga, deleteManga, deleteChapter)
+                        // MIKO --> R1.1: one journaled transaction
+                        screenModel.removeMangasJournaled(dialog.manga, deleteManga, deleteChapter)
+                        // MIKO <--
                         screenModel.clearSelection()
                     },
                 )

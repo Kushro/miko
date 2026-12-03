@@ -62,6 +62,7 @@ import eu.kanade.presentation.components.SOURCE_SEARCH_BOX_HEIGHT
 import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.ui.browse.source.AdultSourceFilter
+import eu.kanade.tachiyomi.ui.browse.source.sourceIdsInPreset
 import eu.kanade.tachiyomi.util.system.LocaleHelper
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.update
@@ -75,11 +76,13 @@ import tachiyomi.domain.source.model.Source
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
+import tachiyomi.i18n.miko.MKMR
 import tachiyomi.i18n.sy.SYMR
 import tachiyomi.presentation.core.components.FastScrollLazyColumn
 import tachiyomi.presentation.core.components.Pill
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.padding
+import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.icons.FlagEmoji
 import tachiyomi.presentation.core.screens.LoadingScreen
@@ -164,6 +167,11 @@ class MigrationConfigScreen(private val mangaIds: Collection<Long>) : Screen() {
             topBar = {
                 AppBar(
                     title = stringResource(SYMR.strings.select_sources),
+                    // MIKO --> R1.9: how many targets are chosen, whatever the search box hides
+                    subtitle = state.sources.count { source -> source.isSelected }
+                        .takeIf { count -> count > 0 }
+                        ?.let { count -> pluralStringResource(MKMR.plurals.migration_sources_chosen, count, count) },
+                    // MIKO <--
                     navigateUp = navigator::pop,
                     scrollBehavior = it,
                     actions = {
@@ -175,7 +183,9 @@ class MigrationConfigScreen(private val mangaIds: Collection<Long>) : Screen() {
                                     onClick = { screenModel.toggleSelection(ScreenModel.SelectionConfig.Pinned) },
                                 ),
                                 AppBar.Action(
-                                    title = stringResource(MR.strings.migrationConfigScreen_selectNoneLabel),
+                                    // MIKO --> it clears the selection; "Cancel selection" read as "go back"
+                                    title = stringResource(MKMR.strings.migration_sources_deselect_all),
+                                    // MIKO <--
                                     icon = Icons.Outlined.Deselect,
                                     onClick = { screenModel.toggleSelection(ScreenModel.SelectionConfig.None) },
                                 ),
@@ -455,6 +465,10 @@ class MigrationConfigScreen(private val mangaIds: Collection<Long>) : Screen() {
             // KMK <--
             // MIKO -->
             val adultSourceFilter = AdultSourceFilter.current(sourcePreferences, sourceManager)
+            val activePresetSources = sourceIdsInPreset(
+                membership = sourcePreferences.sourcesTabSourcesInCategories().get(),
+                preset = sourcePreferences.activeSourcePreset().get(),
+            )
             // MIKO <--
             val sources = sourceManager
                 // KMK -->
@@ -476,11 +490,14 @@ class MigrationConfigScreen(private val mangaIds: Collection<Long>) : Screen() {
                     )
                     MigrationSource(
                         source = source,
-                        isSelected = when {
-                            includedSources.isNotEmpty() -> source.id in includedSources
-                            pinnedSources.isNotEmpty() -> source.id in pinnedSources
-                            else -> source.id !in disabledSources
-                        },
+                        // MIKO --> R1.9: saved selection, else active preset, else pinned; never "all"
+                        isSelected = isInitiallySelectedForMigration(
+                            sourceId = source.id,
+                            savedSources = includedSources.keys,
+                            activePresetSources = activePresetSources,
+                            pinnedSources = pinnedSources,
+                        ),
+                        // MIKO <--
                         // MIKO -->
                         // Classified here (initSources runs on IO) so the rows never hit Injekt.
                         kind = sourceKindOf(source.id),

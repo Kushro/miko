@@ -16,6 +16,7 @@ import cafe.adriel.voyager.core.model.StateScreenModel
 import cafe.adriel.voyager.core.model.screenModelScope
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.core.preference.asState
+import eu.kanade.domain.journal.LibraryActions
 import eu.kanade.domain.manga.interactor.UpdateManga
 import eu.kanade.domain.source.interactor.GetExhSavedSearch
 import eu.kanade.domain.source.interactor.GetIncognitoState
@@ -67,6 +68,8 @@ import tachiyomi.domain.category.interactor.GetCategories
 import tachiyomi.domain.category.interactor.SetMangaCategories
 import tachiyomi.domain.category.model.Category
 import tachiyomi.domain.chapter.interactor.SetMangaDefaultChapterFlags
+import tachiyomi.domain.journal.model.ActionOrigin
+import tachiyomi.domain.journal.model.CategoryAssignment
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.manga.interactor.GetDuplicateLibraryManga
 import tachiyomi.domain.manga.interactor.GetFlatMetadataById
@@ -138,6 +141,10 @@ open class BrowseSourceScreenModel(
 
     private val filterSerializer = FilterSerializer()
     // SY <--
+
+    // MIKO --> R1.1/R1.2
+    private val libraryActions: LibraryActions = Injekt.get()
+    // MIKO <--
 
     // KMK -->
     var incognitoMode = mutableStateOf(getIncognitoState.await(source.id))
@@ -412,16 +419,16 @@ open class BrowseSourceScreenModel(
             when {
                 // Default category set
                 defaultCategory != null -> {
-                    moveMangaToCategories(manga, defaultCategory)
-
-                    changeMangaFavorite(manga)
+                    // MIKO --> R1.1: one journaled transaction instead of two unordered writes
+                    addToLibraryJournaled(manga, listOf(defaultCategory.id))
+                    // MIKO <--
                 }
 
                 // Automatic 'Default' or no categories
                 defaultCategoryId == 0 || categories.isEmpty() -> {
-                    moveMangaToCategories(manga)
-
-                    changeMangaFavorite(manga)
+                    // MIKO --> R1.1: one journaled transaction instead of two unordered writes
+                    addToLibraryJournaled(manga, emptyList())
+                    // MIKO <--
                 }
 
                 // Choose a category
@@ -472,6 +479,26 @@ open class BrowseSourceScreenModel(
             )
         }
     }
+
+    // MIKO --> R1.1/R1.2
+    /**
+     * Adds [manga] with [categoryIds] (empty = default category) in one journaled transaction:
+     * default chapter flags, favorite and categories together. Enhanced-tracker binding and the
+     * optional remote fetch run after the commit, so the badge never waits for the network.
+     */
+    fun addToLibraryJournaled(manga: Manga, categoryIds: List<Long>) {
+        screenModelScope.launchNonCancellable {
+            libraryActions.add(listOf(manga), CategoryAssignment.Replace(categoryIds), ActionOrigin.CATALOG)
+        }
+    }
+
+    /** Removes [manga] from the library in one journaled transaction (covers removed as before). */
+    fun removeFromLibraryJournaled(manga: Manga) {
+        screenModelScope.launchNonCancellable {
+            libraryActions.remove(listOf(manga), ActionOrigin.CATALOG)
+        }
+    }
+    // MIKO <--
 
     fun openFilterSheet() {
         setDialog(Dialog.Filter)

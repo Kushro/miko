@@ -25,8 +25,13 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import tachiyomi.core.common.i18n.stringResource
+import tachiyomi.core.common.util.lang.withNonCancellableContext
+import tachiyomi.domain.journal.ActionJournal
+import tachiyomi.domain.journal.model.ActionEffect
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
+import uy.kohesive.injekt.Injekt
+import uy.kohesive.injekt.api.get
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -61,7 +66,22 @@ class BackupRestorer(
     suspend fun restore(uri: Uri, options: RestoreOptions) {
         val startTime = System.currentTimeMillis()
 
-        restoreFromFile(uri, options)
+        // MIKO --> R1.2: once every restorer has run (or the restore failed or was cancelled), older
+        // journal entries can no longer be undone: the library may have been rewritten under them.
+        // Sync restores through here too (isSync), so this one call covers both.
+        try {
+            restoreFromFile(uri, options)
+        } finally {
+            withNonCancellableContext {
+                runCatching {
+                    Injekt.get<ActionJournal>().invalidateBefore(
+                        timestamp = System.currentTimeMillis(),
+                        reason = if (isSync) ActionEffect.SYNC else ActionEffect.RESTORE,
+                    )
+                }
+            }
+        }
+        // MIKO <--
 
         val time = System.currentTimeMillis() - startTime
 

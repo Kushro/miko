@@ -28,4 +28,43 @@
         <item quantity="one">Te falta %1$d toque para activar el modo desarrollador</item>
         <item quantity="other">Te faltan %1$d toques para activar el modo desarrollador</item>
     </plurals>
+    <!-- R1.9: migration source picker -->
+    <plurals name="migration_sources_chosen">
+        <item quantity="one">%1$d fuente elegida</item>
+        <item quantity="other">%1$d fuentes elegidas</item>
+    </plurals>
+
+    <!-- R1.2: action journal and the "Undo" snackbar -->
+    <plurals name="journal_added_n_to_library">
+        <item quantity="one">%1$d añadido a la biblioteca</item>
+        <item quantity="other">%1$d añadidos a la biblioteca</item>
+    </plurals>
+    <plurals name="journal_added_n_to_category">
+        <item quantity="one">%1$d añadido a %2$s</item>
+        <item quantity="other">%1$d añadidos a %2$s</item>
+    </plurals>
+    <plurals name="journal_already_in_library">
+        <item quantity="one">%1$d ya estaba</item>
+        <item quantity="other">%1$d ya estaban</item>
+    </plurals>
+    <plurals name="journal_all_already_in_library">
+        <item quantity="one">%1$d ya estaba en tu biblioteca</item>
+        <item quantity="other">%1$d ya estaban en tu biblioteca</item>
+    </plurals>
+    <plurals name="journal_moved_n_to_category">
+        <item quantity="one">%1$d movido a %2$s</item>
+        <item quantity="other">%1$d movidos a %2$s</item>
+    </plurals>
+    <plurals name="journal_categories_updated">
+        <item quantity="one">Categorías actualizadas en %1$d título</item>
+        <item quantity="other">Categorías actualizadas en %1$d títulos</item>
+    </plurals>
+    <plurals name="journal_removed_n_from_library">
+        <item quantity="one">%1$d eliminado de la biblioteca</item>
+        <item quantity="other">%1$d eliminados de la biblioteca</item>
+    </plurals>
+    <plurals name="journal_undo_partial">
+        <item quantity="one">%1$d de %2$d deshechos; %3$d cambió después</item>
+        <item quantity="other">%1$d de %2$d deshechos; %3$d cambiaron después</item>
+    </plurals>
 </resources>

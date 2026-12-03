@@ -8,6 +8,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.material.icons.outlined.Public
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarScrollBehavior
@@ -15,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -30,6 +33,7 @@ import eu.kanade.presentation.components.AppBarTitle
 import eu.kanade.presentation.components.BulkSelectionToolbar
 import eu.kanade.presentation.components.LabeledExtendedFloatingActionButton
 import eu.kanade.presentation.components.SearchToolbar
+import eu.kanade.presentation.journal.ActionSnackbarEffect
 import eu.kanade.tachiyomi.ui.browse.BulkFavoriteScreenModel
 import eu.kanade.tachiyomi.util.error.humanizeError
 import kotlinx.collections.immutable.ImmutableList
@@ -127,6 +131,10 @@ fun SourceFeedScreen(
     // KMK -->
     val bulkFavoriteState by bulkFavoriteScreenModel.state.collectAsState()
     // KMK <--
+    // MIKO --> R1.2: this screen had no snackbar host; it hosts the "Undo" snackbar
+    val snackbarHostState = remember { SnackbarHostState() }
+    ActionSnackbarEffect(snackbarHostState)
+    // MIKO <--
 
     Scaffold(
         topBar = { scrollBehavior ->
@@ -183,6 +191,9 @@ fun SourceFeedScreen(
             )
             // KMK <--
         },
+        // MIKO --> R1.2
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        // MIKO <--
     ) { paddingValues ->
         Crossfade(targetState = isLoading, label = "source_feed") { state ->
             when (state) {

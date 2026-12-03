@@ -52,6 +52,45 @@ the representative, with a deterministic tie-break. Natural order puts larger gr
 first and singletons in “No similar titles”. A changed representative can reset a
 group's collapsed state. Floating-point precision can affect exact threshold boundaries.
 
+## Action journal and undo
+
+Adding titles to the library, removing them and changing their categories show a
+snackbar that names the count and the destination ("15 added to Reading",
+"12 added to Reading; 3 were already there", "10 moved to Action") with **Undo**.
+It appears on the library, catalog, global search, source feed and manga details.
+A new action replaces the visible snackbar. Bulk **Add** no longer recategorises titles
+that are already in your library: it skips them and says so.
+
+**Writes.** `LibraryMutations` (`domain/.../journal/interactor/`) runs one transaction per
+action, whatever the number of titles: it reads the "before" state with `IN (…)` queries
+inside the transaction (never from the in-memory library list), writes favorite,
+`date_added`, chapter flags and categories, and inserts the journal entry with one item
+per title. A failure anywhere rolls back the whole batch. Every add path (catalog, bulk,
+details) applies the same default chapter flags. `LibraryActions` (app) then binds
+enhanced trackers and runs the optional "fetch metadata/chapters on add" after the
+commit, on an app-wide scope, at most two titles at a time per source, so the library
+badge never waits for the network. The port is `LibraryMutationRepository`,
+implemented with SQLDelight in `data/.../journal/LibraryMutationRepositoryImpl.kt`.
+
+**Journal.** `action_journal` and `action_journal_item` (`action_journal.sq`, migration
+`55.sqm`; the number is reassigned when the branch merges) store one header per action and
+`before_json` / `after_json` snapshots (`MangaSnapshot`: favorite, date added, categories as
+`(id, name)`, chapter flags) per title. A title is identified by `(source, url)`: `manga_id`
+is only a hint, because SQLite reuses ids. The system category 0 is never stored or restored;
+"no categories" is an empty list. The journal keeps 100 entries or 14 days, whichever is
+smaller (`ActionJournalConfig`), pruned in its own transaction after each action. It is not
+part of backups.
+
+**Undo.** `ActionJournal.revert` restores each title's exact previous favorite, date added,
+chapter flags and categories, only when the title still matches the entry's `after` snapshot
+and every previous category still exists with the same id and name. Titles changed since are
+left alone and reported ("8 of 10 undone; 2 changed since"). An undo is itself an entry
+(`REVERT`) and can be undone. Removed custom covers and deleted downloads do not come back;
+such entries end as partially reverted. `BackupRestorer.restore` calls
+`invalidateBefore` once, in a `finally`, so after a backup restore or a sync every older
+entry becomes "can't undo". `subscribeRecent`, `items` and `revert` are what the Activity
+screen (R1.3) will list. Marking chapters read in Updates and History is not journaled yet.
+
 ## Verification
 
 Algorithm tests cover Unicode, similarity, empty inputs, transitive matches and
@@ -60,4 +99,12 @@ Run the category-settings SQL check from the repository root:
 
 ```bash
 python3 scripts/checks/category-settings.py data/src/main/sqldelight/tachiyomi/migrations/51.sqm data/src/main/sqldelight/tachiyomi/data/category_library_settings.sq
+```
+
+Journal tests (`domain/src/test/.../journal/`) cover a round trip per action kind, a failure
+in the middle of a batch, the "before" read inside the transaction, category 0, reused ids,
+conflicts and retention. Run the journal SQL check from the repository root:
+
+```bash
+python3 scripts/checks/action-journal.py data/src/main/sqldelight/tachiyomi/migrations/55.sqm data/src/main/sqldelight/tachiyomi/data/action_journal.sq
 ```

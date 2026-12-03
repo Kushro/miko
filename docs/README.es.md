@@ -10,6 +10,7 @@ Para instalar o compilar la aplicación, empieza por el [README del proyecto](..
 | Guía | Qué puedes hacer |
 |---|---|
 | [Fuentes](./features/sources/es.md) | Elegir extensiones o parsers integrados, organizar presets y activar mejoras por sitio. |
+| [Migración](./features/migration/es.md) | Pasar un título a otra fuente: qué fuentes vienen elegidas, qué se copia y qué pasa con las descargas. |
 | [Biblioteca](./features/library/es.md) | Organizar categorías, etiquetas, puntuaciones y grupos de títulos parecidos. |
 | [Lectura y mejora de imágenes](./features/reader/es.md) | Usar escalado local o remoto y administrar portadas mejoradas. |
 | [Descargas](./features/downloads/es.md) | Configurar restricciones de carga, horario, velocidad y almacenamiento. |

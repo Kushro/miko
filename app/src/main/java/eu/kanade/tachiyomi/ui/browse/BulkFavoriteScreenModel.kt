@@ -9,12 +9,12 @@ import androidx.compose.ui.util.fastForEach
 import androidx.compose.ui.util.fastForEachIndexed
 import cafe.adriel.voyager.core.model.StateScreenModel
 import cafe.adriel.voyager.core.model.screenModelScope
+import eu.kanade.domain.journal.LibraryActions
 import eu.kanade.domain.manga.interactor.UpdateManga
 import eu.kanade.domain.track.interactor.AddTracks
 import eu.kanade.presentation.components.BulkSelectionToolbar
 import eu.kanade.presentation.manga.DuplicateMangaDialog
 import eu.kanade.tachiyomi.data.cache.CoverCache
-import eu.kanade.tachiyomi.util.removeCovers
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.mutate
@@ -35,15 +35,15 @@ import tachiyomi.domain.category.interactor.GetCategories
 import tachiyomi.domain.category.interactor.SetMangaCategories
 import tachiyomi.domain.category.model.Category
 import tachiyomi.domain.chapter.interactor.SetMangaDefaultChapterFlags
+import tachiyomi.domain.journal.model.ActionOrigin
+import tachiyomi.domain.journal.model.CategoryAssignment
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.manga.interactor.GetDuplicateLibraryManga
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.MangaWithChapterCount
-import tachiyomi.domain.manga.model.toMangaUpdate
 import tachiyomi.domain.source.service.SourceManager
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
-import java.time.Instant
 
 class BulkFavoriteScreenModel(
     initialState: State = State(),
@@ -57,6 +57,9 @@ class BulkFavoriteScreenModel(
     private val setMangaDefaultChapterFlags: SetMangaDefaultChapterFlags = Injekt.get(),
     private val addTracks: AddTracks = Injekt.get(),
     private val updateMangaFromRemote: UpdateMangaFromRemote = Injekt.get(),
+    // MIKO -->
+    private val libraryActions: LibraryActions = Injekt.get(),
+    // MIKO <--
 ) : StateScreenModel<BulkFavoriteScreenModel.State>(initialState) {
 
     fun backHandler() {
@@ -225,20 +228,20 @@ class BulkFavoriteScreenModel(
      * @param removeCategories the categories to remove in all mangas.
      */
     internal fun setMangasCategories(mangaList: List<Manga>, addCategories: List<Long>, removeCategories: List<Long>) {
+        // MIKO --> R1.1/R1.2: one journaled transaction for the whole selection. Titles already in
+        // the library are skipped (and reported), no longer silently recategorised. The selection
+        // closes once the write has committed, not before it starts.
         screenModelScope.launchNonCancellable {
             startRunning()
-            mangaList.fastForEach { manga ->
-                val categoryIds = getCategories.await(manga.id)
-                    .map { it.id }
-                    .subtract(removeCategories.toSet())
-                    .plus(addCategories)
-                    .toList()
-
-                moveMangaToCategoriesAndAddToLibrary(manga, categoryIds)
-            }
+            libraryActions.add(
+                mangas = mangaList,
+                assignment = CategoryAssignment.Delta(add = addCategories, remove = removeCategories),
+                origin = ActionOrigin.CATALOG,
+            )
             stopRunning()
+            toggleSelectionMode(false)
         }
-        toggleSelectionMode(false)
+        // MIKO <--
     }
 
     private fun moveMangaToCategoriesAndAddToLibrary(manga: Manga, categories: List<Long>) {
@@ -333,43 +336,29 @@ class BulkFavoriteScreenModel(
      * @param manga the manga to update.
      */
     internal fun changeMangaFavorite(manga: Manga) {
-        val source = sourceManager.getOrStub(manga.source)
-
-        screenModelScope.launch {
-            var new = manga.copy(
-                favorite = !manga.favorite,
-                dateAdded = when (manga.favorite) {
-                    true -> 0
-                    false -> Instant.now().toEpochMilli()
-                },
-            )
-            // TODO: also allow deleting chapters when remove favorite (just like in [MangaScreenModel])
-            if (!new.favorite) {
-                new = new.removeCovers(coverCache)
+        // MIKO --> R1.1/R1.2: journaled add/remove in one transaction; trackers and the optional
+        // remote fetch run after the commit (LibraryActions), at most 2 at a time per source.
+        screenModelScope.launchNonCancellable {
+            if (manga.favorite) {
+                libraryActions.remove(listOf(manga), ActionOrigin.CATALOG)
             } else {
-                setMangaDefaultChapterFlags.await(manga)
-                addTracks.bindEnhancedTrackers(manga, source)
-            }
-
-            updateManga.await(new.toMangaUpdate())
-            val fetchMetadataOnAdd = libraryPreferences.fetchMetadataOnAdd().get()
-            val fetchChaptersOnAdd = libraryPreferences.fetchChaptersOnAdd().get()
-            if (new.favorite && (fetchMetadataOnAdd || fetchChaptersOnAdd)) {
-                try {
-                    // Use `manga` instead of `new` so its title got updated with source's `getMangaDetails`
-                    updateMangaFromRemote(
-                        source = source,
-                        manga = manga,
-                        fetchDetails = fetchMetadataOnAdd,
-                        fetchChapters = fetchChaptersOnAdd,
-                        // FIXME (KMK): Should have throttle here
-                    )
-                } catch (e: Exception) {
-                    logcat(LogPriority.ERROR, e)
-                }
+                libraryActions.add(
+                    mangas = listOf(manga),
+                    assignment = CategoryAssignment.Delta(add = emptyList(), remove = emptyList()),
+                    origin = ActionOrigin.CATALOG,
+                )
             }
         }
+        // MIKO <--
     }
+
+    // MIKO --> R1.1/R1.2
+    private fun addToLibraryJournaled(manga: Manga, categoryIds: List<Long>) {
+        screenModelScope.launchNonCancellable {
+            libraryActions.add(listOf(manga), CategoryAssignment.Replace(categoryIds), ActionOrigin.CATALOG)
+        }
+    }
+    // MIKO <--
 
     internal fun addFavorite(manga: Manga) {
         screenModelScope.launch {
@@ -380,14 +369,16 @@ class BulkFavoriteScreenModel(
             when {
                 // Default category set
                 defaultCategory != null -> {
-                    moveMangaToCategories(manga, defaultCategory)
-                    changeMangaFavorite(manga)
+                    // MIKO --> R1.1: one journaled transaction instead of two unordered writes
+                    addToLibraryJournaled(manga, listOf(defaultCategory.id))
+                    // MIKO <--
                 }
 
                 // Automatic 'Default' or no categories
                 defaultCategoryId == 0 || categories.isEmpty() -> {
-                    moveMangaToCategories(manga)
-                    changeMangaFavorite(manga)
+                    // MIKO --> R1.1
+                    addToLibraryJournaled(manga, emptyList())
+                    // MIKO <--
                 }
 
                 // Choose a category

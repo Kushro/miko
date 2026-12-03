@@ -47,6 +47,7 @@ import eu.kanade.presentation.browse.components.SavedSearchCreateDialog
 import eu.kanade.presentation.browse.components.SavedSearchDeleteDialog
 import eu.kanade.presentation.category.components.ChangeCategoryDialog
 import eu.kanade.presentation.components.BulkSelectionToolbar
+import eu.kanade.presentation.journal.ActionSnackbarEffect
 import eu.kanade.presentation.manga.DuplicateMangaDialog
 import eu.kanade.presentation.more.settings.screen.SettingsEhScreen
 import eu.kanade.presentation.util.AssistContentScreen
@@ -148,6 +149,9 @@ data class BrowseSourceScreen(
         val haptic = LocalHapticFeedback.current
         val uriHandler = LocalUriHandler.current
         val snackbarHostState = remember { SnackbarHostState() }
+        // MIKO --> R1.2
+        ActionSnackbarEffect(snackbarHostState)
+        // MIKO <--
 
         val onHelpClick = { uriHandler.openUri(LocalSource.HELP_URL) }
         val onWebViewClick = f@{
@@ -472,7 +476,9 @@ data class BrowseSourceScreen(
                 RemoveMangaDialog(
                     onDismissRequest = onDismissRequest,
                     onConfirm = {
-                        screenModel.changeMangaFavorite(dialog.manga)
+                        // MIKO --> R1.1/R1.2
+                        screenModel.removeFromLibraryJournaled(dialog.manga)
+                        // MIKO <--
                     },
                     mangaToRemove = dialog.manga,
                 )
@@ -483,8 +489,9 @@ data class BrowseSourceScreen(
                     onDismissRequest = onDismissRequest,
                     onEditCategories = { navigator.push(CategoryScreen()) },
                     onConfirm = { include, _ ->
-                        screenModel.changeMangaFavorite(dialog.manga)
-                        screenModel.moveMangaToCategories(dialog.manga, include)
+                        // MIKO --> R1.1/R1.2
+                        screenModel.addToLibraryJournaled(dialog.manga, include)
+                        // MIKO <--
                     },
                 )
             }

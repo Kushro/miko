@@ -9,9 +9,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import eu.kanade.domain.source.model.installedExtension
 import eu.kanade.domain.source.model.kind
 import eu.kanade.presentation.browse.components.GlobalSearchCardRow
@@ -20,6 +24,7 @@ import eu.kanade.presentation.browse.components.GlobalSearchLoadingResultItem
 import eu.kanade.presentation.browse.components.GlobalSearchResultItem
 import eu.kanade.presentation.browse.components.GlobalSearchToolbar
 import eu.kanade.presentation.components.BulkSelectionToolbar
+import eu.kanade.presentation.journal.ActionSnackbarEffect
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.ui.browse.BulkFavoriteScreenModel
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SearchItemResult
@@ -52,6 +57,7 @@ fun GlobalSearchScreen(
     // KMK <--
     // MIKO -->
     onDismissStalePreset: () -> Unit,
+    onRetryFailed: () -> Unit,
     // MIKO <--
 ) {
     // KMK -->
@@ -61,6 +67,7 @@ fun GlobalSearchScreen(
     // MIKO -->
     // One-shot notice for a preset filter whose preset was renamed or deleted elsewhere.
     val snackbarHostState = remember { SnackbarHostState() }
+    ActionSnackbarEffect(snackbarHostState)
     val stalePreset = state.stalePreset
     val staleMessage = stalePreset?.let { stringResource(MKMR.strings.source_preset_search_stale, it) }
     LaunchedEffect(stalePreset) {
@@ -68,6 +75,17 @@ fun GlobalSearchScreen(
             snackbarHostState.showSnackbar(staleMessage)
             onDismissStalePreset()
         }
+    }
+
+    // R1.8: the keyboard must not cover the results. The search field already hides it, but then
+    // moves focus on, which can bring it back; hiding it once more after that frame settles it.
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
+    var submittedSearches by remember { mutableIntStateOf(0) }
+    LaunchedEffect(submittedSearches) {
+        if (submittedSearches == 0) return@LaunchedEffect
+        focusManager.clearFocus()
+        keyboardController?.hide()
     }
     // MIKO <--
 
@@ -101,7 +119,12 @@ fun GlobalSearchScreen(
                     total = state.total,
                     navigateUp = navigateUp,
                     onChangeSearchQuery = onChangeSearchQuery,
-                    onSearch = onSearch,
+                    // MIKO -->
+                    onSearch = { query ->
+                        onSearch(query)
+                        submittedSearches++
+                    },
+                    // MIKO <--
                     hideSourceFilter = false,
                     sourceFilter = state.sourceFilter,
                     onChangeSearchFilter = onChangeSearchFilter,
@@ -115,6 +138,8 @@ fun GlobalSearchScreen(
                     // KMK <--
                     // MIKO -->
                     presets = state.presets,
+                    failedCount = state.failedCount,
+                    onRetryFailed = onRetryFailed,
                     // MIKO <--
                 )
             }

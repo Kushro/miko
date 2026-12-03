@@ -10,6 +10,7 @@ For installation and build requirements, start with the [project README](../READ
 | Guide | What you can do |
 |---|---|
 | [Sources](./features/sources/en.md) | Choose extensions or built-in parsers, organize presets and enable site enhancements. |
+| [Migration](./features/migration/en.md) | Move a title to another source: which sources are preselected, what gets copied and what happens to downloads. |
 | [Library](./features/library/en.md) | Organize categories, tags, ratings and groups of similar titles. |
 | [Reading and image enhancement](./features/reader/en.md) | Use local or remote upscaling and manage enhanced covers. |
 | [Downloads](./features/downloads/en.md) | Set charging, schedule, speed and storage restrictions. |

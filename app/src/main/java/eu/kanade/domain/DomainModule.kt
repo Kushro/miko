@@ -9,6 +9,7 @@ import eu.kanade.domain.extension.interactor.GetExtensionLanguages
 import eu.kanade.domain.extension.interactor.GetExtensionSources
 import eu.kanade.domain.extension.interactor.GetExtensionsByType
 import eu.kanade.domain.extension.interactor.TrustExtension
+import eu.kanade.domain.journal.LibraryActions
 import eu.kanade.domain.manga.interactor.GetExcludedScanlators
 import eu.kanade.domain.manga.interactor.SetExcludedScanlators
 import eu.kanade.domain.manga.interactor.SetMangaViewerFlags
@@ -43,6 +44,7 @@ import tachiyomi.data.category.CategoryRepositoryImpl
 import tachiyomi.data.chapter.ChapterBookmarkRepositoryImpl
 import tachiyomi.data.chapter.ChapterRepositoryImpl
 import tachiyomi.data.history.HistoryRepositoryImpl
+import tachiyomi.data.journal.LibraryMutationRepositoryImpl
 import tachiyomi.data.manga.MangaRatingRepositoryImpl
 import tachiyomi.data.manga.MangaRepositoryImpl
 import tachiyomi.data.manga.MangaTagRepositoryImpl
@@ -86,6 +88,12 @@ import tachiyomi.domain.history.interactor.GetTotalReadDuration
 import tachiyomi.domain.history.interactor.RemoveHistory
 import tachiyomi.domain.history.interactor.UpsertHistory
 import tachiyomi.domain.history.repository.HistoryRepository
+import tachiyomi.domain.journal.ActionJournal
+import tachiyomi.domain.journal.ActionJournalImpl
+import tachiyomi.domain.journal.interactor.ChapterFlagsDefaults
+import tachiyomi.domain.journal.interactor.LibraryChapterFlagsDefaults
+import tachiyomi.domain.journal.interactor.LibraryMutations
+import tachiyomi.domain.journal.repository.LibraryMutationRepository
 import tachiyomi.domain.manga.interactor.FetchInterval
 import tachiyomi.domain.manga.interactor.GetDuplicateLibraryManga
 import tachiyomi.domain.manga.interactor.GetFavorites
@@ -200,6 +208,15 @@ class DomainModule : InjektModule {
         addFactory { GetChapterBookmarkTypes(get()) }
         addFactory { SetChapterBookmarkType(get(), get()) }
         addFactory { GetBookmarkedChapters(get()) }
+        // MIKO <--
+
+        // MIKO --> R1.1/R1.2: batch library writes and the action journal ("Undo")
+        addSingletonFactory<LibraryMutationRepository> { LibraryMutationRepositoryImpl(get()) }
+        addSingletonFactory { ActionJournalImpl(get()) }
+        addSingletonFactory<ActionJournal> { get<ActionJournalImpl>() }
+        addSingletonFactory<ChapterFlagsDefaults> { LibraryChapterFlagsDefaults(get()) }
+        addFactory { LibraryMutations(get(), get(), get()) }
+        addSingletonFactory { LibraryActions(get(), get(), get(), get(), get(), get()) }
         // MIKO <--
         addFactory {
             MigrateMangaUseCase(
