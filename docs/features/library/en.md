@@ -88,8 +88,78 @@ left alone and reported ("8 of 10 undone; 2 changed since"). An undo is itself a
 (`REVERT`) and can be undone. Removed custom covers and deleted downloads do not come back;
 such entries end as partially reverted. `BackupRestorer.restore` calls
 `invalidateBefore` once, in a `finally`, so after a backup restore or a sync every older
-entry becomes "can't undo". `subscribeRecent`, `items` and `revert` are what the Activity
-screen (R1.3) will list. Marking chapters read in Updates and History is not journaled yet.
+entry becomes "can't undo". Marking chapters read in Updates and History is not journaled yet.
+
+**Activity screen (R1.3).** More › Activity (the row right after "Download queue") and the
+library overflow menu open `ActivityScreen` (`ui/activity/`), a list of the journal grouped
+by day ("Today", "Yesterday", then the date). Each 72 dp row shows the action icon, the same
+copy as the snackbar ("10 moved to Action", shared through `receiptCopyText`), "From
+Library · 22:24" and an "Undo" text button. The other states are said in text, not only with
+color: "Undone" (dimmed, no button), "Partly undone" with the reason ("2 changed afterwards",
+counted from the `REVERT` entry, or "deleted downloads don't come back") and "Can't be undone"
+with the reason (restore or sync). Tapping a row opens a sheet with every title and its
+before → after ("Reading → Action"); in a partly undone entry the titles missing from the
+undo entry, matched by (source, url), are marked as not undone. Undo calls the same
+`ActionJournal.revert` as the snackbar and shows the result in the screen's snackbar. For
+TalkBack each row is one node ("10 moved to Action, today 22:24, Can be undone") with "Undo"
+as a custom action. The pure parts (`ActivityModels.kt`: day grouping, row title and state,
+detail lines) are covered by `ActivityModelsTest`. No "In progress" section yet: the library
+update job does not publish its progress to WorkManager (only to its notification), so a
+determinate "12 of 40" row first needs `setProgress` in `LibraryUpdateJob`.
+
+## Selection, the action bar and category sheets
+
+One gesture selects everywhere a list shows titles or chapters: long-press selects, a tap
+toggles while selecting, and a second long-press takes the range from the last long-pressed
+item (catalog, source feed, global search, library, chapters, Updates, History). A selected
+cover shows a 24 dp check badge on its top **end** corner, a 2 dp `primary` frame and a 12 %
+veil; rows show the badge at their end. Every selected item exposes `selected = true`.
+
+While selecting, the top bar shows "✕", "15 selected" (plus "12 new · 3 already in your
+library" for mixed catalog selections), the "Select all" icon and "Invert selection" in its menu.
+System back closes the selection first. The bottom bar is `SelectionActionBar`
+(`presentation/components/SelectionActionBar.kt`): every action has an icon and a label, at
+most four are visible (three when the font scale is above 1.15) and the rest sit under "More".
+
+| Surface | Visible | Under "More" |
+|---|---|---|
+| Catalog surfaces | **Add to ‹Reading›** (extended FAB) · Category… | Remove from library (only with saved titles) |
+| Library | Move · Categories · Read · Download | Unread, Update, Migrate, Merge, Remove from library, and the conditional SY actions |
+| Chapters | Read · Download · Bookmark | Unread, Mark previous as read, Bookmark kind, Delete download |
+| Updates | Read · Download · Bookmark | Unread, Delete download |
+| History | Remove from history | Add to library |
+
+"Add to ‹Reading›" uses `defaultCategory`, else the categories last confirmed in the sheet
+(`miko_last_used_categories`, app state), else it reads "Add…" and opens the sheet. Adding
+never touches titles already in the library. "Category…" adds the new titles and recategorises
+the saved ones (two journal entries).
+
+The **category sheet** (`CategorySheet.kt`) replaces the "Set categories" dialog in the
+catalog, bulk add, global search, details and library. Its title names the subject, "Default"
+is the first row, rows are tri-state for mixed selections (one toggleable with
+`Role.Checkbox`), a search field appears above 8 categories, "+ New category" creates one inline
+and leaves it checked, and "Don't ask again; always use «X»" writes `defaultCategory`.
+
+**Move to…** (`MoveToCategorySheet.kt`) is a single-choice list: tapping a row moves at once and
+the Undo snackbar confirms it. The current category is checked, says "They're here" and cannot
+be tapped. Semantics (`moveAssignment`, with `C` the active tab and `T` the target): by category,
+`(old − {C}) ∪ {T}`; from Default, `{T}`; to Default, `old − {C}`; grouped by something else or
+while searching, `{T}` (the sheet says "Replaces all their categories"). Each move is one
+`LibraryMutations.setCategories` call.
+
+The pure rules (range, tri-state, sheet result, quick-add target, move, action lists per surface
+and font scale) live in `eu.kanade.domain.selection.SelectionLogic` and are covered by
+`SelectionLogicTest`.
+
+### Merge checklist
+
+`MangaBottomActionMenu.kt` (with `LibraryBottomActionMenu`), `BulkSelectionToolbar.kt` and the
+"Set categories" dialog in `CategoryDialogs.kt` are left untouched upstream code. At each
+Komikku merge, compare them with `SurfaceSelectionBars.kt`, `CatalogSelection.kt` and
+`CategorySheet.kt`: an action upstream adds there (library, chapter or Updates selection, a
+catalog bulk action, a category-dialog option) does not reach Miko by itself. Still unused
+inherited helpers after this change: `LibraryScreenModel.setMangaCategoriesJournaled`,
+`HistoryScreen.HistorySelectionToolbar`, `CommonMangaItem.selectedOutline`.
 
 ## Verification
 

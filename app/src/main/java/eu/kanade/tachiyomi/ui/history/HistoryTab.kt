@@ -23,6 +23,7 @@ import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.domain.ui.model.NavTabId
 import eu.kanade.domain.ui.model.resolveNavTabs
+import eu.kanade.presentation.category.components.CategorySheet
 import eu.kanade.presentation.category.components.ChangeCategoryDialog
 import eu.kanade.presentation.category.visualName
 import eu.kanade.presentation.components.SourceVisibilityDialog
@@ -37,6 +38,7 @@ import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.connections.discord.DiscordRPCService
 import eu.kanade.tachiyomi.data.connections.discord.DiscordScreen
 import eu.kanade.tachiyomi.ui.category.CategoryScreen
+import eu.kanade.tachiyomi.ui.home.HomeScreen
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.ui.manga.MangaScreen
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
@@ -49,6 +51,8 @@ import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.miko.MKMR
+import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 import uy.kohesive.injekt.Injekt
@@ -129,6 +133,7 @@ data object HistoryTab : Tab {
             onClearScope = screenModel::disableCategoryScope,
             onDeleteScopedClicked = screenModel::showDeleteScopedDialog,
             onSourceVisibilityClicked = screenModel::showSourceVisibilityDialog,
+            onAddSelectionToLibrary = screenModel::addSelectionToLibrary,
             // MIKO <--
         )
 
@@ -214,9 +219,36 @@ data object HistoryTab : Tab {
                     onDeletePreset = screenModel::deleteSourceHidePreset,
                 )
             }
+            // R1.5: "Add to library" of the selection, when the categories must be asked
+            is HistoryScreenModel.Dialog.AddToLibrarySheet -> {
+                val single = dialog.mangas.singleOrNull()
+                CategorySheet(
+                    title = if (single != null) {
+                        stringResource(MKMR.strings.category_sheet_title_add_one, single.title)
+                    } else {
+                        pluralStringResource(
+                            MKMR.plurals.category_sheet_title_add,
+                            dialog.mangas.size,
+                            dialog.mangas.size,
+                        )
+                    },
+                    initial = emptyMap(),
+                    confirmLabel = stringResource(MR.strings.action_add),
+                    onDismissRequest = onDismissRequest,
+                    onConfirm = { assignment -> screenModel.addToLibrary(dialog.mangas, assignment) },
+                    offerAlwaysUse = true,
+                    preselectLastUsed = true,
+                )
+            }
             // MIKO <--
             null -> {}
         }
+
+        // MIKO --> R1.5: the selection bar replaces the navigation bar while selecting, as in Library
+        LaunchedEffect(state.selectionMode) {
+            HomeScreen.showBottomNav(!state.selectionMode)
+        }
+        // MIKO <--
 
         // KMK -->
         LaunchedEffect(state.isLoading) {

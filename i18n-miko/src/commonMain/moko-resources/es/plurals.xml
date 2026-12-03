@@ -67,4 +67,56 @@
         <item quantity="one">%1$d de %2$d deshechos; %3$d cambió después</item>
         <item quantity="other">%1$d de %2$d deshechos; %3$d cambiaron después</item>
     </plurals>
+
+    <!-- R1.3: Activity screen -->
+    <plurals name="activity_undid_n">
+        <item quantity="one">Deshiciste un cambio en %1$d título</item>
+        <item quantity="other">Deshiciste un cambio en %1$d títulos</item>
+    </plurals>
+    <plurals name="activity_changed_n">
+        <item quantity="one">%1$d título cambiado</item>
+        <item quantity="other">%1$d títulos cambiados</item>
+    </plurals>
+    <plurals name="activity_reason_changed_since">
+        <item quantity="one">%1$d cambió después</item>
+        <item quantity="other">%1$d cambiaron después</item>
+    </plurals>
+
+    <!-- R1.4 / R1.5 / R1.6: modelo de selección, barra de acciones y hojas de categorías -->
+    <plurals name="selection_count">
+        <item quantity="one">%1$d seleccionado</item>
+        <item quantity="other">%1$d seleccionados</item>
+    </plurals>
+    <plurals name="selection_new_count">
+        <item quantity="one">%1$d nuevo</item>
+        <item quantity="other">%1$d nuevos</item>
+    </plurals>
+    <plurals name="selection_saved_count">
+        <item quantity="one">%1$d ya en tu biblioteca</item>
+        <item quantity="other">%1$d ya en tu biblioteca</item>
+    </plurals>
+    <plurals name="category_sheet_title_add">
+        <item quantity="one">Añadir %1$d título a…</item>
+        <item quantity="other">Añadir %1$d títulos a…</item>
+    </plurals>
+    <plurals name="category_sheet_title_edit">
+        <item quantity="one">Categorías de %1$d título</item>
+        <item quantity="other">Categorías de %1$d títulos</item>
+    </plurals>
+    <plurals name="category_sheet_saved_note">
+        <item quantity="one">%1$d ya está en tu biblioteca y no se modifica</item>
+        <item quantity="other">%1$d ya están en tu biblioteca y no se modifican</item>
+    </plurals>
+    <plurals name="move_sheet_title_from">
+        <item quantity="one">Mover %1$d título de %2$s a…</item>
+        <item quantity="other">Mover %1$d títulos de %2$s a…</item>
+    </plurals>
+    <plurals name="move_sheet_title">
+        <item quantity="one">Mover %1$d título a…</item>
+        <item quantity="other">Mover %1$d títulos a…</item>
+    </plurals>
+    <plurals name="selection_add_to_categories">
+        <item quantity="one">Añadir a %1$d categoría</item>
+        <item quantity="other">Añadir a %1$d categorías</item>
+    </plurals>
 </resources>

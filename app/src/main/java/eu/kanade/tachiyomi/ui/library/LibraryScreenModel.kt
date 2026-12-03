@@ -21,6 +21,7 @@ import eu.kanade.domain.download.interactor.DownloadLibraryUnreadChapters
 import eu.kanade.domain.journal.LibraryActions
 import eu.kanade.domain.manga.interactor.SmartSearchMerge
 import eu.kanade.domain.manga.interactor.UpdateManga
+import eu.kanade.domain.selection.moveAssignment
 import eu.kanade.domain.source.model.SourceKind
 import eu.kanade.domain.source.model.sourceKindOf
 import eu.kanade.domain.source.service.SourcePreferences
@@ -1470,6 +1471,39 @@ class LibraryScreenModel(
         }
         if (deleteChapters) removeMangas(mangas, deleteFromLibrary = false, deleteChapters = true)
     }
+
+    /**
+     * R1.6: the category sheet's result for the selection, in one journaled transaction. Unlike
+     * [setMangaCategoriesJournaled] it also takes "Default" (a [CategoryAssignment.Replace]).
+     */
+    fun setCategoriesFromSheet(mangas: List<Manga>, assignment: CategoryAssignment) {
+        screenModelScope.launchNonCancellable {
+            libraryActions.setCategories(mangas.map { it.id }, assignment, ActionOrigin.LIBRARY)
+        }
+    }
+
+    /**
+     * R1.6: opens "Move to…" for the selection. The source is the active tab when the library is
+     * shown by category and not searching; otherwise there is none and the move replaces every
+     * category (case 4 of `moveAssignment`).
+     */
+    fun openMoveSheet() {
+        val current = state.value
+        val byCategory = current.groupType == LibraryGroup.BY_DEFAULT && current.searchQuery.isNullOrEmpty()
+        val source = if (byCategory) current.activeCategory?.id else null
+        mutableState.update { it.copy(dialog = Dialog.MoveSheet(current.selectedManga, source)) }
+    }
+
+    /** R1.6: applies "Move to…" with the set semantics of `moveAssignment`, one transaction. */
+    fun moveSelection(mangas: List<Manga>, sourceCategoryId: Long?, targetCategoryId: Long) {
+        screenModelScope.launchNonCancellable {
+            libraryActions.setCategories(
+                mangaIds = mangas.map { it.id },
+                assignment = moveAssignment(sourceCategoryId, targetCategoryId),
+                origin = ActionOrigin.LIBRARY,
+            )
+        }
+    }
     // MIKO <--
 
     // MIKO -->
@@ -1922,6 +1956,10 @@ class LibraryScreenModel(
             val initialSelection: ImmutableList<CheckboxState<Category>>,
         ) : Dialog
         data class DeleteManga(val manga: List<Manga>) : Dialog
+
+        // MIKO --> R1.6
+        data class MoveSheet(val manga: List<Manga>, val sourceCategoryId: Long?) : Dialog
+        // MIKO <--
 
         // SY -->
         data object SyncFavoritesWarning : Dialog

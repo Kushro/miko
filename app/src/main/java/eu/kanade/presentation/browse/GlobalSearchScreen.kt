@@ -18,12 +18,13 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import eu.kanade.domain.source.model.installedExtension
 import eu.kanade.domain.source.model.kind
+import eu.kanade.presentation.browse.components.CatalogSelectionActionBar
+import eu.kanade.presentation.browse.components.CatalogSelectionTopBar
 import eu.kanade.presentation.browse.components.GlobalSearchCardRow
 import eu.kanade.presentation.browse.components.GlobalSearchErrorResultItem
 import eu.kanade.presentation.browse.components.GlobalSearchLoadingResultItem
 import eu.kanade.presentation.browse.components.GlobalSearchResultItem
 import eu.kanade.presentation.browse.components.GlobalSearchToolbar
-import eu.kanade.presentation.components.BulkSelectionToolbar
 import eu.kanade.presentation.journal.ActionSnackbarEffect
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.ui.browse.BulkFavoriteScreenModel
@@ -93,24 +94,13 @@ fun GlobalSearchScreen(
         topBar = { scrollBehavior ->
             // KMK -->
             if (bulkFavoriteState.selectionMode) {
-                BulkSelectionToolbar(
-                    selectedCount = bulkFavoriteState.selection.size,
-                    isRunning = bulkFavoriteState.isRunning,
-                    onClickClearSelection = bulkFavoriteScreenModel::toggleSelectionMode,
-                    onChangeCategoryClick = bulkFavoriteScreenModel::addFavorite,
-                    onSelectAll = {
-                        state.filteredItems.values
-                            .filterIsInstance<SearchItemResult.Success>()
-                            .flatMap { it.result }
-                            .forEach { bulkFavoriteScreenModel.select(it) }
-                    },
-                    onReverseSelection = {
-                        state.filteredItems.values
-                            .filterIsInstance<SearchItemResult.Success>()
-                            .flatMap { it.result }
-                            .let { bulkFavoriteScreenModel.reverseSelection(it) }
-                    },
+                // MIKO --> R1.4: contextual top bar; the actions moved to the bottom bar
+                CatalogSelectionTopBar(
+                    bulkFavoriteScreenModel = bulkFavoriteScreenModel,
+                    state = bulkFavoriteState,
+                    visibleMangas = { state.visibleSearchResults() },
                 )
+                // MIKO <--
             } else {
                 // KMK <--
                 GlobalSearchToolbar(
@@ -146,6 +136,7 @@ fun GlobalSearchScreen(
         },
         // MIKO -->
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        bottomBar = { CatalogSelectionActionBar(bulkFavoriteScreenModel, bulkFavoriteState) },
         // MIKO <--
     ) { paddingValues ->
         GlobalSearchContent(
@@ -236,3 +227,10 @@ internal fun GlobalSearchContent(
         }
     }
 }
+
+// MIKO --> R1.4: the loaded results in screen order, for "Select all", "Invert" and the range
+internal fun SearchScreenModel.State.visibleSearchResults(): List<Manga> =
+    filteredItems.values
+        .filterIsInstance<SearchItemResult.Success>()
+        .flatMap { it.result }
+// MIKO <--

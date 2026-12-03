@@ -12,7 +12,9 @@ import androidx.compose.ui.unit.dp
 import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.Navigator
+import eu.kanade.presentation.category.components.CategorySheet
 import eu.kanade.presentation.category.components.ChangeCategoryDialog
+import eu.kanade.presentation.category.components.toCategoryChecks
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.manga.DuplicateMangaDialog
 import eu.kanade.tachiyomi.ui.browse.BulkFavoriteScreenModel
@@ -20,8 +22,12 @@ import eu.kanade.tachiyomi.ui.browse.BulkFavoriteScreenModel.Dialog
 import eu.kanade.tachiyomi.ui.category.CategoryScreen
 import eu.kanade.tachiyomi.ui.manga.MangaScreen
 import mihon.feature.migration.dialog.MigrateMangaDialog
+import tachiyomi.domain.journal.model.CategoryAssignment
 import tachiyomi.domain.manga.model.Manga
+import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
+import tachiyomi.i18n.miko.MKMR
+import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 
 /**
@@ -40,15 +46,38 @@ fun Screen.BulkFavoriteDialogs(
 
     when (dialog) {
         /* Bulk-favorite actions */
+        // MIKO --> R1.6: the category sheet replaces the "Set categories" dialog (BRW-11, BRW-30)
         is Dialog.ChangeMangasCategory ->
-            ChangeMangasCategoryDialog(
+            AddToCategoriesSheet(
                 dialog = dialog,
-                navigator = navigator,
                 onDismiss = bulkFavoriteScreenModel::dismissDialog,
-                onConfirm = { include, exclude ->
-                    bulkFavoriteScreenModel.setMangasCategories(dialog.mangas, include, exclude)
+                onConfirm = { assignment ->
+                    // New titles: the assignment resolved against no category is the final set.
+                    bulkFavoriteScreenModel.setMangasCategories(
+                        dialog.mangas,
+                        assignment.resolve(emptyList()),
+                        emptyList(),
+                    )
                 },
             )
+
+        is Dialog.SetCategoriesSheet -> {
+            val single = dialog.mangas.singleOrNull()
+            CategorySheet(
+                title = if (single != null) {
+                    stringResource(MKMR.strings.category_sheet_title_edit_one, single.title)
+                } else {
+                    val count = dialog.mangas.size
+                    pluralStringResource(MKMR.plurals.category_sheet_title_edit, count, count)
+                },
+                initial = dialog.initial,
+                confirmLabel = stringResource(MR.strings.action_save),
+                onDismissRequest = bulkFavoriteScreenModel::dismissDialog,
+                onConfirm = { assignment -> bulkFavoriteScreenModel.applyCategorySheet(dialog.mangas, assignment) },
+                preselectLastUsed = true,
+            )
+        }
+        // MIKO <--
 
         is Dialog.BulkAllowDuplicate ->
             BulkAllowDuplicateDialog(
@@ -166,6 +195,37 @@ private fun RemoveMangaDialog(
         mangaToRemove = dialog.manga,
     )
 }
+
+// MIKO --> R1.6
+@Composable
+private fun AddToCategoriesSheet(
+    dialog: Dialog.ChangeMangasCategory,
+    onDismiss: () -> Unit,
+    onConfirm: (CategoryAssignment) -> Unit,
+) {
+    val single = dialog.mangas.singleOrNull()
+    val saved = dialog.mangas.count(Manga::favorite)
+    CategorySheet(
+        title = if (single != null) {
+            stringResource(MKMR.strings.category_sheet_title_add_one, single.title)
+        } else {
+            val count = dialog.mangas.size
+            pluralStringResource(MKMR.plurals.category_sheet_title_add, count, count)
+        },
+        supportingText = if (saved > 0) {
+            pluralStringResource(MKMR.plurals.category_sheet_saved_note, saved, saved)
+        } else {
+            null
+        },
+        initial = dialog.initialSelection.toCategoryChecks(),
+        confirmLabel = stringResource(MR.strings.action_add),
+        onDismissRequest = onDismiss,
+        onConfirm = onConfirm,
+        offerAlwaysUse = true,
+        preselectLastUsed = true,
+    )
+}
+// MIKO <--
 
 @Composable
 private fun ChangeMangasCategoryDialog(

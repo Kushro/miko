@@ -41,6 +41,7 @@ import eu.kanade.presentation.more.settings.widget.SwitchPreferenceWidget
 import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import eu.kanade.tachiyomi.R
+import eu.kanade.tachiyomi.ui.activity.ActivityMoreRow
 import eu.kanade.tachiyomi.ui.more.DownloadQueueState
 import eu.kanade.tachiyomi.util.system.openInBrowser
 import exh.pref.DelegateSourcePreferences
@@ -192,6 +193,9 @@ fun MoreScreen(
                     onPreferenceClick = onClickDownloadQueue,
                 )
             }
+            // MIKO --> R1.3: Activity, right after the download queue
+            item { ActivityMoreRow() }
+            // MIKO <--
             item {
                 TextPreferenceWidget(
                     title = stringResource(MR.strings.categories),

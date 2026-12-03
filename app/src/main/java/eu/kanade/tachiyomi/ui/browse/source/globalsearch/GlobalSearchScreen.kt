@@ -15,6 +15,7 @@ import cafe.adriel.voyager.navigator.currentOrThrow
 import eu.kanade.core.util.ifSourcesLoaded
 import eu.kanade.presentation.browse.GlobalSearchScreen
 import eu.kanade.presentation.browse.components.BulkFavoriteDialogs
+import eu.kanade.presentation.browse.visibleSearchResults
 import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.ui.browse.BulkFavoriteScreenModel
 import eu.kanade.tachiyomi.ui.browse.source.browse.BrowseSourceScreen
@@ -97,13 +98,14 @@ class GlobalSearchScreen(
                     }
                 },
                 onLongClickItem = { manga ->
-                    // KMK -->
-                    if (!bulkFavoriteState.selectionMode) {
-                        bulkFavoriteScreenModel.addRemoveManga(manga, haptic)
-                    } else {
-                        // KMK <--
-                        navigator.push(MangaScreen(manga.id, true))
-                    }
+                    // MIKO --> R1.4: long-press selects, a second one takes the range;
+                    // "Quick add" keeps the inherited add/remove.
+                    bulkFavoriteScreenModel.onCatalogLongPress(
+                        manga = manga,
+                        ordered = { state.visibleSearchResults() },
+                        haptic = haptic,
+                    )
+                    // MIKO <--
                 },
                 // KMK -->
                 bulkFavoriteScreenModel = bulkFavoriteScreenModel,

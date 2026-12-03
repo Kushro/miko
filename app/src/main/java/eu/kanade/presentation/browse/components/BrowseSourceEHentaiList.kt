@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -27,7 +28,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.util.fastAny
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import com.gowtham.ratingbar.ComposeStars
@@ -69,6 +69,9 @@ fun BrowseSourceEHentaiList(
     selection: List<Manga>,
     // KMK <--
 ) {
+    // MIKO --> R1.4 (2.3.7): one set per selection change instead of a linear scan per cell
+    val selectedIds = remember(selection) { selection.mapTo(HashSet(selection.size)) { it.id } }
+    // MIKO <--
     LazyColumn(
         contentPadding = contentPadding,
     ) {
@@ -91,7 +94,7 @@ fun BrowseSourceEHentaiList(
                 onClick = { onMangaClick(manga) },
                 onLongClick = { onMangaLongClick(manga) },
                 // KMK -->
-                isSelected = selection.fastAny { selected -> selected.id == manga.id },
+                isSelected = manga.id in selectedIds,
                 // KMK <--
             )
         }

@@ -94,9 +94,85 @@ id y nombre. Los títulos que cambiaron después no se tocan y se avisa («8 de 
 portadas personalizadas borradas y las descargas eliminadas no vuelven; esas entradas quedan
 como deshechas en parte. `BackupRestorer.restore` llama a `invalidateBefore` una sola vez, en
 un `finally`, así que tras restaurar una copia o sincronizar todas las entradas anteriores
-pasan a «no se puede deshacer». `subscribeRecent`, `items` y `revert` son lo que listará la
-pantalla Actividad (R1.3). Marcar capítulos como leídos en Novedades e Historial todavía no
-entra en el diario.
+pasan a «no se puede deshacer». Marcar capítulos como leídos en Novedades e Historial todavía
+no entra en el diario.
+
+**Pantalla Actividad (R1.3).** Más › Actividad (la fila justo después de «Cola de descargas»)
+y el menú de la biblioteca abren `ActivityScreen` (`ui/activity/`), la lista del diario
+agrupada por día («Hoy», «Ayer» y luego la fecha). Cada fila de 72 dp muestra el icono de la
+acción, el mismo texto que el snackbar («10 movidos a Acción», compartido con
+`receiptCopyText`), «Desde Biblioteca · 22:24» y un botón de texto «Deshacer». Los demás
+estados se dicen con texto y no solo con color: «Deshecho» (atenuado, sin botón), «Deshecho en
+parte» con el motivo («2 cambiaron después», contado a partir de la entrada `REVERT`, o «las
+descargas borradas no se recuperan») y «No se puede deshacer» con el motivo (restauración o
+sincronización). Al tocar una fila se abre una hoja con cada título y su antes → después
+(«Leyendo → Acción»); en una entrada deshecha en parte, los títulos que faltan en la entrada
+de deshacer, comparados por (fuente, url), se marcan como no deshechos. Deshacer llama al mismo
+`ActionJournal.revert` que el snackbar y muestra el resultado en el snackbar de la pantalla.
+Con TalkBack cada fila es un solo nodo («10 movidos a Acción, hoy 22:24, Se puede deshacer»)
+con «Deshacer» como acción personalizada. Las partes puras (`ActivityModels.kt`: agrupación por
+día, título y estado de la fila, líneas del detalle) las cubre `ActivityModelsTest`. Todavía no
+hay sección «En curso»: la actualización de la biblioteca no publica su progreso en WorkManager
+(solo en su notificación), así que una fila determinada «12 de 40» necesita antes `setProgress`
+en `LibraryUpdateJob`.
+
+## Selección, barra de acciones y hojas de categorías
+
+Un solo gesto selecciona en toda lista de títulos o capítulos: mantener pulsado selecciona,
+tocar alterna mientras seleccionas y un segundo mantener pulsado toma el tramo desde el último
+elemento pulsado (catálogo, feed de fuente, búsqueda global, biblioteca, capítulos, Novedades,
+Historial). Una portada seleccionada lleva una insignia de verificación de 24 dp en la esquina
+superior **final**, un marco `primary` de 2 dp y un velo del 12 %; las filas llevan la insignia
+al final. Todo elemento seleccionado expone `selected = true`.
+
+Mientras seleccionas, la barra superior muestra "✕", "15 seleccionados" (y "12 nuevos · 3 ya en
+tu biblioteca" en selecciones mixtas del catálogo), el icono "Seleccionar todo" e "Invertir
+selección" en su menú. Atrás cierra primero la selección. La barra inferior es
+`SelectionActionBar` (`presentation/components/SelectionActionBar.kt`): cada acción lleva icono
+y etiqueta, se ven como mucho cuatro (tres si la escala de fuente pasa de 1,15) y el resto queda
+en "Más".
+
+| Superficie | Visibles | En "Más" |
+|---|---|---|
+| Catálogos | **Añadir a ‹Leyendo›** (FAB extendido) · Categoría… | Quitar de la biblioteca (solo con guardados) |
+| Biblioteca | Mover · Categorías · Leído · Descargar | No leído, Actualizar, Migrar, Fusionar, Quitar de la biblioteca y las acciones condicionales de SY |
+| Capítulos | Leído · Descargar · Marcador | No leído, Marcar anteriores como leídos, Tipo de marcador, Borrar descarga |
+| Novedades | Leído · Descargar · Marcador | No leído, Borrar descarga |
+| Historial | Quitar del historial | Añadir a la biblioteca |
+
+"Añadir a ‹Leyendo›" usa `defaultCategory`; si no está fijada, las categorías confirmadas por
+última vez en la hoja (`miko_last_used_categories`, estado de la app); si tampoco hay, se llama
+"Añadir…" y abre la hoja. Añadir nunca toca los títulos que ya están en la biblioteca.
+"Categoría…" añade los nuevos y recategoriza los guardados (dos entradas en el diario).
+
+La **hoja de categorías** (`CategorySheet.kt`) sustituye al diálogo "Asignar categorías" en el
+catálogo, el añadido masivo, la búsqueda global, los detalles y la biblioteca. El título nombra
+el sujeto, "Predeterminada" es la primera fila, las filas son tri-estado en selecciones mixtas
+(una sola fila conmutable con `Role.Checkbox`), aparece un buscador con más de 8 categorías,
+"+ Nueva categoría" crea una en línea y la deja marcada, y "No volver a preguntar; usar siempre
+«X»" escribe `defaultCategory`.
+
+**Mover a…** (`MoveToCategorySheet.kt`) es una lista de elección única: tocar una fila mueve al
+instante y el snackbar con Deshacer lo confirma. La categoría actual lleva la marca, dice "Están
+aquí" y no se puede tocar. Semántica (`moveAssignment`, con `C` la pestaña activa y `T` el
+destino): por categorías, `(antes − {C}) ∪ {T}`; desde Predeterminada, `{T}`; hacia
+Predeterminada, `antes − {C}`; agrupada por otro criterio o buscando, `{T}` (la hoja avisa
+"Sustituye todas sus categorías"). Cada movimiento es una sola llamada a
+`LibraryMutations.setCategories`.
+
+Las reglas puras (tramo, tri-estado, resultado de la hoja, destino del añadido rápido, mover,
+acciones por superficie y escala de fuente) están en `eu.kanade.domain.selection.SelectionLogic`
+y las cubre `SelectionLogicTest`.
+
+### Lista de comprobación de merge
+
+`MangaBottomActionMenu.kt` (con `LibraryBottomActionMenu`), `BulkSelectionToolbar.kt` y el
+diálogo "Asignar categorías" de `CategoryDialogs.kt` quedan como código heredado sin tocar. En
+cada merge de Komikku, compáralos con `SurfaceSelectionBars.kt`, `CatalogSelection.kt` y
+`CategorySheet.kt`: una acción que upstream añada ahí (selección de biblioteca, capítulos o
+Novedades, una acción masiva del catálogo, una opción del diálogo de categorías) no llega sola a
+Miko. Funciones heredadas que quedan sin uso: `LibraryScreenModel.setMangaCategoriesJournaled`,
+`HistoryScreen.HistorySelectionToolbar`, `CommonMangaItem.selectedOutline`.
 
 ## Verificación
 

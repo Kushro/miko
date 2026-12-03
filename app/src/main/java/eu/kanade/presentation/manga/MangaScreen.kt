@@ -61,17 +61,18 @@ import androidx.compose.ui.util.fastAny
 import androidx.compose.ui.util.fastMap
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
+import eu.kanade.domain.selection.SelectionSurface
 import eu.kanade.domain.source.model.kind
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.browse.RelatedMangaTitle
+import eu.kanade.presentation.components.ChapterSelectionActionBar
 import eu.kanade.presentation.components.LabeledExtendedFloatingActionButton
 import eu.kanade.presentation.components.relativeDateText
 import eu.kanade.presentation.manga.components.ChapterDownloadAction
 import eu.kanade.presentation.manga.components.ChapterHeader
 import eu.kanade.presentation.manga.components.ExpandableMangaDescription
 import eu.kanade.presentation.manga.components.MangaActionRow
-import eu.kanade.presentation.manga.components.MangaBottomActionMenu
 import eu.kanade.presentation.manga.components.MangaChapterListItem
 import eu.kanade.presentation.manga.components.MangaInfoBox
 import eu.kanade.presentation.manga.components.MangaInfoButtons
@@ -1371,8 +1372,12 @@ private fun SharedMangaBottomActionMenu(
     // MIKO <--
     modifier: Modifier = Modifier,
 ) {
-    MangaBottomActionMenu(
+    // MIKO --> R1.5: labelled actions (Read · Download · Bookmark, the rest under "More")
+    ChapterSelectionActionBar(
         visible = selected.isNotEmpty(),
+        selectedCount = selected.size,
+        surface = SelectionSurface.CHAPTERS,
+        // MIKO <--
         modifier = modifier.fillMaxWidth(fillFraction),
         onBookmarkClicked = {
             onMultiBookmarkClicked.invoke(selected.fastMap { it.chapter }, true)

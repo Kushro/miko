@@ -46,6 +46,17 @@ Installing an extension that ships several languages (MangaDex, for example) kee
 only your enabled languages switched on (by default "all", English and the device
 language). Updates do not change these switches.
 
+### Long-press in catalogs
+
+In a source catalog, its feed and global search, long-press a title to start a selection; a
+second long-press takes the range, and the bottom bar offers "Add to ‹Reading›", "Category…"
+and, for saved titles, "Remove from library" (see the library feature page). **Settings →
+Browse → Long-press in catalogs** switches it back to **Quick add**, which adds or removes the
+title at once with the Undo snackbar; the toolbar's selection icon still starts a selection
+then. Fresh installs start on **Select**. An upgrade keeps **Quick add** when the setting was
+never chosen (`CatalogLongPressLegacyDefaultMigration`, version 4, key `pref_catalog_long_press`).
+The feed tab and related titles still use the inherited bulk mode.
+
 ## Source kinds and capabilities
 
 | Kind | Meaning |

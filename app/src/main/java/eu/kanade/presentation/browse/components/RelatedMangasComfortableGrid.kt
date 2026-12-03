@@ -12,8 +12,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.util.fastAny
 import eu.kanade.domain.recommendation.RecommendationProviderId
 import eu.kanade.presentation.browse.RelatedMangaTitle
 import eu.kanade.presentation.browse.RelatedMangasLoadingItem
@@ -47,6 +47,9 @@ fun RelatedMangasComfortableGrid(
     selection: List<Manga>,
     usePanoramaCover: Boolean = false,
 ) {
+    // MIKO --> R1.4 (2.3.7): one set per selection change instead of a linear scan per cell
+    val selectedIds = remember(selection) { selection.mapTo(HashSet(selection.size)) { it.id } }
+    // MIKO <--
     FastScrollLazyVerticalGrid(
         columns = columns,
         contentPadding = contentPadding + PaddingValues(horizontal = MaterialTheme.padding.small), // padding for scrollbar
@@ -134,7 +137,7 @@ fun RelatedMangasComfortableGrid(
                                 ogUrl = manga.thumbnailUrl,
                                 lastModified = manga.coverLastModified,
                             ),
-                            isSelected = selection.fastAny { selected -> selected.id == manga.id },
+                            isSelected = manga.id in selectedIds,
                             usePanoramaCover = usePanoramaCover,
                             fitToPanoramaCover = true,
                             coverAlpha = if (manga.favorite) CommonMangaItemDefaults.BrowseFavoriteCoverAlpha else 1f,

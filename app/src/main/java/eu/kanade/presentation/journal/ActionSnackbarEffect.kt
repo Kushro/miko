@@ -56,8 +56,11 @@ fun ActionSnackbarEffect(snackbarHostState: SnackbarHostState) {
     }
 }
 
-/** What a receipt says, independent of Android resources, so the copy rules are unit-tested. */
-internal sealed interface ReceiptCopy {
+/**
+ * What a receipt says, independent of Android resources, so the copy rules are unit-tested. Also
+ * the title of the matching row in the Activity screen (R1.3).
+ */
+sealed interface ReceiptCopy {
     data class Added(val count: Int, val label: String?) : ReceiptCopy
     data class AllSkipped(val count: Int) : ReceiptCopy
     data class Moved(val count: Int, val label: String) : ReceiptCopy
@@ -90,32 +93,35 @@ internal fun ActionReceipt.toCopy(): Pair<ReceiptCopy, Int>? {
 
 private fun Context.receiptMessage(receipt: ActionReceipt): String? {
     val (copy, skippedNote) = receipt.toCopy() ?: return null
-    val main = when (copy) {
-        is ReceiptCopy.Added -> when {
-            copy.count == 1 && copy.label != null -> stringResource(MKMR.strings.journal_added_to_category, copy.label)
-            copy.count == 1 -> stringResource(MKMR.strings.journal_added_to_library)
-            copy.label != null ->
-                pluralStringResource(MKMR.plurals.journal_added_n_to_category, copy.count, copy.count, copy.label)
-            else -> pluralStringResource(MKMR.plurals.journal_added_n_to_library, copy.count, copy.count)
-        }
-        is ReceiptCopy.AllSkipped ->
-            pluralStringResource(MKMR.plurals.journal_all_already_in_library, copy.count, copy.count)
-        is ReceiptCopy.Moved ->
-            pluralStringResource(MKMR.plurals.journal_moved_n_to_category, copy.count, copy.count, copy.label)
-        is ReceiptCopy.CategoriesUpdated ->
-            pluralStringResource(MKMR.plurals.journal_categories_updated, copy.count, copy.count)
-        is ReceiptCopy.Removed -> if (copy.count == 1) {
-            stringResource(MKMR.strings.journal_removed_from_library)
-        } else {
-            pluralStringResource(MKMR.plurals.journal_removed_n_from_library, copy.count, copy.count)
-        }
-    }
+    val main = receiptCopyText(copy)
     if (skippedNote <= 0) return main
     val note = pluralStringResource(MKMR.plurals.journal_already_in_library, skippedNote, skippedNote)
     return stringResource(MKMR.strings.journal_message_with_note, main, note)
 }
 
-private fun Context.revertMessage(result: RevertResult): String = when (result) {
+/** Shared by the snackbar and the Activity screen rows, so both say exactly the same. */
+internal fun Context.receiptCopyText(copy: ReceiptCopy): String = when (copy) {
+    is ReceiptCopy.Added -> when {
+        copy.count == 1 && copy.label != null -> stringResource(MKMR.strings.journal_added_to_category, copy.label)
+        copy.count == 1 -> stringResource(MKMR.strings.journal_added_to_library)
+        copy.label != null ->
+            pluralStringResource(MKMR.plurals.journal_added_n_to_category, copy.count, copy.count, copy.label)
+        else -> pluralStringResource(MKMR.plurals.journal_added_n_to_library, copy.count, copy.count)
+    }
+    is ReceiptCopy.AllSkipped ->
+        pluralStringResource(MKMR.plurals.journal_all_already_in_library, copy.count, copy.count)
+    is ReceiptCopy.Moved ->
+        pluralStringResource(MKMR.plurals.journal_moved_n_to_category, copy.count, copy.count, copy.label)
+    is ReceiptCopy.CategoriesUpdated ->
+        pluralStringResource(MKMR.plurals.journal_categories_updated, copy.count, copy.count)
+    is ReceiptCopy.Removed -> if (copy.count == 1) {
+        stringResource(MKMR.strings.journal_removed_from_library)
+    } else {
+        pluralStringResource(MKMR.plurals.journal_removed_n_from_library, copy.count, copy.count)
+    }
+}
+
+internal fun Context.revertMessage(result: RevertResult): String = when (result) {
     is RevertResult.Done -> stringResource(MKMR.strings.journal_undone)
     is RevertResult.Partial -> {
         val changed = result.total - result.reverted

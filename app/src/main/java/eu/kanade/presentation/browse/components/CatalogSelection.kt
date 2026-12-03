@@ -1,0 +1,141 @@
+package eu.kanade.presentation.browse.components
+
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Label
+import androidx.compose.material.icons.outlined.BookmarkRemove
+import androidx.compose.material.icons.outlined.LibraryAdd
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import eu.kanade.domain.selection.QuickAddTarget
+import eu.kanade.domain.selection.SelectionActionId
+import eu.kanade.domain.selection.SelectionContext
+import eu.kanade.domain.selection.SelectionSurface
+import eu.kanade.domain.selection.primaryActionCount
+import eu.kanade.domain.selection.quickAddTarget
+import eu.kanade.domain.selection.selectionActionIds
+import eu.kanade.presentation.components.SelectionAction
+import eu.kanade.presentation.components.SelectionActionBar
+import eu.kanade.presentation.components.SelectionTopBar
+import eu.kanade.tachiyomi.ui.browse.BulkFavoriteScreenModel
+import tachiyomi.domain.category.interactor.GetCategories
+import tachiyomi.domain.category.model.Category
+import tachiyomi.domain.library.service.LibraryPreferences
+import tachiyomi.domain.manga.model.Manga
+import tachiyomi.i18n.MR
+import tachiyomi.i18n.miko.MKMR
+import tachiyomi.presentation.core.i18n.pluralStringResource
+import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.collectAsState
+import uy.kohesive.injekt.Injekt
+import uy.kohesive.injekt.api.get
+
+/*
+ * MIKO — R1.4/R1.5: the selection chrome shared by every catalog surface (source catalog, source
+ * feed, global search, feed, related titles), each wired to its own `BulkFavoriteScreenModel`.
+ * A screen swaps `BulkSelectionToolbar` for [CatalogSelectionTopBar] and adds
+ * [CatalogSelectionActionBar] as its bottom bar, each inside a one-call `// MIKO` island.
+ */
+
+/**
+ * Contextual top bar of a catalog selection; [visibleMangas] are the loaded titles in screen
+ * order, for "Select all" and "Invert selection" (each one state update).
+ */
+@Composable
+fun CatalogSelectionTopBar(
+    bulkFavoriteScreenModel: BulkFavoriteScreenModel,
+    state: BulkFavoriteScreenModel.State,
+    visibleMangas: () -> List<Manga>,
+    modifier: Modifier = Modifier,
+) {
+    val saved = state.selection.count(Manga::favorite)
+    val fresh = state.selection.size - saved
+    // "12 new · 3 already in your library", only for mixed selections (2.3.3).
+    val supporting = if (saved > 0 && fresh > 0) {
+        pluralStringResource(MKMR.plurals.selection_new_count, fresh, fresh) + " · " +
+            pluralStringResource(MKMR.plurals.selection_saved_count, saved, saved)
+    } else {
+        null
+    }
+    SelectionTopBar(
+        modifier = modifier,
+        selectedCount = state.selection.size,
+        supportingText = supporting,
+        isRunning = state.isRunning,
+        onClose = { bulkFavoriteScreenModel.toggleSelectionMode(false) },
+        onSelectAll = { bulkFavoriteScreenModel.selectAll(visibleMangas()) },
+        onInvertSelection = { bulkFavoriteScreenModel.invertSelection(visibleMangas()) },
+    )
+}
+
+/**
+ * Bottom bar of a catalog selection (table 2.3.4): "Add to ‹Reading›" as an extended FAB (the
+ * default category, else the categories last used, else "Add…" which opens the sheet),
+ * "Category…", and under "More" "Remove from library" when the selection has saved titles.
+ */
+@Composable
+fun CatalogSelectionActionBar(
+    bulkFavoriteScreenModel: BulkFavoriteScreenModel,
+    state: BulkFavoriteScreenModel.State,
+    modifier: Modifier = Modifier,
+) {
+    val libraryPreferences = remember { Injekt.get<LibraryPreferences>() }
+    val getCategories = remember { Injekt.get<GetCategories>() }
+    val defaultCategory by libraryPreferences.defaultCategory().collectAsState()
+    val lastUsed by libraryPreferences.lastUsedCategories().collectAsState()
+    val allCategories by remember { getCategories.subscribe() }.collectAsState(initial = emptyList())
+    val categories = remember(allCategories) { allCategories.filterNot(Category::isSystemCategory) }
+
+    val target = quickAddTarget(defaultCategory, lastUsed, categories.mapTo(HashSet()) { it.id })
+    val addLabel = when (target) {
+        QuickAddTarget.Ask -> stringResource(MKMR.strings.selection_add_ask)
+        is QuickAddTarget.Categories -> when (target.ids.size) {
+            0 -> stringResource(MKMR.strings.selection_add_to, stringResource(MR.strings.label_default))
+            1 -> stringResource(
+                MKMR.strings.selection_add_to,
+                categories.find { it.id == target.ids.single() }?.name.orEmpty(),
+            )
+            else -> pluralStringResource(MKMR.plurals.selection_add_to_categories, target.ids.size, target.ids.size)
+        }
+    }
+
+    val hasSaved = state.selection.any(Manga::favorite)
+    val hasNew = state.selection.any { !it.favorite }
+    val ids = selectionActionIds(SelectionSurface.CATALOG, SelectionContext(hasSavedTitles = hasSaved))
+    val actions = ids.map { id ->
+        when (id) {
+            SelectionActionId.ADD_TO_LIBRARY -> SelectionAction(
+                id = id,
+                label = addLabel,
+                icon = Icons.Outlined.LibraryAdd,
+                // Adding never touches saved titles, so a selection of only saved ones has nothing to add.
+                enabled = hasNew && !state.isRunning,
+                onClick = { bulkFavoriteScreenModel.addFavorite() },
+            )
+            SelectionActionId.SET_CATEGORIES -> SelectionAction(
+                id = id,
+                label = stringResource(MKMR.strings.selection_category_catalog),
+                icon = Icons.AutoMirrored.Outlined.Label,
+                enabled = !state.isRunning,
+                onClick = bulkFavoriteScreenModel::openCategorySheet,
+            )
+            else -> SelectionAction(
+                id = id,
+                label = stringResource(MKMR.strings.selection_remove_from_library),
+                icon = Icons.Outlined.BookmarkRemove,
+                enabled = !state.isRunning,
+                onClick = bulkFavoriteScreenModel::removeSelectionFromLibrary,
+            )
+        }
+    }
+    SelectionActionBar(
+        modifier = modifier,
+        visible = state.selectionMode,
+        selectedCount = state.selection.size,
+        actions = actions,
+        preferredVisible = primaryActionCount(SelectionSurface.CATALOG),
+        primaryAsFab = true,
+    )
+}

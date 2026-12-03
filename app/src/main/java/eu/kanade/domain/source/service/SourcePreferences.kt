@@ -231,6 +231,18 @@ class SourcePreferences(
 
     /** Restrict the Sources tab to one kind; empty = all. Not backed up (transient filter). */
     fun sourcesTabKindFilter() = preferenceStore.getString(Preference.appStateKey("sources_tab_kind_filter"), "")
+
+    /**
+     * R1.4: what a long-press does on a title in a catalog (source, source feed, global search,
+     * feed, related). Fresh installs select; installs upgraded from a version without this setting
+     * keep the inherited quick add (`CatalogLongPressLegacyDefaultMigration`).
+     */
+    fun catalogLongPress() = preferenceStore.getEnum("pref_catalog_long_press", CatalogLongPress.SELECT)
+
+    enum class CatalogLongPress {
+        SELECT,
+        QUICK_ADD,
+    }
     // MIKO <--
 
     // KMK -->

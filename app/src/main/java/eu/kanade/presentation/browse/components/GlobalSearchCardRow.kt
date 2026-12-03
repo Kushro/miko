@@ -17,7 +17,6 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.util.fastAny
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.library.components.CommonMangaItemDefaults
 import eu.kanade.presentation.library.components.MangaComfortableGridItem
@@ -42,6 +41,9 @@ fun GlobalSearchCardRow(
     selection: List<Manga>,
     // KMK <--
 ) {
+    // MIKO --> R1.4 (2.3.7): one set per selection change instead of a linear scan per cell
+    val selectedIds = remember(selection) { selection.mapTo(HashSet(selection.size)) { it.id } }
+    // MIKO <--
     if (titles.isEmpty()) {
         EmptyResultItem()
         return
@@ -60,7 +62,7 @@ fun GlobalSearchCardRow(
                 onClick = { onClick(title) },
                 onLongClick = { onLongClick(title) },
                 // KMK -->
-                isSelected = selection.fastAny { selected -> selected.id == title.id },
+                isSelected = title.id in selectedIds,
                 // KMK <--
             )
         }

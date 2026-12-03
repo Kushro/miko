@@ -48,6 +48,18 @@ Al instalar una extensión con varios idiomas (MangaDex, por ejemplo) solo queda
 activados tus idiomas habilitados (por defecto "todos", inglés y el idioma del
 dispositivo). Las actualizaciones no cambian esos interruptores.
 
+### Mantener pulsado en catálogos
+
+En el catálogo de una fuente, su feed y la búsqueda global, mantén pulsado un título para
+empezar una selección; un segundo mantener pulsado toma el tramo, y la barra inferior ofrece
+"Añadir a ‹Leyendo›", "Categoría…" y, para los guardados, "Quitar de la biblioteca" (ver la
+página de la biblioteca). **Ajustes → Explorar → Mantener pulsado en catálogos** vuelve a
+**Añadir rápido**, que añade o quita el título al momento con el snackbar de Deshacer; entonces
+el icono de selección de la barra sigue iniciando una selección. Las instalaciones nuevas
+empiezan en **Seleccionar**. Al actualizar se queda en **Añadir rápido** si nunca elegiste el
+ajuste (`CatalogLongPressLegacyDefaultMigration`, versión 4, clave `pref_catalog_long_press`).
+La pestaña Feed y los títulos relacionados siguen con el modo masivo heredado.
+
 ## Tipos y capacidades
 
 | Tipo | Significado |

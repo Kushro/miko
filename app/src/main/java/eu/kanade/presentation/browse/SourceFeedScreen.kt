@@ -22,6 +22,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import dev.icerock.moko.resources.StringResource
+import eu.kanade.presentation.browse.components.CatalogSelectionActionBar
+import eu.kanade.presentation.browse.components.CatalogSelectionTopBar
 import eu.kanade.presentation.browse.components.GlobalSearchCardRow
 import eu.kanade.presentation.browse.components.GlobalSearchErrorResultItem
 import eu.kanade.presentation.browse.components.GlobalSearchLoadingResultItem
@@ -30,7 +32,6 @@ import eu.kanade.presentation.browse.components.bulkSelectionButton
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.components.AppBarTitle
-import eu.kanade.presentation.components.BulkSelectionToolbar
 import eu.kanade.presentation.components.LabeledExtendedFloatingActionButton
 import eu.kanade.presentation.components.SearchToolbar
 import eu.kanade.presentation.journal.ActionSnackbarEffect
@@ -140,22 +141,13 @@ fun SourceFeedScreen(
         topBar = { scrollBehavior ->
             // KMK -->
             if (bulkFavoriteState.selectionMode) {
-                BulkSelectionToolbar(
-                    selectedCount = bulkFavoriteState.selection.size,
-                    isRunning = bulkFavoriteState.isRunning,
-                    onClickClearSelection = bulkFavoriteScreenModel::toggleSelectionMode,
-                    onChangeCategoryClick = bulkFavoriteScreenModel::addFavorite,
-                    onSelectAll = {
-                        items.mapNotNull { it.results }
-                            .flatten()
-                            .forEach { bulkFavoriteScreenModel.select(it) }
-                    },
-                    onReverseSelection = {
-                        items.mapNotNull { it.results }
-                            .flatten()
-                            .let { bulkFavoriteScreenModel.reverseSelection(it) }
-                    },
+                // MIKO --> R1.4: contextual top bar; the actions moved to the bottom bar
+                CatalogSelectionTopBar(
+                    bulkFavoriteScreenModel = bulkFavoriteScreenModel,
+                    state = bulkFavoriteState,
+                    visibleMangas = { items.mapNotNull { it.results }.flatten() },
                 )
+                // MIKO <--
             } else {
                 // KMK <--
                 SourceFeedToolbar(
@@ -193,6 +185,9 @@ fun SourceFeedScreen(
         },
         // MIKO --> R1.2
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        // MIKO <--
+        // MIKO --> R1.5
+        bottomBar = { CatalogSelectionActionBar(bulkFavoriteScreenModel, bulkFavoriteState) },
         // MIKO <--
     ) { paddingValues ->
         Crossfade(targetState = isLoading, label = "source_feed") { state ->

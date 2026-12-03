@@ -45,12 +45,14 @@ import dev.icerock.moko.resources.StringResource
 import eu.kanade.core.util.ifSourcesLoaded
 import eu.kanade.domain.manga.model.hasCustomCover
 import eu.kanade.domain.manga.model.toSManga
+import eu.kanade.domain.selection.CategoryCheck
 import eu.kanade.domain.source.model.SourceFeature
 import eu.kanade.domain.source.model.kind
 import eu.kanade.domain.source.service.SourceCapabilitiesCache
 import eu.kanade.presentation.browse.components.BulkFavoriteDialogs
 import eu.kanade.presentation.browse.components.SourceInfoDialog
-import eu.kanade.presentation.category.components.ChangeCategoryDialog
+import eu.kanade.presentation.category.components.CategorySheet
+import eu.kanade.presentation.category.components.toCategoryChecks
 import eu.kanade.presentation.components.NavigatorAdaptiveSheet
 import eu.kanade.presentation.journal.ActionSnackbarEffect
 import eu.kanade.presentation.manga.ChapterSettingsDialog
@@ -84,7 +86,6 @@ import eu.kanade.tachiyomi.ui.browse.source.SourcesScreen
 import eu.kanade.tachiyomi.ui.browse.source.browse.BrowseSourceScreen
 import eu.kanade.tachiyomi.ui.browse.source.feed.SourceFeedScreen
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.GlobalSearchScreen
-import eu.kanade.tachiyomi.ui.category.CategoryScreen
 import eu.kanade.tachiyomi.ui.deeplink.MikoEntryLink
 import eu.kanade.tachiyomi.ui.home.HomeScreen
 import eu.kanade.tachiyomi.ui.manga.comments.SourceCommentsScreen
@@ -135,6 +136,7 @@ import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.i18n.miko.MKMR
 import tachiyomi.i18n.sy.SYMR
+import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.source.kotatsu.KotatsuSource
 import uy.kohesive.injekt.Injekt
@@ -558,14 +560,26 @@ class MangaScreen(
         when (val dialog = successState.dialog) {
             null -> {}
             is MangaScreenModel.Dialog.ChangeCategory -> {
-                ChangeCategoryDialog(
-                    initialSelection = dialog.initialSelection,
-                    onDismissRequest = onDismissRequest,
-                    onEditCategories = { navigator.push(CategoryScreen()) },
-                    onConfirm = { include, _ ->
-                        screenModel.moveMangaToCategoriesAndAddToLibrary(dialog.manga, include)
+                // MIKO --> R1.6: the category sheet replaces the "Set categories" dialog (MNG-02)
+                val initial = remember(dialog) { dialog.initialSelection.toCategoryChecks() }
+                val saved = dialog.manga.favorite
+                CategorySheet(
+                    title = if (saved) {
+                        stringResource(MKMR.strings.category_sheet_title_edit_one, dialog.manga.title)
+                    } else {
+                        stringResource(MKMR.strings.category_sheet_title_add_one, dialog.manga.title)
                     },
+                    initial = initial,
+                    confirmLabel = stringResource(if (saved) MR.strings.action_save else MR.strings.action_add),
+                    onDismissRequest = onDismissRequest,
+                    onConfirm = { assignment ->
+                        val current = initial.filterValues { it == CategoryCheck.CHECKED }.keys.toList()
+                        screenModel.moveMangaToCategoriesAndAddToLibrary(dialog.manga, assignment.resolve(current))
+                    },
+                    offerAlwaysUse = !saved,
+                    preselectLastUsed = !saved,
                 )
+                // MIKO <--
             }
             is MangaScreenModel.Dialog.DeleteChapters -> {
                 DeleteChaptersDialog(

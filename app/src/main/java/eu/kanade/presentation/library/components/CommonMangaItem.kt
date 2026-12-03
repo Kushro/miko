@@ -19,12 +19,10 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableFloatState
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -36,11 +34,15 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import eu.kanade.presentation.components.SelectionCheckBadge
+import eu.kanade.presentation.components.selectionFrame
 import eu.kanade.presentation.manga.components.MangaCover
 import eu.kanade.presentation.manga.components.MangaCoverHide
 import eu.kanade.presentation.manga.components.RatioSwitchToPanorama
@@ -126,7 +128,9 @@ fun MangaCompactGridItem(
                 }
             },
             badgesStart = coverBadgeStart,
-            badgesEnd = coverBadgeEnd,
+            // MIKO --> R1.4: the check badge takes the end corner while selected
+            badgesEnd = coverBadgeEnd.takeUnless { isSelected },
+            // MIKO <--
             content = {
                 if (title != null) {
                     CoverTextOverlay(
@@ -298,7 +302,9 @@ fun MangaComfortableGridItem(
                 },
                 // KMK <--
                 badgesStart = coverBadgeStart,
-                badgesEnd = coverBadgeEnd,
+                // MIKO --> R1.4: the check badge takes the end corner while selected
+                badgesEnd = coverBadgeEnd.takeUnless { isSelected },
+                // MIKO <--
                 content = {
                     if (onClickContinueReading != null) {
                         ContinueReadingButton(
@@ -402,17 +408,23 @@ private fun GridItemSelectable(
                 onClick = onClick,
                 onLongClick = onLongClick,
             )
-            .selectedOutline(isSelected = isSelected, color = MaterialTheme.colorScheme.secondary)
+            // MIKO --> R1.4: one selection mark everywhere (frame, veil, check badge, semantics)
+            // instead of the filled `secondary` outline and its `onSecondary` text.
+            // .selectedOutline(isSelected = isSelected, color = MaterialTheme.colorScheme.secondary)
+            .selectionFrame(selected = isSelected)
+            // MIKO <--
             .padding(4.dp),
     ) {
-        val contentColor = if (isSelected) {
-            MaterialTheme.colorScheme.onSecondary
-        } else {
-            LocalContentColor.current
+        // MIKO -->
+        content()
+        if (isSelected) {
+            SelectionCheckBadge(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(8.dp),
+            )
         }
-        CompositionLocalProvider(LocalContentColor provides contentColor) {
-            content()
-        }
+        // MIKO <--
     }
 }
 
@@ -448,6 +460,9 @@ fun MangaListItem(
     Row(
         modifier = Modifier
             .selectedBackground(isSelected)
+            // MIKO --> R1.4: announce the state, not only tint it
+            .semantics { selected = isSelected }
+            // MIKO <--
             .height(56.dp)
             .combinedClickable(
                 onClick = onClick,
@@ -491,6 +506,11 @@ fun MangaListItem(
             style = MaterialTheme.typography.bodyMedium,
         )
         BadgeGroup(content = badge)
+        // MIKO --> R1.4: the check badge sits at the end of a selected row and replaces nothing
+        if (isSelected) {
+            SelectionCheckBadge(modifier = Modifier.padding(start = 8.dp))
+        }
+        // MIKO <--
         if (onClickContinueReading != null) {
             ContinueReadingButton(
                 size = ContinueReadingButtonSizeSmall,

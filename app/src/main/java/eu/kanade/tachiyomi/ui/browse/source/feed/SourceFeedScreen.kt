@@ -164,11 +164,14 @@ class SourceFeedScreen(val sourceId: Long) : Screen() {
                                 .isNotEmpty()
                         },
                     onLongClickManga = { manga ->
-                        if (!bulkFavoriteState.selectionMode) {
-                            bulkFavoriteScreenModel.addRemoveManga(manga, haptic)
-                        } else {
-                            navigator.push(MangaScreen(manga.id, true))
-                        }
+                        // MIKO --> R1.4: long-press selects, a second one takes the range;
+                        // "Quick add" keeps the inherited add/remove.
+                        bulkFavoriteScreenModel.onCatalogLongPress(
+                            manga = manga,
+                            ordered = { state.items.mapNotNull { it.results }.flatten() },
+                            haptic = haptic,
+                        )
+                        // MIKO <--
                     },
                     bulkFavoriteScreenModel = bulkFavoriteScreenModel,
                     // KMK <--
