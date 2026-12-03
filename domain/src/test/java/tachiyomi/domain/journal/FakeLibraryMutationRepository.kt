@@ -6,9 +6,12 @@ import tachiyomi.domain.journal.model.ActionItem
 import tachiyomi.domain.journal.model.ActionRecord
 import tachiyomi.domain.journal.model.ActionState
 import tachiyomi.domain.journal.model.CategoryRef
+import tachiyomi.domain.journal.model.ChapterLibraryState
+import tachiyomi.domain.journal.model.ChapterSnapshot
 import tachiyomi.domain.journal.model.MangaLibraryState
 import tachiyomi.domain.journal.model.NewAction
 import tachiyomi.domain.journal.model.NewActionItem
+import tachiyomi.domain.journal.model.NewChapterItem
 import tachiyomi.domain.journal.repository.LibraryMutationRepository
 import tachiyomi.domain.journal.repository.LibraryMutationTransaction
 
@@ -30,6 +33,19 @@ class FakeLibraryMutationRepository : LibraryMutationRepository {
     )
 
     val mangas = mutableMapOf<Long, Row>()
+
+    data class ChapterRow(
+        val mangaId: Long,
+        val url: String,
+        val name: String,
+        val number: Double,
+        var read: Boolean = false,
+        var bookmark: Boolean = false,
+        var lastPageRead: Long = 0L,
+    )
+
+    /** `chapters` rows, by chapter id. */
+    val chapters = mutableMapOf<Long, ChapterRow>()
 
     /** manga id to category ids, as `mangas_categories` rows (may hold 0 only if a test puts it there). */
     val mangaCategories = mutableMapOf<Long, MutableList<Long>>()
@@ -69,6 +85,10 @@ class FakeLibraryMutationRepository : LibraryMutationRepository {
     }
 
     fun categoriesOf(mangaId: Long): List<Long> = mangaCategories[mangaId].orEmpty().sorted()
+
+    fun addChapter(id: Long, mangaId: Long, number: Double, read: Boolean = false, lastPageRead: Long = 0L) {
+        chapters[id] = ChapterRow(mangaId, "/c$number", "Chapter $number", number, read, false, lastPageRead)
+    }
 
     override suspend fun <T> inTransaction(block: suspend LibraryMutationTransaction.() -> T): T {
         check(!inTransaction) { "nested transaction" }
@@ -222,10 +242,68 @@ class FakeLibraryMutationRepository : LibraryMutationRepository {
             actions[actionId] = actions.getValue(actionId)
                 .copy(state = state, stateReason = reason, revertedBy = revertedBy)
         }
+
+        override suspend fun readChapterStates(chapterIds: Collection<Long>): List<ChapterLibraryState> {
+            op("readChapterStates")
+            return chapterIds.distinct().mapNotNull { id ->
+                val chapter = chapters[id] ?: return@mapNotNull null
+                val manga = mangas[chapter.mangaId] ?: return@mapNotNull null
+                ChapterLibraryState(
+                    mangaId = chapter.mangaId,
+                    source = manga.source,
+                    mangaUrl = manga.url,
+                    mangaTitle = manga.title,
+                    chapter = ChapterSnapshot(
+                        chapterId = id,
+                        chapterUrl = chapter.url,
+                        name = chapter.name,
+                        chapterNumber = chapter.number,
+                        read = chapter.read,
+                        bookmark = chapter.bookmark,
+                        lastPageRead = chapter.lastPageRead,
+                    ),
+                )
+            }
+        }
+
+        override suspend fun findChapterId(source: Long, mangaUrl: String, chapterUrl: String): Long? {
+            op("findChapterId")
+            return chapters.entries.firstOrNull { (_, chapter) ->
+                val manga = mangas[chapter.mangaId]
+                manga != null && manga.source == source && manga.url == mangaUrl && chapter.url == chapterUrl
+            }?.key
+        }
+
+        override suspend fun writeChapterState(chapterId: Long, read: Boolean, bookmark: Boolean, lastPageRead: Long) {
+            op("writeChapterState")
+            val chapter = chapters.getValue(chapterId)
+            chapter.read = read
+            chapter.bookmark = bookmark
+            chapter.lastPageRead = lastPageRead
+        }
+
+        override suspend fun insertChapterItems(actionId: Long, items: List<NewChapterItem>) {
+            op("insertChapterItems")
+            items.forEach { item ->
+                this@FakeLibraryMutationRepository.items += ActionItem(
+                    id = nextItemId++,
+                    actionId = actionId,
+                    mangaId = item.mangaId,
+                    source = item.source,
+                    url = item.url,
+                    title = item.title,
+                    before = null,
+                    after = null,
+                    chapterBefore = item.before,
+                    chapterAfter = item.after,
+                )
+            }
+        }
     }
 
     private class State(
         val mangas: Map<Long, Row>,
+        val chapters: Map<Long, ChapterRow>,
         val mangaCategories: Map<Long, List<Long>>,
         val categories: Map<Long, String>,
         val actions: Map<Long, ActionRecord>,
@@ -236,6 +314,8 @@ class FakeLibraryMutationRepository : LibraryMutationRepository {
         fun restore(repo: FakeLibraryMutationRepository) {
             repo.mangas.clear()
             mangas.forEach { (id, row) -> repo.mangas[id] = row.copy() }
+            repo.chapters.clear()
+            chapters.forEach { (id, row) -> repo.chapters[id] = row.copy() }
             repo.mangaCategories.clear()
             mangaCategories.forEach { (id, ids) -> repo.mangaCategories[id] = ids.toMutableList() }
             repo.categories.clear()
@@ -251,6 +331,7 @@ class FakeLibraryMutationRepository : LibraryMutationRepository {
         companion object {
             fun capture(repo: FakeLibraryMutationRepository) = State(
                 mangas = repo.mangas.mapValues { it.value.copy() },
+                chapters = repo.chapters.mapValues { it.value.copy() },
                 mangaCategories = repo.mangaCategories.mapValues { it.value.toList() },
                 categories = repo.categories.toMap(),
                 actions = repo.actions.toMap(),

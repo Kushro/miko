@@ -113,4 +113,25 @@ setLibraryState:
 UPDATE mangas
 SET favorite = :favorite, date_added = :dateAdded, chapter_flags = :chapterFlags, is_syncing = 0
 WHERE _id = :mangaId;
+
+-- Chapter read state, read before and after the interactor and written back on undo ------------
+
+getChapterStates:
+SELECT C._id, C.manga_id, M.source, M.url AS manga_url, M.title, C.url, C.name, C.chapter_number, C.read,
+    C.bookmark, C.last_page_read
+FROM chapters C
+JOIN mangas M ON M._id = C.manga_id
+WHERE C._id IN :chapterIds;
+
+getChapterIdByUrls:
+SELECT C._id
+FROM chapters C
+JOIN mangas M ON M._id = C.manga_id
+WHERE M.source = :source AND M.url = :mangaUrl AND C.url = :chapterUrl
+LIMIT 1;
+
+setChapterState:
+UPDATE chapters
+SET read = :read, bookmark = :bookmark, last_page_read = :lastPageRead, is_syncing = 0
+WHERE _id = :chapterId;
 -- MIKO <--

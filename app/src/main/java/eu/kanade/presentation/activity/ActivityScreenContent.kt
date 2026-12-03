@@ -20,7 +20,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Label
 import androidx.compose.material.icons.automirrored.outlined.Undo
+import androidx.compose.material.icons.outlined.BookmarkAdd
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.DoneAll
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.LibraryAdd
 import androidx.compose.material.icons.outlined.Refresh
@@ -54,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.AdaptiveSheet
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.journal.receiptCopyText
+import eu.kanade.presentation.util.formatChapterNumber
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
 import tachiyomi.core.common.i18n.pluralStringResource
@@ -375,11 +378,23 @@ fun ActivityDetailSheet(
 @Composable
 private fun ActivityDetailRow(line: ActivityDetailLine) {
     val context = LocalContext.current
-    val change = context.stringResource(
+    val beforeAfter = context.stringResource(
         MKMR.strings.activity_before_after,
         context.sideText(line.before),
         context.sideText(line.after),
     )
+    // MIKO: a chapter item reads "Ch. 12: unread → read".
+    val chapter = line.chapter
+    val change = if (chapter != null) {
+        val chapterText = if (chapter.number >= 0) {
+            context.stringResource(MKMR.strings.activity_chapter_number, formatChapterNumber(chapter.number))
+        } else {
+            chapter.name
+        }
+        context.stringResource(MKMR.strings.activity_chapter_change, chapterText, beforeAfter)
+    } else {
+        beforeAfter
+    }
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -435,6 +450,8 @@ private fun ActionKind.icon(): ImageVector = when (this) {
     ActionKind.REMOVE_FROM_LIBRARY -> Icons.Outlined.Delete
     ActionKind.SET_CATEGORIES -> Icons.AutoMirrored.Outlined.Label
     ActionKind.REVERT -> Icons.AutoMirrored.Outlined.Undo
+    ActionKind.SET_READ -> Icons.Outlined.DoneAll
+    ActionKind.SET_BOOKMARK -> Icons.Outlined.BookmarkAdd
     else -> Icons.Outlined.History
 }
 
@@ -501,4 +518,10 @@ private fun Context.sideText(side: LibrarySide): String = when (side) {
     LibrarySide.Unknown -> stringResource(MKMR.strings.activity_side_unknown)
     is LibrarySide.InLibrary -> side.categories.joinToString(", ")
         .ifEmpty { stringResource(MKMR.strings.activity_side_no_category) }
+    is LibrarySide.ChapterRead -> stringResource(
+        if (side.read) MKMR.strings.activity_side_read else MKMR.strings.activity_side_unread,
+    )
+    is LibrarySide.ChapterBookmark -> stringResource(
+        if (side.bookmarked) MKMR.strings.activity_side_bookmarked else MKMR.strings.activity_side_not_bookmarked,
+    )
 }

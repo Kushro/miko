@@ -11,6 +11,8 @@ import tachiyomi.domain.journal.model.ActionOrigin
 import tachiyomi.domain.journal.model.ActionRecord
 import tachiyomi.domain.journal.model.ActionState
 import tachiyomi.domain.journal.model.CategoryRef
+import tachiyomi.domain.journal.model.ChapterActionLabel
+import tachiyomi.domain.journal.model.ChapterSnapshot
 import tachiyomi.domain.journal.model.MangaSnapshot
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -137,5 +139,56 @@ class ActivityModelsTest {
         )
         val revert = listOf(item(10, "/a", snapshot(false), snapshot(true)))
         buildDetailLines(items, revert).map { it.leftAlone } shouldContainExactly listOf(false, true)
+    }
+
+    private fun chapter(id: Long, url: String, read: Boolean, bookmark: Boolean = false) = ChapterSnapshot(
+        chapterId = id,
+        chapterUrl = url,
+        name = "Chapter 12",
+        chapterNumber = 12.0,
+        read = read,
+        bookmark = bookmark,
+        lastPageRead = 0L,
+    )
+
+    private fun chapterItem(id: Long, before: ChapterSnapshot, after: ChapterSnapshot) = ActionItem(
+        id = id,
+        actionId = 1L,
+        mangaId = 1L,
+        source = 1L,
+        url = "/manga",
+        title = "Manga",
+        before = null,
+        after = null,
+        chapterBefore = before,
+        chapterAfter = after,
+    )
+
+    @Test
+    fun `chapter entries read as chapters marked`() {
+        record(1, kind = ActionKind.SET_READ, itemCount = 8, label = ChapterActionLabel.READ).activityTitle() shouldBe
+            ActivityTitle.Receipt(ReceiptCopy.ChaptersChanged(8, ChapterActionLabel.READ))
+    }
+
+    @Test
+    fun `chapter detail shows the chapter and what changed, matched by chapter url`() {
+        val items = listOf(
+            chapterItem(1, chapter(5, "/c12", read = false), chapter(5, "/c12", read = true)),
+            chapterItem(2, chapter(6, "/c13", read = false), chapter(6, "/c13", read = true)),
+            chapterItem(
+                3,
+                chapter(7, "/c14", read = true, bookmark = false),
+                chapter(7, "/c14", read = true, bookmark = true),
+            ),
+        )
+        val revert = listOf(chapterItem(10, chapter(5, "/c12", read = true), chapter(5, "/c12", read = false)))
+        val lines = buildDetailLines(items, revert)
+
+        lines[0].chapter shouldBe ChapterLabel(12.0, "Chapter 12")
+        lines[0].before shouldBe LibrarySide.ChapterRead(false)
+        lines[0].after shouldBe LibrarySide.ChapterRead(true)
+        lines.map { it.leftAlone } shouldContainExactly listOf(false, true, true)
+        lines[2].before shouldBe LibrarySide.ChapterBookmark(false)
+        lines[2].after shouldBe LibrarySide.ChapterBookmark(true)
     }
 }

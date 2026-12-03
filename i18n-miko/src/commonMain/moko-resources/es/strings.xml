@@ -705,4 +705,13 @@
     <string name="pref_catalog_long_press_select">Seleccionar</string>
     <string name="pref_catalog_long_press_quick_add">Añadir rápido</string>
     <string name="pref_catalog_long_press_summary">«Añadir rápido» añade o quita el título al momento, con Deshacer. «Seleccionar» inicia una selección.</string>
+
+    <!-- R1.2 (2.2.8 criterio 3): capítulos leídos / no leídos / con marcador, con Deshacer -->
+    <string name="journal_downloads_deleted">descargas borradas</string>
+    <string name="activity_chapter_number">Cap. %1$s</string>
+    <string name="activity_chapter_change">%1$s: %2$s</string>
+    <string name="activity_side_read">leído</string>
+    <string name="activity_side_unread">no leído</string>
+    <string name="activity_side_bookmarked">con marcador</string>
+    <string name="activity_side_not_bookmarked">sin marcador</string>
 </resources>

@@ -90,6 +90,12 @@ fun ActionRecord.activityTitle(): ActivityTitle {
             ActivityTitle.Receipt(ReceiptCopy.CategoriesUpdated(itemCount))
         }
         ActionKind.REVERT -> ActivityTitle.Undid(itemCount)
+        // MIKO: chapter read / bookmark entries (2.2.8 criterion 3)
+        ActionKind.SET_READ, ActionKind.SET_BOOKMARK -> if (label != null) {
+            ActivityTitle.Receipt(ReceiptCopy.ChaptersChanged(itemCount, label))
+        } else {
+            ActivityTitle.Changed(itemCount)
+        }
         else -> ActivityTitle.Changed(itemCount)
     }
 }
@@ -147,7 +153,17 @@ sealed interface LibrarySide {
 
     /** The stored payload could not be read. */
     data object Unknown : LibrarySide
+
+    /** A chapter item of a read entry: "unread → read". */
+    data class ChapterRead(val read: Boolean) : LibrarySide
+
+    /** A chapter item of a bookmark entry: "no bookmark → bookmark". */
+    data class ChapterBookmark(val bookmarked: Boolean) : LibrarySide
 }
+
+/** Which chapter a chapter item is about: "Ch. 12", or its name when it has no number. */
+@Immutable
+data class ChapterLabel(val number: Double, val name: String)
 
 @Immutable
 data class ActivityDetailLine(
@@ -157,6 +173,8 @@ data class ActivityDetailLine(
     val after: LibrarySide,
     /** True when a partial undo left this title alone because it changed afterwards. */
     val leftAlone: Boolean,
+    /** Set for a chapter item: the line reads "Ch. 12: unread → read" under [title]. */
+    val chapter: ChapterLabel? = null,
 )
 
 fun MangaSnapshot?.toLibrarySide(): LibrarySide = when {
@@ -172,14 +190,43 @@ fun MangaSnapshot?.toLibrarySide(): LibrarySide = when {
  *   entry, null otherwise. A title missing from them, matched by (source, url), was left alone.
  */
 fun buildDetailLines(items: List<ActionItem>, revertItems: List<ActionItem>?): List<ActivityDetailLine> {
-    val restored = revertItems?.map { it.source to it.url }?.toSet()
+    // A chapter is matched by (source, url, chapter url); a title by (source, url).
+    val restored = revertItems?.map { Triple(it.source, it.url, it.chapterUrl) }?.toSet()
     return items.map { item ->
-        ActivityDetailLine(
-            itemId = item.id,
-            title = item.title,
-            before = item.before.toLibrarySide(),
-            after = item.after.toLibrarySide(),
-            leftAlone = restored != null && (item.source to item.url) !in restored,
-        )
+        val leftAlone = restored != null && Triple(item.source, item.url, item.chapterUrl) !in restored
+        if (item.isChapter) {
+            item.toChapterDetailLine(leftAlone)
+        } else {
+            ActivityDetailLine(
+                itemId = item.id,
+                title = item.title,
+                before = item.before.toLibrarySide(),
+                after = item.after.toLibrarySide(),
+                leftAlone = leftAlone,
+            )
+        }
     }
+}
+
+/** Shows what the entry changed: the read state, else the bookmark. */
+private fun ActionItem.toChapterDetailLine(leftAlone: Boolean): ActivityDetailLine {
+    val before = chapterBefore
+    val after = chapterAfter
+    val snapshot = after ?: before
+    val readChanged = before != null && after != null && before.read != after.read
+    val bookmarkChanged = before != null && after != null && before.bookmark != after.bookmark
+    fun side(read: Boolean?, bookmark: Boolean?): LibrarySide = when {
+        readChanged && read != null -> LibrarySide.ChapterRead(read)
+        bookmarkChanged && bookmark != null -> LibrarySide.ChapterBookmark(bookmark)
+        read != null -> LibrarySide.ChapterRead(read)
+        else -> LibrarySide.Unknown
+    }
+    return ActivityDetailLine(
+        itemId = id,
+        title = title,
+        before = side(before?.read, before?.bookmark),
+        after = side(after?.read, after?.bookmark),
+        leftAlone = leftAlone,
+        chapter = snapshot?.let { ChapterLabel(it.chapterNumber, it.name) },
+    )
 }

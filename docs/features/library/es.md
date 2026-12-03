@@ -116,6 +116,25 @@ hay sección «En curso»: la actualización de la biblioteca no publica su prog
 (solo en su notificación), así que una fila determinada «12 de 40» necesita antes `setProgress`
 en `LibraryUpdateJob`.
 
+### Capítulos: leído, no leído y marcador
+
+Marcar capítulos como leídos o no leídos y ponerles o quitarles el marcador en los detalles y en
+Novedades también muestra **Deshacer** ("8 capítulos marcados como leídos"). `ChapterActions`
+(app) llama sin cambios a las escrituras heredadas (`SetReadStatus`, y el repositorio de
+capítulos para el marcador) mediante `ChapterMutations`, en tres pasos: lee el estado de los
+capítulos, ejecuta la escritura **fuera** de toda transacción (borrar descargas nunca retiene la
+base de datos) y, en una sola transacción, vuelve a leer y registra un elemento por capítulo que
+cambió. Un error del interactor no registra nada. Si "borrar tras marcar como leído a mano" elimina descargas, el
+snackbar dice "descargas borradas" y la entrada queda "Deshecho en parte".
+
+Los elementos de capítulo comparten `action_journal_item` con los de título: `before_json` /
+`after_json` guardan un `ChapterSnapshot` marcado con `"level":"chapter"` (leído, marcador, última
+página, url, nombre y número del capítulo). Un capítulo se identifica por (fuente, url del título,
+url del capítulo); el id guardado es solo una pista. Deshacer compara capítulo por capítulo y deja
+en paz el que cambió después (`RevertPlanner.planChapters`). El detalle de Actividad dice
+"Cap. 12: no leído → leído". Historial no tiene hoy acciones de leído ni de marcador, así que no
+registra ninguna.
+
 ## Selección, barra de acciones y hojas de categorías
 
 Un solo gesto selecciona en toda lista de títulos o capítulos: mantener pulsado selecciona,

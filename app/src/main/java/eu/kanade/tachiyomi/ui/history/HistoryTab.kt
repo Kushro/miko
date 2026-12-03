@@ -32,6 +32,7 @@ import eu.kanade.presentation.history.components.HistoryDeleteAllDialog
 import eu.kanade.presentation.history.components.HistoryDeleteDialog
 import eu.kanade.presentation.history.components.HistoryDeleteScopedDialog
 import eu.kanade.presentation.history.components.HistoryFilterDialog
+import eu.kanade.presentation.journal.ActionSnackbarEffect
 import eu.kanade.presentation.manga.DuplicateMangaDialog
 import eu.kanade.presentation.util.Tab
 import eu.kanade.tachiyomi.R
@@ -102,6 +103,9 @@ data object HistoryTab : Tab {
         val navigator = LocalNavigator.currentOrThrow
         val context = LocalContext.current
         val screenModel = rememberScreenModel { HistoryScreenModel() }
+        // MIKO --> "Undo" for the adds of the selection bar (R1.5) and the journaled actions
+        ActionSnackbarEffect(snackbarHostState)
+        // MIKO <--
         val state by screenModel.state.collectAsState()
         // KMK -->
         val settingsScreenModel = rememberScreenModel { HistorySettingsScreenModel() }

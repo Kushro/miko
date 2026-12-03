@@ -107,6 +107,23 @@ detail lines) are covered by `ActivityModelsTest`. No "In progress" section yet:
 update job does not publish its progress to WorkManager (only to its notification), so a
 determinate "12 of 40" row first needs `setProgress` in `LibraryUpdateJob`.
 
+### Chapters: read, unread and bookmark
+
+Marking chapters read or unread and (un)bookmarking them in the details screen and Updates also
+shows **Undo** ("8 chapters marked as read"). `ChapterActions` (app) calls the inherited writes
+unchanged (`SetReadStatus`, and the chapter repository for bookmarks) through
+`ChapterMutations`, in three steps: read the chapters' state, run the write **outside** any
+transaction (so download deletion never holds the database), then in one transaction read again
+and record one item per chapter that changed. An interactor error records nothing. When "delete after manually marked as
+read" removes downloads, the snackbar says "downloads deleted" and the entry ends "Partly undone".
+
+Chapter items share `action_journal_item` with title items: `before_json`/`after_json` hold a
+`ChapterSnapshot` tagged `"level":"chapter"` (read, bookmark, last page read, chapter url, name and
+number). A chapter is identified by (source, title url, chapter url); the stored chapter id is
+only a hint. Undo compares chapter by chapter and leaves a chapter that changed since alone
+(`RevertPlanner.planChapters`). The Activity detail reads "Ch. 12: unread → read". History has
+no read or bookmark action today, so it records none.
+
 ## Selection, the action bar and category sheets
 
 One gesture selects everywhere a list shows titles or chapters: long-press selects, a tap

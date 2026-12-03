@@ -1,9 +1,13 @@
 package tachiyomi.domain.journal.model
 
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
 
 /**
- * MIKO — encodes the [MangaSnapshot] stored in `action_journal_item.before_json` / `after_json`.
+ * MIKO — encodes the [MangaSnapshot] or [ChapterSnapshot] stored in `action_journal_item.before_json` /
+ * `after_json`.
  * Unknown keys are ignored so a later version can add fields without breaking old entries.
  */
 object JournalCodec {
@@ -17,8 +21,26 @@ object JournalCodec {
 
     /** Returns null for a payload this version cannot read; the item then counts as a conflict. */
     fun decode(value: String): MangaSnapshot? = try {
-        json.decodeFromString(MangaSnapshot.serializer(), value)
+        if (isChapterPayload(value)) null else json.decodeFromString(MangaSnapshot.serializer(), value)
     } catch (_: Exception) {
         null
+    }
+
+    fun encodeChapter(snapshot: ChapterSnapshot): String =
+        json.encodeToString(ChapterSnapshot.serializer(), snapshot)
+
+    /** Null for a title payload or one this version cannot read. */
+    fun decodeChapter(value: String): ChapterSnapshot? = try {
+        if (isChapterPayload(value)) json.decodeFromString(ChapterSnapshot.serializer(), value) else null
+    } catch (_: Exception) {
+        null
+    }
+
+    /** The payload kind tag: chapter items carry `"level":"chapter"`, title items no `level` at all. */
+    private fun isChapterPayload(value: String): Boolean = try {
+        val level = json.parseToJsonElement(value).jsonObject["level"]
+        (level as? JsonPrimitive)?.contentOrNull == ChapterSnapshot.LEVEL
+    } catch (_: Exception) {
+        false
     }
 }

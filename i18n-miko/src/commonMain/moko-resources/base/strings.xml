@@ -705,4 +705,13 @@
     <string name="pref_catalog_long_press_select">Select</string>
     <string name="pref_catalog_long_press_quick_add">Quick add</string>
     <string name="pref_catalog_long_press_summary">Quick add adds or removes the title at once, with Undo. Select starts a selection.</string>
+
+    <!-- R1.2 (2.2.8 criterion 3): chapter read / unread / bookmark with Undo -->
+    <string name="journal_downloads_deleted">downloads deleted</string>
+    <string name="activity_chapter_number">Ch. %1$s</string>
+    <string name="activity_chapter_change">%1$s: %2$s</string>
+    <string name="activity_side_read">read</string>
+    <string name="activity_side_unread">unread</string>
+    <string name="activity_side_bookmarked">bookmarked</string>
+    <string name="activity_side_not_bookmarked">no bookmark</string>
 </resources>

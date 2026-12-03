@@ -119,4 +119,22 @@
         <item quantity="one">Add to %1$d category</item>
         <item quantity="other">Add to %1$d categories</item>
     </plurals>
+
+    <!-- R1.2 (2.2.8 criterion 3): chapter read / unread / bookmark with Undo -->
+    <plurals name="journal_chapters_marked_read">
+        <item quantity="one">%1$d chapter marked as read</item>
+        <item quantity="other">%1$d chapters marked as read</item>
+    </plurals>
+    <plurals name="journal_chapters_marked_unread">
+        <item quantity="one">%1$d chapter marked as unread</item>
+        <item quantity="other">%1$d chapters marked as unread</item>
+    </plurals>
+    <plurals name="journal_chapters_bookmarked">
+        <item quantity="one">%1$d chapter bookmarked</item>
+        <item quantity="other">%1$d chapters bookmarked</item>
+    </plurals>
+    <plurals name="journal_chapters_unbookmarked">
+        <item quantity="one">Bookmark removed from %1$d chapter</item>
+        <item quantity="other">Bookmark removed from %1$d chapters</item>
+    </plurals>
 </resources>
