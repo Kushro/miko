@@ -25,16 +25,19 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImagePainter
 import coil3.compose.SubcomposeAsyncImage
+import coil3.request.ImageRequest
 import eu.kanade.presentation.manga.components.MangaCover.Companion.COVER_TEMPLATE_SIZE_BIG
 import eu.kanade.presentation.manga.components.MangaCover.Companion.COVER_TEMPLATE_SIZE_MEDIUM
 import eu.kanade.presentation.manga.components.MangaCover.Companion.COVER_TEMPLATE_SIZE_NORMAL
 import eu.kanade.presentation.manga.components.MangaCover.Size
 import eu.kanade.tachiyomi.R
+import eu.kanade.tachiyomi.data.coil.staticCover
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.asMangaCover
 import tachiyomi.domain.manga.model.MangaCover as DomainMangaCover
@@ -101,8 +104,16 @@ enum class MangaCover(val ratio: Float) {
                 },
             )
 
+        // MIKO -->
+        val context = LocalContext.current
+        val request = remember(context, data) {
+            val builder = (data as? ImageRequest)?.newBuilder() ?: ImageRequest.Builder(context).data(data)
+            builder.staticCover().build()
+        }
+        // MIKO <--
+
         SubcomposeAsyncImage(
-            model = data,
+            model = /* MIKO --> */ request /* MIKO <-- */,
             // KMK -->
             loading = {
                 Box(
