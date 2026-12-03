@@ -38,6 +38,9 @@ fun SwitchPreferenceWidget(
             )
         },
         onPreferenceClick = { onCheckedChanged(!checked) },
+        // MIKO -->
+        switchState = checked,
+        // MIKO <--
     )
 }
 
