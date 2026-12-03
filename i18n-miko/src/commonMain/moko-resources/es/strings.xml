@@ -516,6 +516,7 @@
     <string name="upscaling_overlay_progress">Mejorando… %1$d de %2$d páginas listas</string>
     <string name="upscaling_overlay_done">Las próximas páginas ya están mejoradas</string>
     <string name="upscaling_overlay_error">Problema al mejorar. Toca para abrir los ajustes</string>
+    <string name="pref_show_download_notch">Marcador de descarga en la barra de páginas</string>
     <string name="pref_show_upscale_notch">Marca de mejora en la barra de páginas</string>
     <string name="upscaling_chapter_progress">Progreso del capítulo</string>
     <string name="upscaling_page_number">Página %1$d</string>

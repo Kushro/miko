@@ -295,5 +295,4 @@
     <string name="group_collapse_all">Collapse all groups</string>
     <string name="group_expand_all">Expand all groups</string>
     <string name="group_ignore_categories">Ignore categories</string>
-    <string name="pref_show_download_notch">Download marker on the page slider</string>
 </resources>

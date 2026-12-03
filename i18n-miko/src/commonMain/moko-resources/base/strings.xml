@@ -516,6 +516,7 @@
     <string name="upscaling_overlay_progress">Enhancing… %1$d of %2$d pages ready</string>
     <string name="upscaling_overlay_done">The next pages are already enhanced</string>
     <string name="upscaling_overlay_error">Enhancement problem. Tap to open settings</string>
+    <string name="pref_show_download_notch">Download marker on the page slider</string>
     <string name="pref_show_upscale_notch">Enhancement marker on the page slider</string>
     <string name="upscaling_chapter_progress">Chapter progress</string>
     <string name="upscaling_page_number">Page %1$d</string>
