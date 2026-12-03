@@ -75,6 +75,7 @@ fun MangaChapterListItem(
     // MIKO -->
     bookmarkType: ChapterBookmarkType = ChapterBookmarkType.GENERIC,
     onBookmarkTypeClick: (() -> Unit)? = null,
+    enhancedAtDownload: Boolean = false,
     // MIKO <--
 ) {
     // KMK -->
@@ -233,6 +234,15 @@ fun MangaChapterListItem(
                 }
             }
 
+            // MIKO --> R2.5: "Enhanced" next to the downloaded mark
+            if (enhancedAtDownload && downloadStateProvider() == Download.State.DOWNLOADED) {
+                DownloadEnhancedBadge(
+                    modifier = Modifier
+                        .align(Alignment.CenterVertically)
+                        .padding(start = 4.dp),
+                )
+            }
+            // MIKO <--
             ChapterDownloadIndicator(
                 enabled = downloadIndicatorEnabled,
                 modifier = Modifier.padding(start = 4.dp),

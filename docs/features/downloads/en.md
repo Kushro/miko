@@ -42,6 +42,31 @@ Open the download queue overflow menu, choose the unread-library download action
 and confirm the number of series. Miko queues unread chapters not yet downloaded,
 including existing merged-source handling.
 
+## Enhancing images while downloading
+
+With an enhancement mode on and **Only upscale when downloading** enabled, each page is
+enhanced inside the download, so the chapter reads enhanced offline. That work is now visible:
+
+- **Download queue.** The row of such a download names its phase: "Downloading 9 of 16" while
+  pages arrive, then "Enhancing 4 of 16" (with "· 2 failed" once a page fails), on the same bar.
+  Downloads without enhancement keep the plain "9/16".
+- **Chapter list.** A chapter whose every page was enhanced (or left as it was because it was too
+  large) shows a ✦ mark next to the downloaded check, named "Enhanced when downloaded".
+- **Reader.** With this mode the reader does no live enhancement, so its indicator stays hidden.
+  Instead, for a few seconds after a chapter opens, one line says why its pages are original:
+  downloaded with enhancement off, *n* of *m* pages that failed (with the cause, e.g. the server
+  could not be reached), or read from the source (only downloads are enhanced). For a download,
+  **Enhance now** enhances its files in place and shows "Enhancing 4 of 16" until it ends; open
+  the chapter again to see the result. The line follows the indicator's corner and is hidden when
+  the indicator is set to off.
+- **History.** The enhancement history lists these runs with the "When downloading" label.
+- **Upscaling hub.** The progress card lists each chapter being enhanced on disk ("When
+  downloading · Ch. 12: Enhancing 4 of 16"), so the hub no longer says "Idle" during that work.
+
+A chapter with any failed page is no longer marked as enhanced on disk, so turning live
+enhancement back on later still enhances its pages. Chapters downloaded before this version keep
+their marker and show no badge.
+
 ## Technical reference
 
 Preferences live in `DownloadPreferences` and travel in preference backups.
@@ -49,3 +74,18 @@ Implementation is in `app/.../data/download/`, with pure selection logic in
 `PurgeCandidate.kt`. `DownloadRestrictionsTest` and `DownloadQuotaPolicyTest` cover
 schedule boundaries and purge protections. Queue order remains the priority;
 there is no additional priority field or separate scheduler.
+
+Download-time enhancement (R2.5): `Downloader` calls `DownloadUpscaleProgress.onDownloadStarted`
+once the page list is known; it opens a progress-store entry with `UpscaleOrigin.DOWNLOAD` and
+watches `Download.statusFlow` to close it. `DownloadEnhancer.enhanceImage(…, chapterId)` reports
+each page's `UpscaleResult` (the remote cause comes from `captureUpscaleFailure`). The store never
+rescans the reader cache for, never evicts from the reader, and never resets on settings, cache or
+queue events a download entry. When the download ends, `DownloadEnhancementLedger` keeps a
+`DownloadEnhancementRecord` (app-state preference, not backed up, last 2,000 chapters); the badge
+and the reader notice read it. It is separate from `upscale_history` (R2.4), which is pruned to
+100 rows / 30 days; that history still gets a row with origin DOWNLOAD ("When downloading")
+because `UpscaleHistoryRecorder` follows every store entry. A download without enhancement drops the chapter's record.
+`DownloadReenhancer` is "Enhance now": a folder is enhanced in place; a CBZ is unpacked into the
+app cache and repacked as `<name>_tmp` before replacing the original. `readEnhancedConfigHash`
+now reads the marker inside a CBZ. Pure rules (phase, record, marker, notice) are in
+`DownloadUpscaleRules` and tested by `DownloadUpscaleRulesTest`.

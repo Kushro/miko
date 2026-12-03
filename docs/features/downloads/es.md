@@ -42,6 +42,32 @@ Abre el menú de la cola, elige descargar los capítulos no leídos de la biblio
 confirma la cantidad de series. Miko añade los capítulos sin leer y sin descargar,
 incluyendo el tratamiento existente de fuentes combinadas.
 
+## Mejorar imágenes al descargar
+
+Con un modo de mejora activo y **Solo mejorar al descargar** encendido, cada página se mejora
+dentro de la descarga y el capítulo se lee mejorado sin conexión. Ese trabajo ahora se ve:
+
+- **Cola de descargas.** La fila de esa descarga dice en qué fase está: "Descargando 9 de 16"
+  mientras llegan las páginas y después "Mejorando 4 de 16" (con "· 2 fallaron" cuando falla
+  alguna), con la misma barra. Las descargas sin mejora siguen mostrando "9/16".
+- **Lista de capítulos.** Un capítulo con todas sus páginas mejoradas (o dejadas como estaban por
+  ser demasiado grandes) muestra una marca ✦ junto al indicador de descargado, con el nombre
+  "Mejorado al descargar".
+- **Lector.** En este modo el lector no mejora en vivo, así que su indicador no aparece. En su
+  lugar, durante unos segundos al abrir el capítulo, una línea explica por qué las páginas son las
+  originales: se descargó con la mejora desactivada, *n* de *m* páginas fallaron (con el motivo,
+  por ejemplo que el servidor no respondía) o se lee desde la fuente (solo se mejoran las
+  descargas). En una descarga, **Mejorar ahora** mejora sus archivos en el sitio y muestra
+  "Mejorando 4 de 16" hasta terminar; vuelve a abrir el capítulo para ver el resultado. La línea
+  usa la esquina del indicador y no aparece si el indicador está desactivado.
+- **Historial.** El historial de mejora muestra estas tandas con la etiqueta "Al descargar".
+- **Centro de upscaling.** La tarjeta de progreso lista cada capítulo que se mejora en disco ("Al
+  descargar · Cap. 12: Mejorando 4 de 16"), así que deja de decir "Inactivo" mientras tanto.
+
+Un capítulo con alguna página fallida ya no se marca como mejorado en disco, así que si más
+adelante vuelves a la mejora en vivo, sus páginas se mejoran. Los capítulos descargados antes de
+esta versión conservan su marca y no muestran la insignia.
+
 ## Referencia técnica
 
 Las preferencias están en `DownloadPreferences` y viajan en sus copias de seguridad.
@@ -49,3 +75,19 @@ La implementación está en `app/.../data/download/`; la selección pura, en
 `PurgeCandidate.kt`. `DownloadRestrictionsTest` y `DownloadQuotaPolicyTest` comprueban
 límites de horario y protecciones. El orden de la cola determina la prioridad;
 no hay un segundo campo de prioridad ni un planificador independiente.
+
+Mejora al descargar (R2.5): `Downloader` llama a `DownloadUpscaleProgress.onDownloadStarted` en
+cuanto conoce la lista de páginas; abre una entrada del almacén de progreso con
+`UpscaleOrigin.DOWNLOAD` y observa `Download.statusFlow` para cerrarla.
+`DownloadEnhancer.enhanceImage(…, chapterId)` informa el `UpscaleResult` de cada página (el motivo
+remoto sale de `captureUpscaleFailure`). El almacén nunca rellena una entrada de descarga desde la
+caché del lector, el lector no la expulsa, y los eventos de ajustes, caché o cola no la reinician.
+Al terminar, `DownloadEnhancementLedger` guarda un `DownloadEnhancementRecord` (preferencia de
+estado de la app, fuera de las copias, últimos 2000 capítulos); la insignia y el aviso del lector
+lo leen. Va aparte de `upscale_history` (R2.4), que se recorta a 100 filas / 30 días; ese
+historial igualmente recibe una fila con origen DOWNLOAD ("Al descargar") porque
+`UpscaleHistoryRecorder` sigue todas las entradas del almacén. Una descarga sin mejora borra el registro del capítulo.
+`DownloadReenhancer` es "Mejorar ahora": una carpeta se mejora en su sitio; un CBZ se extrae en la
+caché de la app y se vuelve a empaquetar como `<nombre>_tmp` antes de reemplazar el original.
+`readEnhancedConfigHash` ahora lee la marca dentro de un CBZ. Las reglas puras (fase, registro,
+marca, aviso) están en `DownloadUpscaleRules` y las prueba `DownloadUpscaleRulesTest`.

@@ -25,6 +25,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -33,6 +34,10 @@ import cafe.adriel.voyager.core.model.rememberScreenModel
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import eu.kanade.presentation.components.AppBar
+import eu.kanade.presentation.reader.UPSCALE_PROGRESS_TAB_HISTORY
+import eu.kanade.presentation.reader.UpscaleProgressScreen
+import eu.kanade.presentation.reader.causeText
+import eu.kanade.presentation.reader.downloadPhaseText
 import eu.kanade.presentation.reader.settings.EnhanceOnDownloadSetting
 import eu.kanade.presentation.reader.settings.EnhancementModeSetting
 import eu.kanade.presentation.reader.settings.LocalUpscalerSettings
@@ -41,14 +46,20 @@ import eu.kanade.presentation.util.Screen
 import eu.kanade.presentation.util.ioCoroutineScope
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.util.waifu2x.EnhancementMode
-import eu.kanade.tachiyomi.util.waifu2x.EnhancerState
 import eu.kanade.tachiyomi.util.waifu2x.ImageEnhancementCache
-import eu.kanade.tachiyomi.util.waifu2x.ImageEnhancer
 import eu.kanade.tachiyomi.util.waifu2x.RemoteUpscaler
-import eu.kanade.tachiyomi.util.waifu2x.UpscaleStats
+import eu.kanade.tachiyomi.util.waifu2x.progress.DownloadEnhanceActivity
+import eu.kanade.tachiyomi.util.waifu2x.progress.DownloadUpscaleProgress
+import eu.kanade.tachiyomi.util.waifu2x.progress.UpscaleChapterSummary
+import eu.kanade.tachiyomi.util.waifu2x.progress.UpscaleProgressStore
+import eu.kanade.tachiyomi.util.waifu2x.progress.activeSummary
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import tachiyomi.core.common.i18n.stringResource
+import tachiyomi.domain.upscale.model.UpscaleHistoryConfig
+import tachiyomi.domain.upscale.model.UpscaleHistoryStats
+import tachiyomi.domain.upscale.repository.UpscaleHistoryRepository
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.miko.MKMR
 import tachiyomi.presentation.core.components.material.Scaffold
@@ -69,14 +80,25 @@ class UpscalingHubScreen : Screen() {
         val enhancementMode by screenModel.enhancementMode.collectAsState()
         val serverStatus by screenModel.serverStatus.collectAsState()
         val testUpscaleResult by screenModel.testUpscaleResult.collectAsState()
-        val enhancerState by ImageEnhancer.enhancerState.collectAsState()
+        // MIKO --> R2.1: the same numbers the reader's indicator shows, from the progress store
+        val progressStore = remember { Injekt.get<UpscaleProgressStore>() }
+        val summaryFlow = remember(progressStore) { progressStore.activeSummary() }
+        val progressSummary by summaryFlow.collectAsState(null)
+        // MIKO --> R2.5: work done while downloading shows here too (C2-12)
+        val downloadActivity by remember { DownloadUpscaleProgress.activity() }.collectAsState(emptyList())
+        // MIKO <--
+        // MIKO <--
         val cacheSize by screenModel.cacheSize.collectAsState()
         val cacheFiles by screenModel.cacheFiles.collectAsState()
         val maxCacheMb by screenModel.maxCacheMb.collectAsState()
         val showClearConfirm by screenModel.showClearConfirm.collectAsState()
-        val statsSession by UpscaleStats.session.collectAsState()
-        val lifetimeRemote by screenModel.lifetimeRemote.collectAsState()
-        val lifetimeLocal by screenModel.lifetimeLocal.collectAsState()
+        // MIKO --> R2.4: statistics come from the history rows, so they can't disagree with it (C2-15)
+        val historyStats by remember {
+            Injekt.get<UpscaleHistoryRepository>()
+                .subscribeRecent(UpscaleHistoryConfig.MAX_ENTRIES)
+                .map { UpscaleHistoryStats.from(it) }
+        }.collectAsState(UpscaleHistoryStats.EMPTY)
+        // MIKO <--
 
         if (showClearConfirm) {
             AlertDialog(
@@ -127,13 +149,12 @@ class UpscalingHubScreen : Screen() {
                     }
                 }
                 item {
-                    ProgressCard(state = enhancerState)
+                    ProgressCard(summary = progressSummary, downloads = downloadActivity)
                 }
                 item {
                     StatsCard(
-                        session = statsSession,
-                        lifetimeRemote = lifetimeRemote,
-                        lifetimeLocal = lifetimeLocal,
+                        stats = historyStats,
+                        onOpenHistory = { navigator.push(UpscaleProgressScreen(UPSCALE_PROGRESS_TAB_HISTORY)) },
                     )
                 }
                 item {
@@ -253,7 +274,7 @@ class UpscalingHubScreen : Screen() {
     }
 
     @Composable
-    private fun ProgressCard(state: EnhancerState) {
+    private fun ProgressCard(summary: UpscaleChapterSummary?, downloads: List<DownloadEnhanceActivity>) {
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(
                 modifier = Modifier.padding(16.dp),
@@ -264,44 +285,67 @@ class UpscalingHubScreen : Screen() {
                     style = MaterialTheme.typography.titleMedium,
                 )
 
-                if (state.queueSize == 0 && state.activePage == -1) {
+                // MIKO --> R2.5: chapters enhanced while downloading, one line each
+                downloads.forEach { activity ->
                     Text(
-                        text = stringResource(MKMR.strings.upscaling_hub_idle),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                } else if (state.queueSize > 0) {
-                    Text(
-                        text = stringResource(MKMR.strings.upscaling_hub_queued, state.queueSize.toString()),
+                        text = stringResource(
+                            MKMR.strings.upscaling_hub_download_line,
+                            activity.chapterName,
+                            downloadPhaseText(activity.phase),
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
-
+                // MIKO <--
+                // MIKO --> R2.1: the chapter open in the reader, counted against all its pages
+                if (summary == null) {
+                    if (downloads.isEmpty()) {
+                        Text(
+                            text = stringResource(MKMR.strings.upscaling_hub_idle),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    return@Column
+                }
                 Text(
-                    text = stringResource(MKMR.strings.upscaling_hub_completed, state.sessionCompleted.toString()),
-                    style = MaterialTheme.typography.bodySmall,
+                    text = stringResource(MKMR.strings.upscale_indicator_processing_title, summary.done, summary.total),
+                    style = MaterialTheme.typography.bodyMedium,
                 )
-                Text(
-                    text = stringResource(MKMR.strings.upscaling_hub_failed, state.sessionFailed.toString()),
-                    style = MaterialTheme.typography.bodySmall,
-                )
-
-                if (state.lastError != null) {
+                val pending = summary.queued + summary.working
+                if (pending > 0) {
                     Text(
-                        text = stringResource(MKMR.strings.upscaling_hub_last_error, state.lastError),
+                        text = stringResource(MKMR.strings.upscaling_hub_queued, pending.toString()),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                if (summary.skipped > 0) {
+                    Text(
+                        text = stringResource(MKMR.strings.upscale_indicator_skipped, summary.skipped),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                Text(
+                    text = stringResource(MKMR.strings.upscaling_hub_failed, summary.failed.toString()),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                summary.lastFailure?.let { failure ->
+                    Text(
+                        text = stringResource(MKMR.strings.upscaling_hub_last_error, causeText(failure.cause)),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
                     )
                 }
+                // MIKO <--
             }
         }
     }
 
+    // MIKO --> R2.4: the history's totals over its window (100 chapters / 30 days)
     @Composable
     private fun StatsCard(
-        session: UpscaleStats.Session,
-        lifetimeRemote: Long,
-        lifetimeLocal: Long,
+        stats: UpscaleHistoryStats,
+        onOpenHistory: () -> Unit,
     ) {
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(
@@ -312,56 +356,55 @@ class UpscalingHubScreen : Screen() {
                     text = stringResource(MKMR.strings.upscaling_hub_stats_section),
                     style = MaterialTheme.typography.titleMedium,
                 )
-
                 Text(
-                    text = stringResource(MKMR.strings.upscaling_hub_stats_session),
+                    text = stringResource(MKMR.strings.upscale_stats_window),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary,
                 )
                 Text(
-                    text = stringResource(MKMR.strings.upscaling_hub_stats_enhanced, session.pagesEnhanced.toString()),
+                    text = stringResource(MKMR.strings.upscale_stats_chapters, stats.sessions),
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Text(
-                    text = stringResource(MKMR.strings.upscaling_hub_stats_cache_hits, session.cacheHits.toString()),
-                    style = MaterialTheme.typography.bodySmall,
+                    text = stringResource(
+                        MKMR.strings.upscale_stats_pages,
+                        stats.pagesDone,
+                        stats.pagesOnDevice,
+                        stats.pagesOnServer,
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
                 )
-                if (session.pagesEnhanced > 0) {
+                if (stats.pagesFailed > 0 || stats.pagesSkipped > 0) {
                     Text(
-                        text = stringResource(MKMR.strings.upscaling_hub_stats_avg_time, session.avgMs.toString()),
+                        text = stringResource(MKMR.strings.upscale_stats_failed, stats.pagesFailed, stats.pagesSkipped),
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
-                if (session.bytesIn > 0L || session.bytesOut > 0L) {
+                stats.avgMsPerPage?.let { avg ->
+                    Text(
+                        text = stringResource(MKMR.strings.upscaling_hub_stats_avg_time, avg.toString()),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                // Real traffic only; nothing is shown until the server path reports it.
+                if (stats.bytesSent > 0L || stats.bytesReceived > 0L) {
                     Text(
                         text = stringResource(
                             MKMR.strings.upscaling_hub_stats_bytes,
-                            formatBytes(session.bytesIn),
-                            formatBytes(session.bytesOut),
+                            formatBytes(stats.bytesSent),
+                            formatBytes(stats.bytesReceived),
                         ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-
-                Spacer(modifier = Modifier.height(4.dp))
-
-                Text(
-                    text = stringResource(MKMR.strings.upscaling_hub_stats_lifetime),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                Text(
-                    text = stringResource(MKMR.strings.upscaling_hub_stats_lifetime_remote, lifetimeRemote.toString()),
-                    style = MaterialTheme.typography.bodySmall,
-                )
-                Text(
-                    text = stringResource(MKMR.strings.upscaling_hub_stats_lifetime_local, lifetimeLocal.toString()),
-                    style = MaterialTheme.typography.bodySmall,
-                )
+                OutlinedButton(onClick = onOpenHistory) {
+                    Text(stringResource(MKMR.strings.upscale_stats_open_history))
+                }
             }
         }
     }
+    // MIKO <--
 
     @Composable
     private fun CacheCard(
@@ -483,8 +526,6 @@ class UpscalingHubScreen : Screen() {
         val cacheFiles = MutableStateFlow(0)
         val maxCacheMb = preferences.enhancementCacheMaxSizeMb().stateIn(ioCoroutineScope)
         val showClearConfirm = MutableStateFlow(false)
-        val lifetimeRemote = preferences.totalPagesEnhancedRemote().stateIn(ioCoroutineScope)
-        val lifetimeLocal = preferences.totalPagesEnhancedLocal().stateIn(ioCoroutineScope)
 
         init {
             ImageEnhancementCache.init(appContext)

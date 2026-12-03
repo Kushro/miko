@@ -8,6 +8,79 @@ del lector. El centro de escalado administra modelos, progreso y capítulos mejo
 Los indicadores de la barra muestran descargas y mejoras. Las prioridades de grupos
 de traducción eligen una versión de cada capítulo conservando el progreso de duplicados ocultos.
 
+## Ver el progreso de la mejora mientras lees
+
+Con un modo de mejora activo, un pequeño indicador aparece en una esquina del lector. Cuenta
+sobre todas las páginas del capítulo ("12/40"), así que el total no cambia mientras lees.
+
+| Indicador | Qué significa |
+|---|---|
+| **En cola** | Hay páginas esperando; todavía no ha empezado nada. |
+| **12/40** con anillo | Páginas mejoradas hasta ahora. Una insignia roja con un número indica cuántas fallaron mientras otras siguen en curso. |
+| **Listo** | Todas las páginas están mejoradas u omitidas. Se oculta a los 4 segundos aprox. Las páginas omitidas (demasiado grandes) se cuentan aparte y nunca como mejoradas. |
+| **3 con error** | Ya no queda trabajo y algunas páginas fallaron. Se queda hasta que lo tocas. |
+| **Sin conexión** | El servidor rechazó la conexión o no respondió a tiempo. Se queda hasta que vuelva a responder. |
+| **Configura el servidor** | El modo servidor está activo pero no hay dirección. Tócalo para abrir el ajuste. |
+| **Sin avance** | Hay trabajo pendiente pero no pasa nada desde hace un rato (30 s como mínimo; más con estrategias por lotes). |
+| **En pausa** | La mejora se detuvo un momento para que la lectura siga fluida: el lector tardaba en responder a tu dedo, o el teléfono está muy caliente mientras mejora en el dispositivo. Se reanuda sola tras unos segundos sin tirones. |
+
+Toca el indicador para abrir **Progreso de mejora** (más abajo), con las páginas que
+necesitan atención y la causa de cada fallo. En **Ajustes del lector › Mejora › Indicador de progreso** eliges **Compacto**
+(una píldora), **Detallado** (dos líneas y una barra, por encima del número de página) o
+**Desactivado**, además de la esquina y la opacidad. El indicador se oculta mientras el menú
+del lector está abierto. Los lectores de pantalla oyen el estado completo al enfocar el
+indicador, y un aviso corto solo cuando el estado cambia.
+
+Tras actualizar, la elección del overlay anterior se traslada una sola vez: el panel detallado
+pasa a **Detallado**; la barra, el contador, el anillo y "Desactivado" pasan a **Compacto**.
+Para apagarlo otra vez, elige **Desactivado** en esa pestaña Mejora.
+
+## Franja de mejora y "Progreso de mejora"
+
+Con el menú del lector abierto, el indicador flotante se oculta y su texto pasa a una fila de
+una línea encima de la barra de páginas ("Mejorando · 12 de 40 · falta 1 min 30 s aprox.").
+Bajo la pista de la barra va la **franja de mejora**: un carril con el estado de cada página del
+capítulo, que se distingue por la forma además del color.
+
+| En la franja | Significado |
+|---|---|
+| Relleno verde | Mejorada |
+| Relleno en el color de acento | Mejorándose ahora |
+| Línea fina | En cola |
+| Rojo, con un punto debajo | Con error |
+| Discontinuo | Omitida (demasiado grande) |
+| Carril vacío | Sin empezar |
+| Carril discontinuo | Modo servidor sin servidor configurado |
+| Carril atenuado con una nube tachada | No hay conexión con el servidor |
+
+La marca de descarga sigue sobre la pista, así que las dos se leen a la vez. **Ajustes del
+lector › General › Marcador de descarga en la barra de páginas** sigue encendiendo o apagando la
+marca de descarga, y **Mejora › Marca de mejora en la barra de páginas** enciende o apaga ahora
+la franja. Con el tamaño de pantalla del sistema en grande o más, el carril mide 6 dp en lugar
+de 4 dp. TalkBack lee la barra como "Página 2 de 40. 12 páginas mejoradas, 3 en cola, 1 con
+error".
+
+Toca la fila de estado o el indicador flotante para abrir **Progreso de mejora**. Tiene dos
+pestañas:
+
+- **En curso**: el título del capítulo, su línea de estado y una barra; **Reintentar N
+  fallidas** cuando hay fallos; **Volver a mejorar el capítulo**, que pregunta antes y dice
+  cuántas páginas va a rehacer; la franja a todo el ancho con una marca cada 10 páginas; y los
+  chips **Mejoradas**, **En cola**, **Error** y **Omitidas**, que son la leyenda de la franja y
+  filtran la lista de abajo. Por defecto la lista muestra solo las páginas que necesitan
+  atención (con error u omitidas), cada una con su causa y **Reintentar**. Una página que el
+  límite de texturas del dispositivo recortó dice "Escala efectiva 1,02×, limitada por el
+  dispositivo".
+- **Historial**: los capítulos recientes, del más nuevo al más antiguo: "18 de 18 · 1 min 12 s
+  · En un servidor · fecha", con **Al descargar** o el número de fallos cuando corresponde. Toca
+  una fila para ver el modelo o servidor usado, las páginas omitidas y el último error.
+
+Las mismas dos pestañas se abren a pantalla completa desde **Ajustes › Lector › Panel de mejora de imagen › Ver
+historial**, donde "En curso" lista todos los trabajos activos. Las estadísticas de esa
+pantalla son totales del historial (últimos 30 días, hasta 100 capítulos), así que siempre
+coinciden con él. Los ajustes del lector ya no tienen una quinta pestaña "Progreso del
+capítulo".
+
 ## Mejorar una portada
 
 1. Añade el manga a la biblioteca y abre su portada a pantalla completa.
@@ -41,3 +114,153 @@ modelo/mutex; cambiarlo durante una mejora del lector puede interrumpir la mejor
 esa página. La recompresión usa un temporal y renombrado, comprobando el tamaño antes
 del reemplazo. Las imágenes grandes pueden muestrearse para limitar memoria. Faltan
 comprobaciones de estos recorridos en dispositivos.
+
+### Almacén de progreso de la mejora (R2.1)
+
+`UpscaleProgressStore` (`util/waifu2x/progress/`, singleton de Injekt) guarda un
+`ChapterUpscaleProgress` por capítulo: un `PageState` por página (`NONE`, `QUEUED`, `WORKING`,
+`DONE`, `SKIPPED`, `FAILED`), los fallos con su `FailCause`, una media móvil del tiempo por
+página y el hash de configuración con que se calculó. Nada sondea el disco: la caché se lee una
+vez al abrir el capítulo en el lector (`ReaderUpscaleProgress`) y otra tras cada invalidación.
+
+- **Quién envía eventos.** `ImageEnhancer` (en cola, empezada, resultados de lote, cola
+  vaciada), el decodificador de Coil (hecha, acierto de caché, omitida, fallida) y la ruta
+  directa de los holders para la página visible (`UpscaleEvents.trackRemote`). El upscaler
+  remoto sigue devolviendo `null` al fallar, pero anota la causa en un elemento de corrutina
+  `UpscaleFailureCapture`, así que el decodificador informa `CONNECTION_REFUSED`, `TIMEOUT`,
+  `SERVER_ERROR`, `WRONG_SERVICE` (HTTP 404/405), `NOT_CONFIGURED` o `DECODE` antes de caer a
+  la imagen original. Un lote fallido marca todas sus páginas.
+- **Estado del servidor.** Una conexión rechazada o agotada pone `ServerState.Offline(host)`;
+  una página que el servidor mejora lo devuelve a `Ok`; sin dirección es `NotConfigured`.
+- **Invalidación.** Cambiar modo, modelo, escala, servidor o estrategia llama a
+  `onConfigChanged`, y `ImageEnhancementCache.onInvalidated` avisa de `clear`,
+  `clearChapterCache`, `clearForChapter` y `trimIfNeeded`; las páginas afectadas dejan de
+  contar como hechas hasta la siguiente lectura de la caché.
+- **Sin avance.** El temporizador del propio almacén marca el trabajo pendiente como detenido
+  tras `max(30 s, 3 × ms por página × tamaño del lote)`, nunca por debajo de la espera de 120 s
+  del holder con estrategias por lotes, y con la espera del holder (45 s / 120 s) mientras no
+  hay media.
+- **Reductores y proyecciones.** Todas las transiciones son funciones puras en
+  `UpscaleProgressReducer` (con pruebas unitarias). Las superficies leen proyecciones con
+  `distinctUntilChanged` de `UpscaleProjections.kt`: `activeIndicator()` (indicador del
+  lector), `activeSummary()` (centro y hoja del lector), `activeRows()` (filas por página),
+  `pageStates(chapterId)` (marca de la barra de páginas).
+- **Ya no hay bucle de sondeo.** `ReaderViewModel` ya no consulta archivos de caché; las marcas
+  de la barra de páginas siguen los flujos de estado de las páginas y el almacén mientras el
+  menú está abierto. Se eliminaron las variantes A–D del overlay, `processingStatus`,
+  `PreloadStatus` y los registros por página del enhancer.
+- **Enganches para lo siguiente.** La franja (R2.2) lee `pageStates`/`activeRows`. La hoja de
+  progreso y el historial (R2.4) usan `setPaused` y escriben la fila de historial antes de que
+  `onChapterClosed` desaloje la entrada. La mejora al descargar (R2.5) abrirá entradas con
+  `UpscaleOrigin.DOWNLOAD`; hasta entonces, los eventos de un capítulo sin entrada se descartan.
+  Las comprobaciones del servidor (R2.6) informan con `onServerState`. La protección por
+  bloqueo de entrada (R2.8) usa `PauseReason.INPUT_PROTECTION`.
+- **Indicador.** `UpscaleIndicator` (`presentation/reader/`) se dibuja después de las barras,
+  lee `ReaderPreferences.upscaleIndicator()` (`miko_upscale_indicator`: 0 desactivado, 1
+  compacto, 2 detallado; posición y opacidad reutilizan las claves del overlay anterior) y tiene
+  área táctil de 48 dp, rol de botón, descripción completa y región viva educada.
+  `UpscaleIndicatorLegacyMigration` (versión 4) escribe la clave nueva una vez a partir de
+  `pref_enhancement_overlay_type` cuando nunca se fijó.
+- **Límites conocidos.** Las mitades de una página dividida comparten una casilla. Las páginas
+  omitidas siguen alargando la marca antigua de la barra de páginas, que solo aparece cuando no
+  hay franja.
+
+### Franja, hoja de progreso e historial (R2.2, R2.4)
+
+- **Franja.** `UpscaleStrip.kt` (`presentation/reader/`) dibuja `UpscaleStripState`, que
+  construyen las funciones puras `toStripState`/`buildStripRuns` de `UpscaleStripModel.kt`: las
+  páginas contiguas con el mismo estado forman un solo `StripRun`, así que un capítulo largo
+  dibuja unas pocas formas y no una por página. `ChapterNavigator` la obtiene de
+  `rememberActiveUpscaleStrip()` (la proyección `activeStrip()` del almacén, condicionada por
+  `showUpscaleNotch()`) dentro de islas `// MIKO`: el carril va en la ranura de la pista del
+  deslizador, desplazado 4 dp por debajo, de modo que el giro (barra vertical) y RTL se aplican
+  como a las marcas; la marca de mejora solo se dibuja si no hay franja. La fila de estado
+  (`UpscaleStatusRow`) solo la emite el navegador horizontal, dentro de la columna de la barra
+  inferior; `ReaderActivity` aporta `LocalUpscaleProgressOpener` alrededor de las barras para
+  que abra la hoja. Los colores son los tokens `upscale-state-*` (`upscaleStateColors()`);
+  "hecha" usa verdes fijos (#2E6B3A claro, #8FD7A0 oscuro) porque Material 3 no tiene rol de
+  éxito.
+- **Hoja.** `UpscaleProgressSheet.kt` sustituye a `UpscalingProgressPage`. `ReaderSettingsDialog`
+  la muestra (un `AdaptiveSheet` del 75 % del alto de pantalla, alto completo por debajo de
+  480 dp) cuando se abre en `READER_SETTINGS_UPSCALE_PROGRESS_TAB`; el diálogo queda con cuatro
+  pestañas. Reintentar recarga el visor (`onRequestReload`): las páginas fallidas vuelven a
+  procesarse y las terminadas salen de la caché. "Volver a mejorar el capítulo" llama a
+  `forceReupscale`, que ahora borra el capítulo con el hash del modo en uso
+  (`enhancementConfigHash`) y no siempre con el remoto. `UpscaleProgressScreen` aloja el mismo
+  contenido desde el centro. Las listas de páginas son `LazyColumn` filtradas por las funciones
+  puras `filterPageRows`/`PageFilter`.
+- **Escala efectiva.** El decodificador informa `UpscaleEvents.limited(chapterId, page, scale)`
+  cuando el límite de texturas recorta un resultado (C2-23); el almacén lo guarda en
+  `ChapterUpscaleProgress.limitedScales` hasta que cambian los ajustes o la caché.
+- **Tabla de historial.** `upscale_history` (migración `56.sqm`, mismo DDL en
+  `upscale_history.sq`) guarda una fila por sesión de capítulo: ids de capítulo y manga,
+  títulos, origen (0 lector, 1 descarga), modo, modelo (nombre del modelo local o `host:puerto`),
+  recuentos de páginas, bytes, `started_at`, `updated_at`, `finished_at` (nulo mientras sigue
+  abierta) y `last_error` (el nombre de un `FailCause`). Sin claves foráneas, para que las filas
+  sobrevivan a sus capítulos. No entra en las copias de seguridad.
+  `UpscaleHistoryRepository` / `UpscaleHistoryRepositoryImpl` siguen el patrón del diario de
+  acciones.
+- **Escritura.** `UpscaleHistoryRecorder` sigue la instantánea del almacén (se engancha cuando
+  se crea el almacén, en `AppModule`). Una sesión empieza con la primera página en cola, en
+  curso o con error, así que un capítulo que la caché ya tiene entero no escribe nada. Continúa
+  la última fila del capítulo cuando tiene el mismo origen, modo y modelo y terminó hace menos
+  de 30 minutos; si no, inserta otra. Los recuentos se guardan como mucho cada 2 s; la fila se
+  cierra cuando se desaloja la entrada (lector cerrado o en otro capítulo, descarga terminada) o
+  cambia su hash de configuración. Al arrancar se cierran, en su `updated_at`, las filas que dejó
+  abiertas un proceso muerto, y después se poda a 100 filas y 30 días.
+- **Estadísticas.** `UpscaleHistoryStats.from(rows)` da los totales del centro; los contadores
+  de sesión y "de siempre" ya no se muestran. `UpscaleStats` sigue alimentando las preferencias
+  acumuladas, ahora con actualizaciones atómicas.
+- **Límites conocidos.** `bytes_sent`/`bytes_received` quedan en 0 hasta que el camino remoto
+  informe del tráfico real por capítulo. Todavía no hay un botón de pausa: la cola respeta
+  `ChapterUpscaleProgress.paused` solo para la pausa de protección (R2.8). La barra vertical
+  muestra la franja pero no la fila de estado.
+
+### La lectura sigue fluida con la mejora activa (R2.8)
+
+Lo que R0.17 no cubrió de C2-31 (propuesta 4.9). Las reglas puras están en
+`util/waifu2x/schedule/` y tienen pruebas unitarias (`UpscaleScheduleTest`, `ProtectionPolicyTest`).
+
+- **Trabajo fuera del hilo principal.** `WebtoonPageHolder.setImage` y `PagerPageHolder.setImage`
+  corren en el hilo principal (`MainScope`). En modo servidor buscaban ahí en la caché, leían una
+  página mejorada entera (varios MB) y copiaban dos veces el original; ahora todo eso va en
+  `withIOContext`.
+- **Sin subida dentro del fotograma.** La página mejorada llegaba a la vista como bitmap de
+  software, y RenderThread la subía (hasta el límite de textura del dispositivo, unos 100 MB en
+  una página de tira a 2x) dentro del fotograma que la dibujaba por primera vez, con el hilo
+  principal esperando en `syncAndDrawFrame`: la pila del ANR de C2-31. Ahora
+  `TachiyomiImageDecoder` convierte las páginas mejoradas (`enhanced` o `alreadyUpscaled`, que el
+  cambio de `ReaderPageImageView.replaceWithEnhanced` ahora marca) en bitmaps de hardware en el
+  hilo del decodificador, hasta `GLUtil.DEVICE_TEXTURE_LIMIT`
+  (`UpscaleSchedule.enhancedMayUseHardware`). Si bajaste el **tamaño máximo para decodificar imágenes por hardware** (Avanzado)
+  por debajo de su valor por defecto, se mantienen los bitmaps de software. Las peticiones de la
+  propia cola piden `ARGB_8888`: nadie muestra ese bitmap, así que nunca se sube.
+- **Por delante del lector.** La cola ordena el trabajo con `UpscaleSchedule.rank`: la página
+  actual, luego todas las de delante en orden de lectura y por último las dos de justo detrás.
+  Antes ordenaba solo por distancia, así que la página de detrás empataba con la de delante.
+  `reprioritizeAround` cancela el trabajo en cola de las páginas que quedan a más de dos por
+  detrás (`isFarBehind`); su casilla vuelve a sin estado.
+- **Cada holder sigue su casilla.** `ImageEnhancer.awaitQueuedResult` lee la casilla de su página
+  en el almacén de progreso (en memoria) en lugar de comprobar el archivo de caché cada 500 ms, y
+  ya no se rinde tras 1,5 s de gracia. Solo la página enfocada manda su propia petición al
+  servidor (`holderMayRequest`); `isFocusedTarget` ahora recibe el capítulo, para que la página 3
+  del capítulo siguiente no se confunda con la 3 del actual. Antes, cada holder que la cola no
+  había reclamado en 1,5 s mandaba una petición duplicada, también las páginas del capítulo
+  siguiente, que se enlazan en cuanto la precarga las añade.
+- **Pausa de protección.** `UpscaleFrameMonitor` (lo instala `ReaderActivity`) le pasa a
+  `UpscaleProtection` la duración de cada fotograma (`FrameMetrics`, en su propio hilo) y, desde
+  Android 10, el estado térmico. `ProtectionPolicy` pausa la cola con un fotograma de 500 ms o
+  más, tres de 100 ms o más en 2 s, o calor severo en modo dispositivo, y solo mientras la mejora
+  tiene trabajo pendiente. El desplazamiento por sí solo nunca pausa: en la tira la mejora no
+  avanzaría nunca. Los fotogramas con una duración imposible (las líneas "Davey!
+  duration=9223…ms" de R0.18) se ignoran. Se reanuda tras 5 s sin fotogramas malos; una pausa
+  poco después de reanudar duplica ese tiempo, hasta 60 s. La página en pantalla sigue su propio
+  camino, así que se mejora igual. La pausa se refleja en el almacén como
+  `PauseReason.INPUT_PROTECTION` (indicador: "En pausa para no frenar la lectura") y nunca
+  sustituye ni quita una pausa del usuario. La cola también espera mientras el capítulo que lees
+  tiene `PauseReason.USER`, el gancho para una acción de pausa.
+- **Verificación.** Repite el guion de R0.18 (`r018-phone/run_build.sh`, modos 2 y 3) con una
+  traza de Perfetto en cada repetición, no solo en la primera: el peor deslizamiento entre las
+  repeticiones remotas, los tramos del hilo principal de más de 100 ms cerca de `Requesting to
+  preload chapter`, y si `syncAndDrawFrame` sigue esperando a una subida de textura.
+

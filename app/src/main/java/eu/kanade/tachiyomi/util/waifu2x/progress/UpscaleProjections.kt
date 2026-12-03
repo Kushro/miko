@@ -1,0 +1,125 @@
+package eu.kanade.tachiyomi.util.waifu2x.progress
+
+import androidx.compose.runtime.Immutable
+import eu.kanade.tachiyomi.util.waifu2x.EnhancementMode
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+
+// MIKO --> R2.1 projections: each surface collects only its own small, deduplicated value.
+
+/** What the reader's indicator says (table 2.4.1, columns "Compacto" and "Detallado"). */
+@Immutable
+sealed interface IndicatorState {
+    data object Hidden : IndicatorState
+    data object NotConfigured : IndicatorState
+    data class Queued(val total: Int) : IndicatorState
+
+    /** [failed] > 0 is "enhancing with errors": the count stays, a badge adds the failures. */
+    data class Processing(
+        val done: Int,
+        val total: Int,
+        val failed: Int,
+        val skipped: Int,
+        /** Rounded to 10 s so the value doesn't change between two page events. */
+        val etaMs: Long?,
+    ) : IndicatorState
+
+    data class Done(val done: Int, val total: Int, val skipped: Int) : IndicatorState
+    data class Error(val failed: Int, val total: Int, val cause: FailCause) : IndicatorState
+    data class ServerOffline(val host: String) : IndicatorState
+    data class Paused(val reason: PauseReason, val done: Int, val total: Int) : IndicatorState
+
+    /** [lastEventAt] is on the monotonic clock; the UI shows the real time since then. */
+    data class Stalled(val lastEventAt: Long, val done: Int, val total: Int) : IndicatorState
+}
+
+private const val ETA_STEP_MS = 10_000L
+
+/** Pure: one chapter entry plus the server state to the indicator's state. */
+fun ChapterUpscaleProgress?.toIndicatorState(server: ServerState): IndicatorState {
+    val progress = this ?: return IndicatorState.Hidden
+    if (progress.mode == EnhancementMode.NONE || progress.total == 0) return IndicatorState.Hidden
+    if (progress.mode == EnhancementMode.REMOTE) {
+        when (server) {
+            ServerState.NotConfigured -> return IndicatorState.NotConfigured
+            is ServerState.Offline -> return IndicatorState.ServerOffline(server.host)
+            ServerState.Ok -> Unit
+        }
+    }
+
+    val done = progress.count(PageState.DONE)
+    val skipped = progress.count(PageState.SKIPPED)
+    val failed = progress.count(PageState.FAILED)
+    val total = progress.total
+
+    progress.paused?.let { return IndicatorState.Paused(it, done, total) }
+    if (failed == 0 && done + skipped == total) return IndicatorState.Done(done, total, skipped)
+    // No work left means nothing queued, running or still waiting for its download.
+    val workLeft = done + skipped + failed < total
+    if (failed > 0 && !workLeft) return IndicatorState.Error(failed, total, progress.dominantCause())
+    if (progress.stalled) return IndicatorState.Stalled(progress.lastEventAt, done, total)
+    val working = progress.count(PageState.WORKING)
+    if (done + skipped + failed == 0 && working == 0) return IndicatorState.Queued(total)
+
+    val remaining = total - done - skipped - failed
+    val eta = progress.msPerPage?.let { perPage ->
+        val raw = perPage * remaining
+        ((raw + ETA_STEP_MS - 1) / ETA_STEP_MS) * ETA_STEP_MS
+    }
+    return IndicatorState.Processing(done, total, failed, skipped, eta)
+}
+
+/** The cause most failed pages share; the latest page wins a tie. */
+private fun ChapterUpscaleProgress.dominantCause(): FailCause {
+    val pagesByCause = failures.entries.groupBy({ it.value.cause }, { it.key })
+    return pagesByCause.entries
+        .maxWithOrNull(compareBy<Map.Entry<FailCause, List<Int>>>({ it.value.size }, { it.value.max() }))
+        ?.key
+        ?: FailCause.SERVER_ERROR
+}
+
+fun ChapterUpscaleProgress.toSummary(): UpscaleChapterSummary = UpscaleChapterSummary(
+    chapterId = chapterId,
+    total = total,
+    done = count(PageState.DONE),
+    skipped = count(PageState.SKIPPED),
+    failed = count(PageState.FAILED),
+    queued = count(PageState.QUEUED),
+    working = count(PageState.WORKING),
+    lastFailure = failures.maxByOrNull { it.key }?.value,
+)
+
+fun ChapterUpscaleProgress.toRows(): ImmutableList<UpscalePageRow> =
+    pages.mapIndexed { index, state ->
+        UpscalePageRow(
+            index = index,
+            variant = variants.getOrElse(index) { "" },
+            state = state,
+            failure = failures[index],
+            skip = skips[index],
+            effectiveScale = limitedScales[index],
+        )
+    }.toImmutableList()
+
+fun UpscaleProgressStore.indicator(chapterId: Long): Flow<IndicatorState> =
+    snapshot.map { it.chapters[chapterId].toIndicatorState(it.server) }.distinctUntilChanged()
+
+/** The indicator of the chapter the reader shows now. */
+fun UpscaleProgressStore.activeIndicator(): Flow<IndicatorState> =
+    snapshot.map { s -> s.activeChapterId?.let { s.chapters[it] }.toIndicatorState(s.server) }.distinctUntilChanged()
+
+fun UpscaleProgressStore.activeSummary(): Flow<UpscaleChapterSummary?> =
+    snapshot.map { s -> s.activeChapterId?.let { s.chapters[it] }?.toSummary() }.distinctUntilChanged()
+
+/** Per-page rows of the active chapter; the strip (R2.2) and the sheet (R2.4) build on this. */
+fun UpscaleProgressStore.activeRows(): Flow<ImmutableList<UpscalePageRow>> =
+    snapshot.map { s -> s.activeChapterId?.let { s.chapters[it] }?.toRows() ?: persistentListOf() }.distinctUntilChanged()
+
+/** Page states of one chapter, for the page-slider notch. */
+fun UpscaleProgressStore.pageStates(chapterId: Long): Flow<ImmutableList<PageState>?> =
+    snapshot.map { it.chapters[chapterId]?.pages }.distinctUntilChanged()
+// MIKO <--

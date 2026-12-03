@@ -8,6 +8,9 @@ import android.util.JsonReader
 import android.util.JsonToken
 import android.util.Log
 import dev.icerock.moko.resources.StringResource
+import eu.kanade.tachiyomi.util.waifu2x.progress.FailCause
+import eu.kanade.tachiyomi.util.waifu2x.progress.failCauseForHttpStatus
+import eu.kanade.tachiyomi.util.waifu2x.progress.reportUpscaleFailure
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -107,6 +110,9 @@ object RemoteUpscaler {
     ): Bitmap? = withContext(Dispatchers.IO) {
         if (host.isBlank()) {
             Log.w(TAG, "Remote upscaler host is blank — skipping")
+            // MIKO -->
+            reportUpscaleFailure(FailCause.NOT_CONFIGURED)
+            // MIKO <--
             return@withContext null
         }
 
@@ -131,6 +137,9 @@ object RemoteUpscaler {
             upload(body, encodedSize, host, port, onStatus, ::decodeBitmap)
         } catch (e: Exception) {
             Log.e(TAG, "Remote upscaler failed: ${e.message}", e)
+            // MIKO -->
+            reportUpscaleFailure(e, "$host:$port")
+            // MIKO <--
             onStatus(status(MKMR.strings.remote_status_failed))
             null
         }
@@ -173,10 +182,18 @@ object RemoteUpscaler {
     ): T? = withContext(Dispatchers.IO) {
         if (host.isBlank()) {
             Log.w(TAG, "Remote upscaler host is blank — skipping")
+            // MIKO -->
+            reportUpscaleFailure(FailCause.NOT_CONFIGURED)
+            // MIKO <--
             return@withContext null
         }
         if (input.isEmpty()) return@withContext null
-        val bytes = serverDecodableBytes(input, host, port) ?: return@withContext null
+        // MIKO -->
+        val bytes = serverDecodableBytes(input, host, port) ?: run {
+            reportUpscaleFailure(FailCause.DECODE)
+            return@withContext null
+        }
+        // MIKO <--
 
         onStatus(status(MKMR.strings.remote_status_connecting, "$host:$port"))
         upload(bytes.toRequestBody(octetStreamMediaType), bytes.size.toLong(), host, port, onStatus, read)
@@ -204,6 +221,9 @@ object RemoteUpscaler {
 
                 if (!response.isSuccessful) {
                     Log.e(TAG, "Remote upscaler returned HTTP ${response.code}")
+                    // MIKO -->
+                    reportUpscaleFailure(failCauseForHttpStatus(response.code), "HTTP ${response.code}")
+                    // MIKO <--
                     onStatus(status(MKMR.strings.remote_status_server_error, response.code))
                     return null
                 }
@@ -217,14 +237,23 @@ object RemoteUpscaler {
             }
         } catch (e: ConnectException) {
             Log.e(TAG, "Cannot connect to remote upscaler at $host:$port — is the server running?")
+            // MIKO -->
+            reportUpscaleFailure(e, "$host:$port")
+            // MIKO <--
             onStatus(status(MKMR.strings.remote_status_connection_failed))
             return null
         } catch (e: SocketTimeoutException) {
             Log.e(TAG, "Remote upscaler timed out for $host:$port")
+            // MIKO -->
+            reportUpscaleFailure(e, "$host:$port")
+            // MIKO <--
             onStatus(status(MKMR.strings.remote_status_timeout))
             return null
         } catch (e: Exception) {
             Log.e(TAG, "Remote upscaler failed: ${e.message}", e)
+            // MIKO -->
+            reportUpscaleFailure(e, "$host:$port")
+            // MIKO <--
             onStatus(status(MKMR.strings.remote_status_failed))
             return null
         }
@@ -265,7 +294,13 @@ object RemoteUpscaler {
         onStatus: suspend (String) -> Unit,
         read: (BufferedSource) -> T?,
     ): T? = withContext(Dispatchers.IO) {
-        if (host.isBlank() || imageUrl.isBlank()) return@withContext null
+        // MIKO -->
+        if (host.isBlank()) {
+            reportUpscaleFailure(FailCause.NOT_CONFIGURED)
+            return@withContext null
+        }
+        // MIKO <--
+        if (imageUrl.isBlank()) return@withContext null
 
         try {
             onStatus(status(MKMR.strings.remote_status_requesting_download))
@@ -280,6 +315,9 @@ object RemoteUpscaler {
             client.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {
                     Log.e(TAG, "Remote /upscale/url returned HTTP ${response.code}")
+                    // MIKO -->
+                    reportUpscaleFailure(failCauseForHttpStatus(response.code), "HTTP ${response.code}")
+                    // MIKO <--
                     onStatus(status(MKMR.strings.remote_status_server_error, response.code))
                     return@withContext null
                 }
@@ -291,14 +329,23 @@ object RemoteUpscaler {
             }
         } catch (e: ConnectException) {
             Log.e(TAG, "Cannot connect to remote upscaler at $host:$port — is the server running?")
+            // MIKO -->
+            reportUpscaleFailure(e, "$host:$port")
+            // MIKO <--
             onStatus(status(MKMR.strings.remote_status_connection_failed))
             null
         } catch (e: SocketTimeoutException) {
             Log.e(TAG, "Remote upscaler timed out for $host:$port")
+            // MIKO -->
+            reportUpscaleFailure(e, "$host:$port")
+            // MIKO <--
             onStatus(status(MKMR.strings.remote_status_timeout))
             null
         } catch (e: Exception) {
             Log.e(TAG, "Remote /upscale/url failed: ${e.message}", e)
+            // MIKO -->
+            reportUpscaleFailure(e, "$host:$port")
+            // MIKO <--
             onStatus(status(MKMR.strings.remote_status_failed))
             null
         }
@@ -361,6 +408,9 @@ object RemoteUpscaler {
         onResult: suspend (index: Int, image: ByteArray?) -> Unit,
     ) {
         if (host.isBlank() || images.isEmpty()) {
+            // MIKO -->
+            if (host.isBlank()) reportUpscaleFailure(FailCause.NOT_CONFIGURED)
+            // MIKO <--
             images.indices.forEach { onResult(it, null) }
             return
         }
@@ -380,6 +430,9 @@ object RemoteUpscaler {
         onResult: suspend (index: Int, image: ByteArray?) -> Unit,
     ) {
         if (host.isBlank() || urls.isEmpty()) {
+            // MIKO -->
+            if (host.isBlank()) reportUpscaleFailure(FailCause.NOT_CONFIGURED)
+            // MIKO <--
             urls.indices.forEach { onResult(it, null) }
             return
         }
@@ -424,6 +477,9 @@ object RemoteUpscaler {
             batchClient.newCall(request).executeCancellable { response ->
                 if (!response.isSuccessful) {
                     Log.e(TAG, "Remote $route returned HTTP ${response.code}")
+                    // MIKO -->
+                    reportUpscaleFailure(failCauseForHttpStatus(response.code), "HTTP ${response.code}")
+                    // MIKO <--
                     onStatus(status(MKMR.strings.remote_status_server_error, response.code))
                     return@executeCancellable
                 }
@@ -441,6 +497,9 @@ object RemoteUpscaler {
             // Cancelling the call surfaces here as an IOException; that's not a server failure.
             ensureActive()
             Log.e(TAG, "Remote $route failed: ${e.message}", e)
+            // MIKO -->
+            reportUpscaleFailure(e, "$host:$port")
+            // MIKO <--
             onStatus(status(MKMR.strings.remote_status_batch_failed))
         }
         for (index in 0 until count) {

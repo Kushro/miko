@@ -56,6 +56,7 @@ import tachiyomi.data.source.SourceRepositoryImpl
 import tachiyomi.data.source.StubSourceRepositoryImpl
 import tachiyomi.data.track.TrackRepositoryImpl
 import tachiyomi.data.updates.UpdatesRepositoryImpl
+import tachiyomi.data.upscale.UpscaleHistoryRepositoryImpl
 import tachiyomi.domain.category.interactor.CreateCategoryWithName
 import tachiyomi.domain.category.interactor.DeleteCategory
 import tachiyomi.domain.category.interactor.GetCategories
@@ -135,6 +136,7 @@ import tachiyomi.domain.track.interactor.InsertTrack
 import tachiyomi.domain.track.repository.TrackRepository
 import tachiyomi.domain.updates.interactor.GetUpdates
 import tachiyomi.domain.updates.repository.UpdatesRepository
+import tachiyomi.domain.upscale.repository.UpscaleHistoryRepository
 import uy.kohesive.injekt.api.InjektModule
 import uy.kohesive.injekt.api.InjektRegistrar
 import uy.kohesive.injekt.api.addFactory
@@ -222,6 +224,10 @@ class DomainModule : InjektModule {
         // Chapter read / unread / bookmark with "Undo" (2.2.8, criterion 3)
         addFactory { ChapterMutations(get(), get()) }
         addFactory { ChapterActions(get(), get(), get(), get(), get(), get()) }
+        // MIKO <--
+
+        // MIKO --> R2.4: image-enhancement history (upscale_history)
+        addSingletonFactory<UpscaleHistoryRepository> { UpscaleHistoryRepositoryImpl(get()) }
         // MIKO <--
         addFactory {
             MigrateMangaUseCase(

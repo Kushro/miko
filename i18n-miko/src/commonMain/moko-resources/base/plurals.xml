@@ -141,4 +141,9 @@
         <item quantity="one">Remove %1$d title and delete its downloads?</item>
         <item quantity="other">Remove %1$d titles and delete their downloads?</item>
     </plurals>
+    <!-- MIKO R2.2: spoken summary of the enhancement strip -->
+    <plurals name="upscale_strip_pages_enhanced">
+        <item quantity="one">%1$d page enhanced</item>
+        <item quantity="other">%1$d pages enhanced</item>
+    </plurals>
 </resources>

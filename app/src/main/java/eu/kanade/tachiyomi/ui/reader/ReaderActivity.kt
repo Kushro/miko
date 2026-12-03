@@ -28,7 +28,6 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,7 +36,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -47,6 +45,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -85,14 +84,18 @@ import eu.kanade.presentation.manga.components.labelRes
 import eu.kanade.presentation.reader.ChapterCommentsDialog
 import eu.kanade.presentation.reader.ChapterListDialog
 import eu.kanade.presentation.reader.DisplayRefreshHost
+import eu.kanade.presentation.reader.DownloadEnhanceNoticeLine
+import eu.kanade.presentation.reader.LocalUpscaleProgressOpener
 import eu.kanade.presentation.reader.OrientationSelectDialog
 import eu.kanade.presentation.reader.ReaderContentOverlay
 import eu.kanade.presentation.reader.ReaderPageActionsDialog
 import eu.kanade.presentation.reader.ReaderPageIndicator
 import eu.kanade.presentation.reader.ReadingModeSelectDialog
-import eu.kanade.presentation.reader.UpscalingStatusOverlay
+import eu.kanade.presentation.reader.UpscaleIndicator
 import eu.kanade.presentation.reader.appbars.NavBarType
 import eu.kanade.presentation.reader.appbars.ReaderAppBars
+import eu.kanade.presentation.reader.settings.READER_SETTINGS_UPSCALE_PROGRESS_TAB
+import eu.kanade.presentation.reader.settings.READER_SETTINGS_UPSCALING_TAB
 import eu.kanade.presentation.reader.settings.ReaderSettingsDialog
 import eu.kanade.presentation.theme.TachiyomiTheme
 import eu.kanade.tachiyomi.R
@@ -130,8 +133,8 @@ import eu.kanade.tachiyomi.util.system.toShareIntent
 import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.view.setComposeContent
 import eu.kanade.tachiyomi.util.waifu2x.EnhancementMode
-import eu.kanade.tachiyomi.util.waifu2x.EnhancementOverlayType
-import eu.kanade.tachiyomi.util.waifu2x.ImageEnhancer
+import eu.kanade.tachiyomi.util.waifu2x.progress.IndicatorState
+import eu.kanade.tachiyomi.util.waifu2x.schedule.UpscaleFrameMonitor
 import exh.source.isEhBasedSource
 import exh.util.defaultReaderType
 import exh.util.mangaType
@@ -271,6 +274,9 @@ class ReaderActivity : BaseActivity() {
         binding = ReaderActivityBinding.inflate(layoutInflater)
         setContentView(binding.root)
         binding.setComposeOverlay()
+        // MIKO --> R2.8: frame times and heat drive the enhancement's protection pause
+        UpscaleFrameMonitor.install(this)
+        // MIKO <--
 
         if (viewModel.needsInit()) {
             val manga = intent.extras?.getLong("manga", -1) ?: -1L
@@ -427,47 +433,38 @@ class ReaderActivity : BaseActivity() {
                     )
                 }
 
-                // KMK --> Enhancement overlay: variant (A-D), position, size, opacity, % margin
-                // and tap-to-settings. Rendering lives in UpscalingStatusOverlay.
-                val overlayType by readerPreferences.enhancementOverlayType().collectAsState()
-                val overlayPosition by readerPreferences.enhancementOverlayPosition().collectAsState()
-                val overlayOpacityPct by readerPreferences.enhancementOverlayOpacity().collectAsState()
-                val overlaySize by readerPreferences.enhancementOverlaySize().collectAsState()
-                val overlayMarginPct by readerPreferences.enhancementOverlayMarginPct().collectAsState()
-                val preloadStatus = state.preloadStatus
-                val enhancerState by ImageEnhancer.enhancerState.collectAsState()
-
-                if (overlayType > EnhancementOverlayType.OFF && preloadStatus != null) {
-                    val overlayAlignment = when (overlayPosition) {
-                        1 -> Alignment.BottomEnd
-                        2 -> Alignment.TopStart
-                        3 -> Alignment.TopEnd
-                        else -> Alignment.BottomStart
-                    }
-                    // Percent-based margin: relative to each screen dimension so it scales
-                    // sensibly across phones/tablets and orientations.
-                    val configuration = LocalConfiguration.current
-                    val marginH = (configuration.screenWidthDp * overlayMarginPct / 100f).dp
-                    val marginV = (configuration.screenHeightDp * overlayMarginPct / 100f).dp
-                    UpscalingStatusOverlay(
-                        type = overlayType,
-                        sizeLevel = overlaySize,
-                        opacityPct = overlayOpacityPct,
-                        status = preloadStatus,
-                        hasError = enhancerState.lastError != null,
-                        processingStatus = viewModel.processingStatus,
-                        modifier = Modifier
-                            .align(overlayAlignment)
-                            .navigationBarsPadding()
-                            .padding(horizontal = marginH, vertical = marginV)
-                            .clickable { viewModel.openSettingsDialog() },
-                    )
-                }
-                // KMK <--
-
                 ContentOverlay(state = state)
 
-                AppBars(state = state)
+                // MIKO --> R2.2: the strip's status row opens "Enhancement progress"
+                CompositionLocalProvider(
+                    LocalUpscaleProgressOpener provides {
+                        viewModel.openUpscaleDialog(READER_SETTINGS_UPSCALE_PROGRESS_TAB)
+                    },
+                ) {
+                    AppBars(state = state)
+                }
+                // MIKO <--
+
+                // MIKO --> R2.3: one image-enhancement indicator, drawn after the bars so nothing
+                // ghosts through it; it reads the progress store itself, not [state].
+                UpscaleIndicator(
+                    menuVisible = state.menuVisible,
+                    onClick = { tapped ->
+                        if (tapped == IndicatorState.NotConfigured) {
+                            viewModel.openUpscaleDialog(READER_SETTINGS_UPSCALING_TAB)
+                        } else {
+                            viewModel.openUpscaleDialog(READER_SETTINGS_UPSCALE_PROGRESS_TAB)
+                        }
+                    },
+                )
+                // MIKO <--
+                // MIKO --> R2.5: why a chapter shows original pages with "only when downloading"
+                DownloadEnhanceNoticeLine(
+                    manga = state.manga,
+                    chapter = state.currentChapter,
+                    menuVisible = state.menuVisible,
+                )
+                // MIKO <--
             }
 
             // KMK -->
@@ -512,6 +509,18 @@ class ReaderActivity : BaseActivity() {
                         screenModel = settingsScreenModel,
                     )
                 }
+
+                // MIKO --> the settings sheet opened on an image-enhancement tab
+                is ReaderViewModel.Dialog.UpscaleSettings -> {
+                    ReaderSettingsDialog(
+                        onDismissRequest = onDismissRequest,
+                        onShowMenus = { setMenuVisibility(true) },
+                        onHideMenus = { setMenuVisibility(false) },
+                        screenModel = settingsScreenModel,
+                        initialPage = (state.dialog as? ReaderViewModel.Dialog.UpscaleSettings)?.page ?: 0,
+                    )
+                }
+                // MIKO <--
 
                 is ReaderViewModel.Dialog.ReadingModeSelect -> {
                     ReadingModeSelectDialog(

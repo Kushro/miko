@@ -31,8 +31,9 @@ object RemoteUpscaleStrategy {
 }
 
 /**
- * Reader status-overlay variants, persisted in `ReaderPreferences.enhancementOverlayType()`.
- * -1 means "pending migration from the legacy detail-level pref".
+ * LEGACY reader status-overlay variants, persisted in `ReaderPreferences.enhancementOverlayType()`.
+ * -1 means "pending migration from the legacy detail-level pref". Only read by
+ * `UpscaleIndicatorLegacyMigration` now; the reader shows [UpscaleIndicatorStyle].
  */
 object EnhancementOverlayType {
     const val OFF = 0
@@ -49,6 +50,23 @@ object EnhancementOverlayType {
     /** Type D — circular percentage ring. */
     const val RING = 4
 }
+
+// MIKO --> R2.3
+/** The one reader progress indicator, persisted in `ReaderPreferences.upscaleIndicator()`. */
+object UpscaleIndicatorStyle {
+    const val OFF = 0
+    const val COMPACT = 1
+    const val DETAILED = 2
+
+    /**
+     * The style an upgrade writes from the old overlay variant: the panel becomes the detailed
+     * indicator; the bar, the counter, the ring, "off" and "never set" all become the compact
+     * one, once (design 2.4.3: a deliberate "off" can't be told apart from the old default).
+     */
+    fun fromLegacyOverlay(legacyType: Int): Int =
+        if (legacyType == EnhancementOverlayType.DETAILED) DETAILED else COMPACT
+}
+// MIKO <--
 
 /** Local NCNN model catalog; the index is the `ReaderPreferences.realCuganModel()` value. */
 object UpscaleModels {

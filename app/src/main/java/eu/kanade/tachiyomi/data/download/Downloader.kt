@@ -17,6 +17,7 @@ import eu.kanade.tachiyomi.util.storage.DiskUtil
 import eu.kanade.tachiyomi.util.storage.DiskUtil.NOMEDIA_FILE
 import eu.kanade.tachiyomi.util.storage.saveTo
 import eu.kanade.tachiyomi.util.waifu2x.EnhancementMode
+import eu.kanade.tachiyomi.util.waifu2x.progress.DownloadUpscaleProgress
 import exh.source.MERGED_SOURCE_ID
 import exh.source.isEhBasedSource
 import exh.util.DataSaver
@@ -429,6 +430,9 @@ class Downloader(
                 ?.forEach { it.delete() }
 
             download.status = Download.State.DOWNLOADING
+            // MIKO --> R2.5: an enhanced download reports its pages to the progress store
+            DownloadUpscaleProgress.onDownloadStarted(download, pageList.size, enhanceOnDownload)
+            // MIKO <--
 
             // Start downloading images, consider we can have downloaded images already
             pageList.asFlow().flatMapMerge(concurrency = downloadPreferences.parallelPageLimit().get()) { page ->
@@ -467,8 +471,11 @@ class Downloader(
                 download.source,
             )
 
+            // MIKO --> R2.5: a chapter with pages left original is not marked (the reader would skip them)
+            val markEnhanced = enhanceOnDownload && DownloadUpscaleProgress.mayWriteMarker(download.chapter.id)
+            // MIKO <--
             // KMK --> Write enhancement marker if enhance-on-download was active
-            if (enhanceOnDownload) {
+            if (markEnhanced) {
                 val configHash = DownloadEnhancer.computeConfigHash(readerPreferences)
                 DownloadEnhancer.writeEnhancedMarker(tmpDir, configHash)
             }
@@ -540,7 +547,15 @@ class Downloader(
                 val imageFileAfterSplit = tmpDir.listFiles()?.firstOrNull {
                     it.name!!.startsWith("$filename.") || it.name!!.startsWith("${filename}__001")
                 } ?: file
-                DownloadEnhancer.enhanceImage(context, imageFileAfterSplit, readerPreferences, page.index)
+                DownloadEnhancer.enhanceImage(
+                    context,
+                    imageFileAfterSplit,
+                    readerPreferences,
+                    page.index,
+                    // MIKO -->
+                    chapterId = download.chapter.id,
+                    // MIKO <--
+                )
             }
             // KMK <--
 

@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.data.download
 
+import android.app.Application
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -12,9 +13,17 @@ import eu.kanade.tachiyomi.util.waifu2x.EnhancementMode
 import eu.kanade.tachiyomi.util.waifu2x.ImageEnhancementCache
 import eu.kanade.tachiyomi.util.waifu2x.RemoteUpscaler
 import eu.kanade.tachiyomi.util.waifu2x.Waifu2x
+import eu.kanade.tachiyomi.util.waifu2x.progress.DownloadUpscaleProgress
+import eu.kanade.tachiyomi.util.waifu2x.progress.FailCause
+import eu.kanade.tachiyomi.util.waifu2x.progress.SkipReason
+import eu.kanade.tachiyomi.util.waifu2x.progress.UpscaleResult
+import eu.kanade.tachiyomi.util.waifu2x.progress.captureUpscaleFailure
+import eu.kanade.tachiyomi.util.waifu2x.progress.classifyUpscaleFailure
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import logcat.LogPriority
+import mihon.core.archive.archiveReader
 import tachiyomi.core.common.util.system.logcat
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -51,7 +60,28 @@ object DownloadEnhancer {
         imageFile: UniFile,
         preferences: ReaderPreferences,
         pageIndex: Int,
-    ): Boolean = withContext(Dispatchers.IO) {
+        // MIKO --> R2.5: with a chapter id, the page's progress and result reach the store.
+        chapterId: Long? = null,
+    ): Boolean {
+        if (chapterId != null) DownloadUpscaleProgress.onPageStarted(chapterId, pageIndex)
+        val result = try {
+            enhanceImageResult(context, imageFile, preferences, pageIndex)
+        } catch (e: CancellationException) {
+            if (chapterId != null) DownloadUpscaleProgress.onPageSettled(chapterId, pageIndex)
+            throw e
+        }
+        if (chapterId != null) DownloadUpscaleProgress.onPageResult(chapterId, pageIndex, result)
+        return result is UpscaleResult.Done
+    }
+
+    /** One page, with why it was not enhanced when it wasn't. */
+    private suspend fun enhanceImageResult(
+        context: Context,
+        imageFile: UniFile,
+        preferences: ReaderPreferences,
+        pageIndex: Int,
+    ): UpscaleResult = withContext(Dispatchers.IO) {
+        // MIKO <--
         // KMK --> Remote mode: upscale the file via the server instead of the local NCNN models.
         if (preferences.enhancementMode().get() == EnhancementMode.REMOTE) {
             return@withContext enhanceImageRemote(imageFile, preferences)
@@ -70,7 +100,7 @@ object DownloadEnhancer {
                 imageFile.openInputStream().use { inputStream ->
                     BitmapFactory.decodeStream(inputStream)
                 }
-            } ?: return@withContext false
+            } ?: return@withContext UpscaleResult.Failed(FailCause.DECODE)
 
             var bitmap = originalBitmap
 
@@ -92,7 +122,7 @@ object DownloadEnhancer {
             val shouldResize = preferences.realCuganResizeLargeImage().get()
             if (exceedsLimit && !shouldResize) {
                 bitmap.recycle()
-                return@withContext false
+                return@withContext UpscaleResult.Skipped(SkipReason.TOO_LARGE)
             }
 
             // Performance mode
@@ -119,7 +149,7 @@ object DownloadEnhancer {
 
             if (!initialized) {
                 bitmap.recycle()
-                return@withContext false
+                return@withContext UpscaleResult.Failed(FailCause.DECODE, "model init")
             }
 
             // Process the image
@@ -159,14 +189,15 @@ object DownloadEnhancer {
 
                 if (bitmap != result) bitmap.recycle()
                 result.recycle()
-                true
+                UpscaleResult.Done()
             } else {
                 bitmap.recycle()
-                false
+                UpscaleResult.Failed(FailCause.DECODE)
             }
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             logcat(LogPriority.ERROR, e) { "DownloadEnhancer: Failed to enhance image" }
-            false
+            UpscaleResult.Failed(FailCause.DECODE, e.message)
         }
     }
 
@@ -176,17 +207,20 @@ object DownloadEnhancer {
     private suspend fun enhanceImageRemote(
         imageFile: UniFile,
         preferences: ReaderPreferences,
-    ): Boolean = withContext(Dispatchers.IO) {
+    ): UpscaleResult = withContext(Dispatchers.IO) {
+        val host = preferences.remoteUpscalerHost().get()
+        val port = preferences.remoteUpscalerPort().get()
         try {
-            val host = preferences.remoteUpscalerHost().get()
-            val port = preferences.remoteUpscalerPort().get()
-            if (host.isBlank()) return@withContext false
+            if (host.isBlank()) return@withContext UpscaleResult.Failed(FailCause.NOT_CONFIGURED)
 
             // Upload the file as downloaded; the server decodes it, so there's no need to decode
             // it here and re-encode it as a (larger) PNG first.
             val originalBytes = imageFile.openInputStream().use { it.readBytes() }
 
-            val raw = RemoteUpscaler.processRaw(originalBytes, host, port) ?: return@withContext false
+            // MIKO --> R2.5: keep the cause the upscaler recorded instead of a bare "no"
+            val (raw, failure) = captureUpscaleFailure { RemoteUpscaler.processRaw(originalBytes, host, port) }
+            if (raw == null) return@withContext failure ?: UpscaleResult.Failed(FailCause.SERVER_ERROR)
+            // MIKO <--
 
             // Fast path: the server's output already has this file's format and nothing needs the
             // pixels (no ink filter) — write the bytes as they are, reading only the header.
@@ -203,7 +237,7 @@ object DownloadEnhancer {
                 val fitted = ImageEnhancementCache.displayableBytes(raw)
                 if (fitted === raw) {
                     imageFile.openOutputStream().use { it.write(raw) }
-                    return@withContext true
+                    return@withContext UpscaleResult.Done()
                 }
             }
 
@@ -234,13 +268,15 @@ object DownloadEnhancer {
 
                 if (processed != result) processed.recycle()
                 result.recycle()
-                true
+                UpscaleResult.Done()
             } else {
-                false
+                UpscaleResult.Failed(FailCause.DECODE)
             }
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             logcat(LogPriority.ERROR, e) { "DownloadEnhancer: Failed to enhance image via remote server" }
-            false
+            val cause = classifyUpscaleFailure(e)
+            UpscaleResult.Failed(cause, if (cause.isServerUnreachable) "$host:$port" else e.message)
         }
     }
 
@@ -277,6 +313,10 @@ object DownloadEnhancer {
      * Returns null if the chapter was not enhanced or the marker is missing.
      */
     fun readEnhancedConfigHash(chapterDir: UniFile): String? {
+        // MIKO --> R2.5: a CBZ carries the marker inside the archive; `findFile` on a file never
+        // finds it, so enhanced CBZ downloads used to read as not enhanced.
+        if (chapterDir.isFile) return readArchiveMarker(chapterDir)
+        // MIKO <--
         return try {
             // MIKO --> accept the legacy KomikkUP marker as well
             val marker = chapterDir.findFile(ENHANCED_MARKER)
@@ -326,6 +366,21 @@ object DownloadEnhancer {
             resizeEnabled = preferences.realCuganResizeLargeImage().get(),
         )
     }
+
+    // MIKO --> R2.5
+    /** True for the "enhanced" marker files, current or legacy. */
+    fun isMarker(name: String?): Boolean = name == ENHANCED_MARKER || name == LEGACY_ENHANCED_MARKER
+
+    private fun readArchiveMarker(archive: UniFile): String? = try {
+        archive.archiveReader(Injekt.get<Application>()).use { reader ->
+            (reader.getInputStream(ENHANCED_MARKER) ?: reader.getInputStream(LEGACY_ENHANCED_MARKER))
+                ?.bufferedReader()
+                ?.use { it.readLine()?.trim() }
+        }
+    } catch (e: Exception) {
+        null
+    }
+    // MIKO <--
 
     private fun detectCompressFormat(file: UniFile): Bitmap.CompressFormat {
         val name = file.name?.lowercase() ?: return Bitmap.CompressFormat.JPEG

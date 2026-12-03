@@ -1,0 +1,261 @@
+package eu.kanade.tachiyomi.util.waifu2x.progress
+
+import android.app.Application
+import android.os.SystemClock
+import eu.kanade.tachiyomi.util.waifu2x.ImageEnhancementCache
+import kotlinx.collections.immutable.ImmutableMap
+import kotlinx.collections.immutable.toImmutableMap
+import kotlinx.collections.immutable.toPersistentMap
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import uy.kohesive.injekt.Injekt
+import uy.kohesive.injekt.api.get
+
+// MIKO --> R2.1
+/** Which pages of a chapter the enhancement cache already holds for one configuration. */
+data class UpscaleCacheScan(val done: Set<Int>, val skipped: Set<Int>)
+
+/** The disk side of the store, replaceable in tests. */
+interface UpscaleCacheProbe {
+    fun scan(mangaId: Long, chapterId: Long, variants: List<String>, configHash: String): UpscaleCacheScan
+
+    /** Calls [listener] after cache files are deleted: a chapter id, or null for "any chapter". */
+    fun watchInvalidation(listener: (chapterId: Long?) -> Unit)
+}
+
+object ImageEnhancementCacheProbe : UpscaleCacheProbe {
+    override fun scan(mangaId: Long, chapterId: Long, variants: List<String>, configHash: String): UpscaleCacheScan {
+        ImageEnhancementCache.init(Injekt.get<Application>())
+        val done = mutableSetOf<Int>()
+        val skipped = mutableSetOf<Int>()
+        variants.forEachIndexed { index, variant ->
+            when {
+                ImageEnhancementCache.isCached(mangaId, chapterId, index, configHash, variant) -> done += index
+                ImageEnhancementCache.isSkipped(mangaId, chapterId, index, configHash, variant) -> skipped += index
+            }
+        }
+        return UpscaleCacheScan(done, skipped)
+    }
+
+    override fun watchInvalidation(listener: (chapterId: Long?) -> Unit) {
+        ImageEnhancementCache.onInvalidated = listener
+    }
+}
+
+/**
+ * Process-wide store of image-enhancement progress, one entry per chapter, fed by events the
+ * enhancer queue, the remote upscaler (through the decoder and the batch worker) and the page
+ * holders push. Every surface reads projections of [snapshot] (see `UpscaleProjections.kt`); none
+ * of them polls the disk (C2-02). A singleton because the enhancer queue outlives the reader.
+ *
+ * Events for a chapter without an entry are dropped: only the reader (and, with R2.5, the
+ * download enhancer) opens entries.
+ */
+class UpscaleProgressStore(
+    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+    private val clock: () -> Long = SystemClock::elapsedRealtime,
+    private val cacheProbe: UpscaleCacheProbe = ImageEnhancementCacheProbe,
+) {
+    private val state = MutableStateFlow(UpscaleProgressSnapshot())
+    val snapshot: StateFlow<UpscaleProgressSnapshot> = state.asStateFlow()
+
+    init {
+        cacheProbe.watchInvalidation(::onCacheInvalidated)
+        // The one timer behind "Stalled": runs only while some entry has pending, unpaused work.
+        scope.launch {
+            state.map { s -> s.chapters.values.any { it.hasActiveWork && it.paused == null } }
+                .distinctUntilChanged()
+                .collectLatest { active ->
+                    while (active && isActive) {
+                        delay(STALL_TICK_MS)
+                        val now = clock()
+                        updateChapters { UpscaleProgressReducer.checkStalled(it, now) }
+                    }
+                }
+        }
+    }
+
+    /**
+     * Creates (or recreates) the entry of a chapter with one slot per page, then marks what the
+     * cache already holds: one read of the disk, off the caller's thread.
+     */
+    fun onChapterOpened(
+        chapterId: Long,
+        mangaId: Long,
+        mangaTitle: String,
+        chapterName: String,
+        origin: UpscaleOrigin,
+        mode: Int,
+        variants: List<String>,
+        configHash: String,
+        pacing: UpscalePacing,
+    ) {
+        val entry = UpscaleProgressReducer.open(
+            chapterId = chapterId,
+            mangaId = mangaId,
+            mangaTitle = mangaTitle,
+            chapterName = chapterName,
+            origin = origin,
+            mode = mode,
+            variants = variants,
+            configHash = configHash,
+            pacing = pacing,
+            now = clock(),
+        )
+        state.update { s ->
+            s.copy(
+                chapters = s.chapters.toPersistentMap().put(chapterId, entry),
+                activeChapterId = if (origin == UpscaleOrigin.READER) chapterId else s.activeChapterId,
+            )
+        }
+        // R2.5: a download writes into its own files, never into the reader's cache.
+        if (origin == UpscaleOrigin.READER) rescan(chapterId)
+    }
+
+    fun onPageQueued(chapterId: Long, page: Int) =
+        updateChapter(chapterId) { UpscaleProgressReducer.queued(it, page, clock()) }
+
+    fun onPageStarted(chapterId: Long, page: Int) =
+        updateChapter(chapterId) { UpscaleProgressReducer.started(it, page, clock()) }
+
+    fun onPageResult(chapterId: Long, page: Int, result: UpscaleResult) {
+        val now = clock()
+        state.update { s ->
+            val entry = s.chapters[chapterId]
+            s.copy(
+                chapters = entry?.let { s.chapters.toPersistentMap().put(chapterId, UpscaleProgressReducer.result(it, page, result, now)) }
+                    ?: s.chapters,
+                server = UpscaleProgressReducer.serverAfter(s.server, result),
+            )
+        }
+    }
+
+    fun onBatchResult(chapterId: Long, pages: Collection<Int>, result: UpscaleResult) {
+        if (pages.isEmpty()) return
+        val now = clock()
+        state.update { s ->
+            val entry = s.chapters[chapterId]
+            s.copy(
+                chapters = entry?.let { s.chapters.toPersistentMap().put(chapterId, UpscaleProgressReducer.batchResult(it, pages, result, now)) }
+                    ?: s.chapters,
+                server = UpscaleProgressReducer.serverAfter(s.server, result),
+            )
+        }
+    }
+
+    /** The work on [page] ended without a result; harmless when a result was already reported. */
+    fun onPageSettled(chapterId: Long, page: Int) =
+        updateChapter(chapterId) { UpscaleProgressReducer.settled(it, page, clock()) }
+
+    /** R2.4: the device's texture limit shrank [page]'s result; the sheet says so (C2-23). */
+    fun onEffectiveScale(chapterId: Long, page: Int, scale: Float) =
+        updateChapter(chapterId) { UpscaleProgressReducer.limited(it, page, scale) }
+
+    /** The enhancer queue dropped everything (reset or release). Downloads have no queue there. */
+    fun onQueueDropped() {
+        val now = clock()
+        updateChapters { if (it.origin == UpscaleOrigin.READER) UpscaleProgressReducer.queueDropped(it, now) else it }
+    }
+
+    /** Server state from outside the page flow: settings changed, or a check answered (R2.6). */
+    fun onServerState(server: ServerState) = state.update { it.copy(server = server) }
+
+    /** Hook for the "Pause" action (R2.4) and the input-blocking protection (R2.8). */
+    fun setPaused(chapterId: Long, reason: PauseReason?) =
+        updateChapter(chapterId) { UpscaleProgressReducer.paused(it, reason, clock()) }
+
+    /**
+     * Evicts an entry. R2.4 writes the chapter's history row before calling this. With [origin],
+     * only an entry of that origin goes: the reader never evicts a download's entry (R2.5).
+     */
+    fun onChapterClosed(chapterId: Long, origin: UpscaleOrigin? = null) = state.update { s ->
+        val entry = s.chapters[chapterId]
+        if (entry == null || (origin != null && entry.origin != origin)) {
+            s
+        } else {
+            s.copy(
+                chapters = s.chapters.toPersistentMap().remove(chapterId),
+                activeChapterId = s.activeChapterId.takeUnless { it == chapterId },
+            )
+        }
+    }
+
+    /**
+     * Entries computed with another configuration go back to no state and are scanned again. A
+     * download's pages are already written to its files, so its entry keeps them (R2.5).
+     */
+    fun onConfigChanged(newHash: String) {
+        val now = clock()
+        val stale = state.value.chapters.values
+            .filter { it.origin == UpscaleOrigin.READER && it.configHash != newHash }
+            .map { it.chapterId }
+        if (stale.isEmpty()) return
+        updateChapters {
+            if (it.origin == UpscaleOrigin.READER) UpscaleProgressReducer.configChanged(it, newHash, now) else it
+        }
+        stale.forEach(::rescan)
+    }
+
+    /** Cache files were deleted; [chapterId] null means any chapter may have lost pages. */
+    fun onCacheInvalidated(chapterId: Long?) {
+        val now = clock()
+        // Only the reader's entries come from the cache; a download's pages live in its files.
+        val affected = state.value.chapters.values
+            .filter { it.origin == UpscaleOrigin.READER && (chapterId == null || it.chapterId == chapterId) }
+            .map { it.chapterId }
+        if (affected.isEmpty()) return
+        affected.forEach { id -> updateChapter(id) { UpscaleProgressReducer.cacheInvalidated(it, now) } }
+        affected.forEach(::rescan)
+    }
+
+    private fun rescan(chapterId: Long) {
+        val entry = state.value.chapters[chapterId] ?: return
+        scope.launch {
+            val scan = runCatching {
+                cacheProbe.scan(entry.mangaId, entry.chapterId, entry.variants, entry.configHash)
+            }.getOrNull() ?: return@launch
+            updateChapter(chapterId) { current ->
+                // The settings may have changed during the scan: that scan no longer applies.
+                if (current.configHash != entry.configHash) {
+                    current
+                } else {
+                    UpscaleProgressReducer.applyCacheScan(current, scan.done, scan.skipped)
+                }
+            }
+        }
+    }
+
+    private inline fun updateChapter(chapterId: Long, crossinline transform: (ChapterUpscaleProgress) -> ChapterUpscaleProgress) {
+        state.update { s ->
+            val entry = s.chapters[chapterId] ?: return@update s
+            val next = transform(entry)
+            if (next === entry) s else s.copy(chapters = s.chapters.toPersistentMap().put(chapterId, next))
+        }
+    }
+
+    private inline fun updateChapters(crossinline transform: (ChapterUpscaleProgress) -> ChapterUpscaleProgress) {
+        state.update { s ->
+            var changed = false
+            val next: ImmutableMap<Long, ChapterUpscaleProgress> = s.chapters.mapValues { (_, entry) ->
+                transform(entry).also { if (it !== entry) changed = true }
+            }.toImmutableMap()
+            if (changed) s.copy(chapters = next) else s
+        }
+    }
+
+    private companion object {
+        const val STALL_TICK_MS = 5_000L
+    }
+}
+// MIKO <--

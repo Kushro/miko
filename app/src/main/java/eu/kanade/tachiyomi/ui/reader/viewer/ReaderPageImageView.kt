@@ -222,6 +222,8 @@ open class ReaderPageImageView @JvmOverloads constructor(
             .precision(Precision.INEXACT)
             .cropBorders(config.cropBorders)
             .customDecoder(true)
+            // R2.8: lets the decoder hand back a hardware bitmap (uploaded off the frame)
+            .alreadyUpscaled(true)
             .build()
         when (val result = context.imageLoader.execute(request)) {
             is SuccessResult -> {

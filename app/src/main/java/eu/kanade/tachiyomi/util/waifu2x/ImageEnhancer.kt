@@ -1,9 +1,11 @@
 package eu.kanade.tachiyomi.util.waifu2x
 
 import android.content.Context
+import android.graphics.Bitmap
 import coil3.SingletonImageLoader
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
+import coil3.request.bitmapConfig
 import eu.kanade.tachiyomi.data.coil.chapterId
 import eu.kanade.tachiyomi.data.coil.customDecoder
 import eu.kanade.tachiyomi.data.coil.enhanced
@@ -13,25 +15,31 @@ import eu.kanade.tachiyomi.data.coil.pageVariant
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
+import eu.kanade.tachiyomi.util.waifu2x.progress.FailCause
+import eu.kanade.tachiyomi.util.waifu2x.progress.PageState
+import eu.kanade.tachiyomi.util.waifu2x.progress.PauseReason
+import eu.kanade.tachiyomi.util.waifu2x.progress.UpscaleFailureCapture
+import eu.kanade.tachiyomi.util.waifu2x.progress.UpscaleProgressStore
+import eu.kanade.tachiyomi.util.waifu2x.progress.UpscaleResult
+import eu.kanade.tachiyomi.util.waifu2x.progress.classifyUpscaleFailure
+import eu.kanade.tachiyomi.util.waifu2x.schedule.UpscaleProtection
+import eu.kanade.tachiyomi.util.waifu2x.schedule.UpscaleSchedule
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
+import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okio.Buffer
-import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.manga.interactor.GetManga
 import tachiyomi.domain.source.service.SourceManager
-import tachiyomi.i18n.miko.MKMR
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import java.io.File
@@ -40,29 +48,6 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.PriorityBlockingQueue
 import java.util.concurrent.atomic.AtomicInteger
 
-data class EnhancerState(
-    val queueSize: Int = 0,
-    val activePage: Int = -1,
-    val sessionCompleted: Int = 0,
-    val sessionFailed: Int = 0,
-    val lastError: String? = null,
-)
-
-enum class PageUpscaleStatus { QUEUED, PROCESSING, DONE, FAILED }
-
-data class PageUpscaleRecord(
-    val pageIndex: Int,
-    val pageVariant: String = "",
-    val status: PageUpscaleStatus,
-    val enqueuedMs: Long = 0L,
-    val startMs: Long = 0L,
-    val durationMs: Long = 0L,
-    val model: String = "",
-    val batchId: Int = 0,
-    val batchSize: Int = 1,
-    val error: String? = null,
-)
-
 object ImageEnhancer {
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private val pendingRequests = ConcurrentHashMap<String, Unit>()
@@ -70,22 +55,24 @@ object ImageEnhancer {
     private val getManga by lazy { Injekt.get<GetManga>() }
     private val sourceManager by lazy { Injekt.get<SourceManager>() }
 
-    private val _enhancerState = MutableStateFlow(EnhancerState())
-    val enhancerState: StateFlow<EnhancerState> = _enhancerState.asStateFlow()
+    // MIKO --> R2.1: progress lives in UpscaleProgressStore. The per-page records and the
+    // session counters this object used to keep (re-sorted on every change, read by the reader
+    // sheet and the hub) are gone; every surface reads the store's projections instead.
+    private val progressStore by lazy { Injekt.get<UpscaleProgressStore>() }
+    // MIKO <--
 
-    private val pageRecordMap = ConcurrentHashMap<String, PageUpscaleRecord>()
-    private val _pageRecords = MutableStateFlow<List<PageUpscaleRecord>>(emptyList())
-    val pageRecords: StateFlow<List<PageUpscaleRecord>> = _pageRecords.asStateFlow()
+    // MIKO --> R2.8
+    /** True while any page is queued or being enhanced; the protection pause only counts frames then. */
+    val hasPendingWork: Boolean get() = pendingRequests.isNotEmpty()
 
-    private val batchIdCounter = AtomicInteger(0)
-
-    private val sessionCompleted = AtomicInteger(0)
-    private val sessionFailed = AtomicInteger(0)
-
-    private fun setPageRecord(key: String, record: PageUpscaleRecord) {
-        pageRecordMap[key] = record
-        _pageRecords.value = pageRecordMap.values.sortedWith(compareBy({ it.pageIndex }, { it.pageVariant }))
+    /** Waits out the protection pause and a pause the user set on the chapter being read (R2.4). */
+    private suspend fun awaitNotPaused() {
+        UpscaleProtection.awaitClear()
+        progressStore.snapshot.first { s ->
+            s.activeChapterId?.let { s.chapters[it]?.paused } != PauseReason.USER
+        }
     }
+    // MIKO <--
 
     // Priority Queue order:
     // 1. Current visible primary page
@@ -161,11 +148,11 @@ object ImageEnhancer {
 
             // 2. Distance from Target Page (Closer > Farther)
             // Even if multiple pages are "High Priority", the one closest to user focus wins.
+            // MIKO --> R2.8: in reading order, so the pages ahead come before the ones behind
             val currentTarget = targetPageIndex
-            val dist1 = kotlin.math.abs(pageIndex - currentTarget)
-            val dist2 = kotlin.math.abs(other.pageIndex - currentTarget)
-
-            val d = dist1.compareTo(dist2) // Ascending (0 distance is best)
+            val d = UpscaleSchedule.rank(pageIndex, currentTarget)
+                .compareTo(UpscaleSchedule.rank(other.pageIndex, currentTarget))
+            // MIKO <--
             if (d != 0) return d
 
             // 3. Fallback: FIFO (Older seq first)
@@ -186,6 +173,9 @@ object ImageEnhancer {
                         isFirstRequestAfterReset = false
                     }
 
+                    // MIKO --> R2.8: a pause holds new work (the request in flight finishes)
+                    awaitNotPaused()
+                    // MIKO <--
                     val req = runInterruptible { queue.take() }
                     // Remote batch/URL strategies are driven here: instead of routing each page
                     // through Coil/the decoder one at a time, gather a window of queued pages and
@@ -291,24 +281,9 @@ object ImageEnhancer {
 
         if (pendingRequests.putIfAbsent(requestKey, Unit) != null) return
 
-        if (!pageRecordMap.containsKey(requestKey)) {
-            setPageRecord(
-                requestKey,
-                PageUpscaleRecord(
-                    pageIndex = pageIndex,
-                    pageVariant = pageVariant,
-                    status = PageUpscaleStatus.QUEUED,
-                    enqueuedMs = System.currentTimeMillis(),
-                    model = if (preferences.enhancementMode().get() == EnhancementMode.REMOTE) {
-                        // MIKO -->
-                        context.stringResource(MKMR.strings.upscaling_model_server)
-                        // MIKO <--
-                    } else {
-                        UpscaleModels.displayName(preferences.realCuganModel().get())
-                    },
-                ),
-            )
-        }
+        // MIKO -->
+        progressStore.onPageQueued(chapterId, pageIndex)
+        // MIKO <--
 
         if (isInitialTargetRequest) {
             initialTargetEnqueued = true
@@ -338,7 +313,9 @@ object ImageEnhancer {
         queue.clear()
         pendingRequests.clear()
         initialTargetEnqueued = false
-        _enhancerState.value = _enhancerState.value.copy(queueSize = 0)
+        // MIKO -->
+        progressStore.onQueueDropped()
+        // MIKO <--
         logcat(LogPriority.DEBUG) { "ImageEnhancer: Released session $session" }
     }
     // KMK <--
@@ -356,12 +333,9 @@ object ImageEnhancer {
         lastResetTime = System.currentTimeMillis()
         isFirstRequestAfterReset = true
         initialTargetEnqueued = false
-        sessionCompleted.set(0)
-        sessionFailed.set(0)
-        batchIdCounter.set(0)
-        _enhancerState.value = EnhancerState()
-        pageRecordMap.clear()
-        _pageRecords.value = emptyList()
+        // MIKO -->
+        progressStore.onQueueDropped()
+        // MIKO <--
         // KMK -->
         UpscaleStats.resetSession()
         // KMK <--
@@ -381,6 +355,15 @@ object ImageEnhancer {
         targetSecondaryPageVariant = if (secondaryPageIndex != null) secondaryPageVariant else ""
         val snapshot = mutableListOf<EnhanceRequest>()
         queue.drainTo(snapshot)
+        // MIKO --> R2.8: work for pages the reader left well behind is cancelled, not just demoted
+        val (farBehind, keep) = snapshot.partition { UpscaleSchedule.isFarBehind(it.pageIndex, pageIndex) }
+        farBehind.forEach { req ->
+            pendingRequests.remove("${req.mangaId}_${req.chapterId}_${req.pageIndex}_${req.pageVariant}")
+            progressStore.onPageSettled(req.chapterId, req.pageIndex)
+        }
+        snapshot.clear()
+        snapshot.addAll(keep)
+        // MIKO <--
         if (snapshot.isNotEmpty()) {
             queue.addAll(snapshot)
             logcat(LogPriority.DEBUG) {
@@ -393,7 +376,12 @@ object ImageEnhancer {
         return pendingRequests.containsKey("${mangaId}_${chapterId}_${pageIndex}_$pageVariant")
     }
 
-    fun isFocusedTarget(pageIndex: Int, pageVariant: String = ""): Boolean {
+    fun isFocusedTarget(pageIndex: Int, pageVariant: String = ""/* MIKO --> */, chapterId: Long? = null/* MIKO <-- */): Boolean {
+        // MIKO --> R2.8: page 3 of the next chapter is not the focused page 3 of the current one
+        if (chapterId != null && progressStore.snapshot.value.activeChapterId.let { it != null && it != chapterId }) {
+            return false
+        }
+        // MIKO <--
         return (pageIndex == targetPageIndex && pageVariant == targetPageVariant) ||
             (pageIndex == targetSecondaryPageIndex && pageVariant == targetSecondaryPageVariant)
     }
@@ -409,10 +397,9 @@ object ImageEnhancer {
      * should upscale the page itself:
      * - the page is (or becomes) the focused target — visible pages keep the fast
      *   individual path instead of waiting out a whole batch round-trip;
-     * - the queue never claimed the page within [graceMs] (e.g. non-library manga, or the
-     *   request was pruned);
+     * - the page failed or was skipped (MIKO R2.8: the caller only retries the focused page);
      * - the queue finished/dropped the request without producing a cache entry;
-     * - [timeoutMs] elapsed.
+     * - the queue held the page for [timeoutMs].
      */
     suspend fun awaitQueuedResult(
         mangaId: Long,
@@ -429,42 +416,46 @@ object ImageEnhancer {
         fun cached(): File? =
             ImageEnhancementCache.getCachedImage(mangaId, chapterId, pageIndex, configHash, pageVariant)
 
-        if (isFocusedTarget(pageIndex, pageVariant)) return cached()
+        // MIKO --> R2.8: the holder follows its own page's slot in the progress store (an
+        // in-memory read) instead of stat-ing the cache every 500 ms, and a page that is not the
+        // focused one never gives up after a grace period to send its own request: it waits for
+        // the queue, which works ahead of the reader in reading order. The wait ends when the
+        // page is done, failed or skipped, when the queue drops it (far behind), when it becomes
+        // the focused page (the caller then takes the fast individual path), or when the queue
+        // held it for [timeoutMs]. [graceMs] is kept for callers; the grace no longer ends the wait.
+        if (isFocusedTarget(pageIndex, pageVariant, chapterId)) return cached()
 
-        // Grace phase: a holder can bind before the ViewModel's prefetch enqueues the
-        // page — give the queue a moment to claim it before concluding nobody will.
-        val graceDeadline = System.currentTimeMillis() + graceMs
-        while (!hasRequest(mangaId, chapterId, pageIndex, pageVariant)) {
-            cached()?.let { return it }
-            if (isFocusedTarget(pageIndex, pageVariant)) return null
-            if (System.currentTimeMillis() >= graceDeadline) return null
-            delay(250)
-        }
-
-        // Wait phase: the queue owns the page — poll for its cache write.
-        val deadline = System.currentTimeMillis() + timeoutMs
-        while (System.currentTimeMillis() < deadline) {
-            cached()?.let { return it }
-            // The user scrolled onto this page mid-batch: bail out so the caller gives it
-            // the fast individual treatment instead of keeping the original on screen.
-            if (isFocusedTarget(pageIndex, pageVariant)) return null
-            if (!hasRequest(mangaId, chapterId, pageIndex, pageVariant)) {
-                // Finished or pruned. The cache write happens before the pending flag is
+        var ownedSince: Long? = null
+        while (true) {
+            when (progressStore.snapshot.value.chapters[chapterId]?.pages?.getOrNull(pageIndex)) {
+                PageState.DONE -> cached()?.let { return it }
+                PageState.SKIPPED, PageState.FAILED -> return null
+                // No entry for this chapter (not the active one yet): only the disk can tell.
+                null -> cached()?.let { return it }
+                else -> Unit
+            }
+            if (isFocusedTarget(pageIndex, pageVariant, chapterId)) return null
+            val now = System.currentTimeMillis()
+            if (hasRequest(mangaId, chapterId, pageIndex, pageVariant)) {
+                val since = ownedSince ?: now.also { ownedSince = it }
+                if (now - since >= timeoutMs) return null
+            } else if (ownedSince != null) {
+                // Finished or dropped. The cache write happens before the pending flag is
                 // cleared, so one last look settles whether it succeeded.
                 return cached()
             }
-            delay(500)
+            delay(if (ownedSince != null) 500 else 250)
         }
-        return null
+        // MIKO <--
     }
     // KMK <--
 
     private suspend fun processRequest(req: EnhanceRequest) {
         val key = "${req.mangaId}_${req.chapterId}_${req.pageIndex}_${req.pageVariant}"
-        val startMs = System.currentTimeMillis()
         try {
-            _enhancerState.value = _enhancerState.value.copy(activePage = req.pageIndex, queueSize = queue.size)
-            pageRecordMap[key]?.let { setPageRecord(key, it.copy(status = PageUpscaleStatus.PROCESSING, startMs = startMs)) }
+            // MIKO -->
+            progressStore.onPageStarted(req.chapterId, req.pageIndex)
+            // MIKO <--
             logcat(LogPriority.DEBUG) { "ImageEnhancer: Processing page ${req.pageIndex}/${req.pageVariant} (priority=${req.priority})" }
             val request = ImageRequest.Builder(req.context)
                 .data(req.data)
@@ -475,26 +466,25 @@ object ImageEnhancer {
                 .chapterId(req.chapterId)
                 .pageIndex(req.pageIndex)
                 .pageVariant(req.pageVariant)
+                // MIKO --> R2.8: nobody displays this bitmap; skip the hardware copy (an upload)
+                .bitmapConfig(Bitmap.Config.ARGB_8888)
+                // MIKO <--
                 .build()
 
+            // MIKO --> The decoder reports this page's result (done, skipped or failed with its
+            // cause): a remote failure falls back to the original there, so the Coil job itself
+            // "succeeds" and can't tell us anything (C2-01).
             SingletonImageLoader.get(req.context).enqueue(request).job.await()
-            val durationMs = System.currentTimeMillis() - startMs
-            sessionCompleted.incrementAndGet()
-            pageRecordMap[key]?.let { setPageRecord(key, it.copy(status = PageUpscaleStatus.DONE, durationMs = durationMs)) }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            val durationMs = System.currentTimeMillis() - startMs
-            sessionFailed.incrementAndGet()
-            _enhancerState.value = _enhancerState.value.copy(lastError = e.message)
-            pageRecordMap[key]?.let { setPageRecord(key, it.copy(status = PageUpscaleStatus.FAILED, durationMs = durationMs, error = e.message)) }
+            progressStore.onPageResult(req.chapterId, req.pageIndex, UpscaleResult.Failed(FailCause.DECODE, e.message))
             throw e
         } finally {
             pendingRequests.remove(key)
-            _enhancerState.value = _enhancerState.value.copy(
-                activePage = -1,
-                queueSize = queue.size,
-                sessionCompleted = sessionCompleted.get(),
-                sessionFailed = sessionFailed.get(),
-            )
+            // No result reached the store (cancelled, or a path that reports nothing): no state.
+            progressStore.onPageSettled(req.chapterId, req.pageIndex)
+            // MIKO <--
         }
     }
 
@@ -521,16 +511,18 @@ object ImageEnhancer {
         ImageEnhancementCache.init(context)
         val configHash = ImageEnhancementCache.getRemoteConfigHash(host, port)
 
-        // Track the batch as "actively processing" so UI status checks reflect it.
         val first = batch.first()
-        _enhancerState.value = _enhancerState.value.copy(activePage = first.pageIndex, queueSize = queue.size)
-        val batchId = batchIdCounter.incrementAndGet()
-        val batchStartMs = System.currentTimeMillis()
         val completedBatchKeys = mutableSetOf<String>()
-        batch.forEach { req ->
-            val k = "${req.mangaId}_${req.chapterId}_${req.pageIndex}_${req.pageVariant}"
-            pageRecordMap[k]?.let { setPageRecord(k, it.copy(status = PageUpscaleStatus.PROCESSING, startMs = batchStartMs, batchId = batchId, batchSize = batch.size)) }
-        }
+        // MIKO -->
+        batch.forEach { req -> progressStore.onPageStarted(req.chapterId, req.pageIndex) }
+        val capture = UpscaleFailureCapture()
+        // A page the server answered without an image: the cause the upscaler recorded, if any.
+        fun failed(req: EnhanceRequest) = progressStore.onPageResult(
+            req.chapterId,
+            req.pageIndex,
+            capture.failure ?: UpscaleResult.Failed(FailCause.SERVER_ERROR),
+        )
+        // MIKO <--
         try {
             logcat(LogPriority.DEBUG) { "ImageEnhancer: Batch-processing ${batch.size} page(s) via remote strategy" }
 
@@ -555,38 +547,57 @@ object ImageEnhancer {
                     batchBytesOut += bytes
                     val k = "${req.mangaId}_${req.chapterId}_${req.pageIndex}_${req.pageVariant}"
                     completedBatchKeys.add(k)
-                    pageRecordMap[k]?.let { r -> setPageRecord(k, r.copy(status = PageUpscaleStatus.DONE, durationMs = System.currentTimeMillis() - batchStartMs)) }
+                    // MIKO -->
+                    progressStore.onPageResult(req.chapterId, req.pageIndex, UpscaleResult.Done())
+                    // MIKO <--
+                } else {
+                    // MIKO -->
+                    progressStore.onPageResult(req.chapterId, req.pageIndex, UpscaleResult.Failed(FailCause.DECODE))
+                    // MIKO <--
                 }
                 // KMK <--
             }
 
             if (urlReqs.isNotEmpty()) {
                 val fallbackByteReqs = mutableListOf<Pair<EnhanceRequest, ByteArray>>()
-                RemoteUpscaler.streamBatchUrl(urlReqs.map { it.data as String }, host, port, sourceHeaders) { i, image ->
-                    val req = urlReqs[i]
-                    if (image != null) {
-                        onResult(req, image)
-                    } else if (req.fallbackStream != null) {
-                        try {
-                            val bytes = req.fallbackStream.invoke().use { Buffer().readFrom(it).readByteArray() }
-                            fallbackByteReqs.add(req to bytes)
-                        } catch (e: Exception) {
-                            logcat(LogPriority.WARN) { "ImageEnhancer: page ${req.pageIndex}: fallback stream expired or unreadable, skipping" }
+                // MIKO --> withContext(capture): the upscaler records why a request failed
+                withContext(capture) {
+                    RemoteUpscaler.streamBatchUrl(urlReqs.map { it.data as String }, host, port, sourceHeaders) { i, image ->
+                        val req = urlReqs[i]
+                        if (image != null) {
+                            onResult(req, image)
+                        } else if (req.fallbackStream != null) {
+                            try {
+                                val bytes = req.fallbackStream.invoke().use { Buffer().readFrom(it).readByteArray() }
+                                fallbackByteReqs.add(req to bytes)
+                            } catch (e: Exception) {
+                                logcat(LogPriority.WARN) { "ImageEnhancer: page ${req.pageIndex}: fallback stream expired or unreadable, skipping" }
+                                failed(req)
+                            }
+                        } else {
+                            failed(req)
                         }
                     }
                 }
                 if (fallbackByteReqs.isNotEmpty()) {
                     logcat(LogPriority.WARN) { "ImageEnhancer: ${fallbackByteReqs.size} URL item(s) failed server-side download, retrying with bytes" }
-                    RemoteUpscaler.streamBatch(fallbackByteReqs.map { it.second }, host, port) { i, image ->
-                        if (image != null) onResult(fallbackByteReqs[i].first, image)
+                    withContext(capture) {
+                        RemoteUpscaler.streamBatch(fallbackByteReqs.map { it.second }, host, port) { i, image ->
+                            if (image != null) onResult(fallbackByteReqs[i].first, image) else failed(fallbackByteReqs[i].first)
+                        }
                     }
                 }
+                // MIKO <--
             }
             if (byteReqs.isNotEmpty()) {
                 val images = byteReqs.map { (it.data as Buffer).readByteArray() }
-                RemoteUpscaler.streamBatch(images, host, port) { i, image ->
-                    if (image != null) onResult(byteReqs[i], image)
+                // MIKO -->
+                withContext(capture) {
+                    RemoteUpscaler.streamBatch(images, host, port) { i, image ->
+                        if (image != null) onResult(byteReqs[i], image) else failed(byteReqs[i])
+                    }
                 }
+                // MIKO <--
             }
             // KMK -->
             UpscaleStats.recordBatch(UpscaleStats.MODE_REMOTE, batchSuccessCount, System.currentTimeMillis() - batchStart, batchBytesOut)
@@ -597,36 +608,21 @@ object ImageEnhancer {
             throw e
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e) { "ImageEnhancer: Batch processing failed" }
-            sessionFailed.addAndGet(batch.size)
-            _enhancerState.value = _enhancerState.value.copy(lastError = e.message, sessionFailed = sessionFailed.get())
-            batch.forEach { req ->
-                val k = "${req.mangaId}_${req.chapterId}_${req.pageIndex}_${req.pageVariant}"
-                if (k !in completedBatchKeys) {
-                    pageRecordMap[k]?.let { r ->
-                        if (r.status == PageUpscaleStatus.PROCESSING) {
-                            setPageRecord(k, r.copy(status = PageUpscaleStatus.FAILED, durationMs = System.currentTimeMillis() - batchStartMs, error = e.message))
-                        }
-                    }
-                }
-            }
+            // MIKO --> One failed request marks every page it carried that has no result yet
+            val cause = classifyUpscaleFailure(e)
+            val failure = UpscaleResult.Failed(cause, if (cause.isServerUnreachable) "$host:$port" else e.message)
+            batch.filter { "${it.mangaId}_${it.chapterId}_${it.pageIndex}_${it.pageVariant}" !in completedBatchKeys }
+                .groupBy({ it.chapterId }, { it.pageIndex })
+                .forEach { (chapterId, pages) -> progressStore.onBatchResult(chapterId, pages, failure) }
+            // MIKO <--
         } finally {
             batch.forEach { req ->
                 val k = "${req.mangaId}_${req.chapterId}_${req.pageIndex}_${req.pageVariant}"
                 pendingRequests.remove(k)
-                if (k !in completedBatchKeys) {
-                    pageRecordMap[k]?.let { r ->
-                        if (r.status == PageUpscaleStatus.PROCESSING) {
-                            setPageRecord(k, r.copy(status = PageUpscaleStatus.FAILED, durationMs = System.currentTimeMillis() - batchStartMs))
-                        }
-                    }
-                }
+                // MIKO --> cancelled, or a page the stream never answered: no state
+                progressStore.onPageSettled(req.chapterId, req.pageIndex)
+                // MIKO <--
             }
-            _enhancerState.value = _enhancerState.value.copy(
-                activePage = -1,
-                queueSize = queue.size,
-                sessionCompleted = sessionCompleted.get(),
-                sessionFailed = sessionFailed.get(),
-            )
         }
     }
 

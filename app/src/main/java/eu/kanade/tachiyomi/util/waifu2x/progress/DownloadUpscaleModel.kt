@@ -1,0 +1,163 @@
+package eu.kanade.tachiyomi.util.waifu2x.progress
+
+import androidx.compose.runtime.Immutable
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.Json
+
+// MIKO --> R2.5: enhancement while downloading, made visible (design 2.4.6, finding C2-12).
+// Pure decisions only: no clock, disk or preference is read here, so all of it is unit-tested.
+
+/** What the download queue row says about one chapter that is enhanced while it downloads. */
+@Immutable
+sealed interface DownloadEnhancePhase {
+    /** Pages still arriving: [downloaded] of [total] are on disk. */
+    data class Downloading(val downloaded: Int, val total: Int) : DownloadEnhancePhase
+
+    /** Every page is on disk; [finished] of [total] went through the enhancer. */
+    data class Enhancing(val finished: Int, val total: Int, val failed: Int) : DownloadEnhancePhase
+}
+
+/** One chapter enhanced on disk right now, for the hub. */
+@Immutable
+data class DownloadEnhanceActivity(
+    val chapterId: Long,
+    val mangaTitle: String,
+    val chapterName: String,
+    val phase: DownloadEnhancePhase,
+)
+
+/**
+ * How one chapter ended its download-time enhancement, kept after the download finishes. It is
+ * what the chapter list badge and the reader's notice read (until R2.4's history replaces it).
+ */
+@Immutable
+@Serializable
+data class DownloadEnhancementRecord(
+    val chapterId: Long,
+    val total: Int,
+    val done: Int,
+    val skipped: Int,
+    val failed: Int,
+    /** The failure most pages shared, by [FailCause.name]; null when nothing failed. */
+    val cause: String? = null,
+    /** Wall-clock millis, for trimming the oldest records. */
+    val at: Long,
+) {
+    /** Every page was enhanced or deliberately left as it was (too large). */
+    val isFullyEnhanced: Boolean get() = total > 0 && failed == 0 && done + skipped >= total
+
+    val failCause: FailCause? get() = cause?.let { name -> FailCause.entries.firstOrNull { it.name == name } }
+}
+
+/** Why the reader shows an original page where the user expects an enhanced one. */
+@Immutable
+sealed interface DownloadEnhanceNotice {
+    /** Downloaded with enhancement off, or before it existed. */
+    data object NotEnhanced : DownloadEnhanceNotice
+
+    /** Enhanced while downloading, but [failed] of [total] pages could not be. */
+    data class Partial(val failed: Int, val total: Int, val cause: FailCause?) : DownloadEnhanceNotice
+
+    /** Read from the source: "only when downloading" never enhances these. */
+    data object NotDownloaded : DownloadEnhanceNotice
+}
+
+object DownloadUpscaleRules {
+
+    /** Records kept; the oldest go first. */
+    const val MAX_RECORDS = 2_000
+
+    /**
+     * The queue row's phase. Pages appear in [progress] once downloaded (they enter the enhancer
+     * right away), so a page with no state is one still downloading. Null when the download is
+     * not enhanced (no entry): the row keeps the plain "n/total".
+     */
+    fun phase(progress: ChapterUpscaleProgress?): DownloadEnhancePhase? {
+        if (progress == null || progress.origin != UpscaleOrigin.DOWNLOAD || progress.total == 0) return null
+        val downloaded = progress.pages.count { it != PageState.NONE }
+        if (downloaded < progress.total) return DownloadEnhancePhase.Downloading(downloaded, progress.total)
+        val failed = progress.count(PageState.FAILED)
+        val finished = progress.count(PageState.DONE) + progress.count(PageState.SKIPPED) + failed
+        return DownloadEnhancePhase.Enhancing(finished, progress.total, failed)
+    }
+
+    /** The record a finished download leaves behind. */
+    fun record(progress: ChapterUpscaleProgress, at: Long): DownloadEnhancementRecord {
+        val failed = progress.count(PageState.FAILED)
+        return DownloadEnhancementRecord(
+            chapterId = progress.chapterId,
+            total = progress.total,
+            done = progress.count(PageState.DONE),
+            skipped = progress.count(PageState.SKIPPED),
+            // A page that never reached the enhancer was not enhanced either.
+            failed = failed + progress.count(PageState.NONE),
+            cause = if (failed > 0) dominantCause(progress)?.name else null,
+            at = at,
+        )
+    }
+
+    /**
+     * Whether the chapter folder may carry the "enhanced" marker. The reader skips live
+     * enhancement for every page of a marked chapter, so a chapter with a failed page must not be
+     * marked: those pages would stay original forever. No entry keeps the old behaviour.
+     */
+    fun mayWriteMarker(progress: ChapterUpscaleProgress?): Boolean =
+        progress == null || progress.pages.none { it == PageState.FAILED || it == PageState.NONE }
+
+    /**
+     * What the reader says when it opens a chapter while "only when downloading" is on.
+     *
+     * @param downloaded the chapter is read from its download.
+     * @param record what the download left, if this build downloaded it.
+     * @param hasMarker the download carries the marker (any settings), e.g. from an older build.
+     */
+    fun notice(
+        enhanceOnDownload: Boolean,
+        modeEnabled: Boolean,
+        downloaded: Boolean,
+        record: DownloadEnhancementRecord?,
+        hasMarker: Boolean,
+    ): DownloadEnhanceNotice? {
+        if (!enhanceOnDownload || !modeEnabled) return null
+        if (!downloaded) return DownloadEnhanceNotice.NotDownloaded
+        if (record != null) {
+            return if (record.isFullyEnhanced) {
+                null
+            } else {
+                DownloadEnhanceNotice.Partial(record.failed, record.total, record.failCause)
+            }
+        }
+        return if (hasMarker) null else DownloadEnhanceNotice.NotEnhanced
+    }
+
+    /** Adds or replaces [record] and drops the oldest past [max]. */
+    fun put(
+        records: Map<Long, DownloadEnhancementRecord>,
+        record: DownloadEnhancementRecord,
+        max: Int = MAX_RECORDS,
+    ): Map<Long, DownloadEnhancementRecord> {
+        val next = records + (record.chapterId to record)
+        if (next.size <= max) return next
+        return next.values.sortedByDescending { it.at }.take(max).associateBy { it.chapterId }
+    }
+
+    private val json = Json { ignoreUnknownKeys = true }
+
+    fun encode(records: Map<Long, DownloadEnhancementRecord>): String =
+        json.encodeToString(ListSerializer(DownloadEnhancementRecord.serializer()), records.values.toList())
+
+    fun decode(raw: String?): Map<Long, DownloadEnhancementRecord> {
+        if (raw.isNullOrBlank()) return emptyMap()
+        return try {
+            json.decodeFromString(ListSerializer(DownloadEnhancementRecord.serializer()), raw)
+                .associateBy { it.chapterId }
+        } catch (e: Exception) {
+            emptyMap()
+        }
+    }
+
+    private fun dominantCause(progress: ChapterUpscaleProgress): FailCause? =
+        progress.failures.values.groupingBy { it.cause }.eachCount().maxByOrNull { it.value }?.key
+}
+// MIKO <--

@@ -55,9 +55,12 @@ import eu.kanade.tachiyomi.util.storage.DiskUtil
 import eu.kanade.tachiyomi.util.storage.DiskUtil.MAX_FILE_NAME_BYTES
 import eu.kanade.tachiyomi.util.storage.cacheImageDir
 import eu.kanade.tachiyomi.util.waifu2x.EnhancementMode
-import eu.kanade.tachiyomi.util.waifu2x.EnhancementOverlayType
 import eu.kanade.tachiyomi.util.waifu2x.ImageEnhancementCache
 import eu.kanade.tachiyomi.util.waifu2x.ImageEnhancer
+import eu.kanade.tachiyomi.util.waifu2x.progress.PageState
+import eu.kanade.tachiyomi.util.waifu2x.progress.ReaderUpscaleProgress
+import eu.kanade.tachiyomi.util.waifu2x.progress.UpscaleProgressStore
+import eu.kanade.tachiyomi.util.waifu2x.progress.pageStates
 import exh.metadata.metadata.RaisedSearchMetadata
 import exh.source.MERGED_SOURCE_ID
 import exh.source.getMainSource
@@ -73,8 +76,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
@@ -89,7 +94,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 import logcat.LogPriority
 import tachiyomi.core.common.preference.toggle
 import tachiyomi.core.common.storage.UniFileTempFileManager
@@ -178,10 +182,13 @@ class ReaderViewModel @JvmOverloads constructor(
     private val eventChannel = Channel<Event>()
     val eventFlow = eventChannel.receiveAsFlow()
 
-    // MIKO --> Kept out of [State]: it changes several times per enhanced page, and every [State]
-    // emission recomposes the whole reader overlay.
-    private val mutableProcessingStatus = MutableStateFlow<String?>(null)
-    val processingStatus = mutableProcessingStatus.asStateFlow()
+    // MIKO --> R2.1: image-enhancement progress lives in UpscaleProgressStore, outside [State]
+    // (R0.17 already kept the per-step status out of it). This opens and evicts the chapter's entry.
+    private val upscaleProgressStore: UpscaleProgressStore = Injekt.get()
+    private val upscaleProgress = ReaderUpscaleProgress(upscaleProgressStore, readerPreferences, viewModelScope)
+
+    /** Latest selected page and its chapter's pages, for the page-slider notches. */
+    private val notchSelection = MutableStateFlow<Pair<ReaderPage, List<ReaderPage>>?>(null)
     // MIKO <--
 
     /**
@@ -482,81 +489,39 @@ class ReaderViewModel @JvmOverloads constructor(
 
         // KMK -->
         ImageEnhancementCache.maxCacheSizeMb = readerPreferences.enhancementCacheMaxSizeMb().get()
-        // Migrate old per-boolean overlay prefs to the legacy detail-level pref on first run.
-        if (readerPreferences.enhancementOverlayDetail().get() == -1) {
-            val showPreload = readerPreferences.realCuganShowPreloadStatus().get()
-            val showProcessing = readerPreferences.realCuganShowStatus().get()
-            readerPreferences.enhancementOverlayDetail().set(
-                when {
-                    showPreload && showProcessing -> 3
-                    showPreload -> 2
-                    else -> 0
-                },
-            )
-        }
-        // Migrate the legacy detail level to the overlay-type pref (variants A-D).
-        if (readerPreferences.enhancementOverlayType().get() == -1) {
-            readerPreferences.enhancementOverlayType().set(
-                when (readerPreferences.enhancementOverlayDetail().get()) {
-                    1 -> EnhancementOverlayType.BAR
-                    2 -> EnhancementOverlayType.COUNTER
-                    3 -> EnhancementOverlayType.DETAILED
-                    else -> EnhancementOverlayType.OFF
-                },
-            )
-        }
         // KMK <--
+        // MIKO --> R2.3: the overlay-variant migrations that ran here moved to
+        // UpscaleIndicatorLegacyMigration, which maps the old variant to the one indicator.
+        // MIKO <--
 
-        // KMK --> Keep the overlay counters and the page-slider notches fresh while visible,
-        // even when the user isn't turning pages (downloads/upscales finishing in background).
-        // Each pass stats cache files, so it only runs while something shows the result: the
-        // overlay (its preference) or the slider (the reader menu). Unchanged passes back off.
+        // MIKO --> R2.1: the page-slider notches are pushed, not polled. While the menu shows, the
+        // download notch follows the pages' own status flows and the upscale notch the progress
+        // store; nothing stats cache files any more (the loop that did, 2P-4P per pass, is gone).
         viewModelScope.launchIO {
-            val overlayType = readerPreferences.enhancementOverlayType()
-            val menuChanges = state.map { it.menuVisible }.distinctUntilChanged().drop(1)
-            var interval = PRELOAD_POLL_MIN_MS
-            while (true) {
-                val overlayOn = overlayType.get() > EnhancementOverlayType.OFF
-                val menuVisible = state.value.menuVisible
-                if (!overlayOn && !menuVisible) {
-                    combine(state.map { it.menuVisible }, overlayType.changes()) { menu, type ->
-                        menu || type > EnhancementOverlayType.OFF
-                    }.first { it }
-                    interval = PRELOAD_POLL_MIN_MS
-                    continue
-                }
-
-                val page = lastSelectedPage
-                val pages = lastSelectedPages
-                val status = if (overlayOn && page != null && pages != null) computePreloadStatus(page, pages) else null
-                // Notches only show on the menu's slider; while it's hidden keep the last values.
-                val (downloadNotch, upscaleNotch) = when {
-                    !menuVisible -> state.value.downloadNotchFraction to state.value.upscaleNotchFraction
-                    page != null && pages != null -> computeNotchFractions(page, pages)
-                    else -> null to null
-                }
-                if (state.value.preloadStatus != status ||
-                    state.value.downloadNotchFraction != downloadNotch ||
-                    state.value.upscaleNotchFraction != upscaleNotch
-                ) {
-                    mutableState.update {
-                        it.copy(
-                            preloadStatus = status,
-                            downloadNotchFraction = downloadNotch,
-                            upscaleNotchFraction = upscaleNotch,
-                        )
-                    }
-                    interval = PRELOAD_POLL_MIN_MS
-                } else {
-                    interval = (interval * 2).coerceAtMost(PRELOAD_POLL_MAX_MS)
-                }
-                // A page change, the menu opening/closing or the overlay toggling refreshes right away.
-                withTimeoutOrNull(interval) {
-                    merge(preloadRefresh.receiveAsFlow(), menuChanges.map { }, overlayType.changes().drop(1).map { }).first()
-                }
+            combine(state.map { it.menuVisible }.distinctUntilChanged(), notchSelection) { visible, selection ->
+                selection.takeIf { visible }
             }
+                .flatMapLatest { selection ->
+                    if (selection == null) return@flatMapLatest emptyFlow<Pair<Float?, Float?>>()
+                    val (page, pages) = selection
+                    val start = pages.indexOf(page).coerceAtLeast(0)
+                    merge(
+                        pages.drop(start).map { it.statusFlow }.merge().map { },
+                        upscaleProgressStore.pageStates(page.chapter.chapter.id ?: -1L).map { },
+                        readerPreferences.showDownloadNotch().changes().map { },
+                        readerPreferences.showUpscaleNotch().changes().map { },
+                    )
+                        .conflate()
+                        .map { computeNotchFractions(page, pages) }
+                }
+                .distinctUntilChanged()
+                .collect { (downloadNotch, upscaleNotch) ->
+                    mutableState.update {
+                        it.copy(downloadNotchFraction = downloadNotch, upscaleNotchFraction = upscaleNotch)
+                    }
+                }
         }
-        // KMK <--
+        // MIKO <--
     }
 
     override fun onCleared() {
@@ -566,6 +531,9 @@ class ReaderViewModel @JvmOverloads constructor(
         // uploading a chapter nobody is reading any more.
         ImageEnhancer.release(enhancerSession)
         // KMK <--
+        // MIKO -->
+        upscaleProgress.close()
+        // MIKO <--
         val currentChapters = state.value.viewerChapters
         if (currentChapters != null) {
             currentChapters.unref()
@@ -693,6 +661,9 @@ class ReaderViewModel @JvmOverloads constructor(
                     // KMK --> Reset image enhancer for new chapter
                     enhancerSession = ImageEnhancer.reset(page ?: 0)
                     // KMK <--
+                    // MIKO -->
+                    state.value.currentChapter?.let { upscaleProgress.onChapterLoaded(it, manga.title) }
+                    // MIKO <--
                     Result.success(true)
                 } else {
                     // Unlikely but okay
@@ -783,6 +754,9 @@ class ReaderViewModel @JvmOverloads constructor(
                 // KMK --> Reset image enhancer for new chapter
                 enhancerSession = ImageEnhancer.reset()
                 // KMK <--
+                // MIKO -->
+                upscaleProgress.onChapterLoaded(chapter, manga?.title.orEmpty())
+                // MIKO <--
             } catch (e: Throwable) {
                 if (e is CancellationException) {
                     throw e
@@ -928,17 +902,6 @@ class ReaderViewModel @JvmOverloads constructor(
     // KMK -->
     private var prefetchJob: Job? = null
 
-    // Latest selected page + its chapter's page list, used by the preloading-status overlay poll
-    // so it can keep recomputing counters even while the user isn't turning pages.
-    @Volatile
-    private var lastSelectedPage: ReaderPage? = null
-
-    @Volatile
-    private var lastSelectedPages: List<ReaderPage>? = null
-
-    /** Wakes the preloading-status/notch poll early (page changed). */
-    private val preloadRefresh = Channel<Unit>(Channel.CONFLATED)
-
     /**
      * Enqueues the current page and everything after it for background enhancement (on-device
      * or remote). The window is intentionally unbounded: each page is enqueued only once its
@@ -948,11 +911,9 @@ class ReaderViewModel @JvmOverloads constructor(
      * No-op when enhancement is off or "only upscale when downloading" is enabled (no live work).
      */
     private fun prefetchEnhancement(currentPage: ReaderPage, pages: List<ReaderPage>) {
-        // Remember the window context so the preloading-status overlay can keep refreshing
-        // its counters between page changes (background upscales completing).
-        lastSelectedPage = currentPage
-        lastSelectedPages = pages
-        preloadRefresh.trySend(Unit)
+        // MIKO -->
+        notchSelection.value = currentPage to pages
+        // MIKO <--
 
         val mode = readerPreferences.enhancementMode().get()
         if (mode == EnhancementMode.NONE || readerPreferences.enhanceOnDownload().get()) return
@@ -988,93 +949,6 @@ class ReaderViewModel @JvmOverloads constructor(
     }
 
     /**
-     * Config hash for the current live/remote enhancement settings. Mirrors exactly the hash the
-     * [eu.kanade.tachiyomi.data.coil.TachiyomiImageDecoder] uses when it caches prefetched pages
-     * (note: live mode pins inputScale=100), so cache-hit checks here line up with reality.
-     */
-    private fun currentEnhancementConfigHash(): String {
-        return if (readerPreferences.enhancementMode().get() == EnhancementMode.REMOTE) {
-            ImageEnhancementCache.getRemoteConfigHash(
-                readerPreferences.remoteUpscalerHost().get(),
-                readerPreferences.remoteUpscalerPort().get(),
-            )
-        } else {
-            ImageEnhancementCache.getConfigHash(
-                noise = readerPreferences.realCuganNoiseLevel().get(),
-                scale = readerPreferences.realCuganScale().get(),
-                inputScale = 100,
-                model = readerPreferences.realCuganModel().get(),
-                maxWidth = readerPreferences.realCuganMaxSizeWidth().get(),
-                maxHeight = readerPreferences.realCuganMaxSizeHeight().get(),
-                resizeEnabled = readerPreferences.realCuganResizeLargeImage().get(),
-            )
-        }
-    }
-
-    /**
-     * Counts, for the pages *after* the current one that the page loader has already downloaded,
-     * how many have finished upscaling (cached, skipped, or baked-in at download) vs. are still
-     * queued/processing. The denominator is the download frontier itself — upscaling follows the
-     * page-preload setting, so "max" grows as more pages finish downloading. Returns null when
-     * live preloading doesn't apply (enhancement off, "only upscale when downloading", or reading
-     * an already-upscaled downloaded chapter), so the overlay hides.
-     */
-    private fun computePreloadStatus(currentPage: ReaderPage, pages: List<ReaderPage>): PreloadStatus? {
-        val mode = readerPreferences.enhancementMode().get()
-        // Preloading only runs when an enhancement mode is on and we're upscaling live in the reader.
-        if (mode == EnhancementMode.NONE || readerPreferences.enhanceOnDownload().get()) return null
-        // Reading an already-upscaled downloaded chapter: pages are served baked-in, nothing is
-        // preloaded live, so there's nothing to report.
-        if (currentPage.alreadyUpscaled) return null
-
-        val currentIndex = pages.indexOf(currentPage)
-        if (currentIndex == -1) return null
-
-        ImageEnhancementCache.init(Injekt.get<Application>())
-        val configHash = currentEnhancementConfigHash()
-
-        var loaded = 0
-        var loading = 0
-        var downloaded = 0
-        for (offset in 1..(pages.lastIndex - currentIndex)) {
-            val target = pages.getOrNull(currentIndex + offset) ?: break
-            val mangaId = target.chapter.chapter.manga_id ?: -1L
-            val chapterId = target.chapter.chapter.id ?: -1L
-            val variant = target.enhancementKeySuffix
-            when {
-                // Already upscaled (baked at download) — counts as finished, no live work needed.
-                target.alreadyUpscaled -> {
-                    downloaded++
-                    loaded++
-                }
-                mangaId == -1L || chapterId == -1L -> {
-                    // Can't key the cache/queue for this page; leave it out of the counts.
-                }
-                // Skipped pages never produce a cache entry (too large); treat as terminal/done so
-                // the counter isn't stuck below max forever.
-                ImageEnhancementCache.isCached(mangaId, chapterId, target.index, configHash, variant) ||
-                    ImageEnhancementCache.isSkipped(mangaId, chapterId, target.index, configHash, variant) -> {
-                    downloaded++
-                    loaded++
-                }
-                // Queued or actively being upscaled.
-                ImageEnhancer.hasRequest(mangaId, chapterId, target.index, variant) -> {
-                    downloaded++
-                    loading++
-                }
-                // Downloaded but not enqueued yet (the prefetch loop is about to pick it up).
-                target.status == Page.State.Ready -> downloaded++
-                // Not downloaded yet — outside the live window; the counter grows as the page
-                // loader advances.
-            }
-        }
-
-        // Nothing downloaded ahead (e.g. last page of the chapter) → hide the overlay.
-        if (downloaded <= 0) return null
-        return PreloadStatus(loaded = loaded, loading = loading, max = downloaded)
-    }
-
-    /**
      * Slider positions for the page-slider notch markers: how far ahead of [currentPage] the
      * pages are downloaded, and how far they are upscaled. Each notch marks the last page of the
      * unbroken run starting at the current page, on the slider's own scale (page index over
@@ -1103,20 +977,14 @@ class ReaderViewModel @JvmOverloads constructor(
         val mode = readerPreferences.enhancementMode().get()
         val liveUpscaling = mode != EnhancementMode.NONE && !readerPreferences.enhanceOnDownload().get()
         val upscaleFraction = if (liveUpscaling && readerPreferences.showUpscaleNotch().get()) {
-            ImageEnhancementCache.init(Injekt.get<Application>())
-            val configHash = currentEnhancementConfigHash()
+            // MIKO --> R2.1: read from the progress store instead of stat-ing cache files.
+            // Skipped pages still extend the run here; the strip (R2.2) shows them apart.
+            val states = upscaleProgressStore.snapshot.value.chapters[currentPage.chapter.chapter.id ?: -1L]?.pages
             frontier { target ->
-                val mangaId = target.chapter.chapter.manga_id ?: -1L
-                val chapterId = target.chapter.chapter.id ?: -1L
-                val variant = target.enhancementKeySuffix
-                when {
-                    target.alreadyUpscaled -> true
-                    mangaId == -1L || chapterId == -1L -> false
-                    else ->
-                        ImageEnhancementCache.isCached(mangaId, chapterId, target.index, configHash, variant) ||
-                            ImageEnhancementCache.isSkipped(mangaId, chapterId, target.index, configHash, variant)
-                }
+                target.alreadyUpscaled ||
+                    states?.getOrNull(target.index).let { it == PageState.DONE || it == PageState.SKIPPED }
             }
+            // MIKO <--
         } else {
             null
         }
@@ -1670,12 +1538,6 @@ class ReaderViewModel @JvmOverloads constructor(
     }
 
     // KMK -->
-    fun updateProcessingStatus(message: String?) {
-        // MIKO -->
-        mutableProcessingStatus.value = message
-        // MIKO <--
-    }
-
     /**
      * Rebuilds the current viewer's page views. Used after enhancement caches are cleared
      * (e.g. "Force re-upscale") so pages re-run their enhancement pipeline immediately.
@@ -1752,6 +1614,12 @@ class ReaderViewModel @JvmOverloads constructor(
     fun openSettingsDialog() {
         mutableState.update { it.copy(dialog = Dialog.Settings) }
     }
+
+    // MIKO --> R2.3: the indicator opens the settings sheet straight on an enhancement tab (C2-08)
+    fun openUpscaleDialog(page: Int) {
+        mutableState.update { it.copy(dialog = Dialog.UpscaleSettings(page)) }
+    }
+    // MIKO <--
 
     fun closeDialog() {
         mutableState.update { it.copy(dialog = null) }
@@ -2077,7 +1945,6 @@ class ReaderViewModel @JvmOverloads constructor(
         val ehAutoscrollFreq: String = "",
         // SY <--
         // KMK -->
-        val preloadStatus: PreloadStatus? = null,
         /** Page-slider notch: fraction of the chapter already downloaded (null hides it). */
         val downloadNotchFraction: Float? = null,
         /** Page-slider notch: fraction of the chapter already upscaled (null hides it). */
@@ -2109,24 +1976,13 @@ class ReaderViewModel @JvmOverloads constructor(
         // MIKO <--
     }
 
-    // KMK --> Live counters for the "Show preloading status" overlay.
-    @Immutable
-    data class PreloadStatus(
-        /** Pages in the look-ahead window whose upscale is finished (cached/skipped/baked-in). */
-        val loaded: Int,
-        /** Pages currently queued or actively being upscaled. */
-        val loading: Int,
-        /**
-         * Pages ahead of the current one that the page loader has already downloaded — the live
-         * upscaling target. Grows with the page-preload setting as downloads advance.
-         */
-        val max: Int,
-    )
-    // KMK <--
-
     sealed interface Dialog {
         data object Loading : Dialog
         data object Settings : Dialog
+
+        // MIKO -->
+        data class UpscaleSettings(val page: Int) : Dialog
+        // MIKO <--
         data object ReadingModeSelect : Dialog
         data object OrientationModeSelect : Dialog
 
@@ -2188,9 +2044,3 @@ class ReaderViewModel @JvmOverloads constructor(
         // MIKO <--
     }
 }
-
-// KMK -->
-/** Poll interval of the preloading-status/notch refresh: reset on change, doubled while idle. */
-private const val PRELOAD_POLL_MIN_MS = 500L
-private const val PRELOAD_POLL_MAX_MS = 4_000L
-// KMK <--

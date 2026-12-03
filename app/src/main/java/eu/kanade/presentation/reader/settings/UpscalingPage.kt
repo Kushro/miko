@@ -26,11 +26,10 @@ import eu.kanade.tachiyomi.ui.reader.setting.ConnectionStatus
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderSettingsScreenModel
 import eu.kanade.tachiyomi.util.waifu2x.EnhancementMode
-import eu.kanade.tachiyomi.util.waifu2x.EnhancementOverlayType
+import eu.kanade.tachiyomi.util.waifu2x.UpscaleIndicatorStyle
 import tachiyomi.i18n.miko.MKMR
 import tachiyomi.presentation.core.components.CheckboxItem
 import tachiyomi.presentation.core.components.HeadingItem
-import tachiyomi.presentation.core.components.SelectItem
 import tachiyomi.presentation.core.components.SettingsChipRow
 import tachiyomi.presentation.core.components.SettingsItemsPaddings
 import tachiyomi.presentation.core.components.SliderItem
@@ -131,24 +130,24 @@ private fun ConnectionCheckRow(screenModel: ReaderSettingsScreenModel) {
 private fun OverlaySettings(preferences: ReaderPreferences) {
     HeadingItem(stringResource(MKMR.strings.upscaling_overlay_settings))
 
-    // Overlay variant picker — each type is a different design with its own information
-    // density, so a dropdown reads better than two separate detail/style chip rows.
-    val overlayType by preferences.enhancementOverlayType().collectAsState()
-    val typeOptions = listOf(
-        EnhancementOverlayType.OFF to stringResource(MKMR.strings.upscaling_overlay_type_off),
-        EnhancementOverlayType.BAR to stringResource(MKMR.strings.upscaling_overlay_type_bar),
-        EnhancementOverlayType.COUNTER to stringResource(MKMR.strings.upscaling_overlay_type_counter),
-        EnhancementOverlayType.DETAILED to stringResource(MKMR.strings.upscaling_overlay_type_detailed),
-        EnhancementOverlayType.RING to stringResource(MKMR.strings.upscaling_overlay_type_ring),
-    )
-    SelectItem(
-        label = stringResource(MKMR.strings.upscaling_overlay_type),
-        options = typeOptions.map { it.second }.toTypedArray(),
-        selectedIndex = typeOptions.indexOfFirst { it.first == overlayType }.coerceAtLeast(0),
-        onSelect = { index -> preferences.enhancementOverlayType().set(typeOptions[index].first) },
-    )
+    // MIKO --> R2.3: one indicator in two styles instead of the four variants A–D
+    val indicatorStyle by preferences.upscaleIndicator().collectAsState()
+    SettingsChipRow(MKMR.strings.upscaling_overlay_type) {
+        listOf(
+            UpscaleIndicatorStyle.OFF to stringResource(MKMR.strings.upscaling_overlay_type_off),
+            UpscaleIndicatorStyle.COMPACT to stringResource(MKMR.strings.upscale_indicator_style_compact),
+            UpscaleIndicatorStyle.DETAILED to stringResource(MKMR.strings.upscale_indicator_style_detailed),
+        ).forEach { (value, label) ->
+            FilterChip(
+                selected = indicatorStyle == value,
+                onClick = { preferences.upscaleIndicator().set(value) },
+                label = { Text(label) },
+            )
+        }
+    }
 
-    if (overlayType <= EnhancementOverlayType.OFF) return
+    if (indicatorStyle == UpscaleIndicatorStyle.OFF) return
+    // MIKO <--
 
     val overlayPosition by preferences.enhancementOverlayPosition().collectAsState()
     SettingsChipRow(MKMR.strings.upscaling_overlay_position) {
@@ -166,21 +165,6 @@ private fun OverlaySettings(preferences: ReaderPreferences) {
         }
     }
 
-    val overlaySize by preferences.enhancementOverlaySize().collectAsState()
-    SettingsChipRow(MKMR.strings.upscaling_overlay_size) {
-        listOf(
-            0 to stringResource(MKMR.strings.upscaling_overlay_size_small),
-            1 to stringResource(MKMR.strings.upscaling_overlay_size_medium),
-            2 to stringResource(MKMR.strings.upscaling_overlay_size_large),
-        ).forEach { (value, label) ->
-            FilterChip(
-                selected = overlaySize == value,
-                onClick = { preferences.enhancementOverlaySize().set(value) },
-                label = { Text(label) },
-            )
-        }
-    }
-
     val overlayOpacity by preferences.enhancementOverlayOpacity().collectAsState()
     SliderItem(
         value = overlayOpacity,
@@ -188,16 +172,5 @@ private fun OverlaySettings(preferences: ReaderPreferences) {
         label = stringResource(MKMR.strings.upscaling_overlay_opacity),
         valueString = "$overlayOpacity%",
         onChange = { preferences.enhancementOverlayOpacity().set(it) },
-    )
-
-    // Margin as a percentage of the screen so it scales across devices; capped at 15%
-    // to keep the overlay on-screen and useful.
-    val overlayMarginPct by preferences.enhancementOverlayMarginPct().collectAsState()
-    SliderItem(
-        value = overlayMarginPct,
-        valueRange = 0..15,
-        label = stringResource(MKMR.strings.upscaling_overlay_margin),
-        valueString = "$overlayMarginPct%",
-        onChange = { preferences.enhancementOverlayMarginPct().set(it) },
     )
 }
