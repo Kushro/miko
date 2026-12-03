@@ -55,10 +55,13 @@ empezar una selección; un segundo mantener pulsado toma el tramo, y la barra in
 "Añadir a ‹Leyendo›", "Categoría…" y, para los guardados, "Quitar de la biblioteca" (ver la
 página de la biblioteca). **Ajustes → Explorar → Mantener pulsado en catálogos** vuelve a
 **Añadir rápido**, que añade o quita el título al momento con el snackbar de Deshacer; entonces
-el icono de selección de la barra sigue iniciando una selección. Las instalaciones nuevas
+una entrada "Seleccionar" del menú de la barra inicia una selección (con "Seleccionar" la barra
+no tiene icono de selección). Las instalaciones nuevas
 empiezan en **Seleccionar**. Al actualizar se queda en **Añadir rápido** si nunca elegiste el
 ajuste (`CatalogLongPressLegacyDefaultMigration`, versión 4, clave `pref_catalog_long_press`).
-La pestaña Feed y los títulos relacionados siguen con el modo masivo heredado.
+Lo mismo vale para la pestaña Portada, los títulos relacionados, las recomendaciones y los
+seguidos de MangaDex. La primera selección muestra una vez, bajo el contador, "Mantén pulsado
+otro título para seleccionar el tramo".
 
 ## Tipos y capacidades
 

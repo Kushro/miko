@@ -674,6 +674,7 @@
     <string name="selection_close">Close selection</string>
     <string name="selection_invert">Invert selection</string>
     <string name="selection_select">Select</string>
+    <string name="selection_range_hint">Long-press another title to select the range</string>
     <string name="selection_add_to">Add to %1$s</string>
     <string name="selection_add_ask">Add…</string>
     <string name="selection_category_catalog">Category…</string>

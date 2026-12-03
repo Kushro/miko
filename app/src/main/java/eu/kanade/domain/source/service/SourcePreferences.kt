@@ -243,6 +243,12 @@ class SourcePreferences(
         SELECT,
         QUICK_ADD,
     }
+
+    /** R1.4: the one-time "long-press another title to select the range" hint was shown (C1-30). */
+    fun selectionRangeHintShown() = preferenceStore.getBoolean(
+        Preference.appStateKey("miko_selection_range_hint_shown"),
+        false,
+    )
     // MIKO <--
 
     // KMK -->

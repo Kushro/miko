@@ -26,7 +26,7 @@ import eu.kanade.presentation.browse.FeedScreen
 import eu.kanade.presentation.browse.components.BulkFavoriteDialogs
 import eu.kanade.presentation.browse.components.FeedActionsDialog
 import eu.kanade.presentation.browse.components.SourceFeedDeleteDialog
-import eu.kanade.presentation.browse.components.bulkSelectionButton
+import eu.kanade.presentation.browse.components.catalogSelectionButton
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.TabContent
 import eu.kanade.tachiyomi.ui.browse.BulkFavoriteScreenModel
@@ -34,8 +34,10 @@ import eu.kanade.tachiyomi.ui.browse.source.browse.BrowseSourceScreen
 import eu.kanade.tachiyomi.ui.home.HomeScreen
 import eu.kanade.tachiyomi.ui.manga.MangaScreen
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.source.interactor.GetRemoteManga
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.miko.MKMR
@@ -92,7 +94,7 @@ fun Screen.feedTab(
             )
         } else {
             // KMK <--
-            persistentListOf(
+            listOfNotNull(
                 AppBar.Action(
                     title = stringResource(MR.strings.action_add),
                     icon = Icons.Outlined.Add,
@@ -106,12 +108,14 @@ fun Screen.feedTab(
                     icon = Icons.Outlined.SwapVert,
                     onClick = { showingFeedOrderScreen.value = true },
                 ),
-                bulkSelectionButton(
+                // MIKO --> R1.4: only "Quick add" needs another way into a selection
+                catalogSelectionButton(
                     isRunning = bulkFavoriteState.isRunning,
                     toggleSelectionMode = bulkFavoriteScreenModel::toggleSelectionMode,
                 ),
+                // MIKO <--
                 // KMK <--
-            )
+            ).toImmutableList()
         },
         content = { contentPadding, snackbarHostState ->
             // KMK -->
@@ -175,11 +179,13 @@ fun Screen.feedTab(
                         },
                         // KMK -->
                         onLongClickManga = { manga ->
-                            if (!bulkFavoriteState.selectionMode) {
-                                bulkFavoriteScreenModel.addRemoveManga(manga, haptic)
-                            } else {
-                                navigator.push(MangaScreen(manga.id, true))
-                            }
+                            // MIKO --> R1.4: long-press selects, a second one takes the range
+                            bulkFavoriteScreenModel.onCatalogLongPress(
+                                manga = manga,
+                                ordered = { state.feedMangas() },
+                                haptic = haptic,
+                            )
+                            // MIKO <--
                         },
                         selection = bulkFavoriteState.selection,
                         // KMK <--
@@ -261,3 +267,8 @@ fun Screen.feedTab(
         },
     )
 }
+
+// MIKO --> R1.4: the loaded feed titles in screen order, for "Select all", "Invert" and the range
+internal fun FeedScreenState.feedMangas(): List<Manga> =
+    items.orEmpty().mapNotNull { it.results }.flatten()
+// MIKO <--

@@ -36,6 +36,7 @@ import eu.kanade.presentation.components.SearchToolbar
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SourceFilter
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.miko.MKMR
 import tachiyomi.presentation.core.components.material.padding
@@ -69,6 +70,8 @@ fun GlobalSearchToolbar(
     onRetryFailed: () -> Unit = {},
     // R1.9: optional line under the search field, e.g. what the migration search is for.
     heading: (@Composable () -> Unit)? = null,
+    // R1.4: true where long-press selects (global search), so the selection icon follows the setting
+    catalogSelection: Boolean = false,
     // MIKO <--
 ) {
     Column(modifier = Modifier.background(MaterialTheme.colorScheme.surface)) {
@@ -83,9 +86,16 @@ fun GlobalSearchToolbar(
                 // KMK -->
                 actions = {
                     AppBarActions(
-                        actions = persistentListOf(
-                            bulkSelectionButton(isRunning, toggleSelectionMode),
-                        ),
+                        // MIKO --> R1.4: global search selects on long-press; migration search
+                        // keeps the inherited icon
+                        actions = listOfNotNull(
+                            if (catalogSelection) {
+                                catalogSelectionButton(isRunning, toggleSelectionMode)
+                            } else {
+                                bulkSelectionButton(isRunning, toggleSelectionMode)
+                            },
+                        ).toImmutableList(),
+                        // MIKO <--
                     )
                 },
                 // KMK <--

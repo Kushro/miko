@@ -5,6 +5,7 @@ import androidx.compose.material.icons.automirrored.outlined.Label
 import androidx.compose.material.icons.outlined.BookmarkRemove
 import androidx.compose.material.icons.outlined.LibraryAdd
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -16,6 +17,8 @@ import eu.kanade.domain.selection.SelectionSurface
 import eu.kanade.domain.selection.primaryActionCount
 import eu.kanade.domain.selection.quickAddTarget
 import eu.kanade.domain.selection.selectionActionIds
+import eu.kanade.domain.source.service.SourcePreferences
+import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.SelectionAction
 import eu.kanade.presentation.components.SelectionActionBar
 import eu.kanade.presentation.components.SelectionTopBar
@@ -52,12 +55,24 @@ fun CatalogSelectionTopBar(
 ) {
     val saved = state.selection.count(Manga::favorite)
     val fresh = state.selection.size - saved
+    // One-time hint (C1-30): while a first selection holds a single title, the supporting line
+    // says how to take a range. It is marked as seen when that selection closes.
+    val hintPreference = remember { Injekt.get<SourcePreferences>().selectionRangeHintShown() }
+    val hintSeen by hintPreference.collectAsState()
+    // Not state: it only decides what onDispose writes, so setting it never recomposes.
+    val hintDisplayed = remember { BooleanArray(1) }
+    val showHint = !hintSeen && state.selection.size == 1
+    if (showHint) hintDisplayed[0] = true
+    DisposableEffect(hintPreference) {
+        onDispose { if (hintDisplayed[0]) hintPreference.set(true) }
+    }
     // "12 new · 3 already in your library", only for mixed selections (2.3.3).
-    val supporting = if (saved > 0 && fresh > 0) {
-        pluralStringResource(MKMR.plurals.selection_new_count, fresh, fresh) + " · " +
-            pluralStringResource(MKMR.plurals.selection_saved_count, saved, saved)
-    } else {
-        null
+    val supporting = when {
+        showHint -> stringResource(MKMR.strings.selection_range_hint)
+        saved > 0 && fresh > 0 ->
+            pluralStringResource(MKMR.plurals.selection_new_count, fresh, fresh) + " · " +
+                pluralStringResource(MKMR.plurals.selection_saved_count, saved, saved)
+        else -> null
     }
     SelectionTopBar(
         modifier = modifier,
@@ -138,4 +153,27 @@ fun CatalogSelectionActionBar(
         preferredVisible = primaryActionCount(SelectionSurface.CATALOG),
         primaryAsFab = true,
     )
+}
+
+/**
+ * The toolbar entry that starts a selection without a long-press (C1-04). With "Select" the
+ * long-press already does it, so there is none (null). With "Quick add" it is a text entry,
+ * "Select", in the overflow menu instead of the inherited unlabelled icon. While a bulk add runs
+ * it shows the progress spinner, as the inherited `bulkSelectionButton` does.
+ */
+@Composable
+fun catalogSelectionButton(
+    isRunning: Boolean,
+    toggleSelectionMode: () -> Unit,
+): AppBar.AppBarAction? {
+    val sourcePreferences = remember { Injekt.get<SourcePreferences>() }
+    val longPress by sourcePreferences.catalogLongPress().collectAsState()
+    return when {
+        isRunning -> bulkSelectionButton(isRunning = true, toggleSelectionMode = toggleSelectionMode)
+        longPress == SourcePreferences.CatalogLongPress.SELECT -> null
+        else -> AppBar.OverflowAction(
+            title = stringResource(MKMR.strings.selection_select),
+            onClick = toggleSelectionMode,
+        )
+    }
 }

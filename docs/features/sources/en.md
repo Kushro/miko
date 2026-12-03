@@ -52,10 +52,11 @@ In a source catalog, its feed and global search, long-press a title to start a s
 second long-press takes the range, and the bottom bar offers "Add to ‹Reading›", "Category…"
 and, for saved titles, "Remove from library" (see the library feature page). **Settings →
 Browse → Long-press in catalogs** switches it back to **Quick add**, which adds or removes the
-title at once with the Undo snackbar; the toolbar's selection icon still starts a selection
-then. Fresh installs start on **Select**. An upgrade keeps **Quick add** when the setting was
+title at once with the Undo snackbar; a "Select" entry in the toolbar menu then starts a
+selection (with "Select" the toolbar has no selection icon at all). Fresh installs start on **Select**. An upgrade keeps **Quick add** when the setting was
 never chosen (`CatalogLongPressLegacyDefaultMigration`, version 4, key `pref_catalog_long_press`).
-The feed tab and related titles still use the inherited bulk mode.
+The same applies to the Feed tab, related titles, recommendations and MangaDex follows. The
+first selection shows "Long-press another title to select the range" under the count once.
 
 ## Source kinds and capabilities
 

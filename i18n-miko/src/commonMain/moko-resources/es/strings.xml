@@ -674,6 +674,7 @@
     <string name="selection_close">Cerrar selección</string>
     <string name="selection_invert">Invertir selección</string>
     <string name="selection_select">Seleccionar</string>
+    <string name="selection_range_hint">Mantén pulsado otro título para seleccionar el tramo</string>
     <string name="selection_add_to">Añadir a %1$s</string>
     <string name="selection_add_ask">Añadir…</string>
     <string name="selection_category_catalog">Categoría…</string>

@@ -69,3 +69,14 @@ fun SelectionCheckBadge(modifier: Modifier = Modifier) {
         )
     }
 }
+
+/**
+ * Selection state of a chapter row (2.3.2): `secondaryContainer` background plus the `selected`
+ * semantics; the row adds [SelectionCheckBadge] at its trailing edge.
+ */
+@Composable
+fun Modifier.rowSelection(selected: Boolean): Modifier {
+    val isSelected = selected
+    val marked = if (isSelected) background(MaterialTheme.colorScheme.secondaryContainer) else this
+    return marked.semantics { this.selected = isSelected }
+}

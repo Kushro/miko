@@ -76,7 +76,9 @@ fun BrowseSourceToolbar(
                             )
                         }
                         // KMK -->
-                        add(bulkSelectionButton(isRunning, toggleSelectionMode))
+                        // MIKO --> R1.4: only "Quick add" needs another way into a selection
+                        catalogSelectionButton(isRunning, toggleSelectionMode)?.let { add(it) }
+                        // MIKO <--
                         add(
                             AppBar.OverflowAction(
                                 title = stringResource(MR.strings.pref_incognito_mode),

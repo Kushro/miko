@@ -54,9 +54,9 @@ fun BrowseSourceSimpleToolbar(
                         )
                     }
                     toggleSelectionMode?.let { mode ->
-                        add(
-                            bulkSelectionButton(isRunning, mode),
-                        )
+                        // MIKO --> R1.4: only "Quick add" needs another way into a selection
+                        catalogSelectionButton(isRunning, mode)?.let { add(it) }
+                        // MIKO <--
                     }
                 }
                     .build(),

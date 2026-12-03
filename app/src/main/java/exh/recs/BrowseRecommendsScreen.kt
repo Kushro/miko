@@ -17,7 +17,9 @@ import eu.kanade.core.util.ifSourcesLoaded
 import eu.kanade.presentation.browse.BrowseSourceContent
 import eu.kanade.presentation.browse.components.BrowseSourceSimpleToolbar
 import eu.kanade.presentation.browse.components.BulkFavoriteDialogs
-import eu.kanade.presentation.components.BulkSelectionToolbar
+import eu.kanade.presentation.browse.components.CatalogSelectionActionBar
+import eu.kanade.presentation.browse.components.CatalogSelectionTopBar
+import eu.kanade.presentation.journal.ActionSnackbarEffect
 import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.ui.browse.BulkFavoriteScreenModel
 import eu.kanade.tachiyomi.ui.browse.source.SourcesScreen
@@ -68,6 +70,9 @@ class BrowseRecommendsScreen(
         // KMK <--
 
         val snackbarHostState = remember { SnackbarHostState() }
+        // MIKO --> R1.2
+        ActionSnackbarEffect(snackbarHostState)
+        // MIKO <--
 
         val onClickItem = { manga: Manga ->
             navigator.push(
@@ -93,22 +98,13 @@ class BrowseRecommendsScreen(
             topBar = { scrollBehavior ->
                 // KMK -->
                 if (bulkFavoriteState.selectionMode) {
-                    BulkSelectionToolbar(
-                        selectedCount = bulkFavoriteState.selection.size,
-                        isRunning = bulkFavoriteState.isRunning,
-                        onClickClearSelection = bulkFavoriteScreenModel::toggleSelectionMode,
-                        onChangeCategoryClick = bulkFavoriteScreenModel::addFavorite,
-                        onSelectAll = {
-                            mangaList.itemSnapshotList.items
-                                .map { it.value.first }
-                                .forEach { bulkFavoriteScreenModel.select(it) }
-                        },
-                        onReverseSelection = {
-                            mangaList.itemSnapshotList.items
-                                .map { it.value.first }
-                                .let { bulkFavoriteScreenModel.reverseSelection(it) }
-                        },
+                    // MIKO --> R1.4: contextual top bar; the actions moved to the bottom bar
+                    CatalogSelectionTopBar(
+                        bulkFavoriteScreenModel = bulkFavoriteScreenModel,
+                        state = bulkFavoriteState,
+                        visibleMangas = { mangaList.itemSnapshotList.items.map { it.value.first } },
                     )
+                    // MIKO <--
                 } else {
                     // KMK <--
                     val title = remember {
@@ -132,6 +128,9 @@ class BrowseRecommendsScreen(
                 }
             },
             snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+            // MIKO --> R1.5
+            bottomBar = { CatalogSelectionActionBar(bulkFavoriteScreenModel, bulkFavoriteState) },
+            // MIKO <--
         ) { paddingValues ->
             BrowseSourceContent(
                 source = screenModel.source,
@@ -156,13 +155,18 @@ class BrowseRecommendsScreen(
                     }
                 },
                 onMangaLongClick = { manga ->
-                    // KMK -->
-                    if (!bulkFavoriteState.selectionMode) {
-                        bulkFavoriteScreenModel.addRemoveManga(manga, haptic)
-                    } else {
+                    // MIKO --> R1.4: long-press selects, a second one takes the range; external
+                    // suggestions cannot be selected and keep opening their page
+                    if (isExternalSource) {
                         onLongClickItem(manga)
+                    } else {
+                        bulkFavoriteScreenModel.onCatalogLongPress(
+                            manga = manga,
+                            ordered = { mangaList.itemSnapshotList.items.map { it.value.first } },
+                            haptic = haptic,
+                        )
                     }
-                    // KMK <--
+                    // MIKO <--
                 },
                 // KMK -->
                 selection = bulkFavoriteState.selection,

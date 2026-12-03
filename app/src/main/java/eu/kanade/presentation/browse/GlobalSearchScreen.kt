@@ -130,6 +130,7 @@ fun GlobalSearchScreen(
                     presets = state.presets,
                     failedCount = state.failedCount,
                     onRetryFailed = onRetryFailed,
+                    catalogSelection = true,
                     // MIKO <--
                 )
             }

@@ -28,7 +28,7 @@ import eu.kanade.presentation.browse.components.GlobalSearchCardRow
 import eu.kanade.presentation.browse.components.GlobalSearchErrorResultItem
 import eu.kanade.presentation.browse.components.GlobalSearchLoadingResultItem
 import eu.kanade.presentation.browse.components.GlobalSearchResultItem
-import eu.kanade.presentation.browse.components.bulkSelectionButton
+import eu.kanade.presentation.browse.components.catalogSelectionButton
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.components.AppBarTitle
@@ -386,7 +386,9 @@ fun SourceFeedToolbar(
         actions = {
             AppBarActions(
                 actions = persistentListOf<AppBar.AppBarAction>().builder().apply {
-                    add(bulkSelectionButton(isRunning, toggleSelectionMode))
+                    // MIKO --> R1.4: only "Quick add" needs another way into a selection
+                    catalogSelectionButton(isRunning, toggleSelectionMode)?.let { add(it) }
+                    // MIKO <--
 
                     onWebViewClick?.let { func ->
                         add(
