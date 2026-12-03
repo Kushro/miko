@@ -38,6 +38,7 @@ import cafe.adriel.voyager.core.model.rememberScreenModel
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import eu.kanade.core.util.ifSourcesLoaded
+import eu.kanade.domain.source.catalog.withLibraryState
 import eu.kanade.presentation.browse.BrowseSourceContent
 import eu.kanade.presentation.browse.MissingSourceScreen
 import eu.kanade.presentation.browse.components.BrowseSourceToolbar
@@ -182,6 +183,10 @@ data class BrowseSourceScreen(
 
         // KMK -->
         val mangaList = screenModel.mangaPagerFlowFlow.collectAsLazyPagingItems()
+        // MIKO --> R1.7: "in library" is read from one set, never from the page snapshots
+        val favoriteIds by screenModel.favoriteIds.collectAsState()
+        LaunchedEffect(favoriteIds) { bulkFavoriteScreenModel.syncLibraryState(favoriteIds) }
+        // MIKO <--
 
         val isHentaiEnabled: Boolean = Injekt.get<ExhPreferences>().isHentaiEnabled().get()
         val isConfigurableSource = screenModel.source.anyIs<ConfigurableSource>() ||
@@ -201,7 +206,10 @@ data class BrowseSourceScreen(
                         CatalogSelectionTopBar(
                             bulkFavoriteScreenModel = bulkFavoriteScreenModel,
                             state = bulkFavoriteState,
-                            visibleMangas = { mangaList.itemSnapshotList.items.map { it.value.first } },
+                            visibleMangas = {
+                                mangaList.itemSnapshotList.items.map { it.first }
+                                    .withLibraryState(screenModel.favoriteIds.value)
+                            },
                         )
                         // MIKO <--
                     } else {
@@ -378,7 +386,10 @@ data class BrowseSourceScreen(
                     // opens the title.
                     bulkFavoriteScreenModel.onCatalogLongPress(
                         manga = manga,
-                        ordered = { mangaList.itemSnapshotList.items.map { it.value.first } },
+                        ordered = {
+                            mangaList.itemSnapshotList.items.map { it.first }
+                                .withLibraryState(screenModel.favoriteIds.value)
+                        },
                         haptic = haptic,
                         quickAdd = {
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -386,9 +397,11 @@ data class BrowseSourceScreen(
                             scope.launchIO {
                                 val duplicates = screenModel.getDuplicateLibraryManga(manga)
                                 when {
-                                    manga.favorite -> screenModel.setDialog(
+                                    // MIKO --> R1.7: the set, not a snapshot that may predate an add
+                                    screenModel.isInLibraryNow(manga) -> screenModel.setDialog(
                                         BrowseSourceScreenModel.Dialog.RemoveManga(manga),
                                     )
+                                    // MIKO <--
                                     duplicates.isNotEmpty() -> screenModel.setDialog(
                                         BrowseSourceScreenModel.Dialog.AddDuplicateManga(manga, duplicates),
                                     )
@@ -403,6 +416,9 @@ data class BrowseSourceScreen(
                 // KMK -->
                 selection = bulkFavoriteState.selection,
                 // KMK <--
+                // MIKO --> R1.7
+                favoriteIds = favoriteIds,
+                // MIKO <--
             )
         }
 

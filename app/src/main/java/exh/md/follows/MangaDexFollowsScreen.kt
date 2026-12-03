@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -15,6 +16,7 @@ import cafe.adriel.voyager.core.model.rememberScreenModel
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import eu.kanade.core.util.ifSourcesLoaded
+import eu.kanade.domain.source.catalog.withLibraryState
 import eu.kanade.presentation.browse.BrowseSourceContent
 import eu.kanade.presentation.browse.components.BrowseSourceSimpleToolbar
 import eu.kanade.presentation.browse.components.BulkFavoriteDialogs
@@ -69,6 +71,10 @@ class MangaDexFollowsScreen(private val sourceId: Long) : Screen() {
         // KMK -->
         val mangaList = screenModel.mangaPagerFlowFlow.collectAsLazyPagingItems()
         // KMK <--
+        // MIKO --> R1.7: "in library" is read from one set, never from the page snapshots
+        val favoriteIds by screenModel.favoriteIds.collectAsState()
+        LaunchedEffect(favoriteIds) { bulkFavoriteScreenModel.syncLibraryState(favoriteIds) }
+        // MIKO <--
         Scaffold(
             topBar = { scrollBehavior ->
                 // KMK -->
@@ -77,7 +83,10 @@ class MangaDexFollowsScreen(private val sourceId: Long) : Screen() {
                     CatalogSelectionTopBar(
                         bulkFavoriteScreenModel = bulkFavoriteScreenModel,
                         state = bulkFavoriteState,
-                        visibleMangas = { mangaList.itemSnapshotList.items.map { it.value.first } },
+                        visibleMangas = {
+                            mangaList.itemSnapshotList.items.map { it.first }
+                                .withLibraryState(screenModel.favoriteIds.value)
+                        },
                     )
                     // MIKO <--
                 } else {
@@ -129,7 +138,10 @@ class MangaDexFollowsScreen(private val sourceId: Long) : Screen() {
                     // "Quick add" it adds or removes as before
                     bulkFavoriteScreenModel.onCatalogLongPress(
                         manga = manga,
-                        ordered = { mangaList.itemSnapshotList.items.map { it.value.first } },
+                        ordered = {
+                            mangaList.itemSnapshotList.items.map { it.first }
+                                .withLibraryState(screenModel.favoriteIds.value)
+                        },
                         haptic = haptic,
                         quickAdd = {
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -137,9 +149,11 @@ class MangaDexFollowsScreen(private val sourceId: Long) : Screen() {
                             scope.launchIO {
                                 val duplicates = screenModel.getDuplicateLibraryManga(manga)
                                 when {
-                                    manga.favorite -> screenModel.setDialog(
+                                    // MIKO --> R1.7: the set, not a snapshot that may predate an add
+                                    screenModel.isInLibraryNow(manga) -> screenModel.setDialog(
                                         BrowseSourceScreenModel.Dialog.RemoveManga(manga),
                                     )
+                                    // MIKO <--
                                     duplicates.isNotEmpty() -> screenModel.setDialog(
                                         BrowseSourceScreenModel.Dialog.AddDuplicateManga(manga, duplicates),
                                     )
@@ -154,6 +168,9 @@ class MangaDexFollowsScreen(private val sourceId: Long) : Screen() {
                 // KMK -->
                 selection = bulkFavoriteState.selection,
                 // KMK <--
+                // MIKO --> R1.7
+                favoriteIds = favoriteIds,
+                // MIKO <--
             )
         }
 

@@ -7,20 +7,20 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
+import androidx.paging.compose.itemContentType
+import androidx.paging.compose.itemKey
+import eu.kanade.domain.source.catalog.withLibraryState
 import eu.kanade.presentation.library.components.CommonMangaItemDefaults
 import eu.kanade.presentation.library.components.MangaComfortableGridItem
 import eu.kanade.tachiyomi.R
 import exh.metadata.metadata.MangaDexSearchMetadata
 import exh.metadata.metadata.RaisedSearchMetadata
 import exh.metadata.metadata.RankedSearchMetadata
-import kotlinx.coroutines.flow.StateFlow
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.MangaCover
 import tachiyomi.presentation.core.components.Badge
@@ -29,7 +29,7 @@ import tachiyomi.presentation.core.util.plus
 
 @Composable
 fun BrowseSourceComfortableGrid(
-    mangaList: LazyPagingItems<StateFlow</* SY --> */Pair<Manga, RaisedSearchMetadata?>/* SY <-- */>>,
+    mangaList: LazyPagingItems</* SY --> */Pair<Manga, RaisedSearchMetadata?>/* SY <-- */>,
     columns: GridCells,
     contentPadding: PaddingValues,
     onMangaClick: (Manga) -> Unit,
@@ -38,6 +38,9 @@ fun BrowseSourceComfortableGrid(
     selection: List<Manga>,
     usePanoramaCover: Boolean = false,
     // KMK <--
+    // MIKO --> R1.7: "in library" for every cell, read from the screen-level set
+    favoriteIds: Set<Long>? = null,
+    // MIKO <--
 ) {
     // MIKO --> R1.4 (2.3.7): one set per selection change instead of a linear scan per cell
     val selectedIds = remember(selection) { selection.mapTo(HashSet(selection.size)) { it.id } }
@@ -54,10 +57,18 @@ fun BrowseSourceComfortableGrid(
             }
         }
 
-        items(count = mangaList.itemCount) { index ->
+        items(
+            count = mangaList.itemCount,
+            // MIKO --> R1.7: stable keys, so a new page or a favorite change keeps the cells
+            key = mangaList.itemKey { it.first.id },
+            contentType = mangaList.itemContentType { "catalog_comfortable" },
+            // MIKO <--
+        ) { index ->
             // SY -->
-            val pair by mangaList[index]?.collectAsState() ?: return@items
-            val manga = pair.first
+            // MIKO --> R1.7: a flat snapshot; "in library" comes from favoriteIds
+            val pair = mangaList[index] ?: return@items
+            val manga = remember(pair.first, favoriteIds) { pair.first.withLibraryState(favoriteIds) }
+            // MIKO <--
             val metadata = pair.second
             // SY <--
 

@@ -27,7 +27,6 @@ import exh.metadata.metadata.RaisedSearchMetadata
 import exh.source.isEhBasedSource
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
-import kotlinx.coroutines.flow.StateFlow
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.domain.library.model.LibraryDisplayMode
 import tachiyomi.domain.manga.model.Manga
@@ -43,7 +42,7 @@ import tachiyomi.source.local.LocalSource
 @Composable
 fun BrowseSourceContent(
     source: Source?,
-    mangaList: LazyPagingItems<StateFlow</* SY --> */Pair<Manga, RaisedSearchMetadata?>/* SY <-- */>>,
+    mangaList: LazyPagingItems</* SY --> */Pair<Manga, RaisedSearchMetadata?>/* SY <-- */>,
     columns: GridCells,
     // SY -->
     ehentaiBrowseDisplayMode: Boolean,
@@ -61,6 +60,9 @@ fun BrowseSourceContent(
     // KMK -->
     selection: List<Manga>,
     // KMK <--
+    // MIKO --> R1.7: ids of the titles in the library, null until read (cells then use the snapshot)
+    favoriteIds: Set<Long>? = null,
+    // MIKO <--
 ) {
     val context = LocalContext.current
 
@@ -149,6 +151,9 @@ fun BrowseSourceContent(
             // KMK -->
             selection = selection,
             // KMK <--
+            // MIKO --> R1.7
+            favoriteIds = favoriteIds,
+            // MIKO <--
         )
         return
     }
@@ -165,6 +170,9 @@ fun BrowseSourceContent(
                 // KMK -->
                 selection = selection,
                 // KMK <--
+                // MIKO --> R1.7
+                favoriteIds = favoriteIds,
+                // MIKO <--
             )
         }
         // KMK -->
@@ -179,6 +187,9 @@ fun BrowseSourceContent(
                 selection = selection,
                 usePanoramaCover = true,
                 // KMK <--
+                // MIKO --> R1.7
+                favoriteIds = favoriteIds,
+                // MIKO <--
             )
         }
         // KMK <--
@@ -191,6 +202,9 @@ fun BrowseSourceContent(
                 // KMK -->
                 selection = selection,
                 // KMK <--
+                // MIKO --> R1.7
+                favoriteIds = favoriteIds,
+                // MIKO <--
             )
         }
         LibraryDisplayMode.CompactGrid, LibraryDisplayMode.CoverOnlyGrid -> {
@@ -203,6 +217,9 @@ fun BrowseSourceContent(
                 // KMK -->
                 selection = selection,
                 // KMK <--
+                // MIKO --> R1.7
+                favoriteIds = favoriteIds,
+                // MIKO <--
             )
         }
     }

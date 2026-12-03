@@ -18,6 +18,7 @@ import eu.kanade.domain.selection.categoryChecks
 import eu.kanade.domain.selection.invertSelectionOf
 import eu.kanade.domain.selection.quickAddTarget
 import eu.kanade.domain.selection.rangeSelection
+import eu.kanade.domain.source.catalog.withLibraryState
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.domain.track.interactor.AddTracks
 import eu.kanade.presentation.components.BulkSelectionToolbar
@@ -566,6 +567,17 @@ class BulkFavoriteScreenModel(
             }
             stopRunning()
             toggleSelectionMode(false)
+        }
+    }
+
+    /**
+     * R1.7: catalog pages hold snapshots, so a held selection is brought up to date with the
+     * screen's set of library ids. The action bar's counts, "Category…" and "Remove" read it.
+     */
+    fun syncLibraryState(favoriteIds: Set<Long>?) {
+        mutableState.update { state ->
+            val synced = state.selection.withLibraryState(favoriteIds)
+            if (synced === state.selection) state else state.copy(selection = synced.toPersistentList())
         }
     }
 
