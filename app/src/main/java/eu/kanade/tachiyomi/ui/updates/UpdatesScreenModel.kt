@@ -18,6 +18,8 @@ import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.data.library.LibraryUpdateJob
 import eu.kanade.tachiyomi.data.preference.MikoAppStatePreferences
+import eu.kanade.tachiyomi.ui.home.TabVisibilityGate
+import eu.kanade.tachiyomi.ui.home.whileTabVisible
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.util.lang.toLocalDate
 import exh.source.EH_SOURCE_ID
@@ -92,6 +94,9 @@ class UpdatesScreenModel(
     private val mikoAppState = MikoAppStatePreferences()
     val lastUpdateFailedCount by mikoAppState.libraryUpdateFailedCount().asState(screenModelScope)
     val lastUpdateNoConnection by mikoAppState.libraryUpdateNoConnection().asState(screenModelScope)
+
+    /** R1.7b: [UpdatesTab] reports whether it is on screen; the updates pipeline only runs while it is. */
+    val tabVisibility = TabVisibilityGate()
     // MIKO <--
 
     // SY -->
@@ -132,6 +137,9 @@ class UpdatesScreenModel(
                     .applyFilters(itemPreferences)
                     .toPersistentList()
             }
+                // MIKO --> R1.7b: not collected while the Updates tab is hidden; the last state stays
+                .whileTabVisible(tabVisibility)
+                // MIKO <--
                 .catch {
                     logcat(LogPriority.ERROR, it)
                     _events.send(Event.InternalError)

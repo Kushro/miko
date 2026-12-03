@@ -38,6 +38,8 @@ import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.source.online.all.MergedSource
+import eu.kanade.tachiyomi.ui.home.TabVisibilityGate
+import eu.kanade.tachiyomi.ui.home.whileTabVisible
 import eu.kanade.tachiyomi.util.chapter.getNextUnread
 import eu.kanade.tachiyomi.util.removeCovers
 import exh.favorites.FavoritesSyncHelper
@@ -211,6 +213,9 @@ class LibraryScreenModel(
     // Cached per page so composition doesn't allocate a new derived state on every recomposition.
     private val displayModeStates = mutableMapOf<Int, androidx.compose.runtime.State<LibraryDisplayMode>>()
     private val columnStates = mutableMapOf<Pair<Int, Boolean>, androidx.compose.runtime.State<Int>>()
+
+    /** R1.7b: [LibraryTab] reports whether it is on screen; the library pipeline only runs while it is. */
+    val tabVisibility = TabVisibilityGate()
     // MIKO <--
 
     init {
@@ -314,6 +319,9 @@ class LibraryScreenModel(
                     // MIKO <--
                 )
             }
+                // MIKO --> R1.7b: not collected while the Library tab is hidden; the last state stays
+                .whileTabVisible(tabVisibility)
+                // MIKO <--
                 .distinctUntilChanged()
                 .collectLatest { libraryData ->
                     // MIKO -->

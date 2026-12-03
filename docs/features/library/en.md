@@ -192,6 +192,26 @@ catalog bulk action, a category-dialog option) does not reach Miko by itself. St
 inherited helpers after this change: `LibraryScreenModel.setMangaCategoriesJournaled`,
 `HistoryScreen.HistorySelectionToolbar`, `CommonMangaItem.selectedOutline`.
 
+## Performance: hidden tabs
+
+The Library and Updates pipelines stop while their tab is not on screen (another tab is selected,
+or a screen such as a catalog or title details is pushed over the home tabs). Before this, paging a
+catalog behind Browse re-ran `libraryView` and `updatesView` once per page.
+
+- `TabVisibilityGate` (`ui/home/TabVisibilityGate.kt`) holds the visibility. `LibraryTab` and
+  `UpdatesTab` report it with `ReportTabVisibility(screenModel.tabVisibility)`; the screen models
+  add `.whileTabVisible(tabVisibility)` to the existing `combine` (one line each, no reordering).
+- While hidden, the upstream is cancelled: no database subscription, no recomputation. The last
+  state stays in memory, so selection, dialogs and the scroll position survive.
+- On re-entry the pipeline is collected again: one pass emits the current data and replaces the old
+  state in place. There is no empty or loading frame; if nothing changed, `distinctUntilChanged`
+  stops the library update before grouping. The library pass waits the 250 ms search debounce first.
+- Visibility is a holder count, so the tab fade (which briefly composes the same tab twice) cannot
+  close the gate under the visible copy.
+- Background work does not read this state: the library update job, widgets, global search "in
+  library" marks and E-Hentai favorites sync query the database themselves.
+- **Revert:** set `GATE_HIDDEN_TAB_PIPELINES = false`; the gate becomes the identity.
+
 ## Verification
 
 Algorithm tests cover Unicode, similarity, empty inputs, transitive matches and

@@ -53,6 +53,7 @@ import eu.kanade.tachiyomi.data.sync.SyncDataJob
 import eu.kanade.tachiyomi.ui.browse.source.SourcesScreen
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.GlobalSearchScreen
 import eu.kanade.tachiyomi.ui.home.HomeScreen
+import eu.kanade.tachiyomi.ui.home.ReportTabVisibility
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.ui.manga.MangaScreen
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
@@ -124,6 +125,8 @@ data object LibraryTab : Tab {
         val snackbarHostState = remember { SnackbarHostState() }
         // MIKO --> R1.2
         ActionSnackbarEffect(snackbarHostState)
+        // R1.7b: the library pipeline only runs while this tab is composed
+        ReportTabVisibility(screenModel.tabVisibility)
         // MIKO <--
 
         val onClickRefresh: (Category?) -> Boolean = { category ->

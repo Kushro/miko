@@ -209,6 +209,31 @@ Novedades, una acción masiva del catálogo, una opción del diálogo de categor
 Miko. Funciones heredadas que quedan sin uso: `LibraryScreenModel.setMangaCategoriesJournaled`,
 `HistoryScreen.HistorySelectionToolbar`, `CommonMangaItem.selectedOutline`.
 
+## Rendimiento: pestañas ocultas
+
+Las canalizaciones de Biblioteca y Novedades se detienen mientras su pestaña no está en pantalla
+(hay otra pestaña elegida o hay una pantalla encima, como un catálogo o la ficha de un título).
+Antes, paginar un catálogo desde Explorar volvía a ejecutar `libraryView` y `updatesView` una vez
+por página.
+
+- `TabVisibilityGate` (`ui/home/TabVisibilityGate.kt`) guarda la visibilidad. `LibraryTab` y
+  `UpdatesTab` la notifican con `ReportTabVisibility(screenModel.tabVisibility)`; los screen models
+  añaden `.whileTabVisible(tabVisibility)` al `combine` existente (una línea cada uno, sin reordenar).
+- Mientras está oculta se cancela el flujo de origen: ni suscripción a la base de datos ni
+  recálculo. El último estado se queda en memoria, así que la selección, los diálogos y la posición
+  de desplazamiento se conservan.
+- Al volver se recolecta otra vez: una pasada emite los datos actuales y sustituye el estado viejo
+  en su sitio. No hay fotograma vacío ni de carga; si nada cambió, `distinctUntilChanged` corta la
+  actualización de la biblioteca antes de agrupar. La pasada de la biblioteca espera antes los 250 ms
+  del debounce de búsqueda.
+- La visibilidad es un contador de quienes la sostienen, así que el fundido entre pestañas (que
+  compone dos veces la misma pestaña durante un instante) no puede cerrar la puerta bajo la copia
+  visible.
+- El trabajo en segundo plano no lee este estado: la actualización de la biblioteca, los widgets,
+  las marcas "en biblioteca" de la búsqueda global y la sincronización de favoritos de E-Hentai
+  consultan la base de datos por su cuenta.
+- **Revertir:** pon `GATE_HIDDEN_TAB_PIPELINES = false`; la puerta pasa a ser la identidad.
+
 ## Verificación
 
 Las pruebas del algoritmo cubren Unicode, similitud, vacíos, transitividad y

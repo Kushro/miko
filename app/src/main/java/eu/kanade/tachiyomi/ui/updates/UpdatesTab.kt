@@ -31,6 +31,7 @@ import eu.kanade.tachiyomi.data.connections.discord.DiscordRPCService
 import eu.kanade.tachiyomi.data.connections.discord.DiscordScreen
 import eu.kanade.tachiyomi.ui.download.DownloadQueueScreen
 import eu.kanade.tachiyomi.ui.home.HomeScreen
+import eu.kanade.tachiyomi.ui.home.ReportTabVisibility
 import eu.kanade.tachiyomi.ui.libraryUpdateError.LibraryUpdateErrorScreen
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.ui.manga.MangaScreen
@@ -92,6 +93,8 @@ data object UpdatesTab : Tab {
         val state by screenModel.state.collectAsState()
         // MIKO --> 2.2.8 (3): "8 chapters marked as read · Undo"
         ActionSnackbarEffect(screenModel.snackbarHostState)
+        // R1.7b: the updates pipeline only runs while this tab is composed
+        ReportTabVisibility(screenModel.tabVisibility)
         // MIKO <--
 
         // KMK -->
