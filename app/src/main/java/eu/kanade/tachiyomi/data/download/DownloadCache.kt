@@ -581,7 +581,10 @@ class DownloadCache(
 
     private fun getSources(): List<Source> {
         // SY -->
-        return sourceManager.getVisibleOnlineSources() + sourceManager.getStubSources()
+        // MIKO -->
+        // Stubs go first: the last source with a given folder name wins, and that must be the installed one.
+        return sourceManager.getStubSources() + sourceManager.getVisibleOnlineSources()
+        // MIKO <--
         // SY <--
     }
 

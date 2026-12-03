@@ -1047,9 +1047,9 @@ class LibraryScreenModel(
             downloadCache.changes,
             // MIKO -->
             getMangaRating.subscribeAll(),
-            getMangaTags.subscribeAll(),
+            combine(getMangaTags.subscribeAll(), getLoadedSourceIdsFlow(), ::Pair),
             // MIKO <--
-        ) { libraryManga, preferences, _, ratings, allTags ->
+        ) { libraryManga, preferences, _, ratings, (allTags, loadedSourceIds) ->
             // MIKO -->
             // `sourceKindOf` hits Injekt, so resolve each source id only once per emission.
             val kindCache = mutableMapOf<Long, SourceKind>()
@@ -1100,14 +1100,17 @@ class LibraryScreenModel(
                             source.lang,
                             source.name,
                             supportsLatest = false,
-                            isStub = source is StubSource,
+                            // MIKO -->
+                            isStub = source is StubSource && loadedSourceIds != null,
+                            // MIKO <--
                         )
                     } else {
                         null
                     },
                     // KMK <--
                     // MIKO -->
-                    sourceKind = if (preferences.sourceKindBadge) {
+                    // No badge until sources are loaded: every source would look "not installed".
+                    sourceKind = if (preferences.sourceKindBadge && loadedSourceIds != null) {
                         kindCache.getOrPut(manga.manga.source) { sourceKindOf(manga.manga.source) }
                     } else {
                         null
@@ -1119,6 +1122,19 @@ class LibraryScreenModel(
             }
         }
     }
+
+    // MIKO -->
+    /**
+     * Ids of the loaded sources, or null until [SourceManager] is initialized. Only emits when the
+     * set changes, so refreshing extension statuses doesn't rebuild the library.
+     */
+    private fun getLoadedSourceIdsFlow(): Flow<Set<Long>?> {
+        return combine(sourceManager.isInitialized, sourceManager.sources) { isInitialized, sources ->
+            if (isInitialized) sources.map { it.id }.toSet() else null
+        }
+            .distinctUntilChanged()
+    }
+    // MIKO <--
 
     /**
      * Flow of tracking filter preferences
