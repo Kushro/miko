@@ -1,11 +1,13 @@
 package eu.kanade.tachiyomi.util.waifu2x
 
+import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.Base64
 import android.util.JsonReader
 import android.util.JsonToken
 import android.util.Log
+import dev.icerock.moko.resources.StringResource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -27,7 +29,11 @@ import okio.BufferedSink
 import okio.BufferedSource
 import org.json.JSONArray
 import org.json.JSONObject
+import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.decoder.ImageDecoder
+import tachiyomi.i18n.miko.MKMR
+import uy.kohesive.injekt.Injekt
+import uy.kohesive.injekt.api.get
 import java.io.ByteArrayInputStream
 import java.io.InputStreamReader
 import java.net.ConnectException
@@ -54,6 +60,11 @@ import java.util.concurrent.TimeUnit
 object RemoteUpscaler {
 
     private const val TAG = "RemoteUpscaler"
+
+    // MIKO --> R0.14: user-visible status text comes from MKMR so it is translated
+    private fun status(res: StringResource, vararg args: Any): String =
+        Injekt.get<Application>().stringResource(res, *args)
+    // MIKO <--
 
     private val client = OkHttpClient.Builder()
         .connectTimeout(10, TimeUnit.SECONDS)
@@ -100,7 +111,7 @@ object RemoteUpscaler {
         }
 
         try {
-            onStatus("Connecting to $host:$port…")
+            onStatus(status(MKMR.strings.remote_status_connecting, "$host:$port"))
 
             // Encode bitmap to PNG bytes. An okio Buffer grows in 8 KB segments instead of
             // doubling a byte[] like ByteArrayOutputStream (which peaks at ~3× the PNG size).
@@ -120,7 +131,7 @@ object RemoteUpscaler {
             upload(body, encodedSize, host, port, onStatus, ::decodeBitmap)
         } catch (e: Exception) {
             Log.e(TAG, "Remote upscaler failed: ${e.message}", e)
-            onStatus("Remote enhancement failed")
+            onStatus(status(MKMR.strings.remote_status_failed))
             null
         }
     }
@@ -167,7 +178,7 @@ object RemoteUpscaler {
         if (input.isEmpty()) return@withContext null
         val bytes = serverDecodableBytes(input, host, port) ?: return@withContext null
 
-        onStatus("Connecting to $host:$port…")
+        onStatus(status(MKMR.strings.remote_status_connecting, "$host:$port"))
         upload(bytes.toRequestBody(octetStreamMediaType), bytes.size.toLong(), host, port, onStatus, read)
     }
 
@@ -181,7 +192,7 @@ object RemoteUpscaler {
         read: (BufferedSource) -> T?,
     ): T? {
         try {
-            onStatus("Uploading image (${size / 1024} KB)…")
+            onStatus(status(MKMR.strings.remote_status_uploading, size / 1024))
 
             val request = Request.Builder()
                 .url("http://$host:$port/upscale")
@@ -189,32 +200,32 @@ object RemoteUpscaler {
                 .build()
 
             return client.newCall(request).execute().use { response ->
-                onStatus("Processing on server…")
+                onStatus(status(MKMR.strings.remote_status_processing))
 
                 if (!response.isSuccessful) {
                     Log.e(TAG, "Remote upscaler returned HTTP ${response.code}")
-                    onStatus("Server error: HTTP ${response.code}")
+                    onStatus(status(MKMR.strings.remote_status_server_error, response.code))
                     return null
                 }
 
-                onStatus("Downloading result…")
+                onStatus(status(MKMR.strings.remote_status_downloading))
 
                 // Read straight from the socket — a bitmap decode keeps no byte[] copy of the image
                 val result = read(response.body.source())
-                if (result != null) onStatus("Enhancement complete")
+                if (result != null) onStatus(status(MKMR.strings.remote_status_done))
                 result
             }
         } catch (e: ConnectException) {
             Log.e(TAG, "Cannot connect to remote upscaler at $host:$port — is the server running?")
-            onStatus("Connection failed — is the server running?")
+            onStatus(status(MKMR.strings.remote_status_connection_failed))
             return null
         } catch (e: SocketTimeoutException) {
             Log.e(TAG, "Remote upscaler timed out for $host:$port")
-            onStatus("Server timed out")
+            onStatus(status(MKMR.strings.remote_status_timeout))
             return null
         } catch (e: Exception) {
             Log.e(TAG, "Remote upscaler failed: ${e.message}", e)
-            onStatus("Remote enhancement failed")
+            onStatus(status(MKMR.strings.remote_status_failed))
             return null
         }
     }
@@ -257,7 +268,7 @@ object RemoteUpscaler {
         if (host.isBlank() || imageUrl.isBlank()) return@withContext null
 
         try {
-            onStatus("Requesting server-side download…")
+            onStatus(status(MKMR.strings.remote_status_requesting_download))
             val payload = JSONObject().put("url", imageUrl).also { obj ->
                 if (sourceHeaders.isNotEmpty()) obj.put("headers", JSONObject(sourceHeaders))
             }.toString()
@@ -269,26 +280,26 @@ object RemoteUpscaler {
             client.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {
                     Log.e(TAG, "Remote /upscale/url returned HTTP ${response.code}")
-                    onStatus("Server error: HTTP ${response.code}")
+                    onStatus(status(MKMR.strings.remote_status_server_error, response.code))
                     return@withContext null
                 }
 
-                onStatus("Downloading result…")
+                onStatus(status(MKMR.strings.remote_status_downloading))
                 val result = read(response.body.source())
-                if (result != null) onStatus("Enhancement complete")
+                if (result != null) onStatus(status(MKMR.strings.remote_status_done))
                 result
             }
         } catch (e: ConnectException) {
             Log.e(TAG, "Cannot connect to remote upscaler at $host:$port — is the server running?")
-            onStatus("Connection failed — is the server running?")
+            onStatus(status(MKMR.strings.remote_status_connection_failed))
             null
         } catch (e: SocketTimeoutException) {
             Log.e(TAG, "Remote upscaler timed out for $host:$port")
-            onStatus("Server timed out")
+            onStatus(status(MKMR.strings.remote_status_timeout))
             null
         } catch (e: Exception) {
             Log.e(TAG, "Remote /upscale/url failed: ${e.message}", e)
-            onStatus("Remote enhancement failed")
+            onStatus(status(MKMR.strings.remote_status_failed))
             null
         }
     }
@@ -353,7 +364,7 @@ object RemoteUpscaler {
             images.indices.forEach { onResult(it, null) }
             return
         }
-        onStatus("Uploading batch of ${images.size} image(s)…")
+        onStatus(status(MKMR.strings.remote_status_uploading_batch, images.size))
         // An item that can't be converted is sent as-is: the server fails just that index.
         val uploads = images.map { serverDecodableBytes(it, host, port) ?: it }
         runBatch("/upscale/batch", BatchImagesBody(uploads), uploads.size, host, port, onStatus, onResult)
@@ -372,7 +383,7 @@ object RemoteUpscaler {
             urls.indices.forEach { onResult(it, null) }
             return
         }
-        onStatus("Requesting server-side download of ${urls.size} image(s)…")
+        onStatus(status(MKMR.strings.remote_status_requesting_batch_download, urls.size))
         val arr = JSONArray()
         urls.forEach { arr.put(it) }
         val payload = JSONObject().put("urls", arr).also { obj ->
@@ -413,11 +424,15 @@ object RemoteUpscaler {
             batchClient.newCall(request).executeCancellable { response ->
                 if (!response.isSuccessful) {
                     Log.e(TAG, "Remote $route returned HTTP ${response.code}")
-                    onStatus("Server error: HTTP ${response.code}")
+                    onStatus(status(MKMR.strings.remote_status_server_error, response.code))
                     return@executeCancellable
                 }
                 val streamed = response.header("Content-Type")?.startsWith(NDJSON) == true
-                onStatus(if (streamed) "Receiving batch results…" else "Received batch result…")
+                onStatus(
+                    status(
+                        if (streamed) MKMR.strings.remote_status_receiving_batch else MKMR.strings.remote_status_received_batch,
+                    ),
+                )
                 readBatchResults(response.body.source(), deliver)
             }
         } catch (e: CancellationException) {
@@ -426,7 +441,7 @@ object RemoteUpscaler {
             // Cancelling the call surfaces here as an IOException; that's not a server failure.
             ensureActive()
             Log.e(TAG, "Remote $route failed: ${e.message}", e)
-            onStatus("Remote batch enhancement failed")
+            onStatus(status(MKMR.strings.remote_status_batch_failed))
         }
         for (index in 0 until count) {
             if (!delivered[index]) onResult(index, null)

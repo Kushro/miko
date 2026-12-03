@@ -19,6 +19,7 @@ import eu.kanade.domain.ui.model.ThemeMode
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.ui.base.delegate.ThemingDelegate
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
+import eu.kanade.tachiyomi.util.error.humanizeError
 import eu.kanade.tachiyomi.util.lang.truncateCenter
 import logcat.LogPriority
 import rikka.sui.Sui
@@ -70,7 +71,9 @@ fun Context.openInBrowser(uri: Uri, forceDefaultBrowser: Boolean = false) {
         }
         startActivity(intent)
     } catch (e: Exception) {
-        toast(e.message)
+        // MIKO --> R0.5
+        toast(humanizeError(e))
+        // MIKO <--
     }
 }
 

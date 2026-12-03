@@ -82,6 +82,13 @@ class GetApplicationRelease(
     ): Boolean {
         // Removes prefixes like "r" or "v"
         val newVersion = versionTag.replace("[^\\d.]".toRegex(), "")
+        // MIKO --> R0.5 (C3-12): Miko tags every release "v1.2.0", also when peeking into preview,
+        // and "1.2.0".toInt() threw `For input string: "1.2.0"`. Dotted or unparsable tags are
+        // compared as versions, never with toInt(); stable tags too, so "1.2" vs "1.2.0" can't throw.
+        if (!isPreview || newVersion.toIntOrNull() == null) {
+            return isNewerReleaseVersion(versionTag, versionName)
+        }
+        // MIKO <--
         return if (isPreview) {
             // MIKO --> Preview builds: based on pre-releases in the "Kushro/miko" repo
             // tagged as something like "r1234"
@@ -139,3 +146,19 @@ internal fun List<Release>.getLatest(): Release? {
         )
 }
 // KMK <--
+
+// MIKO --> R0.5 (C3-12): compares release tags such as "v1.2.0" with the running version name.
+// "1.2" vs "1.2.0" or an empty part no longer throws: missing parts count as 0 and a tag that is
+// not made of numbers is never "newer". Public so the About screen can decide whether to show
+// "What's coming" without touching the last-check timestamp.
+fun isNewerReleaseVersion(versionTag: String, currentVersionName: String): Boolean {
+    val newParts = versionTag.replace("[^\\d.]".toRegex(), "").split(".").map { it.toIntOrNull() ?: return false }
+    val oldParts = currentVersionName.replace("[^\\d.]".toRegex(), "").split(".").map { it.toIntOrNull() ?: 0 }
+    for (index in 0 until maxOf(newParts.size, oldParts.size)) {
+        val newPart = newParts.getOrElse(index) { 0 }
+        val oldPart = oldParts.getOrElse(index) { 0 }
+        if (newPart != oldPart) return newPart > oldPart
+    }
+    return false
+}
+// MIKO <--

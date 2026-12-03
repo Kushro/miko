@@ -2,11 +2,13 @@ package eu.kanade.presentation.more.onboarding
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
@@ -23,6 +25,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -35,12 +38,12 @@ import androidx.core.net.toUri
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import eu.kanade.presentation.util.rememberRequestPackageInstallsPermissionState
 import eu.kanade.tachiyomi.core.security.PrivacyPreferences
 import eu.kanade.tachiyomi.util.system.launchRequestPackageInstallsPermission
 import eu.kanade.tachiyomi.util.system.telemetryIncluded
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
+import tachiyomi.i18n.miko.MKMR
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 import tachiyomi.presentation.core.util.secondaryItemAlpha
@@ -57,6 +60,10 @@ internal class PermissionStep : OnboardingStep {
     private var externalStoragePermissionGranted by mutableStateOf(false)
     // KMK <--
 
+    // MIKO --> R0.8
+    private var installGranted by mutableStateOf(false)
+    // MIKO <--
+
     override val isComplete: Boolean = true
 
     @Composable
@@ -64,38 +71,25 @@ internal class PermissionStep : OnboardingStep {
         val context = LocalContext.current
         val lifecycleOwner = LocalLifecycleOwner.current
 
-        val installGranted = rememberRequestPackageInstallsPermissionState()
+        // MIKO --> R0.8: grants were only re-read on the screen's own lifecycle owner, which does not
+        // always receive the activity's ON_RESUME when coming back from a system dialog or Settings.
+        // Re-read on first composition, on every activity resume and after each permission result.
+        val activityLifecycle = (LocalActivity.current as? LifecycleOwner)?.lifecycle ?: lifecycleOwner.lifecycle
 
-        DisposableEffect(lifecycleOwner.lifecycle) {
+        LaunchedEffect(Unit) { refreshGrants(context) }
+
+        DisposableEffect(activityLifecycle) {
             val observer = object : DefaultLifecycleObserver {
                 override fun onResume(owner: LifecycleOwner) {
-                    notificationGranted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
-                            PackageManager.PERMISSION_GRANTED
-                    } else {
-                        true
-                    }
-                    batteryGranted = context.getSystemService<PowerManager>()!!
-                        .isIgnoringBatteryOptimizations(context.packageName)
-                    // KMK -->
-                    externalStoragePermissionGranted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        context.checkSelfPermission(Manifest.permission.READ_MEDIA_IMAGES) ==
-                            PackageManager.PERMISSION_GRANTED
-                    } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                        context.checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) ==
-                            PackageManager.PERMISSION_GRANTED
-                    } else {
-                        context.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) ==
-                            PackageManager.PERMISSION_GRANTED
-                    }
-                    // KMK <--
+                    refreshGrants(context)
                 }
             }
-            lifecycleOwner.lifecycle.addObserver(observer)
+            activityLifecycle.addObserver(observer)
             onDispose {
-                lifecycleOwner.lifecycle.removeObserver(observer)
+                activityLifecycle.removeObserver(observer)
             }
         }
+        // MIKO <--
 
         Column {
             PermissionCheckbox(
@@ -110,9 +104,9 @@ internal class PermissionStep : OnboardingStep {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 val permissionRequester = rememberLauncherForActivityResult(
                     contract = ActivityResultContracts.RequestPermission(),
-                    onResult = {
-                        // no-op. resulting checks is being done on resume
-                    },
+                    // MIKO -->
+                    onResult = { refreshGrants(context) },
+                    // MIKO <--
                 )
                 PermissionCheckbox(
                     title = stringResource(MR.strings.onboarding_permission_notifications),
@@ -139,9 +133,9 @@ internal class PermissionStep : OnboardingStep {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 val permissionRequester = rememberLauncherForActivityResult(
                     contract = ActivityResultContracts.RequestPermission(),
-                    onResult = {
-                        // no-op. resulting checks is being done on resume
-                    },
+                    // MIKO -->
+                    onResult = { refreshGrants(context) },
+                    // MIKO <--
                 )
                 PermissionCheckbox(
                     title = stringResource(KMR.strings.onboarding_permission_external_storage),
@@ -152,9 +146,9 @@ internal class PermissionStep : OnboardingStep {
             } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 val permissionRequester = rememberLauncherForActivityResult(
                     contract = ActivityResultContracts.RequestPermission(),
-                    onResult = {
-                        // no-op. resulting checks is being done on resume
-                    },
+                    // MIKO -->
+                    onResult = { refreshGrants(context) },
+                    // MIKO <--
                 )
                 PermissionCheckbox(
                     title = stringResource(KMR.strings.onboarding_permission_external_storage),
@@ -165,9 +159,9 @@ internal class PermissionStep : OnboardingStep {
             } else {
                 val permissionRequester = rememberLauncherForActivityResult(
                     contract = ActivityResultContracts.RequestPermission(),
-                    onResult = {
-                        // no-op. resulting checks is being done on resume
-                    },
+                    // MIKO -->
+                    onResult = { refreshGrants(context) },
+                    // MIKO <--
                 )
                 PermissionCheckbox(
                     title = stringResource(KMR.strings.onboarding_permission_external_storage),
@@ -206,6 +200,32 @@ internal class PermissionStep : OnboardingStep {
         }
     }
 
+    // MIKO --> R0.8
+    private fun refreshGrants(context: Context) {
+        installGranted = context.packageManager.canRequestPackageInstalls()
+        notificationGranted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
+                PackageManager.PERMISSION_GRANTED
+        } else {
+            true
+        }
+        batteryGranted = context.getSystemService<PowerManager>()!!
+            .isIgnoringBatteryOptimizations(context.packageName)
+        // KMK -->
+        externalStoragePermissionGranted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            context.checkSelfPermission(Manifest.permission.READ_MEDIA_IMAGES) ==
+                PackageManager.PERMISSION_GRANTED
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            context.checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) ==
+                PackageManager.PERMISSION_GRANTED
+        } else {
+            context.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) ==
+                PackageManager.PERMISSION_GRANTED
+        }
+        // KMK <--
+    }
+    // MIKO <--
+
     @Composable
     private fun SectionHeader(
         text: String,
@@ -240,7 +260,9 @@ internal class PermissionStep : OnboardingStep {
                     if (granted) {
                         Icon(
                             imageVector = Icons.Default.Check,
-                            contentDescription = null,
+                            // MIKO -->
+                            contentDescription = stringResource(MKMR.strings.onboarding_permission_granted),
+                            // MIKO <--
                             tint = MaterialTheme.colorScheme.primary,
                         )
                     } else {

@@ -172,6 +172,10 @@ class SourceFeedScreen(val sourceId: Long) : Screen() {
                     },
                     bulkFavoriteScreenModel = bulkFavoriteScreenModel,
                     // KMK <--
+                    // MIKO --> R0.5 (C3-14)
+                    feedErrors = state.feedErrors,
+                    onRetryFeed = screenModel::retryFeed,
+                    // MIKO <--
                 )
             }
         }

@@ -123,6 +123,7 @@ import eu.kanade.tachiyomi.ui.reader.viewer.pager.PagerViewer
 import eu.kanade.tachiyomi.ui.reader.viewer.pager.VerticalPagerViewer
 import eu.kanade.tachiyomi.ui.reader.viewer.webtoon.WebtoonViewer
 import eu.kanade.tachiyomi.ui.webview.WebViewActivity
+import eu.kanade.tachiyomi.util.error.humanizeError
 import eu.kanade.tachiyomi.util.system.isNightMode
 import eu.kanade.tachiyomi.util.system.openInBrowser
 import eu.kanade.tachiyomi.util.system.toShareIntent
@@ -369,6 +370,11 @@ class ReaderActivity : BaseActivity() {
                         onSetAsCoverResult(event.result)
                     }
                     // MIKO -->
+                    // MIKO --> R0.5
+                    is ReaderViewModel.Event.ChapterLoadFailed -> {
+                        toast(humanizeError(event.error))
+                    }
+                    // MIKO <--
                     is ReaderViewModel.Event.PageBookmarkToggled -> {
                         menuToggleToast?.cancel()
                         menuToggleToast = toast(
@@ -681,7 +687,9 @@ class ReaderActivity : BaseActivity() {
                                 try {
                                     startActivity(intent)
                                 } catch (e: Exception) {
-                                    toast(e.message)
+                                    // MIKO --> R0.5
+                                    toast(humanizeError(e))
+                                    // MIKO <--
                                 }
                             },
                         )
@@ -913,7 +921,7 @@ class ReaderActivity : BaseActivity() {
                 menuToggleToast?.cancel()
                 menuToggleToast = toast(
                     stringResource(
-                        KMR.strings.reader_image_enhancement_toast,
+                        MKMR.strings.reader_image_enhancement_toast,
                         stringResource(if (enabled) MR.strings.on else MR.strings.off),
                     ),
                 )
@@ -1300,7 +1308,9 @@ class ReaderActivity : BaseActivity() {
     private fun setInitialChapterError(error: Throwable) {
         logcat(LogPriority.ERROR, error)
         finish()
-        toast(error.message)
+        // MIKO --> R0.5
+        toast(humanizeError(error))
+        // MIKO <--
     }
 
     /**
@@ -1334,8 +1344,9 @@ class ReaderActivity : BaseActivity() {
      */
     private fun loadNextChapter() {
         lifecycleScope.launch {
-            viewModel.loadNextChapter()
-            moveToPageIndex(0)
+            // MIKO --> R0.5: stay on the current page when the chapter failed to load
+            if (viewModel.loadNextChapter()) moveToPageIndex(0)
+            // MIKO <--
         }
     }
 
@@ -1345,8 +1356,9 @@ class ReaderActivity : BaseActivity() {
      */
     private fun loadPreviousChapter() {
         lifecycleScope.launch {
-            viewModel.loadPreviousChapter()
-            moveToPageIndex(0)
+            // MIKO --> R0.5: stay on the current page when the chapter failed to load
+            if (viewModel.loadPreviousChapter()) moveToPageIndex(0)
+            // MIKO <--
         }
     }
 

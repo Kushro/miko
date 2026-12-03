@@ -19,7 +19,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import soup.compose.material.motion.animation.materialSharedAxisX
 import soup.compose.material.motion.animation.rememberSlideDistance
+import tachiyomi.core.common.Constants
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.miko.MKMR
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.InfoScreen
@@ -44,10 +46,25 @@ fun OnboardingScreen(
 
     BackHandler(enabled = currentStep != 0, onBack = { currentStep-- })
 
+    // MIKO --> R0.8: one heading per step plus "Step n of 4", instead of the same greeting on every step
+    val (stepHeading, stepDescription) = when (steps[currentStep]) {
+        is StorageStep -> stringResource(MKMR.strings.onboarding_step_storage_title) to
+            stringResource(MKMR.strings.onboarding_step_storage_hint, Constants.MIKO_APP_NAME)
+        is PermissionStep -> stringResource(MKMR.strings.onboarding_step_permissions_title) to
+            stringResource(MKMR.strings.onboarding_step_permissions_description)
+        is GuidesStep -> stringResource(MKMR.strings.onboarding_step_guides_title) to
+            stringResource(MKMR.strings.onboarding_step_guides_description)
+        else -> stringResource(MR.strings.onboarding_heading) to stringResource(MR.strings.onboarding_description)
+    }
+    val stepProgress = stringResource(MKMR.strings.onboarding_step_progress, currentStep + 1, steps.size)
+    // MIKO <--
+
     InfoScreen(
         icon = Icons.Outlined.RocketLaunch,
-        headingText = stringResource(MR.strings.onboarding_heading),
-        subtitleText = stringResource(MR.strings.onboarding_description),
+        // MIKO -->
+        headingText = stepHeading,
+        subtitleText = "$stepProgress\n$stepDescription",
+        // MIKO <--
         acceptText = stringResource(
             if (isLastStep) {
                 MR.strings.onboarding_action_finish

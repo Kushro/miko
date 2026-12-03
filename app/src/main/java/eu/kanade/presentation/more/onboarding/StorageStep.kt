@@ -1,6 +1,8 @@
 package eu.kanade.presentation.more.onboarding
 
 import android.content.ActivityNotFoundException
+import android.net.Uri
+import android.provider.DocumentsContract
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,6 +26,7 @@ import kotlinx.coroutines.flow.collectLatest
 import tachiyomi.domain.storage.service.StorageManager.Companion.directoryAccessible
 import tachiyomi.domain.storage.service.StoragePreferences
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.miko.MKMR
 import tachiyomi.presentation.core.components.material.Button
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
@@ -62,7 +65,12 @@ internal class StorageStep : OnboardingStep {
                 stringResource(
                     MR.strings.onboarding_storage_info,
                     stringResource(MR.strings.app_name),
-                    SettingsDataScreen.storageLocationText(storagePref),
+                    // MIKO --> R0.8: "Internal storage › Documents › Miko" instead of a raw path
+                    friendlyStorageLocation(
+                        SettingsDataScreen.storageLocationText(storagePref),
+                        stringResource(MKMR.strings.onboarding_storage_internal),
+                    ),
+                    // MIKO <--
                 ),
             )
 
@@ -70,7 +78,9 @@ internal class StorageStep : OnboardingStep {
                 modifier = Modifier.fillMaxWidth(),
                 onClick = {
                     try {
-                        pickStorageLocation.launch(null)
+                        // MIKO --> R0.8: start the picker in Documents; Android refuses the storage root
+                        pickStorageLocation.launch(DOCUMENTS_INITIAL_URI)
+                        // MIKO <--
                     } catch (e: ActivityNotFoundException) {
                         context.toast(MR.strings.file_picker_error)
                     }
@@ -78,6 +88,16 @@ internal class StorageStep : OnboardingStep {
             ) {
                 Text(stringResource(MR.strings.onboarding_storage_action_select))
             }
+
+            // MIKO --> R0.8: say why "Next" is disabled
+            if (!locationValid) {
+                Text(
+                    text = stringResource(MKMR.strings.onboarding_storage_required),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+            // MIKO <--
 
             HorizontalDivider(
                 modifier = Modifier.padding(vertical = 8.dp),
@@ -104,3 +124,19 @@ internal class StorageStep : OnboardingStep {
         }
     }
 }
+
+// MIKO --> R0.8
+private val DOCUMENTS_INITIAL_URI: Uri = DocumentsContract.buildDocumentUri(
+    "com.android.externalstorage.documents",
+    "primary:Documents",
+)
+
+private const val INTERNAL_STORAGE_PREFIX = "/storage/emulated/0"
+
+/** Turns "/storage/emulated/0/Documents/Miko" into "Internal storage › Documents › Miko". */
+internal fun friendlyStorageLocation(location: String, internalStorageLabel: String): String {
+    if (!location.startsWith(INTERNAL_STORAGE_PREFIX)) return location
+    val parts = location.removePrefix(INTERNAL_STORAGE_PREFIX).split('/').filter { it.isNotEmpty() }
+    return (listOf(internalStorageLabel) + parts).joinToString(" › ")
+}
+// MIKO <--

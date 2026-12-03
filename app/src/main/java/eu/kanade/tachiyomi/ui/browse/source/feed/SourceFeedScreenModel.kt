@@ -30,6 +30,7 @@ import exh.util.nullIfBlank
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -209,6 +210,10 @@ open class SourceFeedScreenModel(
      * Initiates get manga per feed.
      */
     private fun getFeed(feedSavedSearch: List<SourceFeedUI>) {
+        // MIKO --> R0.5 (C3-14): forget the previous failure of the rows being (re)loaded
+        val reloadingIds = feedSavedSearch.map { it.id }.toSet()
+        mutableState.update { it.copy(feedErrors = it.feedErrors - reloadingIds) }
+        // MIKO <--
         screenModelScope.launch {
             feedSavedSearch.map { sourceFeed ->
                 async {
@@ -224,7 +229,11 @@ open class SourceFeedScreenModel(
                                 )
                             }
                         }.mangas
-                    } catch (_: Exception) {
+                    } catch (e: Exception) {
+                        // MIKO --> R0.5 (C3-14): remember why the row is empty so it can offer "Retry"
+                        if (e is CancellationException) throw e
+                        mutableState.update { it.copy(feedErrors = it.feedErrors + (sourceFeed.id to e)) }
+                        // MIKO <--
                         emptyList()
                     }
 
@@ -248,6 +257,17 @@ open class SourceFeedScreenModel(
             }.awaitAll()
         }
     }
+
+    // MIKO --> R0.5 (C3-14)
+    fun retryFeed(feedId: Long) {
+        val feed = state.value.items.find { it.id == feedId } ?: return
+        val loading = feed.withResults(null)
+        mutableState.update { current ->
+            current.copy(items = current.items.map { if (it.id == feedId) loading else it }.toImmutableList())
+        }
+        getFeed(listOf(loading))
+    }
+    // MIKO <--
 
     private val filterSerializer = FilterSerializer()
 
@@ -430,6 +450,9 @@ data class SourceFeedState(
     val filters: FilterList = FilterList(),
     val savedSearches: ImmutableList<EXHSavedSearch> = persistentListOf(),
     val dialog: SourceFeedScreenModel.Dialog? = null,
+    // MIKO --> R0.5 (C3-14): why a feed row came back empty, by feed id
+    val feedErrors: Map<Long, Throwable> = emptyMap(),
+    // MIKO <--
 ) {
     val isLoading
         get() = items.isEmpty()

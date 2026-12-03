@@ -56,6 +56,10 @@ class MigrateMangaUseCase(
         // SY -->
         throttleFunc: suspend () -> Unit = {},
         // SY <--
+        // MIKO --> R0.5: the single-title dialog wants the failure (e.g. a target with 0 chapters)
+        // so it can tell the user instead of closing as if it had worked.
+        rethrowErrors: Boolean = false,
+        // MIKO <--
     ) {
         val targetSource = sourceManager.get(target.source) ?: return
         val currentSource = sourceManager.get(current.source)
@@ -194,6 +198,9 @@ class MigrateMangaUseCase(
             if (e is CancellationException) {
                 throw e
             }
+            // MIKO -->
+            if (rethrowErrors) throw e
+            // MIKO <--
         }
     }
 }

@@ -29,6 +29,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -56,9 +57,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import tachiyomi.i18n.MR
+import tachiyomi.i18n.miko.MKMR
 import tachiyomi.presentation.core.components.ScrollbarLazyColumn
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.topSmallPaddingValues
+import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.presentation.core.util.plus
 import java.util.Locale
@@ -122,6 +126,9 @@ class SettingsDebugScreen : Screen() {
         Box(Modifier.fillMaxSize()) {
             var running by remember { mutableStateOf(false) }
             var result by remember { mutableStateOf<Pair<String, String>?>(null) }
+            // MIKO --> functions that change data ask first (C3-32)
+            var pendingConfirm by remember { mutableStateOf<Pair<KFunction<*>, String>?>(null) }
+            // MIKO <--
             ScrollbarLazyColumn(
                 Modifier.fillMaxSize(),
                 contentPadding = paddingValues +
@@ -140,6 +147,12 @@ class SettingsDebugScreen : Screen() {
                     TextPreferenceWidget(
                         title = name,
                         onPreferenceClick = {
+                            // MIKO -->
+                            if (!func.isReadOnlyDebugFunction()) {
+                                pendingConfirm = func to name
+                                return@TextPreferenceWidget
+                            }
+                            // MIKO <--
                             scope.launch(Dispatchers.Default) {
                                 val text = try {
                                     running = true
@@ -217,8 +230,62 @@ class SettingsDebugScreen : Screen() {
                 result = result,
                 onDismissRequest = { result = null },
             )
+
+            // MIKO -->
+            pendingConfirm?.let { (func, name) ->
+                AlertDialog(
+                    onDismissRequest = { pendingConfirm = null },
+                    title = { Text(text = name) },
+                    text = { Text(text = stringResource(func.debugFunctionConsequence())) },
+                    dismissButton = {
+                        TextButton(onClick = { pendingConfirm = null }) {
+                            Text(text = stringResource(MR.strings.action_cancel))
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(
+                            onClick = {
+                                pendingConfirm = null
+                                scope.launch(Dispatchers.Default) {
+                                    val text = try {
+                                        running = true
+                                        "Function returned result:\n\n${func.call(DebugFunctions)}"
+                                    } catch (e: Exception) {
+                                        "Function threw exception:\n\n${Log.getStackTraceString(e)}"
+                                    } finally {
+                                        running = false
+                                    }
+                                    result = name to text
+                                }
+                            },
+                        ) {
+                            Text(text = stringResource(MKMR.strings.debug_function_run))
+                        }
+                    },
+                )
+            }
+            // MIKO <--
         }
     }
+
+    // MIKO -->
+    /** Functions that only read (count / list / get / export) run on a single tap. */
+    private fun KFunction<*>.isReadOnlyDebugFunction(): Boolean =
+        READ_ONLY_PREFIXES.any { name.startsWith(it) }
+
+    /** What running a data-changing debug function does, for its confirmation dialog. */
+    private fun KFunction<*>.debugFunctionConsequence() = when (name) {
+        "clearSavedSearches" -> MKMR.strings.debug_confirm_clear_saved_searches
+        "cancelAllScheduledJobs", "killLibraryJobs", "killSyncJobs" -> MKMR.strings.debug_confirm_cancel_jobs
+        "addAllMangaInDatabaseToLibrary" -> MKMR.strings.debug_confirm_add_all_to_library
+        "resetReaderViewerForAllManga", "fixReaderViewerBackupBug" -> MKMR.strings.debug_confirm_reset_reader
+        else -> MKMR.strings.debug_confirm_generic
+    }
+
+    private companion object {
+        val READ_ONLY_PREFIXES = listOf("count", "list", "get", "export")
+    }
+    // MIKO <--
 
     @Composable
     private fun ResultTextDialog(result: Pair<String, String>?, onDismissRequest: () -> Unit) {

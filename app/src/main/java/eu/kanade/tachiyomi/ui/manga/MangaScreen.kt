@@ -94,6 +94,7 @@ import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.ui.setting.SettingsScreen
 import eu.kanade.tachiyomi.ui.webview.WebViewActivity
 import eu.kanade.tachiyomi.ui.webview.WebViewScreen
+import eu.kanade.tachiyomi.util.error.humanizeError
 import eu.kanade.tachiyomi.util.system.LocaleHelper
 import eu.kanade.tachiyomi.util.system.copyToClipboard
 import eu.kanade.tachiyomi.util.system.toast
@@ -885,7 +886,9 @@ class MangaScreen(
             context.startActivity(chooser)
             // MIKO <--
         } catch (e: Exception) {
-            context.toast(e.message)
+            // MIKO --> R0.5
+            context.toast(context.humanizeError(e))
+            // MIKO <--
         }
     }
 
@@ -1110,7 +1113,9 @@ class MangaScreen(
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
 
-                context.toast(context.stringResource(SYMR.strings.failed_merge, e.message.orEmpty()))
+                // MIKO --> R0.5
+                context.toast(context.stringResource(SYMR.strings.failed_merge, context.humanizeError(e)))
+                // MIKO <--
             }
         }
     }

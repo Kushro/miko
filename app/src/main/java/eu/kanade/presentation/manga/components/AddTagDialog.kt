@@ -43,7 +43,7 @@ fun AddTagDialog(
 
     AlertDialog(
         onDismissRequest = onDismissRequest,
-        title = { Text(text = stringResource(MKMR.strings.add_tag)) },
+        title = { Text(text = stringResource(MKMR.strings.local_tag_add)) },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),

@@ -802,8 +802,10 @@ class ReaderViewModel @JvmOverloads constructor(
     /**
      * Called when the user is going to load the prev/next chapter through the toolbar buttons.
      */
-    private suspend fun loadAdjacent(chapter: ReaderChapter) {
-        val loader = loader ?: return
+    // MIKO --> R0.5: returns whether the chapter was loaded; a failure is reported to the activity
+    private suspend fun loadAdjacent(chapter: ReaderChapter): Boolean {
+        val loader = loader ?: return false
+        // MIKO <--
 
         logcat { "Loading adjacent ${chapter.chapter.url}" }
 
@@ -812,11 +814,18 @@ class ReaderViewModel @JvmOverloads constructor(
             withIOContext {
                 loadChapter(loader, chapter)
             }
+            // MIKO -->
+            return true
+            // MIKO <--
         } catch (e: Throwable) {
             if (e is CancellationException) {
                 throw e
             }
             logcat(LogPriority.ERROR, e)
+            // MIKO --> R0.5: offline used to fail silently and the activity still jumped to page 1
+            eventChannel.send(Event.ChapterLoadFailed(e))
+            return false
+            // MIKO <--
         } finally {
             mutableState.update { it.copy(isLoadingAdjacentChapter = false) }
         }
@@ -1335,18 +1344,22 @@ class ReaderViewModel @JvmOverloads constructor(
     /**
      * Called from the activity to load and set the next chapter as active.
      */
-    suspend fun loadNextChapter() {
-        val nextChapter = state.value.viewerChapters?.nextChapter ?: return
-        loadAdjacent(nextChapter)
+    // MIKO --> R0.5: true only when the next chapter is now the active one
+    suspend fun loadNextChapter(): Boolean {
+        val nextChapter = state.value.viewerChapters?.nextChapter ?: return false
+        return loadAdjacent(nextChapter)
     }
+    // MIKO <--
 
     /**
      * Called from the activity to load and set the previous chapter as active.
      */
-    suspend fun loadPreviousChapter() {
-        val prevChapter = state.value.viewerChapters?.prevChapter ?: return
-        loadAdjacent(prevChapter)
+    // MIKO --> R0.5: true only when the previous chapter is now the active one
+    suspend fun loadPreviousChapter(): Boolean {
+        val prevChapter = state.value.viewerChapters?.prevChapter ?: return false
+        return loadAdjacent(prevChapter)
     }
+    // MIKO <--
 
     /**
      * Returns the currently active chapter.
@@ -2168,6 +2181,10 @@ class ReaderViewModel @JvmOverloads constructor(
 
         // MIKO --> [added] true when the page ended up bookmarked, false when it was removed
         data class PageBookmarkToggled(val added: Boolean) : Event
+        // MIKO <--
+
+        // MIKO --> R0.5: a chapter picked from the buttons or the dialog could not be loaded
+        data class ChapterLoadFailed(val error: Throwable) : Event
         // MIKO <--
     }
 }

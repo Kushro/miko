@@ -741,7 +741,7 @@ private fun AddTagChip(
             },
             label = {
                 Text(
-                    text = stringResource(MKMR.strings.add_tag),
+                    text = stringResource(MKMR.strings.local_tag_add),
                     style = MaterialTheme.typography.bodySmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

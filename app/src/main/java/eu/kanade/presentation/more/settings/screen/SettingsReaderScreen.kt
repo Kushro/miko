@@ -21,6 +21,7 @@ import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toImmutableMap
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
+import tachiyomi.i18n.miko.MKMR
 import tachiyomi.i18n.sy.SYMR
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
@@ -48,7 +49,7 @@ object SettingsReaderScreen : SearchableSettings {
         return listOf(
             // KMK -->
             Preference.PreferenceItem.TextPreference(
-                title = stringResource(KMR.strings.upscaling_hub_open),
+                title = stringResource(MKMR.strings.upscaling_hub_open),
                 onClick = { navigator.push(UpscalingHubScreen()) },
             ),
             // KMK <--

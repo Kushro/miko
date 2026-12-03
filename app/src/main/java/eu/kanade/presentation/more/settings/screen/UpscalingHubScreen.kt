@@ -48,8 +48,9 @@ import eu.kanade.tachiyomi.util.waifu2x.RemoteUpscaler
 import eu.kanade.tachiyomi.util.waifu2x.UpscaleStats
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.i18n.MR
-import tachiyomi.i18n.kmk.KMR
+import tachiyomi.i18n.miko.MKMR
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
@@ -80,11 +81,11 @@ class UpscalingHubScreen : Screen() {
         if (showClearConfirm) {
             AlertDialog(
                 onDismissRequest = { screenModel.showClearConfirm.value = false },
-                title = { Text(stringResource(KMR.strings.upscaling_hub_clear_cache)) },
+                title = { Text(stringResource(MKMR.strings.upscaling_hub_clear_cache)) },
                 text = {
                     Text(
                         stringResource(
-                            KMR.strings.upscaling_hub_clear_cache_confirm,
+                            MKMR.strings.upscaling_hub_clear_cache_confirm,
                             formatBytes(cacheSize),
                         ),
                     )
@@ -105,7 +106,7 @@ class UpscalingHubScreen : Screen() {
         Scaffold(
             topBar = { scrollBehavior ->
                 AppBar(
-                    title = stringResource(KMR.strings.upscaling_hub_title),
+                    title = stringResource(MKMR.strings.upscaling_hub_title),
                     navigateUp = navigator::pop,
                     scrollBehavior = scrollBehavior,
                 )
@@ -164,22 +165,22 @@ class UpscalingHubScreen : Screen() {
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
-                    text = stringResource(KMR.strings.upscaling_hub_server_section),
+                    text = stringResource(MKMR.strings.upscaling_hub_server_section),
                     style = MaterialTheme.typography.titleMedium,
                 )
 
                 val (statusText, statusColor) = when (serverStatus) {
                     HubScreenModel.ServerStatus.Loading -> "…" to MaterialTheme.colorScheme.onSurfaceVariant
                     HubScreenModel.ServerStatus.Unreachable ->
-                        stringResource(KMR.strings.upscaling_hub_server_unreachable) to MaterialTheme.colorScheme.error
+                        stringResource(MKMR.strings.upscaling_hub_server_unreachable) to MaterialTheme.colorScheme.error
                     is HubScreenModel.ServerStatus.NotReady ->
-                        stringResource(KMR.strings.upscaling_hub_server_not_ready) to MaterialTheme.colorScheme.error
+                        stringResource(MKMR.strings.upscaling_hub_server_not_ready) to MaterialTheme.colorScheme.error
                     is HubScreenModel.ServerStatus.Ready -> {
                         val binariesReady = serverStatus.statusMap["binaries_ready"] as? Boolean ?: true
                         if (!binariesReady) {
-                            stringResource(KMR.strings.upscaling_hub_binaries_missing) to MaterialTheme.colorScheme.error
+                            stringResource(MKMR.strings.upscaling_hub_binaries_missing) to MaterialTheme.colorScheme.error
                         } else {
-                            stringResource(KMR.strings.upscaling_hub_server_ready) to MaterialTheme.colorScheme.primary
+                            stringResource(MKMR.strings.upscaling_hub_server_ready) to MaterialTheme.colorScheme.primary
                         }
                     }
                 }
@@ -196,24 +197,33 @@ class UpscalingHubScreen : Screen() {
 
                     if (uptime != null) {
                         Text(
-                            text = stringResource(KMR.strings.upscaling_hub_uptime, formatUptime(uptime)),
+                            text = stringResource(MKMR.strings.upscaling_hub_uptime, formatUptime(uptime)),
                             style = MaterialTheme.typography.bodySmall,
                         )
                     }
                     if (requests != null) {
                         Text(
-                            text = stringResource(KMR.strings.upscaling_hub_requests_processed, requests.toString()),
+                            text = stringResource(MKMR.strings.upscaling_hub_requests_processed, requests.toString()),
                             style = MaterialTheme.typography.bodySmall,
                         )
                     }
                     if (model != null || scale != null || noise != null || gpu != null) {
+                        // MIKO --> R0.14: translated labels; the server's GPU value may already say "GPU:"
+                        val gpuValue = gpu?.toString()?.trim()?.removePrefix("GPU:")?.trim()
+                        val gpuText = if (gpuValue.equals("not detected", ignoreCase = true)) {
+                            stringResource(MKMR.strings.upscaling_hub_gpu_not_detected)
+                        } else {
+                            gpuValue
+                        }
+                        val parts = listOfNotNull(
+                            model?.let { stringResource(MKMR.strings.upscaling_hub_server_model, it.toString()) },
+                            scale?.let { stringResource(MKMR.strings.upscaling_hub_server_scale, it.toString()) },
+                            noise?.let { stringResource(MKMR.strings.upscaling_hub_server_noise, it.toString()) },
+                            gpuText?.let { stringResource(MKMR.strings.upscaling_hub_server_gpu, it) },
+                        )
+                        // MIKO <--
                         Text(
-                            text = buildString {
-                                if (model != null) append("Model: $model")
-                                if (scale != null) append(" · Scale: $scale")
-                                if (noise != null) append(" · Noise: $noise")
-                                if (gpu != null) append(" · GPU: $gpu")
-                            },
+                            text = parts.joinToString(" · "),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -230,11 +240,11 @@ class UpscalingHubScreen : Screen() {
 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = onTestConnection) {
-                        Text(stringResource(KMR.strings.upscaling_hub_test_connection))
+                        Text(stringResource(MKMR.strings.upscaling_hub_test_connection))
                     }
                     if (serverStatus is HubScreenModel.ServerStatus.Ready) {
                         OutlinedButton(onClick = onTestUpscale) {
-                            Text(stringResource(KMR.strings.upscaling_hub_test_upscale))
+                            Text(stringResource(MKMR.strings.upscaling_hub_test_upscale))
                         }
                     }
                 }
@@ -250,35 +260,35 @@ class UpscalingHubScreen : Screen() {
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
-                    text = stringResource(KMR.strings.upscaling_hub_progress_section),
+                    text = stringResource(MKMR.strings.upscaling_hub_progress_section),
                     style = MaterialTheme.typography.titleMedium,
                 )
 
                 if (state.queueSize == 0 && state.activePage == -1) {
                     Text(
-                        text = stringResource(KMR.strings.upscaling_hub_idle),
+                        text = stringResource(MKMR.strings.upscaling_hub_idle),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 } else if (state.queueSize > 0) {
                     Text(
-                        text = stringResource(KMR.strings.upscaling_hub_queued, state.queueSize.toString()),
+                        text = stringResource(MKMR.strings.upscaling_hub_queued, state.queueSize.toString()),
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
 
                 Text(
-                    text = stringResource(KMR.strings.upscaling_hub_completed, state.sessionCompleted.toString()),
+                    text = stringResource(MKMR.strings.upscaling_hub_completed, state.sessionCompleted.toString()),
                     style = MaterialTheme.typography.bodySmall,
                 )
                 Text(
-                    text = stringResource(KMR.strings.upscaling_hub_failed, state.sessionFailed.toString()),
+                    text = stringResource(MKMR.strings.upscaling_hub_failed, state.sessionFailed.toString()),
                     style = MaterialTheme.typography.bodySmall,
                 )
 
                 if (state.lastError != null) {
                     Text(
-                        text = stringResource(KMR.strings.upscaling_hub_last_error, state.lastError),
+                        text = stringResource(MKMR.strings.upscaling_hub_last_error, state.lastError),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
                     )
@@ -299,33 +309,33 @@ class UpscalingHubScreen : Screen() {
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
-                    text = stringResource(KMR.strings.upscaling_hub_stats_section),
+                    text = stringResource(MKMR.strings.upscaling_hub_stats_section),
                     style = MaterialTheme.typography.titleMedium,
                 )
 
                 Text(
-                    text = stringResource(KMR.strings.upscaling_hub_stats_session),
+                    text = stringResource(MKMR.strings.upscaling_hub_stats_session),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary,
                 )
                 Text(
-                    text = stringResource(KMR.strings.upscaling_hub_stats_enhanced, session.pagesEnhanced.toString()),
+                    text = stringResource(MKMR.strings.upscaling_hub_stats_enhanced, session.pagesEnhanced.toString()),
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Text(
-                    text = stringResource(KMR.strings.upscaling_hub_stats_cache_hits, session.cacheHits.toString()),
+                    text = stringResource(MKMR.strings.upscaling_hub_stats_cache_hits, session.cacheHits.toString()),
                     style = MaterialTheme.typography.bodySmall,
                 )
                 if (session.pagesEnhanced > 0) {
                     Text(
-                        text = stringResource(KMR.strings.upscaling_hub_stats_avg_time, session.avgMs.toString()),
+                        text = stringResource(MKMR.strings.upscaling_hub_stats_avg_time, session.avgMs.toString()),
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
                 if (session.bytesIn > 0L || session.bytesOut > 0L) {
                     Text(
                         text = stringResource(
-                            KMR.strings.upscaling_hub_stats_bytes,
+                            MKMR.strings.upscaling_hub_stats_bytes,
                             formatBytes(session.bytesIn),
                             formatBytes(session.bytesOut),
                         ),
@@ -337,16 +347,16 @@ class UpscalingHubScreen : Screen() {
                 Spacer(modifier = Modifier.height(4.dp))
 
                 Text(
-                    text = stringResource(KMR.strings.upscaling_hub_stats_lifetime),
+                    text = stringResource(MKMR.strings.upscaling_hub_stats_lifetime),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary,
                 )
                 Text(
-                    text = stringResource(KMR.strings.upscaling_hub_stats_lifetime_remote, lifetimeRemote.toString()),
+                    text = stringResource(MKMR.strings.upscaling_hub_stats_lifetime_remote, lifetimeRemote.toString()),
                     style = MaterialTheme.typography.bodySmall,
                 )
                 Text(
-                    text = stringResource(KMR.strings.upscaling_hub_stats_lifetime_local, lifetimeLocal.toString()),
+                    text = stringResource(MKMR.strings.upscaling_hub_stats_lifetime_local, lifetimeLocal.toString()),
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
@@ -367,20 +377,20 @@ class UpscalingHubScreen : Screen() {
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
-                    text = stringResource(KMR.strings.upscaling_hub_cache_section),
+                    text = stringResource(MKMR.strings.upscaling_hub_cache_section),
                     style = MaterialTheme.typography.titleMedium,
                 )
                 Text(
-                    text = stringResource(KMR.strings.upscaling_hub_cache_size, formatBytes(cacheSize)),
+                    text = stringResource(MKMR.strings.upscaling_hub_cache_size, formatBytes(cacheSize)),
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Text(
-                    text = stringResource(KMR.strings.upscaling_hub_cache_files, cacheFiles.toString()),
+                    text = stringResource(MKMR.strings.upscaling_hub_cache_files, cacheFiles.toString()),
                     style = MaterialTheme.typography.bodySmall,
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = stringResource(KMR.strings.upscaling_hub_cache_limit),
+                    text = stringResource(MKMR.strings.upscaling_hub_cache_limit),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary,
                 )
@@ -398,7 +408,7 @@ class UpscalingHubScreen : Screen() {
                 }
                 Spacer(modifier = Modifier.height(4.dp))
                 OutlinedButton(onClick = onClearClick) {
-                    Text(stringResource(KMR.strings.upscaling_hub_clear_cache))
+                    Text(stringResource(MKMR.strings.upscaling_hub_clear_cache))
                 }
             }
         }
@@ -413,7 +423,7 @@ class UpscalingHubScreen : Screen() {
             // card only pads vertically and indents its title to match.
             Column(modifier = Modifier.padding(vertical = 16.dp)) {
                 Text(
-                    text = stringResource(KMR.strings.upscaling_hub_config_section),
+                    text = stringResource(MKMR.strings.upscaling_hub_config_section),
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )
@@ -513,10 +523,10 @@ class UpscalingHubScreen : Screen() {
                     testUpscaleResult.value = if (result != null) {
                         "OK — ${ms}ms (${result.width}×${result.height})"
                     } else {
-                        "Failed"
+                        appContext.stringResource(MKMR.strings.remote_status_failed)
                     }
                 } catch (e: Exception) {
-                    testUpscaleResult.value = "Error: ${e.message}"
+                    testUpscaleResult.value = appContext.stringResource(MKMR.strings.upscaling_detail_error, e.message.orEmpty())
                 }
             }
         }

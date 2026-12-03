@@ -20,7 +20,7 @@ import eu.kanade.tachiyomi.util.waifu2x.EnhancementMode
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import tachiyomi.i18n.MR
-import tachiyomi.i18n.kmk.KMR
+import tachiyomi.i18n.miko.MKMR
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 
@@ -39,10 +39,10 @@ fun ReaderSettingsDialog(
         stringResource(MR.strings.pref_category_reading_mode),
         stringResource(MR.strings.pref_category_general),
         stringResource(MR.strings.custom_filter),
-        stringResource(KMR.strings.upscaling_tab),
+        stringResource(MKMR.strings.upscaling_tab),
         // KMK -->
     ).let {
-        if (upscalingActive) (it + stringResource(KMR.strings.upscaling_chapter_progress)).toPersistentList() else it
+        if (upscalingActive) (it + stringResource(MKMR.strings.upscaling_chapter_progress)).toPersistentList() else it
     }
     // KMK <--
     val pagerState = rememberPagerState { tabTitles.size }

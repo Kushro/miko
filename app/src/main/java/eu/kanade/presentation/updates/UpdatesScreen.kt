@@ -1,6 +1,7 @@
 package eu.kanade.presentation.updates
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -50,6 +51,11 @@ fun UpdateScreen(
     state: UpdatesScreenModel.State,
     snackbarHostState: SnackbarHostState,
     lastUpdated: Long,
+    // MIKO -->
+    lastUpdateFailedCount: Int,
+    lastUpdateNoConnection: Boolean,
+    onOpenUpdateErrors: () -> Unit,
+    // MIKO <--
     // SY -->
     preserveReadingPosition: Boolean,
     // SY <--
@@ -105,10 +111,22 @@ fun UpdateScreen(
     ) { contentPadding ->
         when {
             state.isLoading -> LoadingScreen(Modifier.padding(contentPadding))
-            state.items.isEmpty() -> EmptyScreen(
-                stringRes = MR.strings.information_no_recent,
-                modifier = Modifier.padding(contentPadding),
-            )
+            // MIKO --> a new user offline has no updates yet: the failure banner sits above the empty state
+            state.items.isEmpty() -> Column(Modifier.padding(contentPadding)) {
+                if (shouldShowUpdatesFailureBanner(lastUpdateFailedCount, lastUpdateNoConnection)) {
+                    UpdatesFailureBanner(
+                        failedCount = lastUpdateFailedCount,
+                        noConnection = lastUpdateNoConnection,
+                        onOpenErrors = onOpenUpdateErrors,
+                        onRetry = { onUpdateLibrary() },
+                    )
+                }
+                EmptyScreen(
+                    stringRes = MR.strings.information_no_recent,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            // MIKO <--
             else -> {
                 val scope = rememberCoroutineScope()
                 var isRefreshing by remember { mutableStateOf(false) }
@@ -135,6 +153,14 @@ fun UpdateScreen(
                         contentPadding = contentPadding,
                     ) {
                         updatesLastUpdatedItem(lastUpdated)
+                        // MIKO -->
+                        updatesFailureBannerItem(
+                            failedCount = lastUpdateFailedCount,
+                            noConnection = lastUpdateNoConnection,
+                            onOpenErrors = onOpenUpdateErrors,
+                            onRetry = { onUpdateLibrary() },
+                        )
+                        // MIKO <--
 
                         updatesUiItems(
                             // KMK -->

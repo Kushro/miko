@@ -26,12 +26,14 @@ import eu.kanade.domain.track.model.toDomainTrack
 import eu.kanade.tachiyomi.data.LibraryUpdateStatus
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.notification.Notifications
+import eu.kanade.tachiyomi.data.preference.MikoAppStatePreferences
 import eu.kanade.tachiyomi.data.sync.SyncDataJob
 import eu.kanade.tachiyomi.data.track.TrackStatus
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.source.model.UpdateStrategy
 import eu.kanade.tachiyomi.util.system.isConnectedToWifi
+import eu.kanade.tachiyomi.util.system.isOnline
 import eu.kanade.tachiyomi.util.system.isRunning
 import eu.kanade.tachiyomi.util.system.setForegroundSafely
 import eu.kanade.tachiyomi.util.system.workManager
@@ -137,6 +139,10 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
     private val insertLibraryUpdateErrorMessages: InsertLibraryUpdateErrorMessages = Injekt.get()
     // KMK <--
 
+    // MIKO -->
+    private val mikoAppState = MikoAppStatePreferences()
+    // MIKO <--
+
     private var mangaToUpdate: List<LibraryManga> = mutableListOf()
 
     override suspend fun doWork(): Result {
@@ -165,10 +171,13 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
 
         val target = inputData.getString(KEY_TARGET)?.let { Target.valueOf(it) } ?: Target.CHAPTERS
 
-        // If this is a chapter update, set the last update time to now
+        // MIKO --> the "last updated" stamp is written when the run ends, not here (C2-35, C3-15);
+        // see recordChapterUpdateOutcome. Starting a run clears the previous failure.
         if (target == Target.CHAPTERS) {
-            libraryPreferences.lastUpdatedTimestamp().set(Instant.now().toEpochMilli())
+            mikoAppState.libraryUpdateFailedCount().set(0)
+            mikoAppState.libraryUpdateNoConnection().set(false)
         }
+        // MIKO <--
 
         val categoryId = inputData.getLong(KEY_CATEGORY, -1L)
         // SY -->
@@ -193,6 +202,11 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
                     Result.success()
                 } else {
                     logcat(LogPriority.ERROR, e)
+                    // MIKO -->
+                    if (target == Target.CHAPTERS) {
+                        recordChapterUpdateOutcome(attempted = mangaToUpdate.size, failed = mangaToUpdate.size)
+                    }
+                    // MIKO <--
                     Result.failure()
                 }
             } finally {
@@ -500,7 +514,30 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
                 failedUpdates.size,
             )
         }
+
+        // MIKO -->
+        recordChapterUpdateOutcome(attempted = progressCount.load(), failed = failedUpdates.size)
+        // MIKO <--
     }
+
+    // MIKO -->
+    /**
+     * Writes the "last updated" stamp only when the run reached at least one title (or had nothing
+     * to do), and leaves the failure count and offline flag for the Updates screen's banner. A run
+     * where every title failed (typically no connection) keeps the previous stamp.
+     */
+    private fun recordChapterUpdateOutcome(attempted: Int, failed: Int) {
+        val allFailed = failed > 0 && failed >= attempted
+        // Offline at the end: smart-update rules may have skipped every title (attempted = 0,
+        // failed = 0), so nothing was checked and "just now" would be false too.
+        val offline = !context.isOnline()
+        if (!allFailed && !offline) {
+            libraryPreferences.lastUpdatedTimestamp().set(Instant.now().toEpochMilli())
+        }
+        mikoAppState.libraryUpdateFailedCount().set(failed)
+        mikoAppState.libraryUpdateNoConnection().set(offline)
+    }
+    // MIKO <--
 
     private fun downloadChapters(manga: Manga, chapters: List<Chapter>) {
         // We don't want to start downloading while the library is updating, because websites

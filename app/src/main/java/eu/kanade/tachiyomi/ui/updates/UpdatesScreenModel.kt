@@ -16,6 +16,7 @@ import eu.kanade.tachiyomi.data.download.DownloadCache
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.data.library.LibraryUpdateJob
+import eu.kanade.tachiyomi.data.preference.MikoAppStatePreferences
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.util.lang.toLocalDate
 import exh.source.EH_SOURCE_ID
@@ -84,6 +85,12 @@ class UpdatesScreenModel(
     val events: Flow<Event> = _events.receiveAsFlow()
 
     val lastUpdated by libraryPreferences.lastUpdatedTimestamp().asState(screenModelScope)
+
+    // MIKO --> outcome of the last chapter update, for the failure banner (C2-35, C3-15)
+    private val mikoAppState = MikoAppStatePreferences()
+    val lastUpdateFailedCount by mikoAppState.libraryUpdateFailedCount().asState(screenModelScope)
+    val lastUpdateNoConnection by mikoAppState.libraryUpdateNoConnection().asState(screenModelScope)
+    // MIKO <--
 
     // SY -->
     val preserveReadingPosition by readerPreferences.preserveReadingPosition().asState(screenModelScope)

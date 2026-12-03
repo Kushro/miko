@@ -22,7 +22,7 @@ import eu.kanade.tachiyomi.ui.reader.setting.ReaderOrientation
 import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
 import kotlinx.collections.immutable.ImmutableSet
 import tachiyomi.i18n.MR
-import tachiyomi.i18n.kmk.KMR
+import tachiyomi.i18n.miko.MKMR
 import tachiyomi.i18n.sy.SYMR
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -160,7 +160,7 @@ fun ReaderBottomBar(
         IconButton(onClick = onClickImageEnhancement) {
             Icon(
                 painter = painterResource(R.drawable.ic_photo_24dp),
-                contentDescription = stringResource(KMR.strings.reader_image_enhancement),
+                contentDescription = stringResource(MKMR.strings.reader_image_enhancement),
                 tint = if (imageEnhancementEnabled) iconColor else iconColor.copy(alpha = 0.6f),
             )
         }

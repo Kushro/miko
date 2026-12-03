@@ -47,6 +47,7 @@ import eu.kanade.tachiyomi.core.security.SecurityPreferences
 import eu.kanade.tachiyomi.data.download.DownloadCache
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.library.MetadataUpdateJob
+import eu.kanade.tachiyomi.data.preference.MikoAppStatePreferences
 import eu.kanade.tachiyomi.data.updater.AppUpdateJob
 import eu.kanade.tachiyomi.network.NetworkHelper
 import eu.kanade.tachiyomi.network.NetworkPreferences
@@ -80,6 +81,7 @@ import exh.source.ExhPreferences
 import exh.util.toAnnotatedString
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -130,8 +132,13 @@ object SettingsAdvancedScreen : SearchableSettings {
         val downloadPreferences = remember { Injekt.get<DownloadPreferences>() }
         val exhPreferences = remember { Injekt.get<ExhPreferences>() }
         // SY <--
+        // MIKO --> developer surfaces only show in developer mode (C3-32, C3-47)
+        val mikoAppState = remember { MikoAppStatePreferences() }
+        val developerModePref by mikoAppState.developerMode().collectAsState()
+        val developerMode = developerModePref || isDebugBuildType
+        // MIKO <--
 
-        return listOf(
+        return listOfNotNull(
             Preference.PreferenceItem.TextPreference(
                 title = stringResource(MR.strings.pref_dump_crash_logs),
                 subtitle = stringResource(MR.strings.pref_dump_crash_logs_summary),
@@ -153,7 +160,7 @@ object SettingsAdvancedScreen : SearchableSettings {
             Preference.PreferenceItem.TextPreference(
                 title = stringResource(MR.strings.pref_debug_info),
                 onClick = { navigator.push(DebugInfoScreen()) },
-            ),
+            ).takeIf { developerMode }, // MIKO: developer mode only (C3-47)
             Preference.PreferenceItem.TextPreference(
                 title = stringResource(MR.strings.pref_onboarding_guide),
                 onClick = { navigator.push(OnboardingScreen()) },
@@ -200,8 +207,11 @@ object SettingsAdvancedScreen : SearchableSettings {
             // SY -->
             // getDownloaderGroup(),
             getDataSaverGroup(),
-            getDeveloperToolsGroup(),
+            getDeveloperToolsGroup(developerMode = developerMode),
             // SY <--
+            // MIKO -->
+            getRiskZoneGroup(mikoAppState = mikoAppState, developerMode = developerMode),
+            // MIKO <--
         )
     }
 
@@ -247,7 +257,6 @@ object SettingsAdvancedScreen : SearchableSettings {
     @Composable
     private fun getDataGroup(): Preference.PreferenceGroup {
         val context = LocalContext.current
-        val navigator = LocalNavigator.currentOrThrow
 
         return Preference.PreferenceGroup(
             title = stringResource(MR.strings.label_data),
@@ -260,11 +269,7 @@ object SettingsAdvancedScreen : SearchableSettings {
                         context.toast(MR.strings.download_cache_invalidated)
                     },
                 ),
-                Preference.PreferenceItem.TextPreference(
-                    title = stringResource(MR.strings.pref_clear_database),
-                    subtitle = stringResource(MR.strings.pref_clear_database_summary),
-                    onClick = { navigator.push(ClearDatabaseScreen()) },
-                ),
+                // MIKO: "Clear database" moved to getRiskZoneGroup (C3-33)
             ),
         )
     }
@@ -816,16 +821,20 @@ object SettingsAdvancedScreen : SearchableSettings {
     }
 
     @Composable
-    private fun getDeveloperToolsGroup(): Preference.PreferenceGroup {
+    private fun getDeveloperToolsGroup(
+        // MIKO -->
+        developerMode: Boolean,
+        // MIKO <--
+    ): Preference.PreferenceGroup {
         val context = LocalContext.current
-        val navigator = LocalNavigator.currentOrThrow
         val sourcePreferences = remember { Injekt.get<SourcePreferences>() }
         val exhPreferences = remember { Injekt.get<ExhPreferences>() }
         val delegateSourcePreferences = remember { Injekt.get<DelegateSourcePreferences>() }
         val securityPreferences = remember { Injekt.get<SecurityPreferences>() }
         return Preference.PreferenceGroup(
             title = stringResource(SYMR.strings.developer_tools),
-            preferenceItems = persistentListOf(
+            // MIKO: listOfNotNull so the log level can hide outside developer mode
+            preferenceItems = listOfNotNull(
                 Preference.PreferenceItem.SwitchPreference(
                     preference = exhPreferences.isHentaiEnabled(),
                     title = stringResource(SYMR.strings.toggle_hentai_features),
@@ -863,7 +872,7 @@ object SettingsAdvancedScreen : SearchableSettings {
                     }.toMap().toImmutableMap(),
                     title = stringResource(SYMR.strings.log_level),
                     subtitle = stringResource(SYMR.strings.log_level_summary),
-                ),
+                ).takeIf { developerMode }, // MIKO: developer mode only (C3-32)
                 run {
                     var enableEncryptDatabase by rememberSaveable { mutableStateOf(false) }
 
@@ -913,6 +922,39 @@ object SettingsAdvancedScreen : SearchableSettings {
                         },
                     )
                 },
+                // MIKO: "Open debug menu" moved to getRiskZoneGroup, behind developer mode (C3-32)
+            ).toImmutableList(),
+        )
+    }
+
+    // MIKO -->
+    /**
+     * "Risk zone": the rows that delete data or run raw debug functions, last on the screen
+     * (C3-32, C3-33). The debug menu only shows in developer mode; the switch on top turns that
+     * mode off again (it is unlocked with 7 taps on "Version" in About).
+     */
+    @Composable
+    private fun getRiskZoneGroup(
+        mikoAppState: MikoAppStatePreferences,
+        developerMode: Boolean,
+    ): Preference.PreferenceGroup {
+        val context = LocalContext.current
+        val navigator = LocalNavigator.currentOrThrow
+        val developerModePref by mikoAppState.developerMode().collectAsState()
+
+        return Preference.PreferenceGroup(
+            title = stringResource(MKMR.strings.pref_group_risk_zone),
+            preferenceItems = listOfNotNull(
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = mikoAppState.developerMode(),
+                    title = stringResource(MKMR.strings.pref_developer_mode),
+                    subtitle = stringResource(MKMR.strings.pref_developer_mode_summary),
+                ).takeIf { developerModePref },
+                Preference.PreferenceItem.TextPreference(
+                    title = stringResource(MR.strings.pref_clear_database),
+                    subtitle = stringResource(MR.strings.pref_clear_database_summary),
+                    onClick = { navigator.push(ClearDatabaseScreen()) },
+                ),
                 Preference.PreferenceItem.TextPreference(
                     title = stringResource(SYMR.strings.open_debug_menu),
                     subtitle = remember {
@@ -922,10 +964,11 @@ object SettingsAdvancedScreen : SearchableSettings {
                         ).toAnnotatedString()
                     },
                     onClick = { navigator.push(SettingsDebugScreen()) },
-                ),
-            ),
+                ).takeIf { developerMode },
+            ).toImmutableList(),
         )
     }
+    // MIKO <--
 
     private var job: Job? = null
     // SY <--

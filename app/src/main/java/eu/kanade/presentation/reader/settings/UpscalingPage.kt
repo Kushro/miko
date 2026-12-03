@@ -27,7 +27,7 @@ import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderSettingsScreenModel
 import eu.kanade.tachiyomi.util.waifu2x.EnhancementMode
 import eu.kanade.tachiyomi.util.waifu2x.EnhancementOverlayType
-import tachiyomi.i18n.kmk.KMR
+import tachiyomi.i18n.miko.MKMR
 import tachiyomi.presentation.core.components.CheckboxItem
 import tachiyomi.presentation.core.components.HeadingItem
 import tachiyomi.presentation.core.components.SelectItem
@@ -53,7 +53,7 @@ internal fun UpscalingPage(screenModel: ReaderSettingsScreenModel) {
                     .padding(horizontal = SettingsItemsPaddings.Horizontal, vertical = 4.dp),
             ) {
                 OutlinedButton(onClick = { screenModel.forceReupscale() }) {
-                    Text(stringResource(KMR.strings.reader_force_reupscale))
+                    Text(stringResource(MKMR.strings.reader_force_reupscale))
                 }
             }
         }
@@ -66,7 +66,7 @@ internal fun UpscalingPage(screenModel: ReaderSettingsScreenModel) {
         // Page-slider notch showing how far ahead pages are upscaled (the download
         // counterpart lives in the General tab).
         CheckboxItem(
-            label = stringResource(KMR.strings.pref_show_upscale_notch),
+            label = stringResource(MKMR.strings.pref_show_upscale_notch),
             pref = preferences.showUpscaleNotch(),
         )
 
@@ -85,7 +85,7 @@ private fun ConnectionCheckRow(screenModel: ReaderSettingsScreenModel) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Button(onClick = { screenModel.checkRemoteConnection() }) {
-            Text(stringResource(KMR.strings.reader_check_connection))
+            Text(stringResource(MKMR.strings.reader_check_connection))
         }
         when (val status = connectionStatus) {
             ConnectionStatus.Checking -> CircularProgressIndicator(modifier = Modifier.size(20.dp))
@@ -97,7 +97,7 @@ private fun ConnectionCheckRow(screenModel: ReaderSettingsScreenModel) {
                 )
                 if (status.modelName != null) {
                     Text(
-                        text = stringResource(KMR.strings.reader_remote_model_active, status.modelName),
+                        text = stringResource(MKMR.strings.reader_remote_model_active, status.modelName),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -110,7 +110,7 @@ private fun ConnectionCheckRow(screenModel: ReaderSettingsScreenModel) {
                     tint = MaterialTheme.colorScheme.error,
                 )
                 Text(
-                    text = stringResource(KMR.strings.upscaling_hub_server_not_ready),
+                    text = stringResource(MKMR.strings.upscaling_hub_server_not_ready),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.error,
                 )
@@ -129,20 +129,20 @@ private fun ConnectionCheckRow(screenModel: ReaderSettingsScreenModel) {
 
 @Composable
 private fun OverlaySettings(preferences: ReaderPreferences) {
-    HeadingItem(stringResource(KMR.strings.upscaling_overlay_settings))
+    HeadingItem(stringResource(MKMR.strings.upscaling_overlay_settings))
 
     // Overlay variant picker — each type is a different design with its own information
     // density, so a dropdown reads better than two separate detail/style chip rows.
     val overlayType by preferences.enhancementOverlayType().collectAsState()
     val typeOptions = listOf(
-        EnhancementOverlayType.OFF to stringResource(KMR.strings.upscaling_overlay_type_off),
-        EnhancementOverlayType.BAR to stringResource(KMR.strings.upscaling_overlay_type_bar),
-        EnhancementOverlayType.COUNTER to stringResource(KMR.strings.upscaling_overlay_type_counter),
-        EnhancementOverlayType.DETAILED to stringResource(KMR.strings.upscaling_overlay_type_detailed),
-        EnhancementOverlayType.RING to stringResource(KMR.strings.upscaling_overlay_type_ring),
+        EnhancementOverlayType.OFF to stringResource(MKMR.strings.upscaling_overlay_type_off),
+        EnhancementOverlayType.BAR to stringResource(MKMR.strings.upscaling_overlay_type_bar),
+        EnhancementOverlayType.COUNTER to stringResource(MKMR.strings.upscaling_overlay_type_counter),
+        EnhancementOverlayType.DETAILED to stringResource(MKMR.strings.upscaling_overlay_type_detailed),
+        EnhancementOverlayType.RING to stringResource(MKMR.strings.upscaling_overlay_type_ring),
     )
     SelectItem(
-        label = stringResource(KMR.strings.upscaling_overlay_type),
+        label = stringResource(MKMR.strings.upscaling_overlay_type),
         options = typeOptions.map { it.second }.toTypedArray(),
         selectedIndex = typeOptions.indexOfFirst { it.first == overlayType }.coerceAtLeast(0),
         onSelect = { index -> preferences.enhancementOverlayType().set(typeOptions[index].first) },
@@ -151,12 +151,12 @@ private fun OverlaySettings(preferences: ReaderPreferences) {
     if (overlayType <= EnhancementOverlayType.OFF) return
 
     val overlayPosition by preferences.enhancementOverlayPosition().collectAsState()
-    SettingsChipRow(KMR.strings.upscaling_overlay_position) {
+    SettingsChipRow(MKMR.strings.upscaling_overlay_position) {
         listOf(
-            0 to stringResource(KMR.strings.upscaling_overlay_position_bottom_start),
-            1 to stringResource(KMR.strings.upscaling_overlay_position_bottom_end),
-            2 to stringResource(KMR.strings.upscaling_overlay_position_top_start),
-            3 to stringResource(KMR.strings.upscaling_overlay_position_top_end),
+            0 to stringResource(MKMR.strings.upscaling_overlay_position_bottom_start),
+            1 to stringResource(MKMR.strings.upscaling_overlay_position_bottom_end),
+            2 to stringResource(MKMR.strings.upscaling_overlay_position_top_start),
+            3 to stringResource(MKMR.strings.upscaling_overlay_position_top_end),
         ).forEach { (value, label) ->
             FilterChip(
                 selected = overlayPosition == value,
@@ -167,11 +167,11 @@ private fun OverlaySettings(preferences: ReaderPreferences) {
     }
 
     val overlaySize by preferences.enhancementOverlaySize().collectAsState()
-    SettingsChipRow(KMR.strings.upscaling_overlay_size) {
+    SettingsChipRow(MKMR.strings.upscaling_overlay_size) {
         listOf(
-            0 to stringResource(KMR.strings.upscaling_overlay_size_small),
-            1 to stringResource(KMR.strings.upscaling_overlay_size_medium),
-            2 to stringResource(KMR.strings.upscaling_overlay_size_large),
+            0 to stringResource(MKMR.strings.upscaling_overlay_size_small),
+            1 to stringResource(MKMR.strings.upscaling_overlay_size_medium),
+            2 to stringResource(MKMR.strings.upscaling_overlay_size_large),
         ).forEach { (value, label) ->
             FilterChip(
                 selected = overlaySize == value,
@@ -185,7 +185,7 @@ private fun OverlaySettings(preferences: ReaderPreferences) {
     SliderItem(
         value = overlayOpacity,
         valueRange = 10..100,
-        label = stringResource(KMR.strings.upscaling_overlay_opacity),
+        label = stringResource(MKMR.strings.upscaling_overlay_opacity),
         valueString = "$overlayOpacity%",
         onChange = { preferences.enhancementOverlayOpacity().set(it) },
     )
@@ -196,7 +196,7 @@ private fun OverlaySettings(preferences: ReaderPreferences) {
     SliderItem(
         value = overlayMarginPct,
         valueRange = 0..15,
-        label = stringResource(KMR.strings.upscaling_overlay_margin),
+        label = stringResource(MKMR.strings.upscaling_overlay_margin),
         valueString = "$overlayMarginPct%",
         onChange = { preferences.enhancementOverlayMarginPct().set(it) },
     )

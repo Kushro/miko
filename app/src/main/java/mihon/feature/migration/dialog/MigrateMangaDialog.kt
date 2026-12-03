@@ -1,5 +1,6 @@
 package mihon.feature.migration.dialog
 
+import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -18,6 +19,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.util.fastForEach
 import cafe.adriel.voyager.core.model.StateScreenModel
 import cafe.adriel.voyager.core.model.rememberScreenModel
@@ -27,15 +29,22 @@ import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.tachiyomi.data.cache.CoverCache
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.source.getNameForMangaInfo
+import eu.kanade.tachiyomi.util.error.humanizeError
+import eu.kanade.tachiyomi.util.system.toast
 import exh.source.MERGED_SOURCE_ID
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.update
+import logcat.LogPriority
 import mihon.domain.migration.models.MigrationFlag
 import mihon.domain.migration.usecases.MigrateMangaUseCase
 import mihon.feature.common.utils.getLabel
 import mihon.feature.migration.list.components.DeletedDownloadsWarning
+import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.core.common.util.lang.withUIContext
+import tachiyomi.core.common.util.system.logcat
+import tachiyomi.domain.chapter.model.NoChaptersException
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.i18n.MR
@@ -56,6 +65,9 @@ internal fun Screen.MigrateMangaDialog(
     onComplete: () -> Unit = onDismissRequest,
 ) {
     val scope = rememberCoroutineScope()
+    // MIKO -->
+    val context = LocalContext.current
+    // MIKO <--
 
     val screenModel = rememberScreenModel { MigrateDialogScreenModel() }
     LaunchedEffect(current, target) {
@@ -133,8 +145,12 @@ internal fun Screen.MigrateMangaDialog(
                 TextButton(
                     onClick = {
                         scope.launchIO {
-                            screenModel.migrateManga(replace = false)
-                            withUIContext { onComplete() }
+                            // MIKO --> R0.5: on failure keep the dialog and say why
+                            val error = screenModel.migrateManga(replace = false)
+                            withUIContext {
+                                if (error == null) onComplete() else context.toast(context.migrationErrorMessage(error))
+                            }
+                            // MIKO <--
                         }
                     },
                     // MIKO -->
@@ -146,8 +162,12 @@ internal fun Screen.MigrateMangaDialog(
                 TextButton(
                     onClick = {
                         scope.launchIO {
-                            screenModel.migrateManga(replace = true)
-                            withUIContext { onComplete() }
+                            // MIKO --> R0.5: on failure keep the dialog and say why
+                            val error = screenModel.migrateManga(replace = true)
+                            withUIContext {
+                                if (error == null) onComplete() else context.toast(context.migrationErrorMessage(error))
+                            }
+                            // MIKO <--
                         }
                     },
                     // MIKO -->
@@ -231,21 +251,39 @@ private class MigrateDialogScreenModel(
         }
     }
 
-    suspend fun migrateManga(replace: Boolean) {
+    // MIKO --> R0.5: returns the failure instead of swallowing it; null means migrated (or nothing to do)
+    suspend fun migrateManga(replace: Boolean): Throwable? {
         val state = state.value
-        val current = state.current ?: return
-        val target = state.target ?: return
+        val current = state.current ?: return null
+        val target = state.target ?: return null
+        // MIKO <--
         // KMK -->
         // sourcePreference.migrationFlags().set(state.selectedFlags)
         // KMK <--
         mutableState.update { it.copy(isMigrating = true) }
         try {
-            migrateManga(current, target, replace, /* KMK --> */ state.selectedFlags /* KMK <-- */)
+            migrateManga(
+                current,
+                target,
+                replace,
+                /* KMK --> */ state.selectedFlags /* KMK <-- */,
+                // MIKO -->
+                rethrowErrors = true,
+                // MIKO <--
+            )
             mutableState.update { it.copy(isMigrating = false, isMigrated = true) }
+            // MIKO -->
+            return null
+            // MIKO <--
             // KMK -->
-        } catch (_: Throwable) {
+        } catch (e: Throwable) {
             mutableState.update { it.copy(isMigrating = false, isMigrated = false) }
             // KMK <--
+            // MIKO -->
+            if (e is CancellationException) throw e
+            logcat(LogPriority.WARN, e) { "Migration of ${current.id} to ${target.id} failed" }
+            return e
+            // MIKO <--
         }
     }
 
@@ -263,3 +301,10 @@ private class MigrateDialogScreenModel(
         val isMigrated: Boolean = false,
     )
 }
+
+// MIKO --> R0.5: a target with no chapters gets its own sentence; everything else is humanized.
+private fun Context.migrationErrorMessage(error: Throwable): String = when (error) {
+    is NoChaptersException -> stringResource(MKMR.strings.migration_error_no_chapters)
+    else -> humanizeError(error)
+}
+// MIKO <--
