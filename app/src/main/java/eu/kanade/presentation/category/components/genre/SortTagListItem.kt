@@ -18,7 +18,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import tachiyomi.i18n.MR
+import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.components.material.padding
+import tachiyomi.presentation.core.i18n.stringResource
 
 @Composable
 fun SortTagListItem(
@@ -43,7 +46,7 @@ fun SortTagListItem(
                 ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(imageVector = Icons.AutoMirrored.Outlined.Label, contentDescription = "")
+            Icon(imageVector = Icons.AutoMirrored.Outlined.Label, contentDescription = null)
             Text(text = tag, modifier = Modifier.padding(start = MaterialTheme.padding.medium))
         }
         Row {
@@ -51,17 +54,32 @@ fun SortTagListItem(
                 onClick = onMoveUp,
                 enabled = canMoveUp,
             ) {
-                Icon(imageVector = Icons.Outlined.ArrowDropUp, contentDescription = "")
+                Icon(
+                    imageVector = Icons.Outlined.ArrowDropUp,
+                    // MIKO -->
+                    contentDescription = stringResource(KMR.strings.action_move_up),
+                    // MIKO <--
+                )
             }
             IconButton(
                 onClick = onMoveDown,
                 enabled = canMoveDown,
             ) {
-                Icon(imageVector = Icons.Outlined.ArrowDropDown, contentDescription = "")
+                Icon(
+                    imageVector = Icons.Outlined.ArrowDropDown,
+                    // MIKO -->
+                    contentDescription = stringResource(KMR.strings.action_move_down),
+                    // MIKO <--
+                )
             }
             Spacer(modifier = Modifier.weight(1f))
             IconButton(onClick = onDelete) {
-                Icon(imageVector = Icons.Outlined.Delete, contentDescription = "")
+                Icon(
+                    imageVector = Icons.Outlined.Delete,
+                    // MIKO -->
+                    contentDescription = stringResource(MR.strings.action_delete),
+                    // MIKO <--
+                )
             }
         }
     }

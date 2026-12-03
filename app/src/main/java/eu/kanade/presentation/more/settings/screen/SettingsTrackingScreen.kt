@@ -64,6 +64,7 @@ import tachiyomi.core.common.util.lang.withUIContext
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
+import tachiyomi.i18n.miko.MKMR
 import tachiyomi.i18n.sy.SYMR
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
@@ -274,7 +275,15 @@ object SettingsTrackingScreen : SearchableSettings {
                                     } else {
                                         Icons.Filled.VisibilityOff
                                     },
-                                    contentDescription = null,
+                                    // MIKO -->
+                                    contentDescription = stringResource(
+                                        if (hidePassword) {
+                                            MKMR.strings.action_show_password
+                                        } else {
+                                            MKMR.strings.action_hide_password
+                                        },
+                                    ),
+                                    // MIKO <--
                                 )
                             }
                         },

@@ -18,7 +18,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.padding
+import tachiyomi.presentation.core.i18n.stringResource
 
 @Composable
 fun SourceCategoryListItem(
@@ -41,16 +43,26 @@ fun SourceCategoryListItem(
                 ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(imageVector = Icons.AutoMirrored.Outlined.Label, contentDescription = "")
+            Icon(imageVector = Icons.AutoMirrored.Outlined.Label, contentDescription = null)
             Text(text = category, modifier = Modifier.padding(start = MaterialTheme.padding.medium))
         }
         Row {
             Spacer(modifier = Modifier.weight(1f))
             IconButton(onClick = onRename) {
-                Icon(imageVector = Icons.Outlined.Edit, contentDescription = "")
+                Icon(
+                    imageVector = Icons.Outlined.Edit,
+                    // MIKO -->
+                    contentDescription = stringResource(MR.strings.action_rename_category),
+                    // MIKO <--
+                )
             }
             IconButton(onClick = onDelete) {
-                Icon(imageVector = Icons.Outlined.Delete, contentDescription = "")
+                Icon(
+                    imageVector = Icons.Outlined.Delete,
+                    // MIKO -->
+                    contentDescription = stringResource(MR.strings.action_delete),
+                    // MIKO <--
+                )
             }
         }
     }

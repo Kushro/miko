@@ -27,7 +27,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SmallExtendedFloatingActionButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -58,6 +57,7 @@ import eu.kanade.presentation.browse.components.SourceKindBadge
 import eu.kanade.presentation.components.AnimatedFloatingSearchBox
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
+import eu.kanade.presentation.components.LabeledExtendedFloatingActionButton
 import eu.kanade.presentation.components.SOURCE_SEARCH_BOX_HEIGHT
 import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.source.online.HttpSource
@@ -199,9 +199,11 @@ class MigrationConfigScreen(private val mangaIds: Collection<Long>) : Screen() {
                     exit = fadeOut(),
                     content = {
                         // KMK <--
-                        SmallExtendedFloatingActionButton(
-                            text = { Text(text = stringResource(MR.strings.migrationConfigScreen_continueButtonText)) },
-                            icon = { Icon(imageVector = Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = null) },
+                        // MIKO -->
+                        LabeledExtendedFloatingActionButton(
+                            text = stringResource(MR.strings.migrationConfigScreen_continueButtonText),
+                            icon = Icons.AutoMirrored.Outlined.ArrowForward,
+                            // MIKO <--
                             onClick = {
                                 screenModel.saveSources()
                                 continueMigration(openSheet = true, extraSearchQuery = null)

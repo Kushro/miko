@@ -37,6 +37,8 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.github.skydoves.colorpicker.compose.AlphaTile
@@ -298,8 +300,11 @@ internal fun ThemeColorPickerWidget(
                 )
 
                 colorsPalette.forEach { (title, colors) ->
+                    // MIKO -->
+                    val paletteName = stringResource(title)
+                    // MIKO <--
                     Text(
-                        text = stringResource(title),
+                        text = paletteName,
                         style = MaterialTheme.typography.bodyLarge,
                         modifier = Modifier
                             .padding(top = MaterialTheme.padding.medium),
@@ -328,7 +333,13 @@ internal fun ThemeColorPickerWidget(
                                                 scrollState.animateScrollTo(0)
                                             }
                                         },
-                                    ),
+                                    )
+                                    // MIKO -->
+                                    .semantics {
+                                        contentDescription =
+                                            "$paletteName, #${color.toArgb().toHexString().takeLast(6)}"
+                                    },
+                                // MIKO <--
                                 content = { },
                             )
                         }

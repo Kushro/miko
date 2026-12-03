@@ -6,9 +6,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.material.icons.outlined.Public
-import androidx.compose.material3.Icon
-import androidx.compose.material3.SmallExtendedFloatingActionButton
-import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
@@ -25,6 +22,7 @@ import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.components.AppBarTitle
 import eu.kanade.presentation.components.BulkSelectionToolbar
+import eu.kanade.presentation.components.LabeledExtendedFloatingActionButton
 import eu.kanade.presentation.components.SearchToolbar
 import eu.kanade.tachiyomi.ui.browse.BulkFavoriteScreenModel
 import kotlinx.collections.immutable.ImmutableList
@@ -161,17 +159,15 @@ fun SourceFeedScreen(
         },
         floatingActionButton = {
             // KMK -->
-            SmallExtendedFloatingActionButton(
-                text = {
-                    Text(
-                        text = if (hasFilters) {
-                            stringResource(MR.strings.action_filter)
-                        } else {
-                            stringResource(SYMR.strings.saved_searches)
-                        },
-                    )
+            // MIKO -->
+            LabeledExtendedFloatingActionButton(
+                text = if (hasFilters) {
+                    stringResource(MR.strings.action_filter)
+                } else {
+                    stringResource(SYMR.strings.saved_searches)
                 },
-                icon = { Icon(Icons.Outlined.FilterList, contentDescription = "") },
+                icon = Icons.Outlined.FilterList,
+                // MIKO <--
                 onClick = onFabClick,
             )
             // KMK <--
