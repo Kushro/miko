@@ -63,10 +63,10 @@
 
     <!-- Presets de barra de navegación + selector de categoría (C5) -->
     <string name="pref_nav_preset">Diseño de la barra de navegación</string>
-    <string name="nav_preset_mihon">Clásica — Biblioteca · Actualizaciones · Historial · Explorar · Momentos · Más</string>
-    <string name="nav_preset_kotatsu">Historial primero — Historial · Biblioteca · Explorar · Actualizaciones · Momentos · Más</string>
-    <string name="nav_preset_compact">Compacto — Biblioteca · Explorar · Momentos · Más</string>
-    <string name="nav_preset_custom">Personalizado — usar los interruptores de abajo</string>
+    <string name="nav_preset_mihon">Clásica — Biblioteca · Novedades · Historial · Explorar · Momentos · Más</string>
+    <string name="nav_preset_kotatsu">Historial primero — Historial · Biblioteca · Explorar · Novedades · Momentos · Más</string>
+    <string name="nav_preset_compact">Compacta — Biblioteca · Explorar · Momentos · Más</string>
+    <string name="nav_preset_custom">Personalizada — usar los interruptores de abajo</string>
     <string name="action_display_category_dropdown">Selector de categoría en el título</string>
 
     <!-- Features de Taison (C6): confiar en todas, enlaces de entrada, historial con alcance -->
@@ -591,4 +591,24 @@
     <string name="remote_status_requesting_batch_download">Pidiendo al servidor que descargue %1$d imágenes…</string>
     <string name="remote_status_receiving_batch">Recibiendo los resultados…</string>
     <string name="remote_status_received_batch">Resultados recibidos…</string>
+
+    <!-- R0.13: barra de navegación de cinco destinos y la etiqueta de Novedades -->
+    <string name="nav_preset_standard">Estándar — Biblioteca · Novedades · Historial · Explorar · Más</string>
+    <string name="label_updates_tab">Novedades</string>
+
+    <!-- R0.12: fuentes integradas para adultos ocultas por defecto -->
+    <string name="pref_show_adult_built_in_sources">Mostrar fuentes integradas para adultos</string>
+    <string name="pref_show_adult_built_in_sources_summary">Las fuentes integradas marcadas como +18 no aparecen salvo que las ancles o las añadas a un preset</string>
+
+    <!-- R0.13: subpestaña de Explorar, distinta de la pestaña Novedades -->
+    <string name="browse_feed_label">Portada</string>
+    <string name="browse_feed_empty">No tienes ninguna fuente en la portada. Añade alguna desde la parte superior derecha</string>
+    <string name="browse_feed_add">¿Añadir %1$s a la portada?</string>
+    <string name="browse_feed_delete">¿Quitar este elemento de la portada?</string>
+    <string name="pref_hide_browse_feed">Ocultar la pestaña Portada</string>
+    <string name="pref_browse_feed_position">Posición de la pestaña Portada</string>
+    <string name="pref_browse_feed_position_summary">¿Quieres que Portada sea la primera pestaña de Explorar? Se abrirá al entrar en Explorar; no conviene si usas datos móviles o una red limitada</string>
+    <string name="browse_feed_sort">Ordenar la portada</string>
+    <string name="browse_feed_too_many">Hay demasiadas fuentes en la portada; no se pueden añadir más de 20</string>
+    <string name="browse_feed_saved_searches_hint">Búsquedas guardadas (mantén pulsado para añadir a la portada)</string>
 </resources>

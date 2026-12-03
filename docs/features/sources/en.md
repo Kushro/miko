@@ -17,6 +17,24 @@ search, **Pinned** and **All** still respect the active preset. Selecting a spec
 preset chip overrides that restriction. Renaming or deleting a preset updates the
 saved selection; a stale search preset falls back to All.
 
+### Order, folding and adult sources
+
+The Sources tab lists **Pinned** first, then **Last used**, then presets, then the
+rest. In the default grouping by kind, the built-in section starts folded with its
+count; tap its header to unfold it. The app remembers which groups you fold.
+
+Built-in parsers marked 18+ are hidden from the Sources tab, global search, the
+feed's add-source dialog, the migration source picker and the sources filter. A source
+you pinned, added to a preset or saved as a migration target stays visible. To show
+the rest, turn on **Settings → Browse → Show built-in adult sources**. The Sources
+tab's 18+ button (NSFW only) also shows them while it is on. Turning off **Show in
+sources and extensions lists** hides them too. Adult extensions are not affected by
+the new switch: you installed them yourself.
+
+Installing an extension that ships several languages (MangaDex, for example) keeps
+only your enabled languages switched on (by default "all", English and the device
+language). Updates do not change these switches.
+
 ## Source kinds and capabilities
 
 | Kind | Meaning |
@@ -67,6 +85,15 @@ that automatically trusts future installations.
 - Presets reuse `sources_tab_categories` and `sources_tab_source_categories`.
   `active_source_preset` stores the selection; `global_search_pinned_toggle_state`
   stores `SourceFilter`, including `Preset(name)`.
+- `AdultSourceFilter` (pure rule `isAdultSourceHidden`) is applied by
+  `SourcesScreenModel`, `SearchScreenModel`, `FeedScreenModel`,
+  `MigrationConfigScreen` and `SourcesFilterScreenModel`. The preference is
+  `show_adult_built_in_sources` (default `false`). The folded-by-default group is
+  `SOURCES_DEFAULT_COLLAPSED_GROUPS`, the default of `sources_tab_collapsed_groups`.
+  It applies only while that preference was never written. With collapsing turned
+  off, no group stays folded.
+- `sourcesToDisableOnInstall` runs from `ExtensionManager`'s install listener (not on
+  updates) and adds the other languages' sources to `hidden_catalogues`.
 - Tests cover classification, capabilities, grouping, preset filters, registry switches
   and site response mapping under `app/src/test/` and `source-kotatsu/src/test/`.
 
@@ -76,4 +103,6 @@ Some parsers require unsupported WebView interception. This integration does not
 include Kotatsu's automatic Cloudflare solver. Source icons are shared, and listing
 many parsers needs device performance checks. Preset membership is refreshed when
 searching, not continuously within an already-open search. Site API changes can
-break enhancements independently of the source extension.
+break enhancements independently of the source extension. Same-site variants
+(several "MangaDex" or "Asura" rows) are not merged into one row yet. Only the
+built-in section of the kind grouping starts folded, not its per-language groups.

@@ -12,6 +12,7 @@ import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.presentation.browse.FeedItemUI
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.model.FilterList
+import eu.kanade.tachiyomi.ui.browse.source.AdultSourceFilter
 import eu.kanade.tachiyomi.util.system.LocaleHelper
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -191,9 +192,15 @@ open class FeedScreenModel(
         val disabledSources = sourcePreferences.disabledSources().get()
             .mapNotNull { it.toLongOrNull() }
 
+        // MIKO -->
+        val adultSourceFilter = AdultSourceFilter.current(sourcePreferences, sourceManager)
+        // MIKO <--
         val list = sourceManager.getVisibleSources()
             .filter { it.lang in languages }
             .filterNot { it.id in disabledSources }
+            // MIKO -->
+            .filter { adultSourceFilter.isVisible(it.id) }
+            // MIKO <--
             .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { "(${it.lang}) ${it.name}" })
 
         return list.sortedBy { it.id.toString() !in pinnedSources }.toImmutableList()

@@ -123,7 +123,7 @@ class SourcesGroupingTest {
     }
 
     @Test
-    fun `pinned, last used and preset categories always come first`() {
+    fun `pinned, then last used, then preset categories always come first`() {
         val result = group(
             listOf(
                 source(1, name = "Plain") to SourceKind.BUILT_IN,
@@ -135,14 +135,31 @@ class SourcesGroupingTest {
 
         assertEquals(
             listOf(
-                SourceHeaderLabel.LastUsed,
                 SourceHeaderLabel.Pinned,
+                SourceHeaderLabel.LastUsed,
                 SourceHeaderLabel.Category("Manga"),
                 SourceHeaderLabel.Kind(SourceKind.BUILT_IN),
             ),
             result.headers().map { it.label },
         )
-        assertEquals(listOf(3L, 2L, 4L, 1L), result.itemIds())
+        assertEquals(listOf(2L, 3L, 4L, 1L), result.itemIds())
+    }
+
+    @Test
+    fun `the default collapsed set folds the built-in section and keeps its count`() {
+        val result = group(
+            listOf(
+                source(1, name = "Ext") to SourceKind.EXTENSION,
+                source(2, name = "Parser A") to SourceKind.BUILT_IN,
+                source(3, name = "Parser B") to SourceKind.BUILT_IN,
+            ),
+            collapsedKeys = SOURCES_DEFAULT_COLLAPSED_GROUPS,
+        )
+
+        val builtIn = result.headers().single { it.label == SourceHeaderLabel.Kind(SourceKind.BUILT_IN) }
+        assertTrue(builtIn.collapsed)
+        assertEquals(2, builtIn.count)
+        assertEquals(listOf(1L), result.itemIds())
     }
 
     @Test

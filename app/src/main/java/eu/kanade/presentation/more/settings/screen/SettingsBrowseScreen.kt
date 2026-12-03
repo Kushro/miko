@@ -128,16 +128,19 @@ object SettingsBrowseScreen : SearchableSettings {
                 ),
             ),
             Preference.PreferenceGroup(
-                title = stringResource(SYMR.strings.feed),
+                // MIKO: R0.13, "Portada" so it does not clash with the "Novedades" (Updates) tab
+                title = stringResource(MKMR.strings.browse_feed_label),
                 preferenceItems = persistentListOf(
                     Preference.PreferenceItem.SwitchPreference(
                         preference = uiPreferences.hideFeedTab(),
-                        title = stringResource(SYMR.strings.pref_hide_feed),
+                        // MIKO: R0.13, the feed is "Portada" (es), not "Novedades"
+                        title = stringResource(MKMR.strings.pref_hide_browse_feed),
                     ),
                     Preference.PreferenceItem.SwitchPreference(
                         preference = uiPreferences.feedTabInFront(),
-                        title = stringResource(SYMR.strings.pref_feed_position),
-                        subtitle = stringResource(SYMR.strings.pref_feed_position_summery),
+                        // MIKO: R0.13, the feed is "Portada" (es), not "Novedades"
+                        title = stringResource(MKMR.strings.pref_browse_feed_position),
+                        subtitle = stringResource(MKMR.strings.pref_browse_feed_position_summary),
                         enabled = hideFeedTab.not(),
                     ),
                     // KMK -->
@@ -190,6 +193,18 @@ object SettingsBrowseScreen : SearchableSettings {
                             )
                         },
                     ),
+                    // MIKO -->
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = sourcePreferences.showAdultBuiltInSources(),
+                        title = stringResource(MKMR.strings.pref_show_adult_built_in_sources),
+                        subtitle = stringResource(MKMR.strings.pref_show_adult_built_in_sources_summary),
+                        onValueChanged = {
+                            (context as FragmentActivity).authenticate(
+                                title = context.stringResource(MR.strings.pref_category_nsfw_content),
+                            )
+                        },
+                    ),
+                    // MIKO <--
                     Preference.PreferenceItem.InfoPreference(stringResource(MR.strings.parental_controls_info)),
                 ),
             ),

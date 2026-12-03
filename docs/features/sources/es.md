@@ -17,6 +17,26 @@ En la búsqueda global, **Ancladas** y **Todas** respetan el preset activo. Eleg
 el chip de otro preset reemplaza esa restricción. Renombrar o borrar un preset
 actualiza la selección guardada; un preset de búsqueda inexistente vuelve a Todas.
 
+### Orden, plegado y fuentes para adultos
+
+Fuentes muestra primero las **Ancladas**, después **Usado recientemente**,
+luego los presets y al final el resto. Con la agrupación por tipo, la sección de
+integradas empieza plegada y muestra su recuento; toca su encabezado para desplegarla.
+La app recuerda qué grupos pliegas.
+
+Los parsers integrados marcados como +18 no aparecen en Fuentes, la búsqueda global,
+el diálogo para añadir fuentes al feed, el selector de fuentes de la migración ni el
+filtro de fuentes. Si anclaste una fuente, la añadiste a un preset o la guardaste como
+destino de migración, sigue visible. Para ver el resto, activa **Ajustes → Explorar →
+Mostrar fuentes integradas para adultos**. El botón +18 de Fuentes (solo NSFW) también
+las muestra mientras está activo. Desactivar **Mostrar en la lista de fuentes y
+extensiones** también las oculta. El nuevo interruptor no afecta a las extensiones
+para adultos: las instalaste tú.
+
+Al instalar una extensión con varios idiomas (MangaDex, por ejemplo) solo quedan
+activados tus idiomas habilitados (por defecto "todos", inglés y el idioma del
+dispositivo). Las actualizaciones no cambian esos interruptores.
+
 ## Tipos y capacidades
 
 | Tipo | Significado |
@@ -67,6 +87,16 @@ preferencia que confíe automáticamente en instalaciones futuras.
 - Los presets reutilizan `sources_tab_categories` y `sources_tab_source_categories`.
   `active_source_preset` guarda la selección; `global_search_pinned_toggle_state`
   guarda `SourceFilter`, incluido `Preset(name)`.
+- `AdultSourceFilter` (regla pura `isAdultSourceHidden`) se aplica en
+  `SourcesScreenModel`, `SearchScreenModel`, `FeedScreenModel`,
+  `MigrationConfigScreen` y `SourcesFilterScreenModel`. La preferencia es
+  `show_adult_built_in_sources` (por defecto `false`). El grupo plegado por defecto
+  es `SOURCES_DEFAULT_COLLAPSED_GROUPS`, valor por defecto de
+  `sources_tab_collapsed_groups`. Solo cuenta mientras esa preferencia no se haya
+  escrito nunca. Si el plegado está desactivado, ningún grupo queda plegado.
+- `sourcesToDisableOnInstall` se ejecuta desde el receptor de instalación de
+  `ExtensionManager` (no en actualizaciones) y añade las fuentes de los demás idiomas
+  a `hidden_catalogues`.
 - Las pruebas cubren clasificación, capacidades, agrupación, presets, interruptores
   y respuestas de sitios en `app/src/test/` y `source-kotatsu/src/test/`.
 
@@ -77,3 +107,6 @@ incluye el solucionador automático de Cloudflare de Kotatsu. Los iconos son com
 y falta medir en dispositivos el rendimiento de listas grandes. La pertenencia a un
 preset se actualiza al buscar, no continuamente en una búsqueda abierta. Los cambios
 de API de un sitio pueden romper sus mejoras independientemente de la extensión.
+Las variantes de un mismo sitio (varias filas "MangaDex" o "Asura") aún no se agrupan
+en una sola fila. Solo empieza plegada la sección de integradas de la agrupación por
+tipo, no sus grupos por idioma.

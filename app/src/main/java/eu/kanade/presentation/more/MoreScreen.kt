@@ -127,11 +127,26 @@ fun MoreScreen(
 
             item { HorizontalDivider() }
 
+            // MIKO -->
+            // C18: Favorites lives on the navigation bar in most presets; this row is the fallback
+            // when the preset leaves it off (STANDARD, R0.13). First row, so it stays one tap away.
+            if (!showNavFavorites) {
+                item {
+                    TextPreferenceWidget(
+                        title = stringResource(MKMR.strings.favorites),
+                        icon = Icons.Outlined.Bookmarks,
+                        onPreferenceClick = onClickFavorites,
+                    )
+                }
+            }
+            // MIKO <--
+
             // SY -->
             if (!showNavUpdates) {
                 item {
                     TextPreferenceWidget(
-                        title = stringResource(MR.strings.label_recent_updates),
+                        // MIKO: R0.13, same label as the tab and the screen title
+                        title = stringResource(MKMR.strings.label_updates_tab),
                         icon = Icons.Outlined.NewReleases,
                         onPreferenceClick = onClickUpdates,
                     )
@@ -184,19 +199,6 @@ fun MoreScreen(
                     onPreferenceClick = onClickCategories,
                 )
             }
-            // MIKO -->
-            // C18: Favorites lives on the navigation bar now; this row is the fallback for any
-            // preset that leaves the tab off the bar (none does today), like Updates/History above.
-            if (!showNavFavorites) {
-                item {
-                    TextPreferenceWidget(
-                        title = stringResource(MKMR.strings.favorites),
-                        icon = Icons.Outlined.Bookmarks,
-                        onPreferenceClick = onClickFavorites,
-                    )
-                }
-            }
-            // MIKO <--
             item {
                 TextPreferenceWidget(
                     title = stringResource(MR.strings.label_stats),

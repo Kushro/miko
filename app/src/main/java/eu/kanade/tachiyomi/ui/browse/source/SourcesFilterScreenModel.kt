@@ -16,6 +16,7 @@ import tachiyomi.domain.source.model.Source
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import java.util.SortedMap
+import java.util.TreeMap
 
 class SourcesFilterScreenModel(
     private val preferences: SourcePreferences = Injekt.get(),
@@ -39,9 +40,19 @@ class SourcesFilterScreenModel(
                     }
                 }
                 .collectLatest { (languagesWithSources, enabledLanguages, disabledSources) ->
+                    // MIKO -->
+                    val adultSourceFilter = AdultSourceFilter.current(preferences)
+                    val visibleSources = TreeMap<String, List<Source>>(languagesWithSources.comparator())
+                    languagesWithSources.forEach { (language, sources) ->
+                        val visible = sources.filter { adultSourceFilter.isVisible(it.id) }
+                        if (visible.isNotEmpty()) visibleSources[language] = visible
+                    }
+                    // MIKO <--
                     mutableState.update {
                         State.Success(
-                            items = languagesWithSources,
+                            // MIKO -->
+                            items = visibleSources,
+                            // MIKO <--
                             enabledLanguages = enabledLanguages,
                             disabledSources = disabledSources,
                         )

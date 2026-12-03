@@ -10,6 +10,7 @@ import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.presentation.util.ioCoroutineScope
 import eu.kanade.tachiyomi.extension.ExtensionManager
 import eu.kanade.tachiyomi.source.Source
+import eu.kanade.tachiyomi.ui.browse.source.AdultSourceFilter
 import eu.kanade.tachiyomi.ui.browse.source.sourceIdsInPreset
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.PersistentMap
@@ -73,6 +74,9 @@ abstract class SearchScreenModel(
         membership = sourcePreferences.sourcesTabSourcesInCategories().get(),
         preset = activeSourcePreset,
     )
+
+    /** Adult built-ins stay out of the search unless shown in Settings, pinned or in a preset. */
+    private val adultSourceFilter = AdultSourceFilter.current(sourcePreferences, sourceManager)
     // MIKO <--
 
     private var lastQuery: String? = null
@@ -143,6 +147,7 @@ abstract class SearchScreenModel(
         return sourceManager.getVisibleSources()
             .filter { it.lang in enabledLanguages && "${it.id}" !in disabledSources }
             .filter { !hasActiveSourcePreset || it.id in sourcesInActivePreset }
+            .filter { adultSourceFilter.isVisible(it.id) }
     }
 
     /**

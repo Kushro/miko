@@ -38,7 +38,7 @@ import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.source.model.FeedSavedSearch
 import tachiyomi.domain.source.model.SavedSearch
 import tachiyomi.i18n.MR
-import tachiyomi.i18n.kmk.KMR
+import tachiyomi.i18n.miko.MKMR
 import tachiyomi.i18n.sy.SYMR
 import tachiyomi.presentation.core.components.ScrollbarLazyColumn
 import tachiyomi.presentation.core.components.material.Scaffold
@@ -404,7 +404,7 @@ fun SourceFeedToolbar(
                     onSortFeedClick?.let { func ->
                         add(
                             AppBar.OverflowAction(
-                                title = stringResource(KMR.strings.action_sort_feed),
+                                title = stringResource(MKMR.strings.browse_feed_sort), // MIKO: R0.13
                                 onClick = { func() },
                             ),
                         )

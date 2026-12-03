@@ -181,8 +181,22 @@ class SourcesScreenModel(
                 }
             }
         }
+        // MIKO -->
+        // "NSFW only" is an explicit request to see adult sources, so it lifts the hidden-by-default
+        // rule for built-ins; it never overrides "show NSFW sources" being off in Settings.
+        val adultFilter = AdultSourceFilter(
+            showAdultBuiltIns = sourcePreferences.showNsfwSource().get() &&
+                (nsfwOnly || prefs.showAdultBuiltIns),
+            chosenSourceIds = userChosenSourceIds(
+                pinnedSourceIds = sourcePreferences.pinnedSources().get(),
+                membership = sourcePreferences.sourcesTabSourcesInCategories().get(),
+            ),
+            isAdultBuiltIn = ::isAdultBuiltIn,
+        )
+        // MIKO <--
         val sources = filterByActivePreset(unfilteredSources, activePreset)
             // MIKO -->
+            .filter { adultFilter.isVisible(it.id) }
             .filter { source ->
                 if (!nsfwOnly) {
                     true
@@ -214,7 +228,7 @@ class SourcesScreenModel(
                     groupMode = prefs.effectiveGroupMode(kindFilter),
                     sortMode = prefs.sortMode,
                     descending = prefs.sortDescending,
-                    collapsedKeys = prefs.collapsedGroups,
+                    collapsedKeys = prefs.effectiveCollapsedGroups,
                 ).toImmutableList(),
                 // SY -->
                 categories = categories
@@ -261,6 +275,9 @@ class SourcesScreenModel(
         }
     }
 
+    private fun isAdultBuiltIn(sourceId: Long): Boolean =
+        (sourceManager.get(sourceId) as? KotatsuSource)?.isNsfw == true
+
     /** Capabilities already in the cache; the rest arrive through [ensureFeatures]. */
     private fun featuresOfCached(sources: List<Pair<Source, SourceKind>>): Map<Long, Set<SourceFeature>> {
         return buildMap {
@@ -285,7 +302,7 @@ class SourcesScreenModel(
                     groupMode = prefs.effectiveGroupMode(state.kindFilter),
                     sortMode = prefs.sortMode,
                     descending = prefs.sortDescending,
-                    collapsedKeys = prefs.collapsedGroups,
+                    collapsedKeys = prefs.effectiveCollapsedGroups,
                 ).toImmutableList(),
                 features = features.toImmutableMap(),
             )
@@ -323,13 +340,15 @@ class SourcesScreenModel(
                 showKindBadge = kindBadge,
             )
         },
-    ) { grouping, display ->
+        sourcePreferences.showAdultBuiltInSources().changes(),
+    ) { grouping, display, showAdultBuiltIns ->
         grouping.copy(
             groupBoxes = display.groupBoxes,
             collapsibleGroups = display.collapsibleGroups,
             collapsedGroups = display.collapsedGroups,
             showFeatureChips = display.showFeatureChips,
             showKindBadge = display.showKindBadge,
+            showAdultBuiltIns = showAdultBuiltIns,
         )
     }
 
@@ -517,7 +536,15 @@ class SourcesScreenModel(
         val collapsedGroups: Set<String> = emptySet(),
         val showFeatureChips: Boolean = true,
         val showKindBadge: Boolean = true,
+        val showAdultBuiltIns: Boolean = false,
     ) {
+        /**
+         * With collapsing turned off there is no header to tap, so no group may stay folded
+         * (the built-in section is folded by default).
+         */
+        val effectiveCollapsedGroups: Set<String>
+            get() = if (collapsibleGroups) collapsedGroups else emptySet()
+
         /**
          * With a kind filter active every remaining source shares the same kind, so the kind level
          * of the grouping is redundant and gets dropped.
