@@ -2,6 +2,7 @@ package eu.kanade.tachiyomi.ui.reader.viewer
 
 import android.content.Context
 import android.graphics.PointF
+import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.drawable.Animatable
 import android.graphics.drawable.BitmapDrawable
@@ -23,7 +24,9 @@ import coil3.asDrawable
 import coil3.dispose
 import coil3.imageLoader
 import coil3.request.CachePolicy
+import coil3.request.ErrorResult
 import coil3.request.ImageRequest
+import coil3.request.SuccessResult
 import coil3.request.allowHardware
 import coil3.request.crossfade
 import coil3.size.Precision
@@ -47,6 +50,7 @@ import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences.LandscapeZoomScal
 import eu.kanade.tachiyomi.ui.reader.viewer.webtoon.WebtoonSubsamplingImageView
 import eu.kanade.tachiyomi.util.system.animatorDurationScale
 import eu.kanade.tachiyomi.util.view.isVisibleOnScreen
+import kotlinx.coroutines.delay
 import okio.BufferedSource
 import tachiyomi.core.common.util.system.ImageUtil
 import uy.kohesive.injekt.Injekt
@@ -198,6 +202,43 @@ open class ReaderPageImageView @JvmOverloads constructor(
             setNonAnimatedImage(source, config)
         }
     }
+
+    // MIKO -->
+    /**
+     * Replaces the displayed page with its enhanced version ([source], already upscaled) without
+     * uploading a new texture under a moving page: waits until [isScrolling] is false or this view
+     * is off screen, both before decoding and before displaying, as scrolling may resume meanwhile.
+     *
+     * Must be called from the main thread. Cancelling the caller drops the replacement.
+     */
+    suspend fun replaceWithEnhanced(source: BufferedSource, config: Config, isScrolling: () -> Boolean) {
+        awaitReplaceable(isScrolling)
+        // Same decode path as already upscaled images in [setNonAnimatedImage]
+        val request = ImageRequest.Builder(context)
+            .data(source)
+            .memoryCachePolicy(CachePolicy.DISABLED)
+            .diskCachePolicy(CachePolicy.DISABLED)
+            .size(ViewSizeResolver(this))
+            .precision(Precision.INEXACT)
+            .cropBorders(config.cropBorders)
+            .customDecoder(true)
+            .build()
+        when (val result = context.imageLoader.execute(request)) {
+            is SuccessResult -> {
+                awaitReplaceable(isScrolling)
+                setImage(result.image.asDrawable(context.resources), config)
+            }
+            is ErrorResult -> onImageLoadError(result.throwable)
+        }
+    }
+
+    private suspend fun awaitReplaceable(isScrolling: () -> Boolean) {
+        // isShown is also false when detached, where getGlobalVisibleRect would report visible
+        while (isScrolling() && isShown && getGlobalVisibleRect(Rect())) {
+            delay(REPLACE_RETRY_MS)
+        }
+    }
+    // MIKO <--
 
     fun recycle() = pageView?.let {
         when (it) {
@@ -527,3 +568,7 @@ open class ReaderPageImageView @JvmOverloads constructor(
 }
 
 private const val MAX_ZOOM_SCALE = 5F
+
+// MIKO -->
+private const val REPLACE_RETRY_MS = 100L
+// MIKO <--

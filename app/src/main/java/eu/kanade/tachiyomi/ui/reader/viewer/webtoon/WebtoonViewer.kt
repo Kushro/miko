@@ -93,6 +93,10 @@ class WebtoonViewer(
     var currentPage: Any? = null
 
     // MIKO -->
+    /** Whether the strip is being dragged, flung or scrolled by a tap, key or auto-scroll. */
+    val isScrolling: Boolean
+        get() = recycler.scrollState != RecyclerView.SCROLL_STATE_IDLE
+
     /**
      * Page whose bookmarked scroll position is still waiting to be restored, with the fraction to
      * restore. Cleared once applied, or as soon as the user scrolls themselves — a slow-decoding

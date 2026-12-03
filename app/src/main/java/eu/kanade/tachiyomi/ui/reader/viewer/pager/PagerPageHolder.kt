@@ -310,9 +310,12 @@ class PagerPageHolder(
                             )
                             if (queuedResult != null) {
                                 val cachedSource = Buffer().readFrom(queuedResult.inputStream())
-                                withUIContext {
-                                    setImage(cachedSource, false, imageConfig(enhanced = false, alreadyUpscaled = true))
+                                // MIKO --> A child job, so waiting for the scroll to stop
+                                // doesn't hold back the status and stats below.
+                                launch(Dispatchers.Main) {
+                                    replaceWithEnhanced(cachedSource, imageConfig(enhanced = false, alreadyUpscaled = true)) { viewer.isScrolling }
                                 }
+                                // MIKO <--
                                 return@launch
                             }
                             // KMK <--
@@ -332,9 +335,11 @@ class PagerPageHolder(
                             val result = enhanced?.let(ImageEnhancementCache::displayableBytes)
                             if (result != null) {
                                 ImageEnhancementCache.saveBytesToCache(mangaId, chapterId, page.index, configHash, result, pageVariant)
-                                withUIContext {
-                                    setImage(Buffer().write(result), false, imageConfig(enhanced = false, alreadyUpscaled = true))
+                                // MIKO -->
+                                launch(Dispatchers.Main) {
+                                    replaceWithEnhanced(Buffer().write(result), imageConfig(enhanced = false, alreadyUpscaled = true)) { viewer.isScrolling }
                                 }
+                                // MIKO <--
                                 // KMK -->
                                 UpscaleStats.recordEnhanced(UpscaleStats.MODE_REMOTE, System.currentTimeMillis() - enhanceStart)
                                 // KMK <--

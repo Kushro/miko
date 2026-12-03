@@ -449,7 +449,7 @@ class ReaderActivity : BaseActivity() {
                         opacityPct = overlayOpacityPct,
                         status = preloadStatus,
                         hasError = enhancerState.lastError != null,
-                        processingStatus = state.processingStatus,
+                        processingStatus = viewModel.processingStatus,
                         modifier = Modifier
                             .align(overlayAlignment)
                             .navigationBarsPadding()
