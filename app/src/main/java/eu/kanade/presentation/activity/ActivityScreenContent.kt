@@ -448,7 +448,7 @@ private fun dayLabel(day: ActivityDay): String {
 private fun ActionKind.icon(): ImageVector = when (this) {
     ActionKind.ADD_TO_LIBRARY -> Icons.Outlined.LibraryAdd
     ActionKind.REMOVE_FROM_LIBRARY -> Icons.Outlined.Delete
-    ActionKind.SET_CATEGORIES -> Icons.AutoMirrored.Outlined.Label
+    ActionKind.SET_CATEGORIES, ActionKind.MOVE_CATEGORIES -> Icons.AutoMirrored.Outlined.Label
     ActionKind.REVERT -> Icons.AutoMirrored.Outlined.Undo
     ActionKind.SET_READ -> Icons.Outlined.DoneAll
     ActionKind.SET_BOOKMARK -> Icons.Outlined.BookmarkAdd

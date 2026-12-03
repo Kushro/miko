@@ -79,6 +79,10 @@ class ActivityModelsTest {
     fun `rows reuse the snackbar copy`() {
         record(1).activityTitle() shouldBe ActivityTitle.Receipt(ReceiptCopy.Moved(10, "Action"))
         record(1, label = null).activityTitle() shouldBe ActivityTitle.Receipt(ReceiptCopy.CategoriesUpdated(10))
+        record(1, kind = ActionKind.MOVE_CATEGORIES, itemCount = 1, label = "Later").activityTitle() shouldBe
+            ActivityTitle.Receipt(ReceiptCopy.Moved(1, "Later"))
+        record(1, kind = ActionKind.MOVE_CATEGORIES, label = null).activityTitle() shouldBe
+            ActivityTitle.Receipt(ReceiptCopy.Moved(10, null))
         record(1, kind = ActionKind.ADD_TO_LIBRARY, itemCount = 15, label = "Reading").activityTitle() shouldBe
             ActivityTitle.Receipt(ReceiptCopy.Added(15, "Reading"))
         record(1, kind = ActionKind.REMOVE_FROM_LIBRARY, itemCount = 2, label = null).activityTitle() shouldBe

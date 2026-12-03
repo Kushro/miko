@@ -89,6 +89,8 @@ fun ActionRecord.activityTitle(): ActivityTitle {
         } else {
             ActivityTitle.Receipt(ReceiptCopy.CategoriesUpdated(itemCount))
         }
+        // MIKO: "Move to…" names its target; a null label is the default category.
+        ActionKind.MOVE_CATEGORIES -> ActivityTitle.Receipt(ReceiptCopy.Moved(itemCount, label))
         ActionKind.REVERT -> ActivityTitle.Undid(itemCount)
         // MIKO: chapter read / bookmark entries (2.2.8 criterion 3)
         ActionKind.SET_READ, ActionKind.SET_BOOKMARK -> if (label != null) {

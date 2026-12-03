@@ -35,6 +35,7 @@ import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.components.DropdownMenu
 import eu.kanade.presentation.components.RadioMenuItem
 import eu.kanade.presentation.components.SearchToolbar
+import eu.kanade.presentation.components.SelectionTopBar
 import eu.kanade.tachiyomi.ui.activity.activityOverflowAction
 import kotlinx.collections.immutable.persistentListOf
 import tachiyomi.domain.category.model.Category
@@ -79,12 +80,14 @@ fun LibraryToolbar(
     showCategoryDropdown: Boolean = false,
     // MIKO <--
 ) = when {
-    selectedCount > 0 -> LibrarySelectionToolbar(
+    // MIKO --> 2.3.3: "10 selected" and "Invert selection" as text in the overflow menu
+    selectedCount > 0 -> SelectionTopBar(
         selectedCount = selectedCount,
-        onClickUnselectAll = onClickUnselectAll,
-        onClickSelectAll = onClickSelectAll,
-        onClickInvertSelection = onClickInvertSelection,
+        onClose = onClickUnselectAll,
+        onSelectAll = onClickSelectAll,
+        onInvertSelection = onClickInvertSelection,
     )
+    // MIKO <--
     else -> LibraryRegularToolbar(
         title = title,
         hasFilters = hasActiveFilters,

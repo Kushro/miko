@@ -57,6 +57,23 @@ class SelectionLogicTest {
         }
 
         @Test
+        fun `a tap that selects moves the anchor, so a long-press ranges from the last tapped title`() {
+            // Selection started from the "Select" menu: no long-press, so no anchor yet.
+            val anchor = anchorAfterToggle(null, toggledId = 11L, nowSelected = true, remainingIds = listOf(11L))
+            anchor shouldBe 11L
+            rangeSelection(ids, setOf(11L), anchorId = anchor, targetId = 13L) shouldBe setOf(11L, 12L, 13L)
+            anchorAfterToggle(11L, toggledId = 14L, nowSelected = true, remainingIds = listOf(11L, 14L)) shouldBe 14L
+        }
+
+        @Test
+        fun `unselecting the anchor falls back to the last title still selected`() {
+            anchorAfterToggle(13L, toggledId = 13L, nowSelected = false, remainingIds = listOf(10L, 12L)) shouldBe 12L
+            anchorAfterToggle(13L, toggledId = 13L, nowSelected = false, remainingIds = emptyList()) shouldBe null
+            // Unselecting another title keeps the anchor.
+            anchorAfterToggle(13L, toggledId = 10L, nowSelected = false, remainingIds = listOf(13L)) shouldBe 13L
+        }
+
+        @Test
         fun `without a visible anchor only the target is added`() {
             rangeSelection(ids, setOf(99L), anchorId = 99L, targetId = 12L) shouldBe setOf(99L, 12L)
             rangeSelection(ids, emptySet(), anchorId = null, targetId = 12L) shouldBe setOf(12L)
@@ -178,6 +195,15 @@ class SelectionLogicTest {
                 SelectionActionId.DOWNLOAD,
             )
             plan.overflow.first() shouldBe SelectionActionId.MARK_UNREAD
+        }
+
+        @Test
+        fun `library removal stays instant and deleting downloads is a separate entry under More`() {
+            val ids = selectionActionIds(SelectionSurface.LIBRARY, SelectionContext(canDeleteDownloads = true))
+            ids.indexOf(SelectionActionId.REMOVE_AND_DELETE_DOWNLOADS) shouldBe
+                ids.indexOf(SelectionActionId.DELETE_FROM_LIBRARY) + 1
+            val withLocal = selectionActionIds(SelectionSurface.LIBRARY)
+            withLocal.contains(SelectionActionId.REMOVE_AND_DELETE_DOWNLOADS) shouldBe false
         }
 
         @Test

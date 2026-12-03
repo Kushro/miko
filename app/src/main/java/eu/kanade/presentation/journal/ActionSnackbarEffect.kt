@@ -64,7 +64,8 @@ fun ActionSnackbarEffect(snackbarHostState: SnackbarHostState) {
 sealed interface ReceiptCopy {
     data class Added(val count: Int, val label: String?) : ReceiptCopy
     data class AllSkipped(val count: Int) : ReceiptCopy
-    data class Moved(val count: Int, val label: String) : ReceiptCopy
+    /** [label] is the target category; null is the default category, named in the current language. */
+    data class Moved(val count: Int, val label: String?) : ReceiptCopy
     data class CategoriesUpdated(val count: Int) : ReceiptCopy
     data class Removed(val count: Int) : ReceiptCopy
 
@@ -88,6 +89,8 @@ internal fun ActionReceipt.toCopy(): Pair<ReceiptCopy, Int>? {
             label != null -> ReceiptCopy.Moved(applied, label)
             else -> ReceiptCopy.CategoriesUpdated(applied)
         }
+        // MIKO: "Move to…" always names its target, whatever set each title ends in (2.3.6).
+        ActionKind.MOVE_CATEGORIES -> ReceiptCopy.Moved(applied, label).takeIf { applied > 0 }
         ActionKind.SET_READ, ActionKind.SET_BOOKMARK ->
             if (applied > 0 && label != null) ReceiptCopy.ChaptersChanged(applied, label) else null
         else -> null
@@ -124,8 +127,12 @@ internal fun Context.receiptCopyText(copy: ReceiptCopy): String = when (copy) {
     }
     is ReceiptCopy.AllSkipped ->
         pluralStringResource(MKMR.plurals.journal_all_already_in_library, copy.count, copy.count)
-    is ReceiptCopy.Moved ->
-        pluralStringResource(MKMR.plurals.journal_moved_n_to_category, copy.count, copy.count, copy.label)
+    is ReceiptCopy.Moved -> pluralStringResource(
+        MKMR.plurals.journal_moved_n_to_category,
+        copy.count,
+        copy.count,
+        copy.label ?: stringResource(MR.strings.label_default),
+    )
     is ReceiptCopy.CategoriesUpdated ->
         pluralStringResource(MKMR.plurals.journal_categories_updated, copy.count, copy.count)
     is ReceiptCopy.Removed -> if (copy.count == 1) {

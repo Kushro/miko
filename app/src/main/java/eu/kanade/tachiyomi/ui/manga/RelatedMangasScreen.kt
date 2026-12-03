@@ -127,7 +127,7 @@ fun RelatedMangasScreen(
 }
 
 // MIKO --> R1.4: the titles that can be selected, in screen order (external suggestions cannot)
-private fun selectableRelated(successState: MangaScreenModel.State.Success): List<Manga> =
+internal fun selectableRelated(successState: MangaScreenModel.State.Success): List<Manga> =
     successState.relatedMangasSorted.orEmpty()
         .filterIsInstance<RelatedManga.Success>()
         .flatMap { it.mangaList }

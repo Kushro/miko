@@ -30,6 +30,14 @@ class ActionSnackbarCopyTest {
     }
 
     @Test
+    fun `move to always names its target`() {
+        receipt(ActionKind.MOVE_CATEGORIES, 1, label = "Later").toCopy() shouldBe (ReceiptCopy.Moved(1, "Later") to 0)
+        // Null is "Default", named in the current language by the UI.
+        receipt(ActionKind.MOVE_CATEGORIES, 10).toCopy() shouldBe (ReceiptCopy.Moved(10, null) to 0)
+        receipt(ActionKind.MOVE_CATEGORIES, 0, skipped = 2, label = "Later").toCopy() shouldBe null
+    }
+
+    @Test
     fun `removals report only what was removed`() {
         receipt(ActionKind.REMOVE_FROM_LIBRARY, 2, skipped = 1).toCopy() shouldBe (ReceiptCopy.Removed(2) to 0)
     }

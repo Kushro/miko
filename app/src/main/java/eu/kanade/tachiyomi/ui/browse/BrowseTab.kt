@@ -38,6 +38,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.receiveAsFlow
 import tachiyomi.core.common.util.lang.launchIO
+import tachiyomi.domain.journal.model.ActionOrigin
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 import uy.kohesive.injekt.Injekt
@@ -83,7 +84,11 @@ data object BrowseTab : Tab {
 
         // KMK -->
         val feedScreenModel = rememberScreenModel { FeedScreenModel() }
-        val bulkFavoriteScreenModel = rememberScreenModel { BulkFavoriteScreenModel() }
+        val bulkFavoriteScreenModel = rememberScreenModel {
+            // MIKO --> R1.3: the Activity screen names where the add came from
+            BulkFavoriteScreenModel(origin = ActionOrigin.SOURCE_FEED)
+            // MIKO <--
+        }
         // KMK <--
 
         // MIKO -->

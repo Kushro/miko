@@ -675,7 +675,7 @@
     <string name="selection_invert">Invertir selección</string>
     <string name="selection_select">Seleccionar</string>
     <string name="selection_range_hint">Mantén pulsado otro título para seleccionar el tramo</string>
-    <string name="selection_add_to">Añadir a %1$s</string>
+    <string name="selection_add_to">Añadir a «%1$s»</string>
     <string name="selection_add_ask">Añadir…</string>
     <string name="selection_category_catalog">Categoría…</string>
     <string name="selection_set_categories">Categorías</string>
@@ -714,4 +714,8 @@
     <string name="activity_side_unread">no leído</string>
     <string name="activity_side_bookmarked">con marcador</string>
     <string name="activity_side_not_bookmarked">sin marcador</string>
+    <!-- MIKO: "Quitar y borrar descargas" de la biblioteca (2.2.8 criterio 7) -->
+    <string name="selection_remove_and_delete_downloads">Quitar y borrar descargas</string>
+    <string name="library_remove_delete_downloads_text">Las descargas borradas no se pueden recuperar. Quitar los títulos de la biblioteca sí se puede deshacer.</string>
+    <string name="library_remove_delete_downloads_confirm">Quitar y borrar</string>
 </resources>

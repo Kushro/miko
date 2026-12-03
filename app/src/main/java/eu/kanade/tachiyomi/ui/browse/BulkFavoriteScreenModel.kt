@@ -13,6 +13,7 @@ import eu.kanade.domain.journal.LibraryActions
 import eu.kanade.domain.manga.interactor.UpdateManga
 import eu.kanade.domain.selection.CategoryCheck
 import eu.kanade.domain.selection.QuickAddTarget
+import eu.kanade.domain.selection.anchorAfterToggle
 import eu.kanade.domain.selection.categoryChecks
 import eu.kanade.domain.selection.invertSelectionOf
 import eu.kanade.domain.selection.quickAddTarget
@@ -67,6 +68,8 @@ class BulkFavoriteScreenModel(
     // MIKO -->
     private val libraryActions: LibraryActions = Injekt.get(),
     private val sourcePreferences: SourcePreferences = Injekt.get(),
+    /** The screen this selection lives on, as the Activity screen names it ("From global search"). */
+    private val origin: ActionOrigin = ActionOrigin.CATALOG,
     // MIKO <--
 ) : StateScreenModel<BulkFavoriteScreenModel.State>(initialState) {
 
@@ -80,6 +83,8 @@ class BulkFavoriteScreenModel(
             state.copy(
                 selectionMode = mode,
                 selection = if (mode) state.selection else persistentListOf(),
+                // MIKO: a closed selection forgets its range anchor
+                anchorId = if (mode) state.anchorId else null,
             )
         }
     }
@@ -106,6 +111,14 @@ class BulkFavoriteScreenModel(
             state.copy(
                 selection = newSelection,
                 selectionMode = newSelection.isNotEmpty(),
+                // MIKO --> R1.4: a tap moves the range anchor, so a later long-press ranges from it
+                anchorId = anchorAfterToggle(
+                    currentAnchor = state.anchorId,
+                    toggledId = manga.id,
+                    nowSelected = newSelection.fastAny { it.id == manga.id },
+                    remainingIds = newSelection.map(Manga::id),
+                ),
+                // MIKO <--
             )
         }
     }
@@ -259,7 +272,7 @@ class BulkFavoriteScreenModel(
             libraryActions.add(
                 mangas = mangaList,
                 assignment = CategoryAssignment.Delta(add = addCategories, remove = removeCategories),
-                origin = ActionOrigin.CATALOG,
+                origin = origin,
             )
             stopRunning()
             toggleSelectionMode(false)
@@ -363,12 +376,12 @@ class BulkFavoriteScreenModel(
         // remote fetch run after the commit (LibraryActions), at most 2 at a time per source.
         screenModelScope.launchNonCancellable {
             if (manga.favorite) {
-                libraryActions.remove(listOf(manga), ActionOrigin.CATALOG)
+                libraryActions.remove(listOf(manga), origin)
             } else {
                 libraryActions.add(
                     mangas = listOf(manga),
                     assignment = CategoryAssignment.Delta(add = emptyList(), remove = emptyList()),
-                    origin = ActionOrigin.CATALOG,
+                    origin = origin,
                 )
             }
         }
@@ -378,7 +391,7 @@ class BulkFavoriteScreenModel(
     // MIKO --> R1.1/R1.2
     private fun addToLibraryJournaled(manga: Manga, categoryIds: List<Long>) {
         screenModelScope.launchNonCancellable {
-            libraryActions.add(listOf(manga), CategoryAssignment.Replace(categoryIds), ActionOrigin.CATALOG)
+            libraryActions.add(listOf(manga), CategoryAssignment.Replace(categoryIds), origin)
         }
     }
     // MIKO <--
@@ -547,9 +560,9 @@ class BulkFavoriteScreenModel(
         screenModelScope.launchNonCancellable {
             startRunning()
             val (saved, fresh) = mangas.partition(Manga::favorite)
-            if (fresh.isNotEmpty()) libraryActions.add(fresh, assignment, ActionOrigin.CATALOG)
+            if (fresh.isNotEmpty()) libraryActions.add(fresh, assignment, origin)
             if (saved.isNotEmpty()) {
-                libraryActions.setCategories(saved.map(Manga::id), assignment, ActionOrigin.CATALOG)
+                libraryActions.setCategories(saved.map(Manga::id), assignment, origin)
             }
             stopRunning()
             toggleSelectionMode(false)
@@ -561,7 +574,7 @@ class BulkFavoriteScreenModel(
         val saved = state.value.selection.filter(Manga::favorite)
         if (saved.isEmpty()) return
         screenModelScope.launchNonCancellable {
-            libraryActions.remove(saved, ActionOrigin.CATALOG)
+            libraryActions.remove(saved, origin)
             toggleSelectionMode(false)
         }
     }

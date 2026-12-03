@@ -68,7 +68,6 @@ fun CatalogSelectionTopBar(
     }
     // "12 new · 3 already in your library", only for mixed selections (2.3.3).
     val supporting = when {
-        showHint -> stringResource(MKMR.strings.selection_range_hint)
         saved > 0 && fresh > 0 ->
             pluralStringResource(MKMR.plurals.selection_new_count, fresh, fresh) + " · " +
                 pluralStringResource(MKMR.plurals.selection_saved_count, saved, saved)
@@ -78,6 +77,8 @@ fun CatalogSelectionTopBar(
         modifier = modifier,
         selectedCount = state.selection.size,
         supportingText = supporting,
+        // Its own wrapping line under the bar: as the subtitle it was cut (B-09).
+        hintText = if (showHint) stringResource(MKMR.strings.selection_range_hint) else null,
         isRunning = state.isRunning,
         onClose = { bulkFavoriteScreenModel.toggleSelectionMode(false) },
         onSelectAll = { bulkFavoriteScreenModel.selectAll(visibleMangas()) },
@@ -104,15 +105,21 @@ fun CatalogSelectionActionBar(
     val categories = remember(allCategories) { allCategories.filterNot(Category::isSystemCategory) }
 
     val target = quickAddTarget(defaultCategory, lastUsed, categories.mapTo(HashSet()) { it.id })
-    val addLabel = when (target) {
-        QuickAddTarget.Ask -> stringResource(MKMR.strings.selection_add_ask)
+    // MIKO: the FAB cuts only the category name ("Add to «Rea…»"), never the verb (F1-02, F7-01).
+    val addTargetName = when (target) {
+        QuickAddTarget.Ask -> null
         is QuickAddTarget.Categories -> when (target.ids.size) {
-            0 -> stringResource(MKMR.strings.selection_add_to, stringResource(MR.strings.label_default))
-            1 -> stringResource(
-                MKMR.strings.selection_add_to,
-                categories.find { it.id == target.ids.single() }?.name.orEmpty(),
-            )
-            else -> pluralStringResource(MKMR.plurals.selection_add_to_categories, target.ids.size, target.ids.size)
+            0 -> stringResource(MR.strings.label_default)
+            1 -> categories.find { it.id == target.ids.single() }?.name.orEmpty()
+            else -> null
+        }
+    }
+    val addLabel = when {
+        target == QuickAddTarget.Ask -> stringResource(MKMR.strings.selection_add_ask)
+        addTargetName != null -> stringResource(MKMR.strings.selection_add_to, addTargetName)
+        else -> {
+            val count = (target as QuickAddTarget.Categories).ids.size
+            pluralStringResource(MKMR.plurals.selection_add_to_categories, count, count)
         }
     }
 
@@ -124,6 +131,7 @@ fun CatalogSelectionActionBar(
             SelectionActionId.ADD_TO_LIBRARY -> SelectionAction(
                 id = id,
                 label = addLabel,
+                ellipsizedPart = addTargetName,
                 icon = Icons.Outlined.LibraryAdd,
                 // Adding never touches saved titles, so a selection of only saved ones has nothing to add.
                 enabled = hasNew && !state.isRunning,

@@ -30,6 +30,23 @@ fun rangeSelection(
     return selected + orderedIds.subList(range.first, range.last + 1)
 }
 
+/**
+ * The range anchor after a tap toggled [toggledId] (B-09, report bug 7): a tap that selects makes
+ * that item the anchor, so a selection started from the "Select" menu entry takes its range from
+ * the last tapped title. Unselecting the anchor falls back to the last item still selected.
+ */
+fun anchorAfterToggle(
+    currentAnchor: Long?,
+    toggledId: Long,
+    nowSelected: Boolean,
+    remainingIds: List<Long>,
+): Long? = when {
+    nowSelected -> toggledId
+    currentAnchor == toggledId -> remainingIds.lastOrNull()
+    currentAnchor != null && currentAnchor !in remainingIds -> remainingIds.lastOrNull()
+    else -> currentAnchor
+}
+
 /** "Select all" as one new set, so the screen emits one state instead of one per item. */
 fun selectAllOf(visibleIds: List<Long>, selected: Set<Long>): Set<Long> = selected + visibleIds
 
@@ -217,6 +234,9 @@ enum class SelectionActionId {
     MIGRATE,
     MERGE,
     DELETE_FROM_LIBRARY,
+
+    /** Remove and delete the downloads: the one library removal that asks first (downloads do not come back). */
+    REMOVE_AND_DELETE_DOWNLOADS,
     CLEAN_TITLES,
     COLLECT_RECOMMENDATIONS,
     ADD_TO_MANGADEX,
@@ -241,6 +261,8 @@ data class SelectionContext(
     val hasSavedTitles: Boolean = false,
     /** Library: the selection has no local title, so it can be downloaded. */
     val canDownload: Boolean = true,
+    /** Library: "Remove and delete downloads" applies (no local title in the selection). */
+    val canDeleteDownloads: Boolean = false,
     val canCleanTitles: Boolean = false,
     val canCollectRecommendations: Boolean = false,
     val canAddToMangaDex: Boolean = false,
@@ -276,6 +298,7 @@ fun selectionActionIds(
                 add(SelectionActionId.MIGRATE)
                 add(SelectionActionId.MERGE)
                 add(SelectionActionId.DELETE_FROM_LIBRARY)
+                if (context.canDeleteDownloads) add(SelectionActionId.REMOVE_AND_DELETE_DOWNLOADS)
                 if (context.canCleanTitles) add(SelectionActionId.CLEAN_TITLES)
                 if (context.canCollectRecommendations) add(SelectionActionId.COLLECT_RECOMMENDATIONS)
                 if (context.canAddToMangaDex) add(SelectionActionId.ADD_TO_MANGADEX)

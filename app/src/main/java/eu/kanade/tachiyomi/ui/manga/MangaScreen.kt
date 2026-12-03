@@ -128,6 +128,7 @@ import tachiyomi.core.common.util.lang.withNonCancellableContext
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.chapter.model.ChapterBookmarkType
+import tachiyomi.domain.journal.model.ActionOrigin
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.source.interactor.GetRemoteManga
 import tachiyomi.domain.source.model.StubSource
@@ -188,7 +189,11 @@ class MangaScreen(
         val successState = state as MangaScreenModel.State.Success
 
         // KMK -->
-        val bulkFavoriteScreenModel = rememberScreenModel { BulkFavoriteScreenModel() }
+        val bulkFavoriteScreenModel = rememberScreenModel {
+            // MIKO --> R1.3: the Activity screen names where the add came from
+            BulkFavoriteScreenModel(origin = ActionOrigin.DETAILS)
+            // MIKO <--
+        }
         val bulkFavoriteState by bulkFavoriteScreenModel.state.collectAsState()
 
         val showingRelatedMangasScreen = rememberSaveable { mutableStateOf(false) }
@@ -473,7 +478,14 @@ class MangaScreen(
                 if (manga.source == RECOMMENDS_SOURCE) {
                     WebViewActivity.newIntent(context, manga.url, title = manga.title).let(context::startActivity)
                 } else {
-                    bulkFavoriteScreenModel.addRemoveManga(manga, haptic)
+                    // R1.4: the inline row follows "Long-press in catalogs" like every catalog
+                    // surface; a selection continues on the related-titles screen, which has the bars.
+                    bulkFavoriteScreenModel.onCatalogLongPress(
+                        manga = manga,
+                        ordered = { selectableRelated(successState) },
+                        haptic = haptic,
+                    )
+                    if (bulkFavoriteScreenModel.state.value.selectionMode) showRelatedMangasScreen()
                 }
             },
             // MIKO <--

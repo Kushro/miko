@@ -58,7 +58,11 @@ Adding titles to the library, removing them and changing their categories show a
 snackbar that names the count and the destination ("15 added to Reading",
 "12 added to Reading; 3 were already there", "10 moved to Action") with **Undo**.
 It appears on the library, catalog, global search, source feed and manga details.
-A new action replaces the visible snackbar. Bulk **Add** no longer recategorises titles
+A new action replaces the visible snackbar. "Remove from library" in the library acts at once
+with **Undo** (no confirmation dialog); "Remove and delete downloads", under "More", is the one
+removal that asks first, because deleted downloads cannot come back. Each catalog surface
+journals its own origin (`ActionOrigin`: catalog, source feed and Feed tab, global search,
+details), which the Activity screen shows as "From global search". Bulk **Add** no longer recategorises titles
 that are already in your library: it skips them and says so.
 
 **Writes.** `LibraryMutations` (`domain/.../journal/interactor/`) runs one transaction per
@@ -84,7 +88,11 @@ part of backups.
 **Undo.** `ActionJournal.revert` restores each title's exact previous favorite, date added,
 chapter flags and categories, only when the title still matches the entry's `after` snapshot
 and every previous category still exists with the same id and name. Titles changed since are
-left alone and reported ("8 of 10 undone; 2 changed since"). An undo is itself an entry
+left alone and reported ("8 of 10 undone; 2 changed since"). "Move to…" is journaled as
+`MOVE_CATEGORIES` with the **target** in `label_arg` (null for "Default"), so the snackbar and
+the Activity row always say "1 moved to Original" or "10 moved to Action", whatever set each
+title ends in; the category sheet stays `SET_CATEGORIES` ("Categories updated in 10 titles"
+unless every title ended in one category). Both undo the same way. An undo is itself an entry
 (`REVERT`) and can be undone. Removed custom covers and deleted downloads do not come back;
 such entries end as partially reverted. `BackupRestorer.restore` calls
 `invalidateBefore` once, in a `finally`, so after a backup restore or a sync every older
@@ -128,12 +136,15 @@ no read or bookmark action today, so it records none.
 
 One gesture selects everywhere a list shows titles or chapters: long-press selects, a tap
 toggles while selecting, and a second long-press takes the range from the last long-pressed
-item (catalog, source feed, global search, library, chapters, Updates, History). A selected
+or tapped item (`anchorAfterToggle`, so a selection started from the "Select" menu entry ranges
+from the last title tapped) (catalog, source feed, global search, library, chapters, Updates, History). A selected
 cover shows a 24 dp check badge on its top **end** corner, a 2 dp `primary` frame and a 12 %
 veil; rows show the badge at their end. Every selected item exposes `selected = true`.
 
 While selecting, the top bar shows "✕", "15 selected" (plus "12 new · 3 already in your
-library" for mixed catalog selections), the "Select all" icon and "Invert selection" in its menu.
+library" for mixed catalog selections), the "Select all" icon and "Invert selection" in its menu;
+the library uses the same `SelectionTopBar`. The one-time range hint of a first catalog selection
+is a wrapping line under the bar, not the subtitle.
 System back closes the selection first. The bottom bar is `SelectionActionBar`
 (`presentation/components/SelectionActionBar.kt`): every action has an icon and a label, at
 most four are visible (three when the font scale is above 1.15) and the rest sit under "More".
@@ -141,28 +152,31 @@ most four are visible (three when the font scale is above 1.15) and the rest sit
 | Surface | Visible | Under "More" |
 |---|---|---|
 | Catalog surfaces | **Add to ‹Reading›** (extended FAB) · Category… | Remove from library (only with saved titles) |
-| Library | Move · Categories · Read · Download | Unread, Update, Migrate, Merge, Remove from library, and the conditional SY actions |
+| Library | Move · Categories · Read · Download | Unread, Update, Migrate, Merge, Remove from library, Remove and delete downloads (no local titles), and the conditional SY actions |
 | Chapters | Read · Download · Bookmark | Unread, Mark previous as read, Bookmark kind, Delete download |
 | Updates | Read · Download · Bookmark | Unread, Delete download |
 | History | Remove from history | Add to library |
 
 "Add to ‹Reading›" uses `defaultCategory`, else the categories last confirmed in the sheet
 (`miko_last_used_categories`, app state), else it reads "Add…" and opens the sheet. Adding
-never touches titles already in the library. "Category…" adds the new titles and recategorises
+never touches titles already in the library. On the extended FAB only the category name is cut
+with an ellipsis ("Add to “Rea…”"), the icon goes above font scale 1.15, and its accessible name
+is always the full label. The inline "Suggestions" row in details follows "Long-press in
+catalogs" too: "Select" opens the related-titles screen with that title selected. "Category…" adds the new titles and recategorises
 the saved ones (two journal entries).
 
 The **category sheet** (`CategorySheet.kt`) replaces the "Set categories" dialog in the
 catalog, bulk add, global search, details and library. Its title names the subject, "Default"
 is the first row, rows are tri-state for mixed selections (one toggleable with
 `Role.Checkbox`), a search field appears above 8 categories, "+ New category" creates one inline
-and leaves it checked, and "Don't ask again; always use «X»" writes `defaultCategory`.
+(tapping it focuses the field and opens the keyboard) and leaves it checked, and "Don't ask again; always use «X»" writes `defaultCategory`.
 
 **Move to…** (`MoveToCategorySheet.kt`) is a single-choice list: tapping a row moves at once and
 the Undo snackbar confirms it. The current category is checked, says "They're here" and cannot
 be tapped. Semantics (`moveAssignment`, with `C` the active tab and `T` the target): by category,
 `(old − {C}) ∪ {T}`; from Default, `{T}`; to Default, `old − {C}`; grouped by something else or
 while searching, `{T}` (the sheet says "Replaces all their categories"). Each move is one
-`LibraryMutations.setCategories` call.
+`LibraryMutations.moveToCategory` call.
 
 The pure rules (range, tri-state, sheet result, quick-add target, move, action lists per surface
 and font scale) live in `eu.kanade.domain.selection.SelectionLogic` and are covered by

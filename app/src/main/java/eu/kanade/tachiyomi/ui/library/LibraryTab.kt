@@ -36,6 +36,7 @@ import eu.kanade.presentation.components.LibrarySelectionActionBar
 import eu.kanade.presentation.journal.ActionSnackbarEffect
 import eu.kanade.presentation.library.DeleteLibraryMangaDialog
 import eu.kanade.presentation.library.LibrarySettingsDialog
+import eu.kanade.presentation.library.RemoveAndDeleteDownloadsDialog
 import eu.kanade.presentation.library.components.LibraryContent
 import eu.kanade.presentation.library.components.LibraryToolbar
 import eu.kanade.presentation.library.components.SyncFavoritesConfirmDialog
@@ -233,7 +234,11 @@ data object LibraryTab : Tab {
                     onMarkAsUnreadClicked = { screenModel.markReadSelection(false) },
                     onDownloadClicked = screenModel::performDownloadAction
                         .takeIf { state.selectedManga.fastAll { !it.isLocal() } },
-                    onDeleteClicked = screenModel::openDeleteMangaDialog,
+                    // MIKO --> 2.2.8 criterion 7: remove at once with Undo; deleting downloads asks
+                    onDeleteClicked = screenModel::removeSelectionFromLibrary,
+                    onRemoveAndDeleteDownloadsClicked = screenModel::openRemoveAndDeleteDownloadsDialog
+                        .takeIf { state.selectedManga.fastAll { !it.isLocal() } },
+                    // MIKO <--
                     onMigrateClicked = {
                         val selection = state
                             // KMK -->
@@ -432,6 +437,16 @@ data object LibraryTab : Tab {
                     onMove = { target ->
                         screenModel.clearSelection()
                         screenModel.moveSelection(dialog.manga, dialog.sourceCategoryId, target)
+                    },
+                )
+            }
+            is LibraryScreenModel.Dialog.RemoveAndDeleteDownloads -> {
+                RemoveAndDeleteDownloadsDialog(
+                    count = dialog.manga.size,
+                    onDismissRequest = onDismissRequest,
+                    onConfirm = {
+                        screenModel.clearSelection()
+                        screenModel.removeMangasJournaled(dialog.manga, deleteFromLibrary = true, deleteChapters = true)
                     },
                 )
             }

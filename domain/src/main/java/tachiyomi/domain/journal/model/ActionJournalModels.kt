@@ -19,6 +19,13 @@ enum class ActionKind {
     REVERT,
     MIGRATE,
     DOWNLOADS_DELETED,
+
+    /**
+     * "Move to…" (2.3.6). Same payload and undo as [SET_CATEGORIES]; `label_arg` is the target
+     * category, or null for "Default". Added after [SET_CATEGORIES] shipped, so an older build
+     * reading it shows it as an unknown kind.
+     */
+    MOVE_CATEGORIES,
     ;
 
     companion object {
@@ -247,6 +254,7 @@ object ActionEffect {
  *
  * For [ActionKind.SET_CATEGORIES], a non-null [labelArg] means every title ended in that one
  * category ("10 moved to Action"); null means a mixed assignment ("Categories updated in 10 titles").
+ * For [ActionKind.MOVE_CATEGORIES], [labelArg] is the move target, or null for "Default".
  * For [ActionKind.ADD_TO_LIBRARY], [labelArg] is the single destination category, or null for the
  * default one.
  */

@@ -675,7 +675,7 @@
     <string name="selection_invert">Invert selection</string>
     <string name="selection_select">Select</string>
     <string name="selection_range_hint">Long-press another title to select the range</string>
-    <string name="selection_add_to">Add to %1$s</string>
+    <string name="selection_add_to">Add to “%1$s”</string>
     <string name="selection_add_ask">Add…</string>
     <string name="selection_category_catalog">Category…</string>
     <string name="selection_set_categories">Categories</string>
@@ -714,4 +714,8 @@
     <string name="activity_side_unread">unread</string>
     <string name="activity_side_bookmarked">bookmarked</string>
     <string name="activity_side_not_bookmarked">no bookmark</string>
+    <!-- MIKO: library "Remove and delete downloads" (2.2.8 criterion 7) -->
+    <string name="selection_remove_and_delete_downloads">Remove and delete downloads</string>
+    <string name="library_remove_delete_downloads_text">Deleted downloads can’t be recovered. Removing the titles from your library can still be undone.</string>
+    <string name="library_remove_delete_downloads_confirm">Remove and delete</string>
 </resources>

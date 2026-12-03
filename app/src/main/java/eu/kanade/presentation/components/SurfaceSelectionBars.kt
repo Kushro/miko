@@ -59,6 +59,7 @@ fun LibrarySelectionActionBar(
     onMarkAsUnreadClicked: () -> Unit,
     onDownloadClicked: ((DownloadAction) -> Unit)?,
     onDeleteClicked: () -> Unit,
+    onRemoveAndDeleteDownloadsClicked: (() -> Unit)?,
     onMigrateClicked: () -> Unit,
     onMergeClicked: () -> Unit,
     onSelectionUpdateClicked: () -> Unit,
@@ -70,6 +71,7 @@ fun LibrarySelectionActionBar(
 ) {
     val context = SelectionContext(
         canDownload = onDownloadClicked != null,
+        canDeleteDownloads = onRemoveAndDeleteDownloadsClicked != null,
         canCleanTitles = onClickCleanTitles != null,
         canCollectRecommendations = onClickCollectRecommendations != null,
         canAddToMangaDex = onClickAddToMangaDex != null,
@@ -132,6 +134,14 @@ fun LibrarySelectionActionBar(
                     Icons.Outlined.Delete,
                     onDeleteClicked,
                 )
+            SelectionActionId.REMOVE_AND_DELETE_DOWNLOADS -> onRemoveAndDeleteDownloadsClicked?.let {
+                action(
+                    id,
+                    stringResource(MKMR.strings.selection_remove_and_delete_downloads),
+                    Icons.Outlined.DeleteSweep,
+                    it,
+                )
+            }
             SelectionActionId.CLEAN_TITLES -> onClickCleanTitles?.let {
                 action(id, stringResource(SYMR.strings.action_clean_titles), Icons.Outlined.CleaningServices, it)
             }

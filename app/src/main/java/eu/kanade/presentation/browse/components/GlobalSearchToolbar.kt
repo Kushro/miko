@@ -120,6 +120,24 @@ fun GlobalSearchToolbar(
                 .padding(horizontal = MaterialTheme.padding.small),
             horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
         ) {
+            // MIKO --> first, so it is visible without scrolling the row (C-02)
+            if (failedCount > 0) {
+                AssistChip(
+                    onClick = onRetryFailed,
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Outlined.Refresh,
+                            contentDescription = null,
+                            modifier = Modifier.size(AssistChipDefaults.IconSize),
+                        )
+                    },
+                    label = {
+                        Text(text = stringResource(MKMR.strings.global_search_retry_failed, failedCount))
+                    },
+                )
+            }
+            // MIKO <--
+
             // TODO: make this UX better; it only applies when triggering a new search
             if (!hideSourceFilter) {
                 // KMK -->
@@ -199,24 +217,6 @@ fun GlobalSearchToolbar(
                     Text(text = stringResource(MR.strings.has_results))
                 },
             )
-
-            // MIKO -->
-            if (failedCount > 0) {
-                AssistChip(
-                    onClick = onRetryFailed,
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Outlined.Refresh,
-                            contentDescription = null,
-                            modifier = Modifier.size(AssistChipDefaults.IconSize),
-                        )
-                    },
-                    label = {
-                        Text(text = stringResource(MKMR.strings.global_search_retry_failed, failedCount))
-                    },
-                )
-            }
-            // MIKO <--
         }
 
         HorizontalDivider()

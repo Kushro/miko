@@ -40,6 +40,7 @@ import exh.source.ExhPreferences
 import exh.source.anyIs
 import exh.source.isEhBasedSource
 import exh.util.nullIfBlank
+import tachiyomi.domain.journal.model.ActionOrigin
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.source.interactor.GetRemoteManga
 import tachiyomi.domain.source.model.SavedSearch
@@ -80,7 +81,11 @@ class SourceFeedScreen(val sourceId: Long) : Screen() {
             screenModel.resetFilters()
         }
 
-        val bulkFavoriteScreenModel = rememberScreenModel { BulkFavoriteScreenModel() }
+        val bulkFavoriteScreenModel = rememberScreenModel {
+            // MIKO --> R1.3: the Activity screen names where the add came from
+            BulkFavoriteScreenModel(origin = ActionOrigin.SOURCE_FEED)
+            // MIKO <--
+        }
         val bulkFavoriteState by bulkFavoriteScreenModel.state.collectAsState()
         val showingFeedOrderScreen = rememberSaveable { mutableStateOf(false) }
 

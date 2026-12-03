@@ -137,4 +137,8 @@
         <item quantity="one">Marcador quitado de %1$d capítulo</item>
         <item quantity="other">Marcador quitado de %1$d capítulos</item>
     </plurals>
+    <plurals name="library_remove_delete_downloads_title">
+        <item quantity="one">¿Quitar %1$d título y borrar sus descargas?</item>
+        <item quantity="other">¿Quitar %1$d títulos y borrar sus descargas?</item>
+    </plurals>
 </resources>

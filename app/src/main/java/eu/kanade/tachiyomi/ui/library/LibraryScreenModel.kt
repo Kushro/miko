@@ -1494,12 +1494,29 @@ class LibraryScreenModel(
         mutableState.update { it.copy(dialog = Dialog.MoveSheet(current.selectedManga, source)) }
     }
 
+    /**
+     * 2.2.8 criterion 7: "Remove from library" acts at once, with the "Undo" snackbar, instead of
+     * the inherited confirmation dialog. Downloads are kept.
+     */
+    fun removeSelectionFromLibrary() {
+        val selection = state.value.selectedManga
+        if (selection.isEmpty()) return
+        clearSelection()
+        removeMangasJournaled(selection, deleteFromLibrary = true, deleteChapters = false)
+    }
+
+    /** "Remove and delete downloads" under "More": confirmed first, since downloads cannot be undone. */
+    fun openRemoveAndDeleteDownloadsDialog() {
+        mutableState.update { it.copy(dialog = Dialog.RemoveAndDeleteDownloads(state.value.selectedManga)) }
+    }
+
     /** R1.6: applies "Move to…" with the set semantics of `moveAssignment`, one transaction. */
     fun moveSelection(mangas: List<Manga>, sourceCategoryId: Long?, targetCategoryId: Long) {
         screenModelScope.launchNonCancellable {
-            libraryActions.setCategories(
+            libraryActions.moveToCategory(
                 mangaIds = mangas.map { it.id },
                 assignment = moveAssignment(sourceCategoryId, targetCategoryId),
+                targetCategoryId = targetCategoryId,
                 origin = ActionOrigin.LIBRARY,
             )
         }
@@ -1959,6 +1976,9 @@ class LibraryScreenModel(
 
         // MIKO --> R1.6
         data class MoveSheet(val manga: List<Manga>, val sourceCategoryId: Long?) : Dialog
+
+        /** "Remove and delete downloads": the downloads cannot be undone, so this one asks. */
+        data class RemoveAndDeleteDownloads(val manga: List<Manga>) : Dialog
         // MIKO <--
 
         // SY -->

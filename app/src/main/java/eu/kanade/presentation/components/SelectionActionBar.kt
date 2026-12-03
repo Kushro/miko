@@ -6,12 +6,15 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
@@ -19,6 +22,8 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.ZeroCornerSize
 import androidx.compose.material.icons.Icons
@@ -42,10 +47,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import eu.kanade.domain.selection.LARGE_FONT_SCALE
 import eu.kanade.domain.selection.SelectionActionId
 import eu.kanade.domain.selection.planActions
 import kotlinx.collections.immutable.persistentListOf
@@ -67,6 +79,9 @@ data class SelectionAction(
     val onClick: () -> Unit,
     val enabled: Boolean = true,
     val menu: (@Composable (expanded: Boolean, onDismissRequest: () -> Unit) -> Unit)? = null,
+    // MIKO: the part of [label] that may be cut with an ellipsis on the FAB (a category name), so
+    // "Add to «…»" keeps its verb. Null cuts the whole label at the end.
+    val ellipsizedPart: String? = null,
 )
 
 /** Height of the bar without the navigation bar inset; lists reserve it as bottom padding. */
@@ -109,32 +124,85 @@ fun SelectionActionBar(
             shape = MaterialTheme.shapes.large.copy(bottomEnd = ZeroCornerSize, bottomStart = ZeroCornerSize),
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
         ) {
-            Row(
+            BoxWithConstraints(
                 modifier = Modifier
                     .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
                     .fillMaxWidth()
                     .height(SelectionActionBarHeight)
                     .padding(horizontal = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                inBar.forEach { action ->
-                    BarAction(action = action, enabled = enabled && action.enabled)
+                // The FAB takes its own width first, but never the room the labelled cells need.
+                val cells = inBar.size + if (plan.overflow.isNotEmpty()) 1 else 0
+                val fabMaxWidth = (maxWidth - (MinCellWidth + CellSpacing) * cells).coerceAtLeast(MinCellWidth)
+                Row(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(CellSpacing),
+                ) {
+                    inBar.forEach { action ->
+                        BarAction(action = action, enabled = enabled && action.enabled)
+                    }
+                    if (plan.overflow.isNotEmpty()) {
+                        MoreAction(overflow = plan.overflow, enabled = enabled)
+                    }
+                    if (fab != null) {
+                        PrimaryFab(
+                            action = fab,
+                            enabled = enabled && fab.enabled,
+                            showIcon = fontScale <= LARGE_FONT_SCALE,
+                            modifier = Modifier.widthIn(max = fabMaxWidth),
+                        )
+                    }
                 }
-                if (plan.overflow.isNotEmpty()) {
-                    MoreAction(overflow = plan.overflow, enabled = enabled)
-                }
-                if (fab != null) {
-                    val fabEnabled = enabled && fab.enabled
-                    ExtendedFloatingActionButton(
-                        text = { Text(text = fab.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                        icon = { Icon(imageVector = fab.icon, contentDescription = null) },
-                        onClick = { if (fabEnabled) fab.onClick() },
-                        modifier = Modifier
-                            .weight(2f, fill = false)
-                            .alpha(if (fabEnabled) 1f else DISABLED_ALPHA),
-                    )
-                }
+            }
+        }
+    }
+}
+
+/**
+ * MIKO — the catalog's primary action. Its accessible name is always the full label, even when
+ * the visible text is cut (2.2.5 e); at large font scales the icon goes so the text has room.
+ */
+@Composable
+private fun PrimaryFab(
+    action: SelectionAction,
+    enabled: Boolean,
+    showIcon: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    ExtendedFloatingActionButton(
+        onClick = { if (enabled) action.onClick() },
+        modifier = modifier
+            .alpha(if (enabled) 1f else DISABLED_ALPHA)
+            .semantics {
+                contentDescription = action.label
+                if (!enabled) disabled()
+            },
+    ) {
+        if (showIcon) {
+            Icon(imageVector = action.icon, contentDescription = null)
+            Spacer(modifier = Modifier.width(12.dp))
+        }
+        val part = action.ellipsizedPart?.takeIf { it.isNotEmpty() }
+        val start = part?.let { action.label.indexOf(it) } ?: -1
+        // The visible text repeats the content description, so it is hidden from TalkBack.
+        Row(
+            modifier = Modifier.clearAndSetSemantics {},
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (part == null || start < 0) {
+                Text(text = action.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            } else {
+                val before = action.label.substring(0, start)
+                val after = action.label.substring(start + part.length)
+                if (before.isNotEmpty()) Text(text = before, maxLines = 1, softWrap = false)
+                Text(
+                    text = part,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                if (after.isNotEmpty()) Text(text = after, maxLines = 1, softWrap = false)
             }
         }
     }
@@ -246,11 +314,52 @@ fun SelectionTopBar(
     modifier: Modifier = Modifier,
     supportingText: String? = null,
     isRunning: Boolean = false,
+    hintText: String? = null,
 ) {
     val selectAllTitle = stringResource(MR.strings.action_select_all)
     val invertTitle = stringResource(MKMR.strings.selection_invert)
+    Column(modifier = modifier) {
+        SelectionAppBar(
+            selectedCount = selectedCount,
+            selectAllTitle = selectAllTitle,
+            invertTitle = invertTitle,
+            onClose = onClose,
+            onSelectAll = onSelectAll,
+            onInvertSelection = onInvertSelection,
+            supportingText = supportingText,
+            isRunning = isRunning,
+        )
+        // MIKO: a one-time hint wraps on its own line instead of being cut as the subtitle (B-09).
+        if (hintText != null) {
+            Surface(
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    text = hintText,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                        .semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SelectionAppBar(
+    selectedCount: Int,
+    selectAllTitle: String,
+    invertTitle: String,
+    onClose: () -> Unit,
+    onSelectAll: () -> Unit,
+    onInvertSelection: () -> Unit,
+    supportingText: String?,
+    isRunning: Boolean,
+) {
     AppBar(
-        modifier = modifier,
         titleContent = {
             AppBarTitle(
                 title = pluralStringResource(MKMR.plurals.selection_count, selectedCount, selectedCount),
@@ -286,3 +395,5 @@ fun SelectionTopBar(
 }
 
 private const val DISABLED_ALPHA = 0.38f
+private val MinCellWidth = 64.dp
+private val CellSpacing = 4.dp

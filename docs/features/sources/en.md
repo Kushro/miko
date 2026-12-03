@@ -24,9 +24,9 @@ when no preset is active. It searches every source only when you have neither, o
 you tap **All**. The chip you tap is remembered; a choice saved by an earlier version
 is kept as it is. Changing chip during a search changes the list at once: sources that
 leave it stop being queried, sources that stay keep their results and only new ones
-are queried. **Retry failed (N)** queries again only the sources that failed. Errors
-use the same plain wording as the rest of the app, and the keyboard closes when you
-submit.
+are queried. **Retry failed (N)** queries again only the sources that failed; it is the
+first chip of the row, so it shows without scrolling. Errors use the same plain wording as
+the rest of the app, and the keyboard closes when you submit.
 
 ### Order, folding and adult sources
 

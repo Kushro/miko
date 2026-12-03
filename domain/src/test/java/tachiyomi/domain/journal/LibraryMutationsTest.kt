@@ -108,6 +108,48 @@ class LibraryMutationsTest {
     }
 
     @Test
+    fun `move to names the target whatever set each title ends in`() = runTest {
+        // 2.3.6 case 1: from the "Reading" tab, a title also in "Action" keeps "Action".
+        db.addManga(10, "A", favorite = true, categoryIds = listOf(1, 3))
+        db.addManga(11, "B", favorite = true, categoryIds = listOf(1))
+
+        val moved = mutations.moveToCategory(
+            listOf(10, 11),
+            CategoryAssignment.Delta(add = listOf(2), remove = listOf(1)),
+            targetCategoryId = 2,
+            origin = ActionOrigin.LIBRARY,
+        )
+
+        moved.kind shouldBe ActionKind.MOVE_CATEGORIES
+        moved.applied shouldBe 2
+        moved.labelArg shouldBe "Later"
+        db.actions.getValue(moved.actionId).labelArg shouldBe "Later"
+        db.categoriesOf(10) shouldContainExactly listOf(2L, 3L)
+
+        journal.revert(moved.actionId) shouldBe RevertResult.Done(2)
+        db.categoriesOf(10) shouldContainExactly listOf(1L, 3L)
+        db.categoriesOf(11) shouldContainExactly listOf(1L)
+    }
+
+    @Test
+    fun `move to default stores no label and still names the move`() = runTest {
+        // 2.3.6 case 3: to "Default" from "Reading"; the title keeps "Action".
+        db.addManga(10, "A", favorite = true, categoryIds = listOf(1, 3))
+
+        val moved = mutations.moveToCategory(
+            listOf(10),
+            CategoryAssignment.Delta(add = emptyList(), remove = listOf(1)),
+            targetCategoryId = 0,
+            origin = ActionOrigin.LIBRARY,
+        )
+
+        moved.kind shouldBe ActionKind.MOVE_CATEGORIES
+        moved.applied shouldBe 1
+        moved.labelArg shouldBe null
+        db.categoriesOf(10) shouldContainExactly listOf(3L)
+    }
+
+    @Test
     fun `undo is itself an entry that can be undone`() = runTest {
         db.addManga(10, "A", favorite = true, categoryIds = listOf(1))
         val moved = move(listOf(10), to = listOf(3))
