@@ -3,7 +3,9 @@ package mihon.feature.migration.list
 import androidx.annotation.FloatRange
 import cafe.adriel.voyager.core.model.StateScreenModel
 import cafe.adriel.voyager.core.model.screenModelScope
+import eu.kanade.domain.manga.model.hasCustomCover
 import eu.kanade.domain.source.service.SourcePreferences
+import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.getNameForMangaInfo
 import exh.source.MERGED_SOURCE_ID
@@ -26,10 +28,12 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import logcat.LogPriority
+import mihon.domain.migration.models.MigrationFlag
 import mihon.domain.migration.usecases.MigrateMangaUseCase
 import mihon.domain.source.interactor.UpdateMangaFromRemote
 import mihon.feature.migration.list.models.MigratingManga
 import mihon.feature.migration.list.models.MigratingManga.SearchResult
+import mihon.feature.migration.list.models.MigrationSummary
 import mihon.feature.migration.list.search.SmartSourceSearchEngine
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.core.common.util.lang.withUIContext
@@ -55,6 +59,9 @@ class MigrationListScreenModel(
     private val getChaptersByMangaId: GetChaptersByMangaId = Injekt.get(),
     private val migrateManga: MigrateMangaUseCase = Injekt.get(),
     private val updateMangaFromRemote: UpdateMangaFromRemote = Injekt.get(),
+    // MIKO -->
+    private val downloadManager: DownloadManager = Injekt.get(),
+    // MIKO <--
 ) : StateScreenModel<MigrationListScreenModel.State>(State()) {
 
     private val smartSearchEngine = SmartSourceSearchEngine(extraSearchQuery)
@@ -399,19 +406,60 @@ class MigrationListScreenModel(
         }
     }
 
-    fun showMigrateDialog(copy: Boolean) {
-        mutableState.update { state ->
-            state.copy(
-                dialog = Dialog.Migrate(
-                    copy = copy,
-                    // KMK -->
-                    totalCount = state.items.size,
-                    skippedCount = state.items.count { it.searchResult.value == SearchResult.NotFound },
-                    // KMK <--
-                ),
-            )
+    // MIKO --> [mangaId] limits the migration to that entry; null means the whole list
+    fun showMigrateDialog(copy: Boolean, mangaId: Long? = null) {
+        screenModelScope.launchIO {
+            val selected = items.filter { mangaId == null || it.manga.id == mangaId }
+            val summary = summarize(selected) ?: return@launchIO
+            // MIKO <--
+            mutableState.update { state ->
+                state.copy(
+                    dialog = Dialog.Migrate(
+                        copy = copy,
+                        // KMK -->
+                        totalCount = selected.size,
+                        skippedCount = selected.count { it.searchResult.value == SearchResult.NotFound },
+                        // KMK <--
+                        // MIKO -->
+                        summary = summary,
+                        mangaId = mangaId,
+                        // MIKO <--
+                    ),
+                )
+            }
         }
     }
+
+    // MIKO -->
+    private fun summarize(selected: List<MigratingManga>): MigrationSummary? {
+        val matched = selected.mapNotNull { item ->
+            (item.searchResult.value as? SearchResult.Success)?.let { item to it }
+        }
+        if (matched.isEmpty()) return null
+
+        val flags = preferences.migrationFlags().get()
+        val origins = matched.map { (item, _) -> item }
+
+        return MigrationSummary(
+            title = origins.singleOrNull()?.manga?.title,
+            fromSources = origins.map { it.source }.distinct().joinToString(),
+            toSources = matched.map { (_, target) -> target.source }.distinct().joinToString(),
+            copiedData = MigrationFlag.entries.filter { flag ->
+                flag in flags && when (flag) {
+                    MigrationFlag.REMOVE_DOWNLOAD -> false
+                    MigrationFlag.CUSTOM_COVER -> origins.any { it.manga.hasCustomCover() }
+                    MigrationFlag.NOTES -> origins.any { it.manga.notes.isNotBlank() }
+                    else -> true
+                }
+            },
+            deletedDownloads = if (MigrationFlag.REMOVE_DOWNLOAD in flags) {
+                origins.sumOf { downloadManager.getDownloadCount(it.manga) }
+            } else {
+                null
+            },
+        )
+    }
+    // MIKO <--
 
     fun showExitDialog() {
         mutableState.update {
@@ -444,7 +492,15 @@ class MigrationListScreenModel(
     )
 
     sealed interface Dialog {
-        data class Migrate(val copy: Boolean, val totalCount: Int, val skippedCount: Int) : Dialog
+        data class Migrate(
+            val copy: Boolean,
+            val totalCount: Int,
+            val skippedCount: Int,
+            // MIKO -->
+            val summary: MigrationSummary,
+            val mangaId: Long?,
+            // MIKO <--
+        ) : Dialog
         data class Progress(@FloatRange(0.0, 1.0) val progress: Float) : Dialog
         data object Exit : Dialog
 

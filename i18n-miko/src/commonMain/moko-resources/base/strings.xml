@@ -390,5 +390,12 @@
     <string name="recompress_moment_result">Capture compressed: %1$s → %2$s</string>
     <string name="recompress_moment_no_gain">Already compact — kept as is</string>
     <string name="recompress_moment_failed">Could not compress the capture</string>
+    <!-- Migration confirmation -->
+    <string name="migration_summary_title_route">“%1$s”, from %2$s to %3$s.</string>
+    <string name="migration_summary_route">From %1$s to %2$s.</string>
+    <string name="migration_summary_copied">What is copied: %1$s.</string>
+    <string name="migration_summary_nothing_copied">No data is copied.</string>
+    <string name="migration_summary_read_chapters">Read chapters</string>
+    <string name="migration_summary_deleted_downloads_unknown">Any downloaded chapters from %1$s will be deleted.</string>
     <!-- MIKO <- -->
 </resources>

@@ -91,7 +91,9 @@ class SourcePreferences(
 
     fun migrationFlags() = preferenceStore.getObjectFromInt(
         key = "migration_flags",
-        defaultValue = MigrationFlag.entries.toSet(),
+        // MIKO --> deleting the old source's downloads is opt-in: they may be unrecoverable
+        defaultValue = MigrationFlag.entries.toSet() - MigrationFlag.REMOVE_DOWNLOAD,
+        // MIKO <--
         serializer = { MigrationFlag.toBit(it) },
         deserializer = { value: Int -> MigrationFlag.fromBit(value) },
     )

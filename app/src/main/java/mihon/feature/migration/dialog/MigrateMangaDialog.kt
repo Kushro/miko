@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -25,14 +26,20 @@ import eu.kanade.domain.manga.model.hasCustomCover
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.tachiyomi.data.cache.CoverCache
 import eu.kanade.tachiyomi.data.download.DownloadManager
+import eu.kanade.tachiyomi.source.getNameForMangaInfo
+import exh.source.MERGED_SOURCE_ID
 import kotlinx.coroutines.flow.update
 import mihon.domain.migration.models.MigrationFlag
 import mihon.domain.migration.usecases.MigrateMangaUseCase
 import mihon.feature.common.utils.getLabel
+import mihon.feature.migration.list.components.DeletedDownloadsWarning
 import tachiyomi.core.common.util.lang.launchIO
+import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.core.common.util.lang.withUIContext
 import tachiyomi.domain.manga.model.Manga
+import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.miko.MKMR
 import tachiyomi.presentation.core.components.LabeledCheckbox
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
@@ -74,6 +81,19 @@ internal fun Screen.MigrateMangaDialog(
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
             ) {
+                // MIKO -->
+                if (state.current != null) {
+                    Text(
+                        text = stringResource(
+                            MKMR.strings.migration_summary_title_route,
+                            current.title,
+                            state.fromSource,
+                            state.toSource,
+                        ),
+                        modifier = Modifier.padding(bottom = MaterialTheme.padding.small),
+                    )
+                }
+                // MIKO <--
                 state.applicableFlags.fastForEach { flag ->
                     LabeledCheckbox(
                         label = stringResource(flag.getLabel()),
@@ -81,6 +101,15 @@ internal fun Screen.MigrateMangaDialog(
                         onCheckedChange = { screenModel.toggleSelection(flag) },
                     )
                 }
+                // MIKO -->
+                if (MigrationFlag.REMOVE_DOWNLOAD in state.selectedFlags) {
+                    DeletedDownloadsWarning(
+                        count = state.downloadCount,
+                        sources = state.fromSource,
+                        modifier = Modifier.padding(top = MaterialTheme.padding.small),
+                    )
+                }
+                // MIKO <--
             }
         },
         confirmButton = {
@@ -108,6 +137,9 @@ internal fun Screen.MigrateMangaDialog(
                             withUIContext { onComplete() }
                         }
                     },
+                    // MIKO -->
+                    enabled = state.current != null,
+                    // MIKO <--
                 ) {
                     Text(text = stringResource(MR.strings.copy))
                 }
@@ -118,6 +150,9 @@ internal fun Screen.MigrateMangaDialog(
                             withUIContext { onComplete() }
                         }
                     },
+                    // MIKO -->
+                    enabled = state.current != null,
+                    // MIKO <--
                 ) {
                     Text(text = stringResource(MR.strings.migrate))
                 }
@@ -131,9 +166,26 @@ private class MigrateDialogScreenModel(
     private val coverCache: CoverCache = Injekt.get(),
     private val downloadManager: DownloadManager = Injekt.get(),
     private val migrateManga: MigrateMangaUseCase = Injekt.get(),
+    // MIKO -->
+    private val sourceManager: SourceManager = Injekt.get(),
+    // MIKO <--
 ) : StateScreenModel<MigrateDialogScreenModel.State>(State()) {
 
-    fun init(current: Manga, target: Manga) {
+    // MIKO --> suspend, so that the downloads are counted off the main thread
+    suspend fun init(current: Manga, target: Manga) {
+        // The model outlives the dialog: drop the previous pair while this one loads
+        mutableState.update { State() }
+        val downloadCount = withIOContext { downloadManager.getDownloadCount(current) }
+        val fromSource = withIOContext {
+            val mergedSources = if (current.source == MERGED_SOURCE_ID) {
+                sourceManager.getMergedSources(current.id)
+            } else {
+                null
+            }
+            sourceManager.getOrStub(current.source).getNameForMangaInfo(mergedSources)
+        }
+        val toSource = withIOContext { sourceManager.getOrStub(target.source).getNameForMangaInfo() }
+        // MIKO <--
         val applicableFlags = buildList {
             MigrationFlag.entries.forEach {
                 val applicable = when (it) {
@@ -144,7 +196,9 @@ private class MigrateDialogScreenModel(
                     // KMK <--
                     MigrationFlag.CUSTOM_COVER -> current.hasCustomCover(coverCache)
                     MigrationFlag.NOTES -> current.notes.isNotBlank()
-                    MigrationFlag.REMOVE_DOWNLOAD -> downloadManager.getDownloadCount(current) > 0
+                    // MIKO --> always offered: a saved choice applies even when the count is 0
+                    MigrationFlag.REMOVE_DOWNLOAD -> true
+                    // MIKO <--
                     // KMK -->
                     MigrationFlag.EXTRA -> true
                     // KMK <--
@@ -159,6 +213,11 @@ private class MigrateDialogScreenModel(
                 target = target,
                 applicableFlags = applicableFlags,
                 selectedFlags = selectedFlags,
+                // MIKO -->
+                fromSource = fromSource,
+                toSource = toSource,
+                downloadCount = downloadCount,
+                // MIKO <--
             )
         }
     }
@@ -195,6 +254,11 @@ private class MigrateDialogScreenModel(
         val target: Manga? = null,
         val applicableFlags: List<MigrationFlag> = emptyList(),
         val selectedFlags: Set<MigrationFlag> = emptySet(),
+        // MIKO -->
+        val fromSource: String = "",
+        val toSource: String = "",
+        val downloadCount: Int = 0,
+        // MIKO <--
         val isMigrating: Boolean = false,
         val isMigrated: Boolean = false,
     )
