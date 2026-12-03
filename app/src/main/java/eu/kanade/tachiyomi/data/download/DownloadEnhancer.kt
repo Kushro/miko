@@ -14,6 +14,7 @@ import eu.kanade.tachiyomi.util.waifu2x.ImageEnhancementCache
 import eu.kanade.tachiyomi.util.waifu2x.RemoteUpscaler
 import eu.kanade.tachiyomi.util.waifu2x.Waifu2x
 import eu.kanade.tachiyomi.util.waifu2x.progress.DownloadUpscaleProgress
+import eu.kanade.tachiyomi.util.waifu2x.progress.DownloadUpscaleRules
 import eu.kanade.tachiyomi.util.waifu2x.progress.FailCause
 import eu.kanade.tachiyomi.util.waifu2x.progress.SkipReason
 import eu.kanade.tachiyomi.util.waifu2x.progress.UpscaleResult
@@ -62,10 +63,33 @@ object DownloadEnhancer {
         pageIndex: Int,
         // MIKO --> R2.5: with a chapter id, the page's progress and result reach the store.
         chapterId: Long? = null,
+    ): Boolean = enhancePage(context, listOf(imageFile), preferences, pageIndex, chapterId)
+
+    /**
+     * MIKO: enhances every image file of one page in place — the parts of a split tall page
+     * included — and reports one result for the page (see [DownloadUpscaleRules.pageResult]):
+     * enhanced only when every part is. Returns whether the page counts as enhanced.
+     */
+    suspend fun enhancePage(
+        context: Context,
+        files: List<UniFile>,
+        preferences: ReaderPreferences,
+        pageIndex: Int,
+        chapterId: Long? = null,
+        /** Called for each file rewritten, even when another part of the page then fails. */
+        onFileEnhanced: () -> Unit = {},
     ): Boolean {
         if (chapterId != null) DownloadUpscaleProgress.onPageStarted(chapterId, pageIndex)
         val result = try {
-            enhanceImageResult(context, imageFile, preferences, pageIndex)
+            val parts = mutableListOf<UpscaleResult>()
+            for (file in files) {
+                val part = enhanceImageResult(context, file, preferences, pageIndex)
+                parts += part
+                if (part is UpscaleResult.Done) onFileEnhanced()
+                // The page has failed already; the next parts would only wait out the same error.
+                if (part is UpscaleResult.Failed) break
+            }
+            DownloadUpscaleRules.pageResult(parts)
         } catch (e: CancellationException) {
             if (chapterId != null) DownloadUpscaleProgress.onPageSettled(chapterId, pageIndex)
             throw e

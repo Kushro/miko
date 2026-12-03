@@ -5,6 +5,7 @@ import com.hippo.unifile.UniFile
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.util.lang.compareToCaseInsensitiveNaturalOrder
 import eu.kanade.tachiyomi.util.waifu2x.progress.DownloadUpscaleProgress
+import eu.kanade.tachiyomi.util.waifu2x.progress.DownloadUpscaleRules
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -99,7 +100,7 @@ object DownloadReenhancer {
 
     /**
      * Enhances every image of [dir] and writes the marker when no page failed. Returns whether
-     * the folder changed (at least one page was enhanced).
+     * the folder changed (at least one file was rewritten).
      */
     private suspend fun enhanceFolder(
         context: Application,
@@ -113,11 +114,15 @@ object DownloadReenhancer {
             .sortedWith { a, b -> a.name.orEmpty().compareToCaseInsensitiveNaturalOrder(b.name.orEmpty()) }
         if (images.isEmpty()) return false
 
-        DownloadUpscaleProgress.open(chapter.id, manga.id, manga.title, chapter.name, images.size)
-        images.indices.forEach { DownloadUpscaleProgress.onPageQueued(chapter.id, it) }
+        // Counted in pages, like the download: the parts of a split tall page are one page.
+        val byName = images.associateBy { it.name.orEmpty() }
+        val pages = DownloadUpscaleRules.groupByPage(images.map { it.name.orEmpty() })
+            .map { names -> names.mapNotNull(byName::get) }
+        DownloadUpscaleProgress.open(chapter.id, manga.id, manga.title, chapter.name, pages.size)
+        pages.indices.forEach { DownloadUpscaleProgress.onPageQueued(chapter.id, it) }
         var changed = false
-        images.forEachIndexed { index, file ->
-            if (DownloadEnhancer.enhanceImage(context, file, preferences, index, chapterId = chapter.id)) changed = true
+        pages.forEachIndexed { index, files ->
+            DownloadEnhancer.enhancePage(context, files, preferences, index, chapterId = chapter.id) { changed = true }
         }
         if (DownloadUpscaleProgress.mayWriteMarker(chapter.id)) {
             dir.listFiles().orEmpty().filter { DownloadEnhancer.isMarker(it.name) }.forEach { it.delete() }

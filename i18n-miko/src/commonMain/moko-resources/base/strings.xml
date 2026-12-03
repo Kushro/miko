@@ -780,9 +780,9 @@
     <string name="library_remove_delete_downloads_confirm">Remove and delete</string>
 
     <!-- MIKO: R2.5 enhancement while downloading, made visible (design 2.4.6) -->
-    <string name="download_enhance_phase_downloading">Downloading %1$d of %2$d</string>
-    <string name="download_enhance_phase_enhancing">Enhancing %1$d of %2$d</string>
-    <string name="download_enhance_phase_enhancing_failed">Enhancing %1$d of %2$d · %3$d failed</string>
+    <string name="download_enhance_phase_downloading">Downloading %1$d of %2$d pages</string>
+    <string name="download_enhance_phase_enhancing">Enhancing %1$d of %2$d pages</string>
+    <string name="download_enhance_phase_enhancing_failed">Enhancing %1$d of %2$d pages · %3$d failed</string>
     <string name="download_enhance_phase_downloading_a11y">Downloading pages: %1$d of %2$d. Images will be enhanced next.</string>
     <string name="download_enhance_phase_enhancing_a11y">Enhancing images: %1$d of %2$d pages processed, %3$d failed.</string>
     <string name="chapter_enhanced_at_download">Enhanced when downloaded</string>

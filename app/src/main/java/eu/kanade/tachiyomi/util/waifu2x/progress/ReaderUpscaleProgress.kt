@@ -54,7 +54,8 @@ class ReaderUpscaleProgress(
                 .collect {
                     // A new configuration describes a different disk: rebuild against the cache.
                     store.onConfigChanged(enhancementConfigHash(preferences))
-                    open()
+                    // The rebuilt entry starts with no state: the reader queues it again at once.
+                    open(requeue = true)
                 }
         }
     }
@@ -75,7 +76,7 @@ class ReaderUpscaleProgress(
         chapter = null
     }
 
-    private fun open() {
+    private fun open(requeue: Boolean = false) {
         val chapter = chapter ?: return
         val chapterId = chapter.chapter.id ?: return
         val mangaId = chapter.chapter.manga_id ?: return
@@ -104,6 +105,7 @@ class ReaderUpscaleProgress(
             variants = pages.map { it.enhancementKeySuffix },
             configHash = enhancementConfigHash(preferences),
             pacing = UpscaleProgressReducer.pacingFor(mode, preferences.remoteUpscaleStrategy().get()),
+            requeue = requeue,
         )
     }
 

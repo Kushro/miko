@@ -3,7 +3,6 @@ package eu.kanade.presentation.reader
 import android.text.format.DateUtils
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,7 +16,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
@@ -387,16 +385,15 @@ private fun WideStrip(strip: UpscaleStripState) {
 
 /**
  * "Enhanced 12 · Queued 3 · Error 2 · Skipped 1": the legend (each chip leads with its state's
- * shape on the strip) and the filter. Scrolls sideways with 16 dp at the end, so a large font
- * never leaves a chip cut against the edge.
+ * shape on the strip) and the filter. Wraps onto a second line when the chips don't fit, so every
+ * chip stays on screen at a large font (a sideways scroll left "Skipped" past the edge at 1.3).
  */
 @Composable
 private fun CountChips(strip: UpscaleStripState, filter: PageFilter, onFilter: (PageFilter) -> Unit) {
     val c = strip.counts
-    Row(
+    FlowRow(
         modifier = Modifier
             .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
             .padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {

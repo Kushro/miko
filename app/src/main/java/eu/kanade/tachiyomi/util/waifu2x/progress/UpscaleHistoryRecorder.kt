@@ -55,6 +55,19 @@ fun shouldFlushHistory(
 ): Boolean =
     written != current && now - writtenAt >= UpscaleHistoryConfig.FLUSH_INTERVAL_MILLIS
 
+/**
+ * When the session's work last moved: [now] when a page settled (done, failed or skipped) or
+ * lost its result since [previous], otherwise the earlier [settledAt]. A session ends at this
+ * time, not when the reader closes: a chapter enhanced in 2 minutes and read for 20 used to be
+ * stored as 20 minutes of work, which inflated the hub's time per page.
+ */
+fun historySettledAt(previous: UpscaleHistoryCounts, current: UpscaleHistoryCounts, settledAt: Long, now: Long): Long =
+    if (current.done != previous.done || current.failed != previous.failed || current.skipped != previous.skipped) {
+        now
+    } else {
+        settledAt
+    }
+
 fun UpscaleOrigin.toHistoryOrigin(): Int = when (this) {
     UpscaleOrigin.READER -> UpscaleHistoryOrigin.READER
     UpscaleOrigin.DOWNLOAD -> UpscaleHistoryOrigin.DOWNLOAD
@@ -63,7 +76,8 @@ fun UpscaleOrigin.toHistoryOrigin(): Int = when (this) {
 /**
  * Follows [UpscaleProgressStore.snapshot] and keeps one history row per chapter session: inserted
  * (or continued, within 30 minutes and with the same settings) at the first page event, its
- * counts saved at most every 2 s, closed when the entry is evicted or its settings change. At
+ * counts saved at most every 2 s, closed when the entry is evicted or its settings change, with
+ * the time its last page settled as the end ([historySettledAt]). At
  * start it closes the rows a dead process left open and prunes to 100 rows / 30 days.
  *
  * Every database call runs on one collector coroutine, so [sessions] needs no lock. A failing
@@ -82,6 +96,8 @@ class UpscaleHistoryRecorder(
         var seenError: String?,
         var written: UpscaleHistoryCounts?,
         var writtenAt: Long,
+        /** See [historySettledAt]; the session's end time. */
+        var settledAt: Long,
     )
 
     private val sessions = mutableMapOf<Long, Session>()
@@ -113,7 +129,13 @@ class UpscaleHistoryRecorder(
             if (entry == null || entry.historyKey() != session.key) {
                 sessions.remove(chapterId)
                 safely("finish") {
-                    repository.update(session.rowId, session.seen, now, finishedAt = now, lastError = session.seenError)
+                    repository.update(
+                        session.rowId,
+                        session.seen,
+                        now,
+                        finishedAt = session.settledAt,
+                        lastError = session.seenError,
+                    )
                 }
             }
         }
@@ -123,7 +145,9 @@ class UpscaleHistoryRecorder(
                 if (entry.hasWorkEvidence()) start(entry, now)?.let { sessions[entry.chapterId] = it }
                 return@forEach
             }
-            session.seen = entry.historyCounts()
+            val counts = entry.historyCounts()
+            session.settledAt = historySettledAt(session.seen, counts, session.settledAt, now)
+            session.seen = counts
             session.seenError = entry.historyError() ?: session.seenError
             if (shouldFlushHistory(session.written, session.seen, session.writtenAt, now)) {
                 safely("update") {
@@ -147,7 +171,8 @@ class UpscaleHistoryRecorder(
         val counts = entry.historyCounts()
         val error = entry.historyError()
         val previous = repository.getLatest(entry.chapterId, origin)
-        val rowId = if (shouldContinueSession(previous, entry.chapterId, origin, entry.mode, model, now)) {
+        val continued = shouldContinueSession(previous, entry.chapterId, origin, entry.mode, model, now)
+        val rowId = if (continued) {
             // Continue the earlier row: reopen it with what the chapter has now.
             repository.update(previous!!.id, counts, now, finishedAt = null, lastError = error ?: previous.lastError)
             previous.id
@@ -166,7 +191,9 @@ class UpscaleHistoryRecorder(
                 ),
             )
         }
-        Session(entry.historyKey(), rowId, counts, error, written = counts, writtenAt = now)
+        // A continued row that gets no new page keeps the end it had.
+        val settledAt = if (continued) previous?.finishedAt ?: now else now
+        Session(entry.historyKey(), rowId, counts, error, written = counts, writtenAt = now, settledAt = settledAt)
     }
 
     private fun modelLabel(mode: Int): String? = when (mode) {

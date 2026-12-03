@@ -51,9 +51,12 @@ object UpscaleProtection {
     /** A frame of the reader took [durationMs]; called off the main thread. */
     fun onFrame(durationMs: Long) {
         val now = SystemClock.uptimeMillis()
+        // Remote work is network wait: frames never pause it (ProtectionPolicy.framesCount).
+        val workActive = ImageEnhancer.hasPendingWork &&
+            ProtectionPolicy.framesCount(preferences.enhancementMode().get())
         val changed = synchronized(lock) {
             val before = policy.paused
-            policy.onFrame(durationMs, now, ImageEnhancer.hasPendingWork) != before
+            policy.onFrame(durationMs, now, workActive) != before
         }
         if (changed) publish()
     }

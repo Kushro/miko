@@ -61,6 +61,7 @@ import eu.kanade.tachiyomi.util.waifu2x.progress.PageState
 import eu.kanade.tachiyomi.util.waifu2x.progress.ReaderUpscaleProgress
 import eu.kanade.tachiyomi.util.waifu2x.progress.UpscaleProgressStore
 import eu.kanade.tachiyomi.util.waifu2x.progress.pageStates
+import eu.kanade.tachiyomi.util.waifu2x.schedule.UpscaleSchedule
 import exh.metadata.metadata.RaisedSearchMetadata
 import exh.source.MERGED_SOURCE_ID
 import exh.source.getMainSource
@@ -189,6 +190,10 @@ class ReaderViewModel @JvmOverloads constructor(
 
     /** Latest selected page and its chapter's pages, for the page-slider notches. */
     private val notchSelection = MutableStateFlow<Pair<ReaderPage, List<ReaderPage>>?>(null)
+
+    /** Chapter the enhancer queue and the progress store follow; see [followEnhancementChapter]. */
+    @Volatile
+    private var enhancementChapterId: Long? = null
     // MIKO <--
 
     /**
@@ -521,6 +526,10 @@ class ReaderViewModel @JvmOverloads constructor(
                     }
                 }
         }
+        // On the main thread, like onPageSelected, which also runs prefetchEnhancement.
+        viewModelScope.launch {
+            upscaleProgressStore.requeueRequests.collect { requeueEnhancement(it) }
+        }
         // MIKO <--
     }
 
@@ -659,11 +668,11 @@ class ReaderViewModel @JvmOverloads constructor(
                         // SY <--
                     )
                     // KMK --> Reset image enhancer for new chapter
-                    enhancerSession = ImageEnhancer.reset(page ?: 0)
-                    // KMK <--
-                    // MIKO -->
-                    state.value.currentChapter?.let { upscaleProgress.onChapterLoaded(it, manga.title) }
+                    // MIKO --> moved to followEnhancementChapter(), run by onPageSelected with the
+                    // page actually shown: from here it ran after the viewer had already selected
+                    // the saved page, reset the target to 0 and dropped what had just been queued.
                     // MIKO <--
+                    // KMK <--
                     Result.success(true)
                 } else {
                     // Unlikely but okay
@@ -752,11 +761,9 @@ class ReaderViewModel @JvmOverloads constructor(
             try {
                 loadChapter(loader, chapter)
                 // KMK --> Reset image enhancer for new chapter
-                enhancerSession = ImageEnhancer.reset()
-                // KMK <--
-                // MIKO -->
-                upscaleProgress.onChapterLoaded(chapter, manga?.title.orEmpty())
+                // MIKO --> done by followEnhancementChapter() in onPageSelected (see init)
                 // MIKO <--
+                // KMK <--
             } catch (e: Throwable) {
                 if (e is CancellationException) {
                     throw e
@@ -892,6 +899,10 @@ class ReaderViewModel @JvmOverloads constructor(
             downloadNextChapters()
         }
 
+        // MIKO -->
+        followEnhancementChapter(page)
+        // MIKO <--
+
         // KMK --> Pre-upscale a window of upcoming pages so navigation is instant.
         prefetchEnhancement(page, pages)
         // KMK <--
@@ -922,6 +933,9 @@ class ReaderViewModel @JvmOverloads constructor(
         if (currentIndex == -1) return
 
         ImageEnhancer.reprioritizeAround(currentPage.index)
+        // MIKO --> R2.1: pages behind the reading position are not owed (see UpscaleProgressReducer.focused)
+        currentPage.chapter.chapter.id?.let { upscaleProgressStore.onFocusChanged(it, currentPage.index) }
+        // MIKO <--
 
         // Cancel any in-flight prefetch from a previous page so stale waiters don't pile up.
         prefetchJob?.cancel()
@@ -930,9 +944,17 @@ class ReaderViewModel @JvmOverloads constructor(
         // Reading each page's source stream is blocking IO, so build/enqueue requests off the main thread.
         prefetchJob = viewModelScope.launchIO {
             val context = Injekt.get<Application>()
+            // MIKO --> the first page this pass sends opens the gate, even when the focused page
+            // needs nothing (already enhanced) or failed to load
+            var gateOpen = false
+            // MIKO <--
             for (offset in 0..count) {
                 val target = pages.getOrNull(currentIndex + offset) ?: break
                 if (target.alreadyUpscaled) continue
+                // MIKO --> finished pages are not sent again on every page change
+                val known = upscaleProgressStore.snapshot.value.chapters[target.chapter.chapter.id ?: -1L]
+                if (!UpscaleSchedule.shouldQueue(known?.pages?.getOrNull(target.index))) continue
+                // MIKO <--
 
                 // Pages ahead load asynchronously; rather than skip ones that aren't loaded yet,
                 // wait for each to reach Ready (or fail) so the whole window gets enhanced — not
@@ -943,10 +965,43 @@ class ReaderViewModel @JvmOverloads constructor(
                 if (state != Page.State.Ready) continue
 
                 // Enqueue the focused page as high priority so the queue's initial-target gate opens.
-                ImageEnhancer.enhance(context, target, highPriority = offset == 0)
+                ImageEnhancer.enhance(context, target, highPriority = offset == 0/* MIKO --> */ || !gateOpen/* MIKO <-- */)
+                // MIKO -->
+                gateOpen = true
+                // MIKO <--
             }
         }
     }
+
+    // MIKO -->
+    /**
+     * Points the enhancer queue and the progress store at the chapter of [page] the first time a
+     * page of it is selected: opening the reader, the chapter buttons and dialog, or scrolling
+     * across a transition. Runs before that page is queued, with [page] as the initial target, so
+     * the reset can never drop work queued for the new chapter. It used to run from `init` and
+     * `loadNewChapter` only, after the viewer had selected the page, and the buttons and the
+     * dialog (which load through `loadAdjacent`) never ran it: the indicator and the sheet stayed
+     * on the previous chapter and no history row was written for the new one.
+     */
+    private fun followEnhancementChapter(page: ReaderPage) {
+        val chapterId = page.chapter.chapter.id ?: return
+        if (chapterId == enhancementChapterId) return
+        enhancementChapterId = chapterId
+        enhancerSession = ImageEnhancer.reset(page.index)
+        upscaleProgress.onChapterLoaded(page.chapter, manga?.title.orEmpty())
+    }
+
+    /**
+     * Queues the chapter again from the reading position after its cached pages went away
+     * ("Enhance again", clearing the cache, another model), instead of waiting for a page change.
+     */
+    private fun requeueEnhancement(chapterId: Long) {
+        if (chapterId != enhancementChapterId) return
+        val (page, pages) = notchSelection.value ?: return
+        if (page.chapter.chapter.id != chapterId) return
+        prefetchEnhancement(page, pages)
+    }
+    // MIKO <--
 
     /**
      * Slider positions for the page-slider notch markers: how far ahead of [currentPage] the

@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.util.waifu2x.schedule
 
+import eu.kanade.tachiyomi.util.waifu2x.EnhancementMode
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
@@ -116,6 +117,14 @@ class ProtectionPolicyTest {
 
         p.onFrame(800, now = 16_000 + 60_000, workActive = true)
         p.cooldownMs shouldBe 5_000L
+    }
+
+    @Test
+    fun `slow frames count only against on-device enhancement`() {
+        ProtectionPolicy.framesCount(EnhancementMode.LOCAL) shouldBe true
+        // A server's work is network wait: a slow swipe never pauses it.
+        ProtectionPolicy.framesCount(EnhancementMode.REMOTE) shouldBe false
+        ProtectionPolicy.framesCount(EnhancementMode.NONE) shouldBe false
     }
 
     @Test

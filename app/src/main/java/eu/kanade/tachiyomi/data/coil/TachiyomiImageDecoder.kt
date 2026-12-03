@@ -23,6 +23,7 @@ import eu.kanade.tachiyomi.util.waifu2x.UpscaleStats
 import eu.kanade.tachiyomi.util.waifu2x.Waifu2x
 import eu.kanade.tachiyomi.util.waifu2x.progress.UpscaleEvents
 import eu.kanade.tachiyomi.util.waifu2x.schedule.UpscaleSchedule
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import logcat.LogPriority
@@ -236,6 +237,9 @@ class TachiyomiImageDecoder(private val resources: ImageSource, private val opti
                                     }
                                     // If remote returns null, keep original bitmap unenhanced
                                 } catch (e: Exception) {
+                                    // MIKO --> R2.8: the reader no longer needs this page; not a failure
+                                    if (e is CancellationException) throw e
+                                    // MIKO <--
                                     logcat(LogPriority.ERROR, e) { "TachiyomiImageDecoder: Remote upscaler failed" }
                                 }
                             }
@@ -403,6 +407,9 @@ class TachiyomiImageDecoder(private val resources: ImageSource, private val opti
                                         }
                                     }
                                 } catch (e: Exception) {
+                                    // MIKO --> R2.8: the reader no longer needs this page; not a failure
+                                    if (e is CancellationException) throw e
+                                    // MIKO <--
                                     logcat(LogPriority.ERROR, e) { "TachiyomiImageDecoder: Failed to enhance image on-the-fly" }
                                     // MIKO -->
                                     UpscaleEvents.failed(chapterId, pageIndex, detail = e.message)
@@ -445,6 +452,9 @@ class TachiyomiImageDecoder(private val resources: ImageSource, private val opti
                     isSampled = sampleSize > 1,
                 )
             } catch (e: Exception) {
+                // MIKO --> R2.8
+                if (e is CancellationException) throw e
+                // MIKO <--
                 logcat(LogPriority.ERROR, e) { "TachiyomiImageDecoder: Critical failure during decode" }
                 null
             }

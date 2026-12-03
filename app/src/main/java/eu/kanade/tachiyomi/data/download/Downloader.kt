@@ -18,6 +18,7 @@ import eu.kanade.tachiyomi.util.storage.DiskUtil.NOMEDIA_FILE
 import eu.kanade.tachiyomi.util.storage.saveTo
 import eu.kanade.tachiyomi.util.waifu2x.EnhancementMode
 import eu.kanade.tachiyomi.util.waifu2x.progress.DownloadUpscaleProgress
+import eu.kanade.tachiyomi.util.waifu2x.progress.DownloadUpscaleRules
 import exh.source.MERGED_SOURCE_ID
 import exh.source.isEhBasedSource
 import exh.util.DataSaver
@@ -544,18 +545,18 @@ class Downloader(
 
             // KMK --> Enhance on download
             if (enhanceOnDownload) {
-                val imageFileAfterSplit = tmpDir.listFiles()?.firstOrNull {
-                    it.name!!.startsWith("$filename.") || it.name!!.startsWith("${filename}__001")
-                } ?: file
-                DownloadEnhancer.enhanceImage(
+                // MIKO --> every part of a split tall page, not only __001 (see DownloadUpscaleRules.pageFiles)
+                val listing = tmpDir.listFiles().orEmpty()
+                val partNames = DownloadUpscaleRules.pageFiles(listing.mapNotNull { it.name }, filename)
+                val parts = partNames.mapNotNull { name -> listing.firstOrNull { it.name == name } }
+                DownloadEnhancer.enhancePage(
                     context,
-                    imageFileAfterSplit,
+                    parts.ifEmpty { listOf(file) },
                     readerPreferences,
                     page.index,
-                    // MIKO -->
                     chapterId = download.chapter.id,
-                    // MIKO <--
                 )
+                // MIKO <--
             }
             // KMK <--
 

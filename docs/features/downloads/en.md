@@ -47,8 +47,10 @@ including existing merged-source handling.
 With an enhancement mode on and **Only upscale when downloading** enabled, each page is
 enhanced inside the download, so the chapter reads enhanced offline. That work is now visible:
 
-- **Download queue.** The row of such a download names its phase: "Downloading 9 of 16" while
-  pages arrive, then "Enhancing 4 of 16" (with "· 2 failed" once a page fails), on the same bar.
+- **Download queue.** The row of such a download names its phase: "Downloading 9 of 16 pages"
+  while pages arrive, then "Enhancing 4 of 16 pages" (with "· 2 failed" once a page fails), on the
+  same bar. Every count here, in the reader and in the hub is in the source's pages: a tall page
+  that **Split tall images** cut into parts counts once, and is enhanced only when every part is.
   Downloads without enhancement keep the plain "9/16".
 - **Chapter list.** A chapter whose every page was enhanced (or left as it was because it was too
   large) shows a ✦ mark next to the downloaded check, named "Enhanced when downloaded".
@@ -56,15 +58,19 @@ enhanced inside the download, so the chapter reads enhanced offline. That work i
   Instead, for a few seconds after a chapter opens, one line says why its pages are original:
   downloaded with enhancement off, *n* of *m* pages that failed (with the cause, e.g. the server
   could not be reached), or read from the source (only downloads are enhanced). For a download,
-  **Enhance now** enhances its files in place and shows "Enhancing 4 of 16" until it ends; open
-  the chapter again to see the result. The line follows the indicator's corner and is hidden when
-  the indicator is set to off.
+  **Enhance now** (tap anywhere on the line) enhances its files in place and shows "Enhancing 4 of
+  16 pages" until it ends; open the chapter again to see the result. The line sits at the top
+  centre, or at the bottom centre above the page number when the indicator is in a top corner, so
+  it never covers the page number or the indicator. It is hidden when the indicator is set to off.
 - **History.** The enhancement history lists these runs with the "When downloading" label.
 - **Upscaling hub.** The progress card lists each chapter being enhanced on disk ("When
   downloading · Ch. 12: Enhancing 4 of 16"), so the hub no longer says "Idle" during that work.
 
 A chapter with any failed page is no longer marked as enhanced on disk, so turning live
-enhancement back on later still enhances its pages. Chapters downloaded before this version keep
+enhancement back on later still enhances its pages. The mark and the ✦ badge need every image file
+of the chapter enhanced, or left as it was because it was larger than the size limit. Before, only
+the first part of a split page was enhanced (with **Split tall images**, 24 of 41 files of a test
+chapter stayed original) while the chapter got the badge. Chapters downloaded before this version keep
 their marker and show no badge.
 
 ## Technical reference
@@ -77,8 +83,11 @@ there is no additional priority field or separate scheduler.
 
 Download-time enhancement (R2.5): `Downloader` calls `DownloadUpscaleProgress.onDownloadStarted`
 once the page list is known; it opens a progress-store entry with `UpscaleOrigin.DOWNLOAD` and
-watches `Download.statusFlow` to close it. `DownloadEnhancer.enhanceImage(…, chapterId)` reports
-each page's `UpscaleResult` (the remote cause comes from `captureUpscaleFailure`). The store never
+watches `Download.statusFlow` to close it. `DownloadEnhancer.enhancePage(…, files, chapterId)` enhances every image file of a page
+(`DownloadUpscaleRules.pageFiles`: the page's file, or all its `__NNN` parts after the split) and
+reports one `UpscaleResult` for the page (`pageResult`: failed if any part failed, which also stops
+the remaining parts; skipped if a part was too large; done only when every part is; the remote
+cause comes from `captureUpscaleFailure`). The store never
 rescans the reader cache for, never evicts from the reader, and never resets on settings, cache or
 queue events a download entry. When the download ends, `DownloadEnhancementLedger` keeps a
 `DownloadEnhancementRecord` (app-state preference, not backed up, last 2,000 chapters); the badge
@@ -86,6 +95,8 @@ and the reader notice read it. It is separate from `upscale_history` (R2.4), whi
 100 rows / 30 days; that history still gets a row with origin DOWNLOAD ("When downloading")
 because `UpscaleHistoryRecorder` follows every store entry. A download without enhancement drops the chapter's record.
 `DownloadReenhancer` is "Enhance now": a folder is enhanced in place; a CBZ is unpacked into the
-app cache and repacked as `<name>_tmp` before replacing the original. `readEnhancedConfigHash`
+app cache and repacked as `<name>_tmp` before replacing the original. It groups the files into
+pages with `groupByPage`, so it counts the same pages as the download (it used to count files: 16
+pages at download, "0 of 40" after). `readEnhancedConfigHash`
 now reads the marker inside a CBZ. Pure rules (phase, record, marker, notice) are in
 `DownloadUpscaleRules` and tested by `DownloadUpscaleRulesTest`.

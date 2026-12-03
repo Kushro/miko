@@ -21,8 +21,8 @@ against every page of the chapter ("12/40"), so the total never moves while you 
 | **3 failed** | Work has finished and some pages failed. Stays until you tap it. |
 | **Offline** | The server refused the connection or timed out. Stays until it answers again. |
 | **Set up server** | Server mode is on but no address is set. Tap to open the setting. |
-| **No progress** | Work is pending but nothing has happened for a while (at least 30 s; longer with batch strategies). |
-| **Paused** | Enhancement stopped for a moment so reading stays smooth: the reader was slow to respond to your finger, or the phone is very hot while enhancing on the device. It resumes by itself after a few seconds without stutter. |
+| **No progress** | Pages from where you are reading on still need enhancing, but nothing has happened for a while (at least 30 s; longer with batch strategies): nothing is queued or running, or what runs gives no answer. Pages behind where you opened the chapter are not waited for. |
+| **Paused** | Enhancement on the device stopped for a moment so reading stays smooth: the reader was slow to respond to your finger, or the phone is very hot. It resumes by itself after a few seconds without stutter. Server mode never pauses for this: the work runs on the server. |
 
 Tap the indicator to open **Enhancement progress** (below), with the pages that need
 attention and the cause of each failure. In **Reader settings › Enhancement › Progress indicator**, choose **Compact**
@@ -63,7 +63,7 @@ Tap the status row or the floating indicator to open **Enhancement progress**. I
 - **In progress**: the chapter's title, its status line and a bar; **Retry N failed** when pages
   failed; **Enhance chapter again**, which asks first and says how many pages it will redo; the
   strip at full width with a tick every 10 pages; and the chips **Enhanced**, **Queued**,
-  **Error** and **Skipped**, which are the strip's legend and filter the list below. By default
+  **Error** and **Skipped**, which are the strip's legend and filter the list below (they wrap onto a second line at large font sizes). By default
   the list shows only pages that need attention (failed or skipped), each with its cause and
   **Retry**. A page the device's texture limit shrank says "Effective scale 1.02×, limited by
   the device".
@@ -130,9 +130,33 @@ when the reader opens a chapter (`ReaderUpscaleProgress`) and again after an inv
 - **Invalidation.** Changing mode, model, scale, server or strategy calls `onConfigChanged`, and
   `ImageEnhancementCache.onInvalidated` reports `clear`, `clearChapterCache`, `clearForChapter`
   and `trimIfNeeded`; the affected pages lose their finished state until the next scan.
-- **Stalled.** The store's own timer marks pending work stalled after
+- **Stalled.** The store's own timer marks an entry stalled when work is due
+  (`ChapterUpscaleProgress.awaitsWork`: a page queued or running, or, for the reader, a page
+  from `focusPage` on with no state) and no event came for
   `max(30 s, 3 × ms per page × batch size)`, never below the holder's 120 s wait with batch
-  strategies, and the holder's wait (45 s / 120 s) before an average exists.
+  strategies, and the holder's wait (45 s / 120 s) before an average exists. Pages with no
+  state used to count only while something was queued, so a chapter whose queue stopped (opened
+  at a saved page, or waiting on downloads) said "Enhancing" with a frozen time left forever.
+  The reader reports its position with `onFocusChanged`; moving it is not an event, and it
+  clears a stall when nothing is owed from the new position. Pages behind `focusPage` are never
+  queued (`isFarBehind`), so they don't count as owed and the time left (`owedPages`) leaves
+  them out. Download entries are only stalled with work queued or running.
+- **Following the chapter.** `ReaderViewModel.onPageSelected` calls `followEnhancementChapter`
+  before it queues anything: the first page selected of another chapter resets the enhancer
+  with that page as the initial target and moves the store's entry (and so the indicator, the
+  sheet and the history row) to that chapter. This covers opening the reader at a saved page,
+  the next/previous buttons, the chapter list and scrolling across a transition. It used to run
+  from `init` and `loadNewChapter` only, after the viewer had already selected the page (so the
+  reset dropped what was just queued and set the target to page 0), and never for the buttons
+  and the dialog, which load through `loadAdjacent`. `ImageEnhancer.enhance` also opens its
+  initial-target gate with any high-priority request, and the prefetch sends the first page it
+  queues as high priority, so a focused page that needs nothing can't hold the rest back.
+- **Queued again at once.** After an invalidation or a settings change the store rescans the
+  chapter and then emits its id on `requeueRequests`; the reader runs its prefetch again from
+  the current page. "Enhance chapter again", **Clear cache** in the hub and a model or server
+  change used to wait for the next page change (minutes with a frozen time left). The prefetch
+  skips pages the store already has done, skipped or running (`UpscaleSchedule.shouldQueue`),
+  so a page change no longer sends finished pages back through the queue.
 - **Reducers and projections.** All transitions are pure functions in `UpscaleProgressReducer`
   (unit-tested). Surfaces read `distinctUntilChanged` projections from `UpscaleProjections.kt`:
   `activeIndicator()` (the reader indicator), `activeSummary()` (hub and reader sheet),
@@ -190,7 +214,10 @@ when the reader opens a chapter (`ReaderUpscaleProgress`) and again after an inv
   row of the chapter when that row has the same origin, mode and model and ended less than 30
   minutes ago; otherwise it inserts one. Counts are saved at most every 2 s; the row is closed
   when the entry is evicted (reader closed or moved on, download finished) or its config hash
-  changes. At start, rows a dead process left open are closed at their `updated_at`, then the
+  changes. Its `finished_at` is when its last page settled (done, failed or skipped,
+  `historySettledAt`), not when the reader closed, so reading on after the chapter is enhanced
+  doesn't inflate the hub's time per page. A continued row that gets no new page keeps its old
+  end. At start, rows a dead process left open are closed at their `updated_at`, then the
   table is pruned to 100 rows and 30 days.
 - **Statistics.** `UpscaleHistoryStats.from(rows)` gives the hub's totals; the old session and
   "all time" counters are no longer shown. `UpscaleStats` still feeds the lifetime preferences,
@@ -237,9 +264,23 @@ What R0.17 did not cover of C2-31 (proposal 4.9). The pure rules live in
   would never advance. Frames with an impossible duration (the "Davey! duration=9223…ms" lines
   of R0.18) are ignored. It resumes after 5 s without a bad frame; a pause soon after a resume
   doubles that, up to 60 s. The page on screen keeps its own path, so it still gets enhanced.
+  Frames count only in on-device mode (`ProtectionPolicy.framesCount`): a server's work never
+  slows the reader's frames, and pausing it for a slow swipe held back the pages ahead while
+  scrolling (the phone test of phase 2 saw 1 enhanced page per 20-swipe run, against 4-5 before
+  R2.8; this pause is one likely cause, the server work thrown away on cancelled requests the
+  other).
   The pause is mirrored into the store as `PauseReason.INPUT_PROTECTION` (indicator: "Paused so
   reading stays smooth") and never overrides or clears a user pause. The queue also waits while
   the chapter being read has `PauseReason.USER`, the hook for a Pause action.
+- **Cancelling is not failing.** A page the reader leaves while its request runs (the holder is
+  recycled, the queue is reset or released) goes back to no state: it is not counted as failed,
+  not marked on the strip and not written to the history. The single-image requests
+  (`/upscale`, `/upscale/url`) are now cancellable like the batch ones, so cancelling closes the
+  connection and the server stops work nobody will read; the holders, the decoder, the remote
+  upscaler and the enhancer's worker rethrow the cancellation instead of logging it as an error.
+- **Offline sooner.** The remote clients' connect timeout is 5 s (was 10 s). It covers only the
+  TCP handshake; uploads and the server's work keep their own timeouts. A server that doesn't
+  answer is reported offline in under 10 s with the reader's first page.
 - **Verification.** Repeat R0.18's script (`r018-phone/run_build.sh`, modes 2 and 3) with a
   Perfetto trace on every repetition, not only the first: the worst swipe across the remote
   repetitions, the main-thread slices over 100 ms near `Requesting to preload chapter`, and

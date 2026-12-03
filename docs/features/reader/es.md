@@ -21,8 +21,8 @@ sobre todas las páginas del capítulo ("12/40"), así que el total no cambia mi
 | **3 con error** | Ya no queda trabajo y algunas páginas fallaron. Se queda hasta que lo tocas. |
 | **Sin conexión** | El servidor rechazó la conexión o no respondió a tiempo. Se queda hasta que vuelva a responder. |
 | **Configura el servidor** | El modo servidor está activo pero no hay dirección. Tócalo para abrir el ajuste. |
-| **Sin avance** | Hay trabajo pendiente pero no pasa nada desde hace un rato (30 s como mínimo; más con estrategias por lotes). |
-| **En pausa** | La mejora se detuvo un momento para que la lectura siga fluida: el lector tardaba en responder a tu dedo, o el teléfono está muy caliente mientras mejora en el dispositivo. Se reanuda sola tras unos segundos sin tirones. |
+| **Sin avance** | Quedan páginas por mejorar desde donde lees, pero no pasa nada desde hace un rato (30 s como mínimo; más con estrategias por lotes): no hay nada en cola ni en curso, o lo que corre no responde. Las páginas anteriores a donde abriste el capítulo no se esperan. |
+| **En pausa** | La mejora en el dispositivo se detuvo un momento para que la lectura siga fluida: el lector tardaba en responder a tu dedo, o el teléfono está muy caliente. Se reanuda sola tras unos segundos sin tirones. En modo servidor nunca se pausa por esto: el trabajo lo hace el servidor. |
 
 Toca el indicador para abrir **Progreso de mejora** (más abajo), con las páginas que
 necesitan atención y la causa de cada fallo. En **Ajustes del lector › Mejora › Indicador de progreso** eliges **Compacto**
@@ -67,7 +67,7 @@ pestañas:
   fallidas** cuando hay fallos; **Volver a mejorar el capítulo**, que pregunta antes y dice
   cuántas páginas va a rehacer; la franja a todo el ancho con una marca cada 10 páginas; y los
   chips **Mejoradas**, **En cola**, **Error** y **Omitidas**, que son la leyenda de la franja y
-  filtran la lista de abajo. Por defecto la lista muestra solo las páginas que necesitan
+  filtran la lista de abajo (con letra grande pasan a una segunda línea). Por defecto la lista muestra solo las páginas que necesitan
   atención (con error u omitidas), cada una con su causa y **Reintentar**. Una página que el
   límite de texturas del dispositivo recortó dice "Escala efectiva 1,02×, limitada por el
   dispositivo".
@@ -136,10 +136,36 @@ vez al abrir el capítulo en el lector (`ReaderUpscaleProgress`) y otra tras cad
   `onConfigChanged`, y `ImageEnhancementCache.onInvalidated` avisa de `clear`,
   `clearChapterCache`, `clearForChapter` y `trimIfNeeded`; las páginas afectadas dejan de
   contar como hechas hasta la siguiente lectura de la caché.
-- **Sin avance.** El temporizador del propio almacén marca el trabajo pendiente como detenido
-  tras `max(30 s, 3 × ms por página × tamaño del lote)`, nunca por debajo de la espera de 120 s
-  del holder con estrategias por lotes, y con la espera del holder (45 s / 120 s) mientras no
-  hay media.
+- **Sin avance.** El temporizador del propio almacén marca una entrada como detenida cuando hay
+  trabajo debido (`ChapterUpscaleProgress.awaitsWork`: una página en cola o en curso o, en el
+  lector, una página sin estado desde `focusPage`) y no llega ningún evento en
+  `max(30 s, 3 × ms por página × tamaño del lote)`, nunca por debajo de la espera de 120 s del
+  holder con estrategias por lotes, y con la espera del holder (45 s / 120 s) mientras no hay
+  media. Antes las páginas sin estado solo contaban si algo estaba en cola, así que un capítulo
+  cuya cola se paró (abierto en una página guardada, o esperando descargas) decía "Mejorando"
+  con un tiempo restante congelado para siempre. El lector informa su posición con
+  `onFocusChanged`; moverla no es un evento, y quita un "sin avance" cuando desde la nueva
+  posición no se debe nada. Las páginas anteriores a `focusPage` nunca entran en la cola
+  (`isFarBehind`), así que no cuentan como debidas y el tiempo restante (`owedPages`) las deja
+  fuera. Las entradas de descarga solo se detienen con trabajo en cola o en curso.
+- **Seguir al capítulo.** `ReaderViewModel.onPageSelected` llama a `followEnhancementChapter`
+  antes de poner nada en cola: la primera página que se selecciona de otro capítulo reinicia el
+  mejorador con esa página como objetivo inicial y lleva la entrada del almacén (y con ella el
+  indicador, la hoja y la fila del historial) a ese capítulo. Cubre abrir el lector en una
+  página guardada, los botones de anterior y siguiente, la lista de capítulos y pasar una
+  transición desplazándote. Antes corría solo desde `init` y `loadNewChapter`, cuando el visor ya
+  había seleccionado la página (el reinicio tiraba lo que acababa de entrar en cola y ponía el
+  objetivo en la página 0), y nunca con los botones ni el diálogo, que cargan por
+  `loadAdjacent`. Además, `ImageEnhancer.enhance` abre su compuerta de objetivo inicial con
+  cualquier petición de prioridad alta, y la precarga manda la primera página que pone en cola
+  con prioridad alta, así que una página enfocada que no necesita nada no frena al resto.
+- **Otra vez en cola al momento.** Tras una invalidación o un cambio de ajustes, el almacén
+  vuelve a escanear el capítulo y después emite su id en `requeueRequests`; el lector repite su
+  precarga desde la página actual. "Volver a mejorar el capítulo", **Limpiar caché** en el
+  centro y cambiar de modelo o de servidor esperaban al siguiente cambio de página (minutos con
+  el tiempo restante congelado). La precarga se salta las páginas que el almacén ya tiene
+  hechas, omitidas o en curso (`UpscaleSchedule.shouldQueue`), así que un cambio de página ya
+  no vuelve a mandar a la cola las páginas terminadas.
 - **Reductores y proyecciones.** Todas las transiciones son funciones puras en
   `UpscaleProgressReducer` (con pruebas unitarias). Las superficies leen proyecciones con
   `distinctUntilChanged` de `UpscaleProjections.kt`: `activeIndicator()` (indicador del
@@ -206,7 +232,10 @@ vez al abrir el capítulo en el lector (`ReaderUpscaleProgress`) y otra tras cad
   la última fila del capítulo cuando tiene el mismo origen, modo y modelo y terminó hace menos
   de 30 minutos; si no, inserta otra. Los recuentos se guardan como mucho cada 2 s; la fila se
   cierra cuando se desaloja la entrada (lector cerrado o en otro capítulo, descarga terminada) o
-  cambia su hash de configuración. Al arrancar se cierran, en su `updated_at`, las filas que dejó
+  cambia su hash de configuración. Su `finished_at` es cuando se resolvió su última página
+  (hecha, con error u omitida, `historySettledAt`), no cuando se cerró el lector, así que seguir
+  leyendo con el capítulo ya mejorado no infla el tiempo por página del centro. Una fila
+  continuada que no recibe ninguna página nueva conserva su final anterior. Al arrancar se cierran, en su `updated_at`, las filas que dejó
   abiertas un proceso muerto, y después se poda a 100 filas y 30 días.
 - **Estadísticas.** `UpscaleHistoryStats.from(rows)` da los totales del centro; los contadores
   de sesión y "de siempre" ya no se muestran. `UpscaleStats` sigue alimentando las preferencias
@@ -257,8 +286,23 @@ Lo que R0.17 no cubrió de C2-31 (propuesta 4.9). Las reglas puras están en
   poco después de reanudar duplica ese tiempo, hasta 60 s. La página en pantalla sigue su propio
   camino, así que se mejora igual. La pausa se refleja en el almacén como
   `PauseReason.INPUT_PROTECTION` (indicador: "En pausa para no frenar la lectura") y nunca
-  sustituye ni quita una pausa del usuario. La cola también espera mientras el capítulo que lees
+  sustituye ni quita una pausa del usuario. Los fotogramas solo cuentan en modo dispositivo
+  (`ProtectionPolicy.framesCount`): el trabajo de un servidor no frena los fotogramas del lector,
+  y pausarlo por un deslizamiento lento frenaba las páginas siguientes mientras te desplazabas
+  (la prueba de la fase 2 en el teléfono vio 1 página mejorada por tanda de 20 deslizamientos,
+  frente a 4-5 antes de R2.8; esta pausa es una causa probable y el trabajo del servidor tirado
+  en peticiones canceladas, la otra). La cola también espera mientras el capítulo que lees
   tiene `PauseReason.USER`, el gancho para una acción de pausa.
+- **Cancelar no es fallar.** Una página que el lector deja atrás mientras su petición corre (se
+  recicla el holder, la cola se reinicia o se libera) vuelve a no tener estado: no cuenta como
+  fallida, no se marca en la franja y no se escribe en el historial. Las peticiones de una sola
+  imagen (`/upscale`, `/upscale/url`) ahora se pueden cancelar como las de lotes, así que
+  cancelar cierra la conexión y el servidor deja el trabajo que nadie va a leer; los holders, el
+  decodificador, el escalador remoto y el bucle del mejorador relanzan la cancelación en vez de
+  registrarla como error.
+- **Sin conexión antes.** El tiempo de conexión de los clientes remotos es de 5 s (antes 10 s).
+  Solo cubre el saludo TCP; las subidas y el trabajo del servidor tienen sus propios límites. Un
+  servidor que no responde se informa sin conexión en menos de 10 s con la primera página.
 - **Verificación.** Repite el guion de R0.18 (`r018-phone/run_build.sh`, modos 2 y 3) con una
   traza de Perfetto en cada repetición, no solo en la primera: el peor deslizamiento entre las
   repeticiones remotas, los tramos del hilo principal de más de 100 ms cerca de `Requesting to

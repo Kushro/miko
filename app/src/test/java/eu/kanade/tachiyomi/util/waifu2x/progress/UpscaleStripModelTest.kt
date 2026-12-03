@@ -158,6 +158,21 @@ class UpscaleStripModelTest {
     }
 
     @Test
+    fun `a session ends when its last page settled, not when the reader closed`() {
+        val a = UpscaleHistoryCounts(total = 18, done = 17, failed = 0, skipped = 0)
+        val b = a.copy(done = 18)
+        // The last page finished at 120 s: that is the end.
+        val settled = historySettledAt(previous = a, current = b, settledAt = 100_000L, now = 120_000L)
+        settled shouldBe 120_000L
+        // Reading on for 20 minutes moves nothing: the end stays.
+        historySettledAt(previous = b, current = b, settledAt = settled, now = 1_320_000L) shouldBe 120_000L
+        // A page that failed or was skipped settles too; a cleared cache moves the counts back.
+        historySettledAt(a, a.copy(failed = 1), 0L, 5L) shouldBe 5L
+        historySettledAt(a, a.copy(skipped = 1), 0L, 6L) shouldBe 6L
+        historySettledAt(b, b.copy(done = 0), 0L, 7L) shouldBe 7L
+    }
+
+    @Test
     fun `a settings change is a new session key`() {
         val p = entry()
         p.historyKey() shouldBe HistorySessionKey(UpscaleOrigin.READER, EnhancementMode.REMOTE, "hash-a")

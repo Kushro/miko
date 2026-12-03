@@ -82,6 +82,45 @@ object DownloadUpscaleRules {
         return DownloadEnhancePhase.Enhancing(finished, progress.total, failed)
     }
 
+    /**
+     * The image files of one downloaded page among [names] (a folder listing): the page's own
+     * file (`007.jpg`) or, when "split tall images" cut it, every part (`007__001.jpg` …
+     * `007__004.jpg`), in order. Download-time enhancement used to take only the first match, so
+     * parts 2 and up stayed original while the page counted as enhanced.
+     */
+    fun pageFiles(names: List<String>, filename: String): List<String> =
+        names.filter { it.startsWith("$filename.") || it.startsWith("${filename}__") }
+            .filterNot { it.endsWith(".tmp") }
+            .sorted()
+
+    /**
+     * The files of a downloaded chapter grouped by page, in the order of [sortedNames]: the parts
+     * of a split page (`007__001.jpg` …) are one page, like the download counts them. "Enhance
+     * now" counts pages this way too, so both say "N pages" about the same chapter.
+     */
+    fun groupByPage(sortedNames: List<String>): List<List<String>> =
+        sortedNames.groupBy { name -> name.substringBeforeLast('.').substringBefore("__") }.values.toList()
+
+    /**
+     * One page's result from the results of its image files. A page counts as enhanced only when
+     * every part is: one failed part fails the page (its cause is the page's), and a page with a
+     * part left as it was (too large) is skipped, never done. No file at all is a failure.
+     */
+    fun pageResult(parts: List<UpscaleResult>): UpscaleResult {
+        if (parts.isEmpty()) return UpscaleResult.Failed(FailCause.DECODE, "no image file")
+        parts.firstOrNull { it is UpscaleResult.Failed }?.let { return it }
+        parts.firstOrNull { it is UpscaleResult.Skipped }?.let { return it }
+        return UpscaleResult.Done()
+    }
+
+    /**
+     * Where the reader's download notice goes, given the indicator's corner
+     * (`enhancementOverlayPosition`: 0 bottom start, 1 bottom end, 2 top start, 3 top end): at the
+     * top centre when the indicator is at the bottom, else at the bottom centre above the page
+     * number. It used to share the indicator's corner, 320 dp wide, and covered "1 / 40".
+     */
+    fun noticeAtTop(indicatorPosition: Int): Boolean = indicatorPosition != 2 && indicatorPosition != 3
+
     /** The record a finished download leaves behind. */
     fun record(progress: ChapterUpscaleProgress, at: Long): DownloadEnhancementRecord {
         val failed = progress.count(PageState.FAILED)

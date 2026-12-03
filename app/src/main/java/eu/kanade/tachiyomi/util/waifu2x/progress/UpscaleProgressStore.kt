@@ -9,9 +9,13 @@ import kotlinx.collections.immutable.toPersistentMap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -70,11 +74,23 @@ class UpscaleProgressStore(
     private val state = MutableStateFlow(UpscaleProgressSnapshot())
     val snapshot: StateFlow<UpscaleProgressSnapshot> = state.asStateFlow()
 
+    private val requeue = MutableSharedFlow<Long>(
+        extraBufferCapacity = 16,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST,
+    )
+
+    /**
+     * Reader chapters whose cached pages went away (cache cleared, "Enhance again", another
+     * model or server), sent once the new scan is applied: the reader queues them again from the
+     * reading position at once, instead of on the next page change.
+     */
+    val requeueRequests: SharedFlow<Long> = requeue.asSharedFlow()
+
     init {
         cacheProbe.watchInvalidation(::onCacheInvalidated)
         // The one timer behind "Stalled": runs only while some entry has pending, unpaused work.
         scope.launch {
-            state.map { s -> s.chapters.values.any { it.hasActiveWork && it.paused == null } }
+            state.map { s -> s.chapters.values.any { it.awaitsWork && it.paused == null } }
                 .distinctUntilChanged()
                 .collectLatest { active ->
                     while (active && isActive) {
@@ -100,6 +116,8 @@ class UpscaleProgressStore(
         variants: List<String>,
         configHash: String,
         pacing: UpscalePacing,
+        /** Rebuilt after a settings change: ask the reader to queue it again ([requeueRequests]). */
+        requeue: Boolean = false,
     ) {
         val entry = UpscaleProgressReducer.open(
             chapterId = chapterId,
@@ -114,13 +132,15 @@ class UpscaleProgressStore(
             now = clock(),
         )
         state.update { s ->
+            // A rebuilt entry keeps the reading position (see focusPage).
+            val opened = s.chapters[chapterId]?.let { entry.copy(focusPage = it.focusPage) } ?: entry
             s.copy(
-                chapters = s.chapters.toPersistentMap().put(chapterId, entry),
+                chapters = s.chapters.toPersistentMap().put(chapterId, opened),
                 activeChapterId = if (origin == UpscaleOrigin.READER) chapterId else s.activeChapterId,
             )
         }
         // R2.5: a download writes into its own files, never into the reader's cache.
-        if (origin == UpscaleOrigin.READER) rescan(chapterId)
+        if (origin == UpscaleOrigin.READER) rescan(chapterId, requeueAfter = requeue)
     }
 
     fun onPageQueued(chapterId: Long, page: Int) =
@@ -157,6 +177,10 @@ class UpscaleProgressStore(
     /** The work on [page] ended without a result; harmless when a result was already reported. */
     fun onPageSettled(chapterId: Long, page: Int) =
         updateChapter(chapterId) { UpscaleProgressReducer.settled(it, page, clock()) }
+
+    /** The reader shows [page] of [chapterId]; see [ChapterUpscaleProgress.focusPage]. */
+    fun onFocusChanged(chapterId: Long, page: Int) =
+        updateChapter(chapterId) { UpscaleProgressReducer.focused(it, page) }
 
     /** R2.4: the device's texture limit shrank [page]'s result; the sheet says so (C2-23). */
     fun onEffectiveScale(chapterId: Long, page: Int, scale: Float) =
@@ -204,7 +228,7 @@ class UpscaleProgressStore(
         updateChapters {
             if (it.origin == UpscaleOrigin.READER) UpscaleProgressReducer.configChanged(it, newHash, now) else it
         }
-        stale.forEach(::rescan)
+        stale.forEach { rescan(it, requeueAfter = true) }
     }
 
     /** Cache files were deleted; [chapterId] null means any chapter may have lost pages. */
@@ -216,22 +240,28 @@ class UpscaleProgressStore(
             .map { it.chapterId }
         if (affected.isEmpty()) return
         affected.forEach { id -> updateChapter(id) { UpscaleProgressReducer.cacheInvalidated(it, now) } }
-        affected.forEach(::rescan)
+        affected.forEach { rescan(it, requeueAfter = true) }
     }
 
-    private fun rescan(chapterId: Long) {
+    private fun rescan(chapterId: Long, requeueAfter: Boolean = false) {
         val entry = state.value.chapters[chapterId] ?: return
         scope.launch {
             val scan = runCatching {
                 cacheProbe.scan(entry.mangaId, entry.chapterId, entry.variants, entry.configHash)
-            }.getOrNull() ?: return@launch
-            updateChapter(chapterId) { current ->
-                // The settings may have changed during the scan: that scan no longer applies.
-                if (current.configHash != entry.configHash) {
-                    current
-                } else {
-                    UpscaleProgressReducer.applyCacheScan(current, scan.done, scan.skipped)
+            }.getOrNull()
+            if (scan != null) {
+                updateChapter(chapterId) { current ->
+                    // The settings may have changed during the scan: that scan no longer applies.
+                    if (current.configHash != entry.configHash) {
+                        current
+                    } else {
+                        UpscaleProgressReducer.applyCacheScan(current, scan.done, scan.skipped)
+                    }
                 }
+            }
+            // After the scan, so pages it found again are not sent to the server a second time.
+            if (requeueAfter && state.value.chapters[chapterId]?.origin == UpscaleOrigin.READER) {
+                requeue.tryEmit(chapterId)
             }
         }
     }

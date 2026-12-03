@@ -780,9 +780,9 @@
     <string name="library_remove_delete_downloads_confirm">Quitar y borrar</string>
 
     <!-- MIKO: R2.5 la mejora al descargar deja de ser invisible (diseño 2.4.6) -->
-    <string name="download_enhance_phase_downloading">Descargando %1$d de %2$d</string>
-    <string name="download_enhance_phase_enhancing">Mejorando %1$d de %2$d</string>
-    <string name="download_enhance_phase_enhancing_failed">Mejorando %1$d de %2$d · %3$d fallaron</string>
+    <string name="download_enhance_phase_downloading">Descargando %1$d de %2$d páginas</string>
+    <string name="download_enhance_phase_enhancing">Mejorando %1$d de %2$d páginas</string>
+    <string name="download_enhance_phase_enhancing_failed">Mejorando %1$d de %2$d páginas · %3$d fallaron</string>
     <string name="download_enhance_phase_downloading_a11y">Descargando páginas: %1$d de %2$d. Después se mejorarán las imágenes.</string>
     <string name="download_enhance_phase_enhancing_a11y">Mejorando imágenes: %1$d de %2$d páginas procesadas, %3$d fallaron.</string>
     <string name="chapter_enhanced_at_download">Mejorado al descargar</string>

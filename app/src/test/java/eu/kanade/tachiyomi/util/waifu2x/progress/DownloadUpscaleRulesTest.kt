@@ -126,6 +126,75 @@ class DownloadUpscaleRulesTest {
         at = 0L,
     )
 
+    // --- split tall pages (phone test 8: only __001 of each page was enhanced) ---
+
+    @Test
+    fun `every part of a split page is enhanced, in order`() {
+        val listing = listOf("002.jpg", "001__003.jpg", "001__001.jpg", "0010.jpg", "001.tmp", "001__002.jpg", "001__004.jpg")
+        rules.pageFiles(listing, "001") shouldBe listOf("001__001.jpg", "001__002.jpg", "001__003.jpg", "001__004.jpg")
+        rules.pageFiles(listing, "002") shouldBe listOf("002.jpg")
+        rules.pageFiles(listing, "003") shouldBe emptyList()
+    }
+
+    @Test
+    fun `enhance now counts pages like the download, not files`() {
+        val files = listOf("001__001.jpg", "001__002.jpg", "002.jpg", "003__001.webp", "003__002.webp", "credits.png")
+        rules.groupByPage(files) shouldBe listOf(
+            listOf("001__001.jpg", "001__002.jpg"),
+            listOf("002.jpg"),
+            listOf("003__001.webp", "003__002.webp"),
+            listOf("credits.png"),
+        )
+    }
+
+    @Test
+    fun `a page is enhanced only when every part is`() {
+        val done = UpscaleResult.Done()
+        val tooLarge = UpscaleResult.Skipped(SkipReason.TOO_LARGE)
+        val timeout = UpscaleResult.Failed(FailCause.TIMEOUT)
+        rules.pageResult(listOf(done, done, done, done)) shouldBe UpscaleResult.Done()
+        rules.pageResult(listOf(done, timeout)) shouldBe timeout
+        rules.pageResult(listOf(done, tooLarge, timeout)) shouldBe timeout
+        // A part left as it was (too large) never makes the page "enhanced"
+        rules.pageResult(listOf(done, tooLarge)) shouldBe tooLarge
+        rules.pageResult(emptyList()).shouldBeInstanceOf<UpscaleResult.Failed>()
+    }
+
+    @Test
+    fun `a split page with one part failed blocks the marker and the badge`() {
+        var p = entry(pages = 2)
+        p = p.finish(0, rules.pageResult(listOf(UpscaleResult.Done(), UpscaleResult.Done())))
+        p = p.finish(1, rules.pageResult(listOf(UpscaleResult.Done(), UpscaleResult.Failed(FailCause.SERVER_ERROR))))
+        rules.mayWriteMarker(p) shouldBe false
+        val record = rules.record(p, at = 1L)
+        record.done shouldBe 1
+        record.failed shouldBe 1
+        record.isFullyEnhanced shouldBe false
+    }
+
+    @Test
+    fun `a split page with a part skipped by the size limit may be marked but is not counted as done`() {
+        var p = entry(pages = 1)
+        p = p.finish(0, rules.pageResult(listOf(UpscaleResult.Done(), UpscaleResult.Skipped(SkipReason.TOO_LARGE))))
+        rules.mayWriteMarker(p) shouldBe true
+        val record = rules.record(p, at = 1L)
+        record.done shouldBe 0
+        record.skipped shouldBe 1
+        record.isFullyEnhanced shouldBe true
+    }
+
+    // --- the reader's notice ---
+
+    @Test
+    fun `the notice never shares the indicator's corner or the page number`() {
+        // Indicator at the bottom (0 start, 1 end): the notice goes to the top.
+        rules.noticeAtTop(0) shouldBe true
+        rules.noticeAtTop(1) shouldBe true
+        // Indicator at the top: the notice goes to the bottom, above the page number.
+        rules.noticeAtTop(2) shouldBe false
+        rules.noticeAtTop(3) shouldBe false
+    }
+
     @Test
     fun `no notice unless only-when-downloading is on with a mode`() {
         rules.notice(false, true, downloaded = true, record = null, hasMarker = false) shouldBe null

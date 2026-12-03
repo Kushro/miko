@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.util.waifu2x.schedule
 
+import eu.kanade.tachiyomi.util.waifu2x.progress.PageState
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
@@ -87,6 +88,22 @@ class UpscaleScheduleTest {
     @Test
     fun `a user who raised the threshold still gets hardware bitmaps`() {
         hw(userThreshold = 8192) shouldBe true
+    }
+
+    @Test
+    fun `finished or running pages are not queued again on a page change`() {
+        s.shouldQueue(PageState.DONE) shouldBe false
+        s.shouldQueue(PageState.SKIPPED) shouldBe false
+        s.shouldQueue(PageState.WORKING) shouldBe false
+    }
+
+    @Test
+    fun `pages without a state, failed ones and pages of a chapter without an entry are queued`() {
+        s.shouldQueue(PageState.NONE) shouldBe true
+        s.shouldQueue(PageState.FAILED) shouldBe true
+        // Queued: the enhancer drops the duplicate, and a stale slot can't block the page.
+        s.shouldQueue(PageState.QUEUED) shouldBe true
+        s.shouldQueue(null) shouldBe true
     }
 
     @Test

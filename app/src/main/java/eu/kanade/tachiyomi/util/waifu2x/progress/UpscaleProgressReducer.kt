@@ -162,6 +162,16 @@ object UpscaleProgressReducer {
         )
     }
 
+    /**
+     * The reader moved to [page]. Not an event: it doesn't move [ChapterUpscaleProgress.lastEventAt].
+     * A "no progress" that no longer applies (nothing owed from the new position) is cleared.
+     */
+    fun focused(progress: ChapterUpscaleProgress, page: Int): ChapterUpscaleProgress {
+        if (progress.focusPage == page) return progress
+        val next = progress.copy(focusPage = page)
+        return if (next.stalled && !next.awaitsWork) next.copy(stalled = false) else next
+    }
+
     fun paused(progress: ChapterUpscaleProgress, reason: PauseReason?, now: Long): ChapterUpscaleProgress {
         if (progress.paused == reason) return progress
         return progress.copy(paused = reason, lastEventAt = now, stalled = false)
@@ -215,9 +225,13 @@ object UpscaleProgressReducer {
         return if (pacing.batchSize > 1) maxOf(computed, pacing.holderTimeoutMs) else computed
     }
 
+    /**
+     * "No progress": work is due ([ChapterUpscaleProgress.awaitsWork]: queued, running, or pages
+     * ahead of the reader that nothing is working on) and no event came for the threshold.
+     */
     fun checkStalled(progress: ChapterUpscaleProgress, now: Long): ChapterUpscaleProgress {
         val stalled = progress.paused == null &&
-            progress.hasActiveWork &&
+            progress.awaitsWork &&
             now - progress.lastEventAt >= stallThresholdMs(progress.pacing, progress.msPerPage)
         return if (stalled == progress.stalled) progress else progress.copy(stalled = stalled)
     }

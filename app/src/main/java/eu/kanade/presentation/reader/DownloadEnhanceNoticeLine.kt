@@ -13,7 +13,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -61,6 +60,11 @@ import uy.kohesive.injekt.api.get
 // (design 2.4.6, finding C2-12).
 
 private const val NOTICE_SHOW_MS = 8_000L
+
+/** Room left under the notice at the bottom for the page number ("1 / 40"), font scale included. */
+private val PAGE_NUMBER_CLEARANCE = 40.dp
+
+private val NOTICE_MAX_WIDTH = 360.dp
 
 @Composable
 fun DownloadEnhanceNoticeLine(
@@ -118,30 +122,35 @@ fun DownloadEnhanceNoticeLine(
 
     val canEnhance = livePhase == null &&
         (notice is DownloadEnhanceNotice.NotEnhanced || notice is DownloadEnhanceNotice.Partial)
-    val alignment = when (position) {
-        1 -> Alignment.BottomEnd
-        2 -> Alignment.TopStart
-        3 -> Alignment.TopEnd
-        else -> Alignment.BottomStart
+    // Never in the indicator's corner and never over the page number (bottom centre): at the top
+    // when the indicator sits at the bottom, otherwise at the bottom, lifted above the number.
+    val atTop = DownloadUpscaleRules.noticeAtTop(position)
+    val enhance: (() -> Unit)? = if (canEnhance && manga != null && chapter != null) {
+        {
+            val domainChapter = chapter.chapter.toDomainChapter()
+            if (domainChapter != null && DownloadReenhancer.start(manga, domainChapter)) {
+                startedHere = true
+            }
+        }
+    } else {
+        null
     }
     Box(
         modifier = modifier
             .fillMaxSize()
             .systemBarsPadding()
-            .padding(8.dp),
-        contentAlignment = alignment,
+            .padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = if (atTop) 8.dp else PAGE_NUMBER_CLEARANCE),
+        contentAlignment = if (atTop) Alignment.TopCenter else Alignment.BottomCenter,
     ) {
-        Surface(
-            shape = RoundedCornerShape(12.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            modifier = Modifier.widthIn(max = 320.dp),
-        ) {
+        val shape = RoundedCornerShape(12.dp)
+        val color = MaterialTheme.colorScheme.surfaceContainerHigh
+        val body: @Composable () -> Unit = {
             Row(
                 modifier = Modifier
                     .heightIn(min = 48.dp)
-                    .padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 // A polite live region: a screen reader hears the line once, not every page.
                 Column(
@@ -166,18 +175,32 @@ fun DownloadEnhanceNoticeLine(
                         )
                     }
                 }
-                if (canEnhance && manga != null && chapter != null) {
-                    TextButton(
-                        onClick = {
-                            val domainChapter = chapter.chapter.toDomainChapter() ?: return@TextButton
-                            if (DownloadReenhancer.start(manga, domainChapter)) startedHere = true
-                        },
-                        modifier = Modifier.heightIn(min = 48.dp),
-                    ) {
-                        Text(stringResource(MKMR.strings.download_enhance_notice_action))
-                    }
+                if (enhance != null) {
+                    Text(
+                        text = stringResource(MKMR.strings.download_enhance_notice_action),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
                 }
             }
+        }
+        // The whole notice is the target (at least 48 dp tall): a small text button inside it
+        // was easy to miss, and a missed tap turned the page instead.
+        if (enhance != null) {
+            Surface(
+                onClick = enhance,
+                shape = shape,
+                color = color,
+                modifier = Modifier.widthIn(max = NOTICE_MAX_WIDTH),
+                content = body,
+            )
+        } else {
+            Surface(
+                shape = shape,
+                color = color,
+                modifier = Modifier.widthIn(max = NOTICE_MAX_WIDTH),
+                content = body,
+            )
         }
     }
 }

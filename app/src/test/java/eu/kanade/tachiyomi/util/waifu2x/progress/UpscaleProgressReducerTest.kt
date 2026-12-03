@@ -241,6 +241,19 @@ class UpscaleProgressReducerTest {
     }
 
     @Test
+    fun `time left counts only the pages the queue still owes`() {
+        var p = entry(pages = 10)
+        p = r.started(p, 6, 0)
+        p = r.result(p, 6, UpscaleResult.Done(), 3_000)
+        // Reading page 6: pages 0-5 are behind and never queued; 7, 8 and 9 are owed (9 s).
+        p = r.focused(p, 6)
+        (p.indicator() as IndicatorState.Processing).etaMs shouldBe 10_000L
+        // Everything from the reading position done: no time left to show.
+        (7..9).forEach { p = r.result(p, it, UpscaleResult.Done(cacheHit = true), 4_000) }
+        (p.indicator() as IndicatorState.Processing).etaMs shouldBe null
+    }
+
+    @Test
     fun `pages finishing together in a batch average the gap between them, not their wait`() {
         var p = entry(pages = 10, pacing = UpscalePacing.BATCH)
         listOf(0, 1, 2, 3).forEach { p = r.started(p, it, 0) }
@@ -279,12 +292,66 @@ class UpscaleProgressReducerTest {
     }
 
     @Test
-    fun `nothing pending or paused work is never stalled`() {
-        val idle = entry()
-        r.checkStalled(idle, 10_000_000).stalled shouldBe false
+    fun `nothing owed or paused work is never stalled`() {
+        var finished = entry()
+        (0..3).forEach { finished = r.result(finished, it, UpscaleResult.Done(), 1) }
+        r.checkStalled(finished, 10_000_000).stalled shouldBe false
         var paused = r.started(entry(), 0, 0)
         paused = r.paused(paused, PauseReason.USER, 0)
         r.checkStalled(paused, 10_000_000).stalled shouldBe false
+    }
+
+    @Test
+    fun `pages ahead with nothing queued or running stall after the threshold`() {
+        // Opened at a saved page and nothing queued the rest (phone test, bug 2), or the queue
+        // waits on downloads that never come: "no progress", not "working" forever.
+        var p = entry(pages = 18, now = 0)
+        p = r.focused(p, 10)
+        p.hasActiveWork shouldBe false
+        p.awaitsWork shouldBe true
+        r.checkStalled(p, 44_999).stalled shouldBe false
+        r.checkStalled(p, 45_000).stalled shouldBe true
+    }
+
+    @Test
+    fun `pages behind the reading position are not owed`() {
+        var p = entry(pages = 6, now = 0)
+        p = r.focused(p, 3)
+        (3..5).forEach { p = r.result(p, it, UpscaleResult.Done(), 1) }
+        p.awaitsWork shouldBe false
+        r.checkStalled(p, 10_000_000).stalled shouldBe false
+    }
+
+    @Test
+    fun `moving the reading position is not an event and clears a stall that no longer applies`() {
+        var p = entry(pages = 4, now = 0)
+        (2..3).forEach { p = r.result(p, it, UpscaleResult.Done(), 0) }
+        p = r.checkStalled(p, 60_000)
+        p.stalled shouldBe true
+        val moved = r.focused(p, 2)
+        moved.lastEventAt shouldBe p.lastEventAt
+        moved.stalled shouldBe false
+        // Still owed from the new position: the stall stays.
+        r.focused(p, 1).stalled shouldBe true
+        r.focused(p, p.focusPage) shouldBeSameInstanceAs p
+    }
+
+    @Test
+    fun `a download entry waiting in the queue is not stalled`() {
+        val download = r.open(
+            chapterId = 8L,
+            mangaId = 1L,
+            mangaTitle = "Title",
+            chapterName = "Ch. 2",
+            origin = UpscaleOrigin.DOWNLOAD,
+            mode = EnhancementMode.REMOTE,
+            variants = List(4) { "" },
+            configHash = "hash-a",
+            pacing = UpscalePacing.SINGLE,
+            now = 0,
+        )
+        download.awaitsWork shouldBe false
+        r.checkStalled(download, 10_000_000).stalled shouldBe false
     }
 
     @Test

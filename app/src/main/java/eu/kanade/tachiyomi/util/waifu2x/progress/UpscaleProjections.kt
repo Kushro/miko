@@ -65,12 +65,24 @@ fun ChapterUpscaleProgress?.toIndicatorState(server: ServerState): IndicatorStat
     val working = progress.count(PageState.WORKING)
     if (done + skipped + failed == 0 && working == 0) return IndicatorState.Queued(total)
 
-    val remaining = total - done - skipped - failed
-    val eta = progress.msPerPage?.let { perPage ->
+    // Only the pages the queue still owes: pages behind the reader are never queued.
+    val remaining = progress.owedPages()
+    val eta = progress.msPerPage?.takeIf { remaining > 0 }?.let { perPage ->
         val raw = perPage * remaining
         ((raw + ETA_STEP_MS - 1) / ETA_STEP_MS) * ETA_STEP_MS
     }
     return IndicatorState.Processing(done, total, failed, skipped, eta)
+}
+
+/**
+ * Pages still to do that the queue will get to: queued, running, or without a state. For the
+ * reader, only from the reading position on (see [ChapterUpscaleProgress.focusPage]).
+ */
+internal fun ChapterUpscaleProgress.owedPages(): Int {
+    val from = if (origin == UpscaleOrigin.READER) focusPage else 0
+    return pages.withIndex().count { (index, state) ->
+        state == PageState.QUEUED || state == PageState.WORKING || (state == PageState.NONE && index >= from)
+    }
 }
 
 /** The cause most failed pages share; the latest page wins a tie. */

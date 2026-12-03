@@ -1,5 +1,7 @@
 package eu.kanade.tachiyomi.util.waifu2x.schedule
 
+import eu.kanade.tachiyomi.util.waifu2x.EnhancementMode
+
 // MIKO --> R2.8
 /**
  * Decides when live enhancement pauses to protect reading (proposal 4.9, point 4). Pure and not
@@ -13,7 +15,8 @@ package eu.kanade.tachiyomi.util.waifu2x.schedule
  * - the device reporting severe thermal status while enhancing on the device.
  *
  * Frames are only counted while enhancement has work in flight, so jank that has nothing to do
- * with it (opening a chapter, a slow source) never pauses anything.
+ * with it (opening a chapter, a slow source) never pauses anything, and only for on-device
+ * enhancement ([framesCount]): a server's work never slows the reader's frames.
  *
  * The work resumes after [baseCooldownMs] without a bad frame. A pause that comes back soon after
  * a resume doubles the cooldown, up to [maxCooldownMs], so a device that can't keep up settles
@@ -92,6 +95,14 @@ class ProtectionPolicy(
 
     companion object {
         const val IMPLAUSIBLE_FRAME_MS = 60_000L
+
+        /**
+         * Whether slow frames count against enhancement in [mode] (an `EnhancementMode`). Only
+         * on-device enhancement competes with the reader for the GPU and the CPU. With a server
+         * the device only waits on the network, so a slow swipe says nothing about the
+         * enhancement, and pausing for it holds back the pages ahead while the user scrolls.
+         */
+        fun framesCount(mode: Int): Boolean = mode == EnhancementMode.LOCAL
     }
 }
 // MIKO <--

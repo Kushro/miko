@@ -30,6 +30,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
@@ -200,7 +201,10 @@ object ImageEnhancer {
                         processRequest(req)
                     }
                 } catch (e: Exception) {
-                    if (e !is InterruptedException) {
+                    // MIKO --> a request cancelled under it (reset, release) is not an error
+                    if (e is CancellationException) ensureActive()
+                    // MIKO <--
+                    if (e !is InterruptedException/* MIKO --> */ && e !is CancellationException/* MIKO <-- */) {
                         logcat(LogPriority.ERROR, e) { "ImageEnhancer: Worker loop error" }
                     }
                 }
@@ -285,9 +289,13 @@ object ImageEnhancer {
         progressStore.onPageQueued(chapterId, pageIndex)
         // MIKO <--
 
-        if (isInitialTargetRequest) {
+        // MIKO --> the focused page always comes in high priority: whichever page that is, the
+        // gate opens with it. Keyed to the reset's index alone, a chapter opened at a saved page
+        // (reset to 0, page 10 focused) held every other page back until page 1 was scrolled to.
+        if (isInitialTargetRequest || effectiveHighPriority) {
             initialTargetEnqueued = true
         }
+        // MIKO <--
 
         val priorityLevel = if (effectiveHighPriority) 1 else 0
         val req = EnhanceRequest(context, mangaId, chapterId, pageIndex, pageVariant, data, priorityLevel, seqGenerator.getAndIncrement(), fallbackStream)

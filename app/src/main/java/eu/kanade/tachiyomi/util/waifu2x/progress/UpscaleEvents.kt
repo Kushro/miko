@@ -1,6 +1,9 @@
 package eu.kanade.tachiyomi.util.waifu2x.progress
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.isActive
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 
@@ -46,6 +49,11 @@ object UpscaleEvents {
         }
         if (value != null) {
             done(chapterId, page)
+        } else if (!currentCoroutineContext().isActive) {
+            // Cancelled while the request was failing (the call is closed on cancel): the page
+            // was left behind, so it goes back to no state instead of counting as failed.
+            store.onPageSettled(chapterId, page)
+            currentCoroutineContext().ensureActive()
         } else {
             store.onPageResult(chapterId, page, failure ?: UpscaleResult.Failed(FailCause.SERVER_ERROR))
         }

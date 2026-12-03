@@ -16,6 +16,7 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -69,8 +70,14 @@ object RemoteUpscaler {
         Injekt.get<Application>().stringResource(res, *args)
     // MIKO <--
 
+    // MIKO --> R2.1: the connect timeout is only the TCP handshake (uploads and the server's work
+    // have their own timeouts below). A server that doesn't answer it in 5 s is reported offline
+    // in under 10 s with the reader's first page (it took 11-14 s at 10 s).
+    private const val CONNECT_TIMEOUT_S = 5L
+    // MIKO <--
+
     private val client = OkHttpClient.Builder()
-        .connectTimeout(10, TimeUnit.SECONDS)
+        .connectTimeout(/* MIKO --> */CONNECT_TIMEOUT_S/* MIKO <-- */, TimeUnit.SECONDS)
         .writeTimeout(30, TimeUnit.SECONDS)
         .readTimeout(300, TimeUnit.SECONDS)
         .build()
@@ -78,7 +85,7 @@ object RemoteUpscaler {
     // Batches are processed sequentially server-side, so a whole batch can take much
     // longer than a single image. Give batch requests a generous read/write timeout.
     private val batchClient = OkHttpClient.Builder()
-        .connectTimeout(10, TimeUnit.SECONDS)
+        .connectTimeout(/* MIKO --> */CONNECT_TIMEOUT_S/* MIKO <-- */, TimeUnit.SECONDS)
         .writeTimeout(120, TimeUnit.SECONDS)
         .readTimeout(600, TimeUnit.SECONDS)
         .build()
@@ -136,6 +143,9 @@ object RemoteUpscaler {
             }
             upload(body, encodedSize, host, port, onStatus, ::decodeBitmap)
         } catch (e: Exception) {
+            // MIKO --> R2.8: cancelled (the page left the screen): not a failure
+            if (e is CancellationException) throw e
+            // MIKO <--
             Log.e(TAG, "Remote upscaler failed: ${e.message}", e)
             // MIKO -->
             reportUpscaleFailure(e, "$host:$port")
@@ -216,7 +226,10 @@ object RemoteUpscaler {
                 .post(body)
                 .build()
 
-            return client.newCall(request).execute().use { response ->
+            // MIKO --> R2.8: cancelling the caller cancels the call, so the server stops work
+            // nobody will read instead of finishing it for a page the reader already left
+            return client.newCall(request).executeCancellableFor { response ->
+                // MIKO <--
                 onStatus(status(MKMR.strings.remote_status_processing))
 
                 if (!response.isSuccessful) {
@@ -225,7 +238,7 @@ object RemoteUpscaler {
                     reportUpscaleFailure(failCauseForHttpStatus(response.code), "HTTP ${response.code}")
                     // MIKO <--
                     onStatus(status(MKMR.strings.remote_status_server_error, response.code))
-                    return null
+                    return@executeCancellableFor null
                 }
 
                 onStatus(status(MKMR.strings.remote_status_downloading))
@@ -235,7 +248,14 @@ object RemoteUpscaler {
                 if (result != null) onStatus(status(MKMR.strings.remote_status_done))
                 result
             }
+        } catch (e: CancellationException) {
+            // MIKO --> R2.8
+            throw e
+            // MIKO <--
         } catch (e: ConnectException) {
+            // MIKO --> a cancelled call fails with an IOException; the caller was cancelled, not the server
+            currentCoroutineContext().ensureActive()
+            // MIKO <--
             Log.e(TAG, "Cannot connect to remote upscaler at $host:$port — is the server running?")
             // MIKO -->
             reportUpscaleFailure(e, "$host:$port")
@@ -243,6 +263,9 @@ object RemoteUpscaler {
             onStatus(status(MKMR.strings.remote_status_connection_failed))
             return null
         } catch (e: SocketTimeoutException) {
+            // MIKO --> a cancelled call fails with an IOException; the caller was cancelled, not the server
+            currentCoroutineContext().ensureActive()
+            // MIKO <--
             Log.e(TAG, "Remote upscaler timed out for $host:$port")
             // MIKO -->
             reportUpscaleFailure(e, "$host:$port")
@@ -250,6 +273,9 @@ object RemoteUpscaler {
             onStatus(status(MKMR.strings.remote_status_timeout))
             return null
         } catch (e: Exception) {
+            // MIKO --> a cancelled call fails with an IOException; the caller was cancelled, not the server
+            currentCoroutineContext().ensureActive()
+            // MIKO <--
             Log.e(TAG, "Remote upscaler failed: ${e.message}", e)
             // MIKO -->
             reportUpscaleFailure(e, "$host:$port")
@@ -312,14 +338,16 @@ object RemoteUpscaler {
                 .post(payload.toRequestBody(jsonMediaType))
                 .build()
 
-            client.newCall(request).execute().use { response ->
+            // MIKO --> R2.8: cancellable, like upload()
+            client.newCall(request).executeCancellableFor { response ->
+                // MIKO <--
                 if (!response.isSuccessful) {
                     Log.e(TAG, "Remote /upscale/url returned HTTP ${response.code}")
                     // MIKO -->
                     reportUpscaleFailure(failCauseForHttpStatus(response.code), "HTTP ${response.code}")
                     // MIKO <--
                     onStatus(status(MKMR.strings.remote_status_server_error, response.code))
-                    return@withContext null
+                    return@executeCancellableFor null
                 }
 
                 onStatus(status(MKMR.strings.remote_status_downloading))
@@ -327,7 +355,14 @@ object RemoteUpscaler {
                 if (result != null) onStatus(status(MKMR.strings.remote_status_done))
                 result
             }
+        } catch (e: CancellationException) {
+            // MIKO --> R2.8
+            throw e
+            // MIKO <--
         } catch (e: ConnectException) {
+            // MIKO --> a cancelled call fails with an IOException; the caller was cancelled, not the server
+            currentCoroutineContext().ensureActive()
+            // MIKO <--
             Log.e(TAG, "Cannot connect to remote upscaler at $host:$port — is the server running?")
             // MIKO -->
             reportUpscaleFailure(e, "$host:$port")
@@ -335,6 +370,9 @@ object RemoteUpscaler {
             onStatus(status(MKMR.strings.remote_status_connection_failed))
             null
         } catch (e: SocketTimeoutException) {
+            // MIKO --> a cancelled call fails with an IOException; the caller was cancelled, not the server
+            currentCoroutineContext().ensureActive()
+            // MIKO <--
             Log.e(TAG, "Remote upscaler timed out for $host:$port")
             // MIKO -->
             reportUpscaleFailure(e, "$host:$port")
@@ -342,6 +380,9 @@ object RemoteUpscaler {
             onStatus(status(MKMR.strings.remote_status_timeout))
             null
         } catch (e: Exception) {
+            // MIKO --> a cancelled call fails with an IOException; the caller was cancelled, not the server
+            currentCoroutineContext().ensureActive()
+            // MIKO <--
             Log.e(TAG, "Remote /upscale/url failed: ${e.message}", e)
             // MIKO -->
             reportUpscaleFailure(e, "$host:$port")
@@ -527,6 +568,25 @@ object RemoteUpscaler {
             watcher.cancel()
         }
     }
+
+    // MIKO --> R2.8
+    /** [executeCancellable] for a call whose answer is a value (single-image requests). */
+    private suspend fun <T> Call.executeCancellableFor(block: suspend (Response) -> T): T = coroutineScope {
+        val call = this@executeCancellableFor
+        val watcher = launch(start = CoroutineStart.UNDISPATCHED) {
+            try {
+                awaitCancellation()
+            } finally {
+                call.cancel()
+            }
+        }
+        try {
+            call.execute().use { block(it) }
+        } finally {
+            watcher.cancel()
+        }
+    }
+    // MIKO <--
 
     /**
      * Parse a batch response body and hand each item to [deliver] as soon as it is read.

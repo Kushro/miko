@@ -24,6 +24,7 @@ import eu.kanade.tachiyomi.util.waifu2x.isUsableRemoteUrl
 import eu.kanade.tachiyomi.util.waifu2x.progress.UpscaleEvents
 import eu.kanade.tachiyomi.util.waifu2x.schedule.UpscaleSchedule
 import eu.kanade.tachiyomi.widget.ViewPagerAdapter
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
@@ -368,6 +369,9 @@ class PagerPageHolder(
                                 // KMK <--
                             }
                         } catch (e: Exception) {
+                            // MIKO --> R2.8: the page left the screen (holder recycled); not a failure
+                            if (e is CancellationException) throw e
+                            // MIKO <--
                             logcat(LogPriority.ERROR, e) { "PagerPageHolder: Remote enhancement failed for page ${page.index}" }
                         }
                     }

@@ -97,10 +97,27 @@ data class ChapterUpscaleProgress(
      * e.g. 1.02 for a "2×" run. Only limited pages have an entry.
      */
     val limitedScales: ImmutableMap<Int, Float> = persistentMapOf(),
+    /**
+     * Page the reader shows. Pages from here on that have no state are still owed by the queue;
+     * pages behind it are not (the queue drops work the reader left behind).
+     */
+    val focusPage: Int = 0,
 ) {
     val total: Int get() = pages.size
     fun count(state: PageState): Int = pages.count { it == state }
     val hasActiveWork: Boolean get() = pages.any { it == PageState.QUEUED || it == PageState.WORKING }
+
+    /**
+     * Pages from [focusPage] on with no state: the reader's queue owes them, even while nothing is
+     * queued (their download is still running, or nothing re-queued them). Downloads have no
+     * reading position and queue every page themselves.
+     */
+    val hasPendingAhead: Boolean
+        get() = origin == UpscaleOrigin.READER &&
+            (focusPage.coerceAtLeast(0) until pages.size).any { pages[it] == PageState.NONE }
+
+    /** Work is due: something queued or running, or pages ahead still waiting for it. */
+    val awaitsWork: Boolean get() = hasActiveWork || hasPendingAhead
 }
 
 /** Everything the store knows, emitted as one value so projections stay consistent. */

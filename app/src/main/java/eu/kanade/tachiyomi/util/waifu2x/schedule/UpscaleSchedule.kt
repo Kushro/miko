@@ -1,5 +1,7 @@
 package eu.kanade.tachiyomi.util.waifu2x.schedule
 
+import eu.kanade.tachiyomi.util.waifu2x.progress.PageState
+
 // MIKO --> R2.8
 /**
  * Where the enhancer spends its next unit of work while the reader is open. Pure, so the order
@@ -24,6 +26,14 @@ object UpscaleSchedule {
      */
     fun rank(page: Int, target: Int): Int =
         if (page >= target) page - target else BEHIND_OFFSET + (target - page)
+
+    /**
+     * Whether the reader's prefetch sends a page with this progress-store [state] to the queue:
+     * not when it is finished (done or skipped) or running (the queue or the page holder has it).
+     * A failed page is tried again; a queued one goes through, as the queue drops duplicates.
+     */
+    fun shouldQueue(state: PageState?): Boolean =
+        state != PageState.DONE && state != PageState.SKIPPED && state != PageState.WORKING
 
     /** Queued work for [page] is dropped: the reader moved too far past it to need it soon. */
     fun isFarBehind(page: Int, target: Int): Boolean = page < target - BEHIND_KEEP
