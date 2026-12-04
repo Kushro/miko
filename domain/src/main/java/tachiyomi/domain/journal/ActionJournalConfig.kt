@@ -1,0 +1,12 @@
+package tachiyomi.domain.journal
+
+import kotlin.time.Duration.Companion.days
+
+/** MIKO — retention of the action journal. Constants on purpose: no user setting in v1. */
+object ActionJournalConfig {
+    const val MAX_ENTRIES = 100L
+    val MAX_AGE_MILLIS = 14.days.inWholeMilliseconds
+
+    /** Upper bound of a single `IN (…)` list, well under SQLite's host-parameter limit. */
+    const val IN_CHUNK = 500
+}

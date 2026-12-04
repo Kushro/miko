@@ -29,6 +29,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.util.fastForEach
 import eu.kanade.core.util.fastFilterNot
 import eu.kanade.domain.source.service.SourcePreferences
@@ -39,7 +41,7 @@ import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.preference.getAndSet
 import tachiyomi.core.common.preference.toggle
 import tachiyomi.i18n.MR
-import tachiyomi.i18n.kmk.KMR
+import tachiyomi.i18n.miko.MKMR
 import tachiyomi.presentation.core.components.material.Button
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
@@ -68,14 +70,9 @@ fun MigrationConfigScreenSheet(
                     .verticalScroll(rememberScrollState())
                     .padding(top = MaterialTheme.padding.medium),
             ) {
-                Text(
-                    text = stringResource(MR.strings.migrationConfigScreen_dataToMigrateHeader),
-                    style = MaterialTheme.typography.header,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = MaterialTheme.padding.extraSmall)
-                        .padding(horizontal = MaterialTheme.padding.medium),
-                )
+                // MIKO --> R1.9: two sections, "What gets copied" and "After migrating"
+                MigrationSheetHeader(stringResource(MKMR.strings.migration_options_what_is_copied))
+                // MIKO <--
                 Spacer(modifier = Modifier.height(MaterialTheme.padding.extraSmall))
                 FlowRow(
                     modifier = Modifier
@@ -112,9 +109,15 @@ fun MigrationConfigScreenSheet(
                         }
                 }
                 val removeDownloads = MigrationFlag.REMOVE_DOWNLOAD in migrationFlags
+                // MIKO -->
+                MigrationSheetDividerItem()
+                MigrationSheetHeader(stringResource(MKMR.strings.migration_options_after_migrating))
+                // MIKO <--
                 MigrationSheetSwitchItem(
                     title = stringResource(MR.strings.migrationConfigScreen_removeDownloadsTitle),
-                    subtitle = null,
+                    // MIKO --> the downloads may be the only copy left when the old source is gone
+                    subtitle = stringResource(MKMR.strings.migration_options_remove_downloads_warning),
+                    // MIKO <--
                     checked = removeDownloads,
                     onClick = {
                         preferences.migrationFlags().getAndSet {
@@ -167,8 +170,10 @@ fun MigrationConfigScreenSheet(
                     val isSmartSearchSingleEntry by migrationSmartSearchSingleEntryPref.collectAsState()
                     if (isSingleEntry) {
                         MigrationSheetSwitchItem(
-                            title = stringResource(KMR.strings.migrationConfigScreen_smartSearchSingleEntryTitle),
-                            subtitle = stringResource(KMR.strings.migrationConfigScreen_smartSearchSingleEntrySubtitle),
+                            // MIKO --> KMK ships these in English only
+                            title = stringResource(MKMR.strings.migration_smart_search_title),
+                            subtitle = stringResource(MKMR.strings.migration_smart_search_summary),
+                            // MIKO <--
                             preference = migrationSmartSearchSingleEntryPref,
                         )
                     }
@@ -216,6 +221,21 @@ fun MigrationConfigScreenSheet(
         }
     }
 }
+
+// MIKO -->
+@Composable
+private fun MigrationSheetHeader(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.header,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = MaterialTheme.padding.extraSmall)
+            .padding(horizontal = MaterialTheme.padding.medium)
+            .semantics { heading() },
+    )
+}
+// MIKO <--
 
 @Composable
 private fun MigrationSheetSwitchItem(

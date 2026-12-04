@@ -21,8 +21,6 @@ import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.collections.immutable.toPersistentMap
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.asCoroutineDispatcher
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
@@ -40,6 +38,7 @@ import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.source.service.SourceManager
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 
 abstract class SearchScreenModel(
@@ -56,7 +55,13 @@ abstract class SearchScreenModel(
 ) : StateScreenModel<SearchScreenModel.State>(initialState) {
 
     private val coroutineDispatcher = Executors.newFixedThreadPool(5).asCoroutineDispatcher()
-    private var searchJob: Job? = null
+
+    // MIKO --> R1.8: one job per source, so a chip change cancels only the sources it drops.
+    private val sourceJobs = ConcurrentHashMap<Long, Job>()
+
+    /** Filter imposed for this screen only (e.g. searching one extension); never saved. */
+    private var sessionSourceFilter: SourceFilter? = null
+    // MIKO <--
 
     private val enabledLanguages = sourcePreferences.enabledLanguages().get()
     private val disabledSources = sourcePreferences.disabledSources().get()
@@ -93,6 +98,17 @@ abstract class SearchScreenModel(
     }
 
     init {
+        // MIKO --> R1.8: resolve the scope before a subclass fires its first search, so that search
+        // already covers the right sources instead of the state's placeholder.
+        mutableState.update {
+            it.copy(
+                sourceFilter = effectiveSourceFilter(
+                    filter = preferences.globalSearchPinnedState().get(),
+                    presets = preferences.sourcesTabCategories().get(),
+                ),
+            )
+        }
+        // MIKO <--
         screenModelScope.launch {
             preferences.globalSearchFilterState().changes().collectLatest { state ->
                 mutableState.update { it.copy(onlyShowHasResults = state) }
@@ -116,7 +132,11 @@ abstract class SearchScreenModel(
                     }
                     mutableState.update {
                         it.copy(
-                            sourceFilter = if (stalePreset != null) SourceFilter.All else filter,
+                            sourceFilter = if (stalePreset != null) {
+                                SourceFilter.All
+                            } else {
+                                effectiveSourceFilter(filter, presets)
+                            },
                             presets = presets.toImmutableList(),
                             stalePreset = stalePreset ?: it.stalePreset,
                         )
@@ -139,6 +159,30 @@ abstract class SearchScreenModel(
     }
 
     // MIKO -->
+    /**
+     * The filter in force: a per-screen override, else the saved choice, else the R1.8 default
+     * (active preset, then pinned sources, then all). [filter] is the stored value, which reads as
+     * the preference default when nothing was saved, hence the `isSet()` check.
+     */
+    private fun effectiveSourceFilter(filter: SourceFilter, presets: Collection<String>): SourceFilter {
+        sessionSourceFilter?.let { return it }
+        return resolveSourceFilter(
+            saved = filter.takeIf { preferences.globalSearchPinnedState().isSet() },
+            activePreset = activeSourcePreset,
+            presets = presets,
+            hasPinnedSources = hasPinnedSources(),
+        )
+    }
+
+    /**
+     * Uses [filter] for this screen without saving it, so the default keeps applying to later
+     * searches (searching one extension needs every source of that extension, not the pinned ones).
+     */
+    protected fun useSourceFilterForSession(filter: SourceFilter) {
+        sessionSourceFilter = filter
+        mutableState.update { it.copy(sourceFilter = filter) }
+    }
+
     /**
      * Sources reachable by the search before the [SourceFilter] chip is applied: enabled language,
      * not disabled, and inside the active source preset of the Sources tab (if any).
@@ -195,6 +239,9 @@ abstract class SearchScreenModel(
         // Only the pinned-only filter is invalidated by "there are no pinned sources"; a preset
         // selection must survive.
         if (preferences.globalSearchPinnedState().get() != SourceFilter.PinnedOnly) return
+        // R1.8: a filter the user never picked is resolved on the fly (it falls back to All when
+        // nothing is pinned); writing All here would turn the default into a saved choice.
+        if (!preferences.globalSearchPinnedState().isSet()) return
         // MIKO <--
         if (!hasPinnedSources()) {
             preferences.globalSearchPinnedState().set(SourceFilter.All)
@@ -224,6 +271,9 @@ abstract class SearchScreenModel(
     }
 
     fun setSourceFilter(filter: SourceFilter) {
+        // MIKO -->
+        sessionSourceFilter = null
+        // MIKO <--
         preferences.globalSearchPinnedState().set(filter)
         // MIKO -->
         // Apply it right away instead of waiting for the preference collector: `search()` reads the
@@ -250,56 +300,69 @@ abstract class SearchScreenModel(
         this.lastQuery = query
         this.lastSourceFilter = sourceFilter
 
-        searchJob?.cancel()
-
+        // MIKO --> R1.8: re-scope instead of restarting. Changing the chip during a search swaps the
+        // list at once, keeps the queries still in scope, cancels the ones that left it and only
+        // queries the sources that entered it.
         val sources = getSelectedSources()
+        val previousById = state.value.items.mapKeys { (source, _) -> source.id }
+        val plan = planSearchScope(
+            scope = sources.map { it.id },
+            previous = previousById,
+            sameQuery = sameQuery,
+        )
+        plan.cancel.forEach { id -> sourceJobs.remove(id)?.cancel() }
 
-        // Reuse previous results if possible
-        if (sameQuery) {
-            val existingResults = state.value.items
-            updateItems(
-                sources
-                    .associateWith { existingResults[it] ?: SearchItemResult.Loading }
-                    .toPersistentMap(),
-            )
-        } else {
-            updateItems(
-                sources
-                    .associateWith { SearchItemResult.Loading }
-                    .toPersistentMap(),
-            )
+        updateItems(
+            sources
+                .associateWith { source ->
+                    if (sameQuery) previousById[source.id] ?: SearchItemResult.Loading else SearchItemResult.Loading
+                }
+                .toPersistentMap(),
+        )
+
+        val sourcesById = sources.associateBy { it.id }
+        plan.launch.forEach { id -> sourcesById[id]?.let { launchSourceSearch(it, query) } }
+        // MIKO <--
+    }
+
+    // MIKO -->
+    /** Queries again only the sources whose last query failed. */
+    fun retryFailed() {
+        val query = lastQuery ?: return
+        val failed = failedSourceIds(state.value.items.mapKeys { (source, _) -> source.id }).toSet()
+        if (failed.isEmpty()) return
+        val sources = state.value.items.keys.filter { it.id in failed }
+        mutableState.update { current ->
+            val items = current.items + sources.associateWith { SearchItemResult.Loading }
+            current.copy(items = items.toSortedMap(sortComparator(items)).toPersistentMap())
         }
+        sources.forEach { launchSourceSearch(it, query) }
+    }
 
-        searchJob = ioCoroutineScope.launch {
-            sources.map { source ->
-                async {
-                    if (state.value.items[source] !is SearchItemResult.Loading) {
-                        return@async
-                    }
+    private fun launchSourceSearch(source: Source, query: String) {
+        sourceJobs.remove(source.id)?.cancel()
+        sourceJobs[source.id] = ioCoroutineScope.launch {
+            try {
+                val page = withContext(coroutineDispatcher) {
+                    source.getSearchManga(1, query.sanitize(), source.getFilterList())
+                }
 
-                    try {
-                        val page = withContext(coroutineDispatcher) {
-                            source.getSearchManga(1, query.sanitize(), source.getFilterList())
-                        }
+                val titles = page.mangas
+                    .map { it.toDomainManga(source.id) }
+                    .distinctBy { it.url }
+                    .let { networkToLocalManga(it) }
 
-                        val titles = page.mangas
-                            .map { it.toDomainManga(source.id) }
-                            .distinctBy { it.url }
-                            .let { networkToLocalManga(it) }
-
-                        if (isActive) {
-                            updateItem(source, SearchItemResult.Success(titles))
-                        }
-                    } catch (e: Exception) {
-                        if (isActive) {
-                            updateItem(source, SearchItemResult.Error(e))
-                        }
-                    }
+                if (isActive) {
+                    updateItem(source, SearchItemResult.Success(titles))
+                }
+            } catch (e: Exception) {
+                if (isActive) {
+                    updateItem(source, SearchItemResult.Error(e))
                 }
             }
-                .awaitAll()
         }
     }
+    // MIKO <--
 
     private fun updateItems(items: Map<Source, SearchItemResult>) {
         mutableState.update {
@@ -312,7 +375,14 @@ abstract class SearchScreenModel(
     }
 
     private fun updateItem(source: Source, result: SearchItemResult) {
-        updateItems(state.value.items + (source to result))
+        // MIKO --> R1.8: merge inside `update` so results finishing together don't overwrite each
+        // other, and drop a late result for a source that already left the scope.
+        mutableState.update { current ->
+            if (source !in current.items) return@update current
+            val items = current.items + (source to result)
+            current.copy(items = items.toSortedMap(sortComparator(items)).toPersistentMap())
+        }
+        // MIKO <--
     }
 
     fun setMigrateDialog(currentId: Long, target: Manga) {
@@ -352,6 +422,11 @@ abstract class SearchScreenModel(
         val total: Int = items.size
         val filteredItems = items.filter { (_, result) -> result.isVisible(onlyShowHasResults) }
             .toImmutableMap()
+
+        // MIKO -->
+        /** Sources whose last query failed; drives "Retry failed (N)". */
+        val failedCount: Int = items.count { it.value is SearchItemResult.Error }
+        // MIKO <--
     }
 
     sealed interface Dialog {

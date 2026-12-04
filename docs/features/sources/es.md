@@ -17,6 +17,17 @@ En la búsqueda global, **Ancladas** y **Todas** respetan el preset activo. Eleg
 el chip de otro preset reemplaza esa restricción. Renombrar o borrar un preset
 actualiza la selección guardada; un preset de búsqueda inexistente vuelve a Todas.
 
+### Alcance de la búsqueda global
+
+Mientras no elijas un chip, la búsqueda global abarca el preset activo o, si no hay
+ninguno, tus fuentes ancladas. Solo busca en todas las fuentes cuando no tienes ni lo
+uno ni lo otro, o cuando tocas **Todas**. El chip que tocas se recuerda; una elección
+guardada por una versión anterior se conserva tal cual. Cambiar de chip durante una
+búsqueda cambia la lista al instante: las fuentes que salen dejan de consultarse, las
+que se quedan conservan sus resultados y solo se consultan las nuevas. **Reintentar
+fallidas (N)** vuelve a consultar solo las fuentes que fallaron. Los errores usan el
+mismo texto claro que el resto de la app, y el teclado se cierra al enviar.
+
 ### Orden, plegado y fuentes para adultos
 
 Fuentes muestra primero las **Ancladas**, después **Usado recientemente**,
@@ -87,6 +98,15 @@ preferencia que confíe automáticamente en instalaciones futuras.
 - Los presets reutilizan `sources_tab_categories` y `sources_tab_source_categories`.
   `active_source_preset` guarda la selección; `global_search_pinned_toggle_state`
   guarda `SourceFilter`, incluido `Preset(name)`.
+- El alcance de la búsqueda global (R1.8) está en `GlobalSearchScope.kt`:
+  `resolveSourceFilter` elige el filtro (valor guardado, si no el preset activo, si no
+  `PinnedOnly`, si no `All`) y solo usa el valor por defecto mientras
+  `global_search_pinned_toggle_state.isSet()` es falso. `shouldPinnedSourcesHidden` ya
+  no escribe `All` en una preferencia sin valor, y buscar en una sola extensión usa un
+  filtro de pantalla que no se guarda. `planSearchScope` decide qué trabajos por fuente
+  cancela y lanza `SearchScreenModel`; los resultados se combinan dentro de
+  `mutableState.update` y se descarta un resultado tardío de una fuente que ya salió
+  del alcance.
 - `AdultSourceFilter` (regla pura `isAdultSourceHidden`) se aplica en
   `SourcesScreenModel`, `SearchScreenModel`, `FeedScreenModel`,
   `MigrationConfigScreen` y `SourcesFilterScreenModel`. La preferencia es

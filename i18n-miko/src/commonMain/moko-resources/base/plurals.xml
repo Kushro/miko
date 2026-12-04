@@ -28,4 +28,43 @@
         <item quantity="one">%1$d more tap to turn on developer mode</item>
         <item quantity="other">%1$d more taps to turn on developer mode</item>
     </plurals>
+    <!-- R1.9: migration source picker -->
+    <plurals name="migration_sources_chosen">
+        <item quantity="one">%1$d source chosen</item>
+        <item quantity="other">%1$d sources chosen</item>
+    </plurals>
+
+    <!-- R1.2: action journal and the "Undo" snackbar -->
+    <plurals name="journal_added_n_to_library">
+        <item quantity="one">%1$d added to library</item>
+        <item quantity="other">%1$d added to library</item>
+    </plurals>
+    <plurals name="journal_added_n_to_category">
+        <item quantity="one">%1$d added to %2$s</item>
+        <item quantity="other">%1$d added to %2$s</item>
+    </plurals>
+    <plurals name="journal_already_in_library">
+        <item quantity="one">%1$d was already there</item>
+        <item quantity="other">%1$d were already there</item>
+    </plurals>
+    <plurals name="journal_all_already_in_library">
+        <item quantity="one">%1$d was already in your library</item>
+        <item quantity="other">%1$d were already in your library</item>
+    </plurals>
+    <plurals name="journal_moved_n_to_category">
+        <item quantity="one">%1$d moved to %2$s</item>
+        <item quantity="other">%1$d moved to %2$s</item>
+    </plurals>
+    <plurals name="journal_categories_updated">
+        <item quantity="one">Categories updated in %1$d title</item>
+        <item quantity="other">Categories updated in %1$d titles</item>
+    </plurals>
+    <plurals name="journal_removed_n_from_library">
+        <item quantity="one">%1$d removed from library</item>
+        <item quantity="other">%1$d removed from library</item>
+    </plurals>
+    <plurals name="journal_undo_partial">
+        <item quantity="one">%1$d of %2$d undone; %3$d changed since</item>
+        <item quantity="other">%1$d of %2$d undone; %3$d changed since</item>
+    </plurals>
 </resources>

@@ -17,6 +17,17 @@ search, **Pinned** and **All** still respect the active preset. Selecting a spec
 preset chip overrides that restriction. Renaming or deleting a preset updates the
 saved selection; a stale search preset falls back to All.
 
+### Global search scope
+
+Until you pick a chip, global search covers the active preset, or your pinned sources
+when no preset is active. It searches every source only when you have neither, or when
+you tap **All**. The chip you tap is remembered; a choice saved by an earlier version
+is kept as it is. Changing chip during a search changes the list at once: sources that
+leave it stop being queried, sources that stay keep their results and only new ones
+are queried. **Retry failed (N)** queries again only the sources that failed. Errors
+use the same plain wording as the rest of the app, and the keyboard closes when you
+submit.
+
 ### Order, folding and adult sources
 
 The Sources tab lists **Pinned** first, then **Last used**, then presets, then the
@@ -85,6 +96,14 @@ that automatically trusts future installations.
 - Presets reuse `sources_tab_categories` and `sources_tab_source_categories`.
   `active_source_preset` stores the selection; `global_search_pinned_toggle_state`
   stores `SourceFilter`, including `Preset(name)`.
+- Global search scope (R1.8) lives in `GlobalSearchScope.kt`: `resolveSourceFilter`
+  picks the filter (saved value, else active preset, else `PinnedOnly`, else `All`) and
+  only consults the default while `global_search_pinned_toggle_state.isSet()` is false.
+  `shouldPinnedSourcesHidden` no longer writes `All` for an unset preference, and
+  searching one extension uses a per-screen filter that is not saved.
+  `planSearchScope` decides which per-source jobs `SearchScreenModel` cancels and
+  launches; results merge inside `mutableState.update` and a late result for a source
+  that left the scope is dropped.
 - `AdultSourceFilter` (pure rule `isAdultSourceHidden`) is applied by
   `SourcesScreenModel`, `SearchScreenModel`, `FeedScreenModel`,
   `MigrationConfigScreen` and `SourcesFilterScreenModel`. The preference is

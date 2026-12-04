@@ -1,0 +1,116 @@
+-- MIKO --> Action journal (R1.2). DDL kept byte-identical to migrations/55.sqm; see
+-- tachiyomi.data.journal.LibraryMutationRepositoryImpl and docs/features/library/en.md.
+CREATE TABLE action_journal(
+    _id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    kind TEXT NOT NULL,
+    origin TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    item_count INTEGER NOT NULL,
+    label_arg TEXT,
+    state INTEGER NOT NULL DEFAULT 0,
+    state_reason TEXT,
+    reverted_by INTEGER
+);
+
+CREATE TABLE action_journal_item(
+    _id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    action_id INTEGER NOT NULL,
+    manga_id INTEGER NOT NULL,
+    source INTEGER NOT NULL,
+    url TEXT NOT NULL,
+    title TEXT NOT NULL,
+    before_json TEXT NOT NULL,
+    after_json TEXT NOT NULL,
+    FOREIGN KEY(action_id) REFERENCES action_journal (_id)
+    ON DELETE CASCADE
+);
+
+CREATE INDEX action_journal_created_at_index ON action_journal(created_at);
+CREATE INDEX action_journal_item_action_id_index ON action_journal_item(action_id);
+
+-- Journal ---------------------------------------------------------------------------------
+
+insertAction:
+INSERT INTO action_journal(kind, origin, created_at, item_count, label_arg, state, state_reason, reverted_by)
+VALUES (:kind, :origin, :createdAt, :itemCount, :labelArg, :state, :stateReason, NULL);
+
+insertItem:
+INSERT INTO action_journal_item(action_id, manga_id, source, url, title, before_json, after_json)
+VALUES (:actionId, :mangaId, :source, :url, :title, :beforeJson, :afterJson);
+
+selectLastInsertedRowId:
+SELECT last_insert_rowid();
+
+getAction:
+SELECT _id, kind, origin, created_at, item_count, label_arg, state, state_reason, reverted_by
+FROM action_journal
+WHERE _id = :actionId;
+
+getRecent:
+SELECT _id, kind, origin, created_at, item_count, label_arg, state, state_reason, reverted_by
+FROM action_journal
+ORDER BY created_at DESC, _id DESC
+LIMIT :limit;
+
+getItems:
+SELECT _id, action_id, manga_id, source, url, title, before_json, after_json
+FROM action_journal_item
+WHERE action_id = :actionId
+ORDER BY _id;
+
+setState:
+UPDATE action_journal
+SET state = :state, state_reason = :stateReason, reverted_by = :revertedBy
+WHERE _id = :actionId;
+
+invalidateBefore:
+UPDATE action_journal
+SET state = 3, state_reason = :reason
+WHERE state = 0 AND created_at <= :timestamp;
+
+deleteOlderThan:
+DELETE FROM action_journal
+WHERE created_at < :minCreatedAt;
+
+deleteBeyondLimit:
+DELETE FROM action_journal
+WHERE _id NOT IN (
+    SELECT _id FROM action_journal
+    ORDER BY created_at DESC, _id DESC
+    LIMIT :keep
+);
+
+deleteOrphanItems:
+DELETE FROM action_journal_item
+WHERE action_id NOT IN (SELECT _id FROM action_journal);
+
+-- Library state, read and written inside the mutation transaction ----------------------------
+
+getLibraryStates:
+SELECT _id, source, url, title, favorite, date_added, chapter_flags
+FROM mangas
+WHERE _id IN :mangaIds;
+
+getCategoryRows:
+SELECT MC.manga_id, C._id AS category_id, C.name
+FROM mangas_categories MC
+JOIN categories C ON C._id = MC.category_id
+WHERE MC.manga_id IN :mangaIds AND MC.category_id <> 0
+ORDER BY MC.manga_id, C.sort;
+
+getCategoryNames:
+SELECT _id, name
+FROM categories
+WHERE _id IN :categoryIds;
+
+getMangaIdByUrlAndSource:
+SELECT _id
+FROM mangas
+WHERE source = :source AND url = :url
+LIMIT 1;
+
+setLibraryState:
+UPDATE mangas
+SET favorite = :favorite, date_added = :dateAdded, chapter_flags = :chapterFlags, is_syncing = 0
+WHERE _id = :mangaId;
+-- MIKO <--

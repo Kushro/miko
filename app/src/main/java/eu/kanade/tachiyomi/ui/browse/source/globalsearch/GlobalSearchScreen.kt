@@ -111,6 +111,7 @@ class GlobalSearchScreen(
                 // KMK <--
                 // MIKO -->
                 onDismissStalePreset = screenModel::dismissStalePreset,
+                onRetryFailed = screenModel::retryFailed,
                 // MIKO <--
             )
         }

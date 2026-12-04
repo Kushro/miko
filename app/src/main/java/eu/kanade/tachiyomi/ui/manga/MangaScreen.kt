@@ -52,6 +52,7 @@ import eu.kanade.presentation.browse.components.BulkFavoriteDialogs
 import eu.kanade.presentation.browse.components.SourceInfoDialog
 import eu.kanade.presentation.category.components.ChangeCategoryDialog
 import eu.kanade.presentation.components.NavigatorAdaptiveSheet
+import eu.kanade.presentation.journal.ActionSnackbarEffect
 import eu.kanade.presentation.manga.ChapterSettingsDialog
 import eu.kanade.presentation.manga.DuplicateMangaDialog
 import eu.kanade.presentation.manga.EditCoverAction
@@ -288,6 +289,7 @@ class MangaScreen(
 
         // MIKO -->
         var showSourceInfoDialog by remember { mutableStateOf(false) }
+        ActionSnackbarEffect(screenModel.snackbarHostState)
         // MIKO <--
 
         MangaScreen(

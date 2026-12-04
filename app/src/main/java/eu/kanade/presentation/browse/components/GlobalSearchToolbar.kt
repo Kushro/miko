@@ -15,6 +15,9 @@ import androidx.compose.material.icons.outlined.Bookmarks
 import androidx.compose.material.icons.outlined.DoneAll
 import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.material.icons.outlined.PushPin
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -34,6 +37,7 @@ import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SourceFilter
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.miko.MKMR
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -60,6 +64,11 @@ fun GlobalSearchToolbar(
     // Source presets offered as extra filters. Empty (the default, e.g. migration search, which
     // hides the whole row anyway) adds no chip at all.
     presets: ImmutableList<String> = persistentListOf(),
+    // R1.8: sources whose query failed; above zero a "Retry failed (N)" chip ends the row.
+    failedCount: Int = 0,
+    onRetryFailed: () -> Unit = {},
+    // R1.9: optional line under the search field, e.g. what the migration search is for.
+    heading: (@Composable () -> Unit)? = null,
     // MIKO <--
 ) {
     Column(modifier = Modifier.background(MaterialTheme.colorScheme.surface)) {
@@ -90,6 +99,10 @@ fun GlobalSearchToolbar(
                 )
             }
         }
+
+        // MIKO -->
+        heading?.invoke()
+        // MIKO <--
 
         Row(
             modifier = Modifier
@@ -176,6 +189,24 @@ fun GlobalSearchToolbar(
                     Text(text = stringResource(MR.strings.has_results))
                 },
             )
+
+            // MIKO -->
+            if (failedCount > 0) {
+                AssistChip(
+                    onClick = onRetryFailed,
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Outlined.Refresh,
+                            contentDescription = null,
+                            modifier = Modifier.size(AssistChipDefaults.IconSize),
+                        )
+                    },
+                    label = {
+                        Text(text = stringResource(MKMR.strings.global_search_retry_failed, failedCount))
+                    },
+                )
+            }
+            // MIKO <--
         }
 
         HorizontalDivider()

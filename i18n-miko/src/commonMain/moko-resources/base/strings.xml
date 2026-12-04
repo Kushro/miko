@@ -611,4 +611,25 @@
     <string name="browse_feed_sort">Sort feeds</string>
     <string name="browse_feed_too_many">Too many sources in your feed, cannot add more than 20</string>
     <string name="browse_feed_saved_searches_hint">Saved Searches (Hold to add to Feed)</string>
+
+    <!-- R1.8 / R1.9: scoped global search and the migration source picker -->
+    <string name="global_search_retry_failed">Retry failed (%1$d)</string>
+    <string name="migration_search_pick_target">Choose the target title</string>
+    <string name="migration_search_pick_target_hint">Tap the title that replaces “%1$s”.</string>
+    <string name="migration_sources_deselect_all">Deselect all</string>
+    <string name="migration_options_what_is_copied">What gets copied</string>
+    <string name="migration_options_after_migrating">After migrating</string>
+    <string name="migration_options_remove_downloads_warning">Deletes this title\'s downloaded chapters. If its source is gone, you may not be able to download them again.</string>
+    <string name="migration_smart_search_title">Use smart search</string>
+    <string name="migration_smart_search_summary">Picks the best match on its own. When off, you choose from every result.</string>
+
+    <!-- R1.2: action journal and the "Undo" snackbar -->
+    <string name="journal_added_to_library">Added to library</string>
+    <string name="journal_added_to_category">Added to %1$s</string>
+    <string name="journal_removed_from_library">Removed from library</string>
+    <string name="journal_message_with_note">%1$s; %2$s</string>
+    <string name="journal_undone">Change undone</string>
+    <string name="journal_undo_not_possible_restore">Can\'t undo: the library was restored afterwards</string>
+    <string name="journal_undo_not_possible">This change can no longer be undone</string>
+    <string name="journal_nothing_to_undo">Already undone</string>
 </resources>

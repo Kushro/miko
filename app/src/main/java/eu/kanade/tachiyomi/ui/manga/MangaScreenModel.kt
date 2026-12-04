@@ -28,6 +28,7 @@ import eu.kanade.core.util.addOrRemove
 import eu.kanade.core.util.insertSeparators
 import eu.kanade.domain.chapter.interactor.GetAvailableScanlators
 import eu.kanade.domain.chapter.interactor.SetReadStatus
+import eu.kanade.domain.journal.LibraryActions
 import eu.kanade.domain.manga.interactor.GetExcludedScanlators
 import eu.kanade.domain.manga.interactor.GetPagePreviews
 import eu.kanade.domain.manga.interactor.SetExcludedScanlators
@@ -70,7 +71,6 @@ import eu.kanade.tachiyomi.ui.manga.RelatedManga.Companion.removeDuplicates
 import eu.kanade.tachiyomi.ui.manga.RelatedManga.Companion.sorted
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.util.chapter.getNextUnread
-import eu.kanade.tachiyomi.util.removeCovers
 import eu.kanade.tachiyomi.util.system.getBitmapOrNull
 import eu.kanade.tachiyomi.util.system.toast
 import exh.debug.DebugToggles
@@ -135,6 +135,8 @@ import tachiyomi.domain.chapter.model.NoChaptersException
 import tachiyomi.domain.chapter.service.calculateChapterGap
 import tachiyomi.domain.chapter.service.deduplicateByScanlatorPriority
 import tachiyomi.domain.chapter.service.getChapterSort
+import tachiyomi.domain.journal.model.ActionOrigin
+import tachiyomi.domain.journal.model.CategoryAssignment
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.libraryUpdateError.interactor.DeleteLibraryUpdateErrors
 import tachiyomi.domain.libraryUpdateError.interactor.InsertLibraryUpdateErrors
@@ -259,6 +261,7 @@ class MangaScreenModel(
     private val setChapterBookmarkType: SetChapterBookmarkType = Injekt.get(),
     private val enhancementRegistry: SourceEnhancementRegistry = Injekt.get(),
     private val recommendationEngine: RecommendationEngine = Injekt.get(),
+    private val libraryActions: LibraryActions = Injekt.get(),
     // MIKO <--
 ) : StateScreenModel<MangaScreenModel.State>(State.Loading) {
 
@@ -941,13 +944,12 @@ class MangaScreenModel(
 
             if (isFavorited) {
                 // Remove from library
-                if (updateManga.awaitUpdateFavorite(manga.id, false)) {
-                    // Remove covers and update last modified in db
-                    if (manga.removeCovers() != manga) {
-                        updateManga.awaitUpdateCoverLastModified(manga.id)
-                    }
+                // MIKO --> R1.1/R1.2: one journaled transaction (covers are removed inside)
+                if (libraryActions.remove(listOf(manga), ActionOrigin.DETAILS) != null) {
+                    updateManga.awaitUpdateCoverLastModified(manga.id)
                     withUIContext { onRemoved() }
                 }
+                // MIKO <--
             } else {
                 // Add to library
                 // First, check if duplicate exists if callback is provided
@@ -967,16 +969,16 @@ class MangaScreenModel(
                 when {
                     // Default category set
                     defaultCategory != null -> {
-                        val result = updateManga.awaitUpdateFavorite(manga.id, true)
-                        if (!result) return@launchIO
-                        moveMangaToCategory(defaultCategory)
+                        // MIKO --> R1.1/R1.2: favorite, default chapter flags and category in one transaction
+                        addToLibraryJournaled(manga, listOf(defaultCategory.id)) ?: return@launchIO
+                        // MIKO <--
                     }
 
                     // Automatic 'Default' or no categories
                     defaultCategoryId == 0L || categories.isEmpty() -> {
-                        val result = updateManga.awaitUpdateFavorite(manga.id, true)
-                        if (!result) return@launchIO
-                        moveMangaToCategory(null)
+                        // MIKO --> R1.1/R1.2
+                        addToLibraryJournaled(manga, emptyList()) ?: return@launchIO
+                        // MIKO <--
                     }
 
                     // Choose a category
@@ -1098,13 +1100,35 @@ class MangaScreenModel(
     }
 
     fun moveMangaToCategoriesAndAddToLibrary(manga: Manga, categories: List<Long>) {
-        moveMangaToCategory(categories)
-        if (manga.favorite) return
-
+        // MIKO --> R1.1/R1.2: one journaled transaction, for a recategorisation or an add
         screenModelScope.launchIO {
-            updateManga.awaitUpdateFavorite(manga.id, true)
+            if (manga.favorite) {
+                libraryActions.setCategories(
+                    mangaIds = listOf(manga.id),
+                    assignment = CategoryAssignment.Replace(categories),
+                    origin = ActionOrigin.DETAILS,
+                )
+            } else {
+                addToLibraryJournaled(manga, categories)
+            }
         }
+        // MIKO <--
     }
+
+    // MIKO --> R1.1/R1.2
+    /**
+     * Adds [manga] through the shared add use case, so it gets the same default chapter flags as
+     * from the catalog. Enhanced trackers stay bound by [toggleFavorite] itself, and no remote
+     * fetch: this screen already has fresh details.
+     */
+    private suspend fun addToLibraryJournaled(manga: Manga, categoryIds: List<Long>) = libraryActions.add(
+        mangas = listOf(manga),
+        assignment = CategoryAssignment.Replace(categoryIds),
+        origin = ActionOrigin.DETAILS,
+        bindTrackers = false,
+        fetchRemote = false,
+    )
+    // MIKO <--
 
     /**
      * Move the given manga to categories.

@@ -18,6 +18,7 @@ import eu.kanade.core.util.fastFilterNot
 import eu.kanade.domain.base.BasePreferences
 import eu.kanade.domain.chapter.interactor.SetReadStatus
 import eu.kanade.domain.download.interactor.DownloadLibraryUnreadChapters
+import eu.kanade.domain.journal.LibraryActions
 import eu.kanade.domain.manga.interactor.SmartSearchMerge
 import eu.kanade.domain.manga.interactor.UpdateManga
 import eu.kanade.domain.source.model.SourceKind
@@ -104,6 +105,8 @@ import tachiyomi.domain.chapter.interactor.GetChaptersByMangaId
 import tachiyomi.domain.chapter.interactor.GetMergedChaptersByMangaId
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.chapter.service.deduplicateByScanlatorPriority
+import tachiyomi.domain.journal.model.ActionOrigin
+import tachiyomi.domain.journal.model.CategoryAssignment
 import tachiyomi.domain.library.model.LibraryDisplayMode
 import tachiyomi.domain.library.model.LibraryGroup
 import tachiyomi.domain.library.model.LibraryGrouping
@@ -176,6 +179,7 @@ class LibraryScreenModel(
     private val getMangaRating: GetMangaRating = Injekt.get(),
     private val getMangaTags: GetMangaTags = Injekt.get(),
     private val getCategoryLibrarySettings: GetCategoryLibrarySettings = Injekt.get(),
+    private val libraryActions: LibraryActions = Injekt.get(),
     // MIKO <--
 ) : StateScreenModel<LibraryScreenModel.State>(State()) {
 
@@ -1438,6 +1442,35 @@ class LibraryScreenModel(
             }
         }
     }
+
+    // MIKO --> R1.1/R1.2
+    /**
+     * [setMangaCategories] in one transaction for the whole selection, with the previous
+     * categories read inside it and recorded in the action journal, so the move can be undone.
+     */
+    fun setMangaCategoriesJournaled(mangaList: List<Manga>, addCategories: List<Long>, removeCategories: List<Long>) {
+        screenModelScope.launchNonCancellable {
+            libraryActions.setCategories(
+                mangaIds = mangaList.map { it.id },
+                assignment = CategoryAssignment.Delta(add = addCategories, remove = removeCategories),
+                origin = ActionOrigin.LIBRARY,
+            )
+        }
+    }
+
+    /**
+     * [removeMangas] with the library part done in one journaled transaction. Deleting downloads
+     * still goes through the inherited function, and is reported as not undoable.
+     */
+    fun removeMangasJournaled(mangas: List<Manga>, deleteFromLibrary: Boolean, deleteChapters: Boolean) {
+        if (deleteFromLibrary) {
+            screenModelScope.launchNonCancellable {
+                libraryActions.remove(mangas, ActionOrigin.LIBRARY, downloadsDeleted = deleteChapters)
+            }
+        }
+        if (deleteChapters) removeMangas(mangas, deleteFromLibrary = false, deleteChapters = true)
+    }
+    // MIKO <--
 
     // MIKO -->
     /**

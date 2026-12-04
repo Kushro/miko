@@ -52,6 +52,16 @@ class MigrationListScreen(
         val state by screenModel.state.collectAsState()
         val context = LocalContext.current
 
+        // MIKO --> R1.9: ask "Stop migrating?" only when leaving would drop searches or matches
+        fun leaveOrConfirm() {
+            if (hasPendingMigrationWork(screenModel.items.map { it.searchResult.value })) {
+                screenModel.showExitDialog()
+            } else {
+                navigator.pop()
+            }
+        }
+        // MIKO <--
+
         // KMK -->
         var hasPushedManual by rememberSaveable(mangaIds) { mutableStateOf(false) }
         LaunchedEffect(mangaIds) {
@@ -124,6 +134,9 @@ class MigrationListScreen(
             onCancel = { screenModel.cancelManga(it) },
             openOptionsDialog = screenModel::openOptionsDialog,
             // KMK <--
+            // MIKO -->
+            navigateUp = ::leaveOrConfirm,
+            // MIKO <--
         )
 
         when (val dialog = state.dialog) {
@@ -181,7 +194,9 @@ class MigrationListScreen(
         }
 
         BackHandler(true) {
-            screenModel.showExitDialog()
+            // MIKO -->
+            leaveOrConfirm()
+            // MIKO <--
         }
     }
 }

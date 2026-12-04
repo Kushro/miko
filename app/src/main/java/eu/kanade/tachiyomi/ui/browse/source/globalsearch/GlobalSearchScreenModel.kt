@@ -12,7 +12,9 @@ class GlobalSearchScreenModel(
         if (initialQuery.isNotBlank() || !initialExtensionFilter.isNullOrBlank()) {
             if (extensionFilter != null) {
                 // we're going to use custom extension filter instead
-                setSourceFilter(SourceFilter.All)
+                // MIKO --> R1.8: for this screen only; saving it would replace the user's own filter
+                useSourceFilterForSession(SourceFilter.All)
+                // MIKO <--
             }
             search()
         }
