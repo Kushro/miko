@@ -60,6 +60,21 @@ class TitleDetailsPolishTest {
     }
 
     @Test
+    fun `a stored rating fills that many stars`() {
+        ratingStars(3) shouldContainExactly listOf(true, true, true, false, false)
+        ratingStars(5) shouldContainExactly listOf(true, true, true, true, true)
+        ratingStars(1) shouldContainExactly listOf(true, false, false, false, false)
+    }
+
+    @Test
+    fun `no rating fills no star and out-of-range values are clamped`() {
+        ratingStars(null) shouldContainExactly List(5) { false }
+        ratingStars(0) shouldContainExactly List(5) { false }
+        ratingStars(-2) shouldContainExactly List(5) { false }
+        ratingStars(9) shouldContainExactly List(5) { true }
+    }
+
+    @Test
     fun `the accessibility slider maps back to a rating`() {
         ratingFromProgress(0f) shouldBe null
         ratingFromProgress(2.6f) shouldBe 3

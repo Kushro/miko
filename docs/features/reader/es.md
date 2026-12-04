@@ -542,11 +542,15 @@ las referencias fusionadas en `init()`, que ya corren dentro de `withIOContext`.
   SeekBar con la etiqueta y el valor. El deslizador de Material3 no se puede fusionar en un padre
   con etiqueta: su nodo es una frontera de fusión propia (`progressSemantics` de foundation usa
   `mergeDescendants`), así que una caja fusionada solo daba un View con etiqueta junto a un SeekBar
-  sin nombre (prueba en el teléfono de la 4a). Por eso la caja que rodea al deslizador lleva ella
-  misma la descripción, `stateDescription`, `progressBarRangeInfo` y `setProgress` (deslizar
-  arriba/abajo con TalkBack y las teclas de volumen lo mueven; `sliderValueForProgress` ajusta el
-  objetivo al rango), y el deslizador de dentro, que sigue respondiendo al tacto, se oculta con
-  `clearAndSetSemantics {}`. La descripción lleva el valor ("Títulos por fila, 4",
+  sin nombre (prueba en el teléfono de la 4a). Una caja que fusiona tampoco sirve: Compose mueve la
+  descripción de un nodo que fusiona y tiene hijos a un hijo falso, así que la prueba final aún
+  vio un SeekBar sin nombre sobre un View con etiqueta y no enfocable. Por eso la caja que rodea al
+  deslizador usa `clearAndSetSemantics`: es una hoja (el deslizador de dentro, que sigue
+  respondiendo al tacto, sale del árbol) y lleva ella misma la descripción, `stateDescription`,
+  `progressBarRangeInfo` y `setProgress` (deslizar arriba/abajo con TalkBack y las teclas de
+  volumen lo mueven; `sliderValueForProgress` ajusta el objetivo al rango). Además refleja el foco
+  de teclado del deslizador (`focused`, `requestFocus`, con su fuente de interacción y un
+  `FocusRequester`), así que es enfocable y las flechas siguen moviendo el deslizador. La descripción lleva el valor ("Títulos por fila, 4",
   `sliderDescription`) porque uiautomator en API 31 no muestra `stateDescription`.
 - **Ajustes › Lector** son `ReaderSettingsCoverScreen` y `ReaderSettingsSubpageScreen(page)`
   (`presentation/more/settings/screen/reader/`). `SettingsReaderScreen.kt` no se edita:

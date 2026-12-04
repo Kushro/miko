@@ -510,12 +510,16 @@ references in `init()`, which already run inside `withIOContext`.
   with the label and the value. The Material3 slider can't be merged into a labelled parent: its
   node is a merge boundary of its own (foundation's `progressSemantics` sets `mergeDescendants`),
   so a merging box only gave a labelled View next to an unlabelled SeekBar (phone test of 4a).
-  The box around the slider therefore carries the description, `stateDescription`,
-  `progressBarRangeInfo` and `setProgress` itself (TalkBack's swipe up/down and the volume keys
-  move it; `sliderValueForProgress` snaps the target to the range), and the slider inside, which
-  still handles touch, is hidden with `clearAndSetSemantics {}`. The description carries the value
-  ("Titles per row, 4", `sliderDescription`) because uiautomator on API 31 doesn't print
-  `stateDescription`.
+  A merging box doesn't work either: Compose moves the description of a merging node that has
+  children into a fake child, so the final retest still saw an unlabelled SeekBar over a
+  labelled, non-focusable View. The box around the slider therefore uses `clearAndSetSemantics`:
+  it is a leaf (the slider inside, which still handles touch, leaves the tree) and carries the
+  description, `stateDescription`, `progressBarRangeInfo` and `setProgress` itself (TalkBack's
+  swipe up/down and the volume keys move it; `sliderValueForProgress` snaps the target to the
+  range). It also mirrors the slider's keyboard focus (`focused`, `requestFocus`, through the
+  slider's interaction source and a `FocusRequester`), so it is focusable and the arrow keys still
+  move the slider. The description carries the value ("Titles per row, 4", `sliderDescription`)
+  because uiautomator on API 31 doesn't print `stateDescription`.
 - **Settings › Reader** is `ReaderSettingsCoverScreen` plus `ReaderSettingsSubpageScreen(page)`
   (`presentation/more/settings/screen/reader/`). `SettingsReaderScreen.kt` is not edited:
   `ReaderSettingsPartition` flattens its `getPreferences()` and assigns each item to a

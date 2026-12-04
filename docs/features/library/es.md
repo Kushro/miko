@@ -29,6 +29,13 @@ Los contadores del título de biblioteca también pueden reflejar el filtro glob
 - Asigna una puntuación local de 1 a 5 o bórrala. Filtra entradas puntuadas/sin puntuar,
   ordénalas por puntuación local o agrúpalas por valor. Las puntuaciones del sitio y
   de los servicios de seguimiento son valores distintos.
+- Las estrellas muestran la puntuación guardada en cuanto se abre el título (`ratingStars` la
+  convierte en estrellas llenas). `MangaScreenModel` empieza las suscripciones de puntuación,
+  etiquetas y tipos de marcador solo cuando la pantalla deja de cargar (`awaitSuccessState`): un
+  valor que llegaba antes se descartaba y, tras `distinctUntilChanged`, no volvía a enviarse, así
+  que una puntuación guardada se veía como estrellas vacías.
+- Abrir un título encontrado con la búsqueda de la biblioteca cierra el teclado (`LibraryTab`,
+  `onClickManga`).
 
 `manga_tags` y `manga_ratings` se crean en `49.sqm`. Las etiquetas son únicas por manga
 sin distinguir mayúsculas; `rename` utiliza `UPDATE OR REPLACE` ante colisiones.
@@ -243,7 +250,9 @@ pantallas vacías antiguas cambian también.
   deja el diálogo abierto (los modelos de las pantallas de categorías, etiquetas de orden y presets
   conservan el diálogo abierto cuando su lista cambia). El campo conserva su pista ("Un nombre por
   línea para añadir varias" donde se acepta una lista); "Escribe un nombre" es un error que solo
-  aparece al enviar el campo vacío; en Biblioteca › Categorías una lista pegada (un nombre por línea) añade todos los
+  aparece al enviar el campo vacío. El diálogo de renombrar (categorías, presets de fuentes) sigue
+  la misma regla: sin la pista "*necesaria", **Hecho** con el campo vacío muestra "Escribe un
+  nombre" y un nombre en blanco no se guarda (`renameFieldMessage`); en Biblioteca › Categorías una lista pegada (un nombre por línea) añade todos los
   nombres, en orden (`parseCategoryNames`, `CategoryScreenModel.createCategories`). Los nombres que
   ya existen se omiten y se cuentan.
 - **Borrar**: el diálogo de la biblioteca dice qué pasa con los títulos ("Los 21 títulos de

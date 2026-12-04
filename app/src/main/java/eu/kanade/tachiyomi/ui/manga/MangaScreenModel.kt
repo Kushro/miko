@@ -101,6 +101,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapConcat
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -339,6 +340,12 @@ class MangaScreenModel(
         }
     }
 
+    // MIKO --> suspends until the first State.Success, so a subscription doesn't lose its first value
+    private suspend fun awaitSuccessState() {
+        state.first { it is State.Success }
+    }
+    // MIKO <--
+
     init {
         screenModelScope.launchIO {
             getMangaAndChapters.subscribe(mangaId, applyFilter = true).distinctUntilChanged()
@@ -448,7 +455,11 @@ class MangaScreenModel(
         // KMK <--
 
         // MIKO -->
+        // These start once the screen has left Loading: updateSuccessState drops a value that
+        // arrives earlier, and distinctUntilChanged never sends it again (a stored rating showed as
+        // empty stars until it changed).
         screenModelScope.launchIO {
+            awaitSuccessState()
             getMangaTags.subscribe(mangaId)
                 .flowWithLifecycle(lifecycle)
                 .distinctUntilChanged()
@@ -458,6 +469,7 @@ class MangaScreenModel(
         }
 
         screenModelScope.launchIO {
+            awaitSuccessState()
             getMangaRating.subscribe(mangaId)
                 .flowWithLifecycle(lifecycle)
                 .distinctUntilChanged()
@@ -469,6 +481,7 @@ class MangaScreenModel(
         screenModelScope.launchIO {
             // Library-wide (keyed by chapter id, only non-generic kinds): a merged entry lists the
             // chapters of its child mangas, which a per-manga subscription would miss.
+            awaitSuccessState()
             getChapterBookmarkTypes.subscribeAll()
                 .flowWithLifecycle(lifecycle)
                 .distinctUntilChanged()

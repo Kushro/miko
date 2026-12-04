@@ -62,6 +62,7 @@ fun MangaRatingRow(
     } else {
         stringResource(MKMR.strings.rating_state, localRating)
     }
+    val filled = ratingStars(localRating)
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -85,7 +86,7 @@ fun MangaRatingRow(
                     contentDescription = label
                     stateDescription = state
                     progressBarRangeInfo = ProgressBarRangeInfo(
-                        current = (localRating ?: 0).toFloat(),
+                        current = filled.count { it }.toFloat(),
                         range = 0f..MAX_RATING.toFloat(),
                         steps = MAX_RATING - 1,
                     )
@@ -105,7 +106,7 @@ fun MangaRatingRow(
                 },
             ) {
                 for (star in 1..MAX_RATING) {
-                    val selected = localRating != null && star <= localRating
+                    val selected = filled[star - 1]
                     Box(
                         modifier = Modifier
                             .size(STAR_SEGMENT)
@@ -145,6 +146,15 @@ fun MangaRatingRow(
 
 /** Tapping the star that is already the rating clears it; any other star sets that value. */
 internal fun ratingAfterTap(current: Int?, star: Int): Int? = if (current == star) null else star
+
+/**
+ * Which of the five stars are filled for a stored rating: the first [rating] of them. No rating
+ * (null) or 0 fills none; a value outside 1..5 (an old backup, a bad import) is clamped.
+ */
+internal fun ratingStars(rating: Int?): List<Boolean> {
+    val filled = (rating ?: 0).coerceIn(0, MAX_RATING)
+    return List(MAX_RATING) { index -> index < filled }
+}
 
 /** TalkBack's slider value back to a rating: rounded, kept in 0..5, and 0 means no rating. */
 internal fun ratingFromProgress(value: Float): Int? {

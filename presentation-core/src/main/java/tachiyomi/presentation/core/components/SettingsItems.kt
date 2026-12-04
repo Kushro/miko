@@ -1,5 +1,7 @@
 package tachiyomi.presentation.core.components
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,6 +46,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -52,8 +56,9 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.focused
 import androidx.compose.ui.semantics.progressBarRangeInfo
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.requestFocus
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.state.ToggleableState
@@ -287,24 +292,36 @@ fun BaseSliderItem(
             // MIKO -->
         },
         bottom = {
-            // R4.8 + phone test of 4a: one focus stop of at least 48 dp that is a real SeekBar,
-            // with the label and value. The Material3 Slider can't be merged into a labelled
-            // parent: its node is a merge boundary of its own (foundation's progressSemantics uses
-            // mergeDescendants), so a merging Box only produced a labelled View next to an
-            // unlabelled SeekBar. Instead the Box *is* the slider for accessibility: it carries the
-            // range and the set-progress action (TalkBack's swipe up/down and volume keys), and
-            // the Slider inside it, which still handles touch, is hidden from the tree.
+            // R4.8 + phone tests of 4a and the final retest: one focus stop of at least 48 dp that
+            // is a real SeekBar, with the label and value. The Material3 Slider can't be merged
+            // into a labelled parent: its node is a merge boundary of its own (foundation's
+            // progressSemantics uses mergeDescendants). A merging Box doesn't work either: Compose
+            // moves the description of a merging node that has children into a fake child, so
+            // the dump showed an unlabelled SeekBar over a labelled, non-focusable View. So the
+            // Box *clears* its children instead (the Slider, which still handles touch, leaves the
+            // tree) and is a leaf that carries everything: description, value, range, the
+            // set-progress action (TalkBack's swipe up/down and volume keys), and the focus of the
+            // Slider it stands for, so it is focusable and keyboard focus still lands on the
+            // Slider, whose arrow keys move it.
             val first = valueRange.first
             val last = valueRange.last
+            val sliderInteraction = remember { MutableInteractionSource() }
+            val sliderFocused by sliderInteraction.collectIsFocusedAsState()
+            val sliderFocus = remember { FocusRequester() }
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = SettingRowDefaults.MinHeight)
-                    .semantics(mergeDescendants = true) {
+                    .clearAndSetSemantics {
                         // The value is in the description too: uiautomator on API 31 doesn't
                         // print stateDescription (TalkBack reads it).
                         contentDescription = sliderDescription(sliderLabel, valueString)
                         stateDescription = valueString
+                        focused = sliderFocused
+                        requestFocus {
+                            sliderFocus.requestFocus()
+                            true
+                        }
                         progressBarRangeInfo = ProgressBarRangeInfo(
                             current = value.toFloat(),
                             range = first.toFloat()..maxOf(first, last).toFloat(),
@@ -334,7 +351,8 @@ fun BaseSliderItem(
                     // MIKO --> the Box above is the accessible slider
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clearAndSetSemantics {},
+                        .focusRequester(sliderFocus),
+                    interactionSource = sliderInteraction,
                     // MIKO <--
                 )
                 // MIKO -->

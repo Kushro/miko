@@ -26,6 +26,11 @@ remain global. Library title counts can still reflect the global filter.
   and group entries by local tags. Untagged entries have their own group.
 - Set a local rating from 1 to 5 or clear it. Filter rated/unrated manga, sort by
   local rating or group by score. Site ratings and tracker ratings are separate values.
+- The stars show the stored rating as soon as the title opens (`ratingStars` maps it to filled
+  stars). `MangaScreenModel` starts the rating, tag and bookmark-kind subscriptions only once the
+  screen has left Loading (`awaitSuccessState`): a value that arrived earlier was dropped and,
+  behind `distinctUntilChanged`, never sent again, so a stored rating showed as empty stars.
+- Opening a title found with the library search closes the keyboard (`LibraryTab`, `onClickManga`).
 
 `manga_tags` and `manga_ratings` are introduced in `49.sqm`. Tag uniqueness is
 case-insensitive per manga; `rename` uses `UPDATE OR REPLACE` to handle collisions.
@@ -221,7 +226,9 @@ signature and only takes its face from `emptyStateFace`, so every older empty sc
 - **Add category**: the keyboard's **Done** adds; **Add another** adds, clears the field and keeps
   the dialog open (the category, sort-tag and preset screen models keep the open dialog when their
   list updates). The field keeps its hint ("One name per line to add several" where a list is
-  accepted); "Write a name" is an error shown only after submitting an empty field;
+  accepted); "Write a name" is an error shown only after submitting an empty field. The rename
+  dialog (categories, source presets) follows the same rule: no "*required" hint, **Done** on an
+  empty field shows "Write a name", and a blank name can't be saved (`renameFieldMessage`);
   in Library › Categories a pasted list (one name per line) adds every name, in order
   (`parseCategoryNames`, `CategoryScreenModel.createCategories`). Existing names are skipped and
   counted.
