@@ -25,13 +25,13 @@
     <string name="kotatsu_source_badge">Fuente integrada</string>
 
     <!-- Presets de fuentes (un preset es una categoría de fuentes usada como filtro exclusivo) -->
-    <string name="source_presets">Presets de fuentes</string>
+    <string name="source_presets">Grupos de fuentes</string>
     <string name="source_preset_all">Todas las fuentes</string>
-    <string name="source_preset_manage">Gestionar presets…</string>
-    <string name="source_preset_active">Preset: %1$s</string>
-    <string name="source_preset_add_to_new">Agregar a preset nuevo…</string>
-    <string name="source_preset_empty">Este preset no tiene fuentes</string>
-    <string name="source_preset_created_and_added">Preset creado y fuente agregada</string>
+    <string name="source_preset_manage">Gestionar grupos…</string>
+    <string name="source_preset_active">Grupo: %1$s</string>
+    <string name="source_preset_add_to_new">Añadir a un grupo nuevo…</string>
+    <string name="source_preset_empty">Este grupo no tiene fuentes</string>
+    <string name="source_preset_created_and_added">Grupo creado y fuente añadida</string>
 
     <!-- Descargas: programación, límites y cuota (portado de Futon) -->
     <string name="pref_category_download_scheduling">Programación y límites</string>
@@ -44,7 +44,7 @@
     <string name="pref_download_speed_limit">Límite de velocidad de descarga</string>
     <string name="pref_download_speed_limit_summary">Compartido por todas las descargas simultáneas. 0 = sin límite</string>
     <string name="download_speed_limit_unlimited">Sin límite</string>
-    <string name="download_speed_limit_value">%1$s KiB/s</string>
+    <string name="download_speed_limit_value">%1$s KB/s</string>
     <string name="pref_download_storage_quota">Cuota de almacenamiento para descargas</string>
     <string name="pref_download_storage_quota_summary">En MiB. Al superarla se borran primero los capítulos descargados más antiguos. 0 = sin cuota</string>
     <string name="download_storage_quota_dialog_hint">MiB (0 = sin cuota)</string>
@@ -145,7 +145,6 @@
     <string name="sources_collapsible_groups">Grupos colapsables</string>
     <string name="sources_show_feature_chips">Mostrar iconos de capacidades</string>
     <string name="sources_show_kind_badge">Mostrar badge de tipo de fuente</string>
-    <string name="sources_count">%1$d fuentes</string>
     <string name="action_display_source_kind_badge">Badge de tipo de fuente</string>
 
     <!-- Orden/ocultar leídos en historial, tags locales, rating local, marcadores de página (C9) -->
@@ -294,7 +293,7 @@
     <string name="comments_open_image">Abrir imagen</string>
 
     <!-- C12: chips de presets en la búsqueda global -->
-    <string name="source_preset_search_stale">El preset “%1$s” ya no existe — se muestran todas las fuentes</string>
+    <string name="source_preset_search_stale">El grupo “%1$s” ya no existe: se muestran todas las fuentes</string>
 
     <!-- C12: pestaña "Especial" de la biblioteca (ajustes independientes por categoría) -->
     <string name="action_special">Especial</string>
@@ -661,7 +660,7 @@
 
     <!-- R0.12: fuentes integradas para adultos ocultas por defecto -->
     <string name="pref_show_adult_built_in_sources">Mostrar fuentes integradas para adultos</string>
-    <string name="pref_show_adult_built_in_sources_summary">Las fuentes integradas marcadas como +18 no aparecen salvo que las ancles o las añadas a un preset</string>
+    <string name="pref_show_adult_built_in_sources_summary">Las fuentes integradas marcadas como +18 no aparecen salvo que las ancles o las añadas a un grupo</string>
 
     <!-- R0.13: subpestaña de Explorar, distinta de la pestaña Novedades -->
     <string name="browse_feed_label">Portada</string>
@@ -952,7 +951,7 @@
     <string name="categories_empty_hint">Aún no tienes categorías. Toca Añadir para crear una y ordenar tu biblioteca.</string>
     <string name="sort_tags_empty_hint">Aún no tienes etiquetas de orden. Toca Añadir para crear una y ordenar tu biblioteca por etiquetas.</string>
     <string name="biometric_times_empty_hint">Aún no tienes horarios de bloqueo. Toca Añadir para elegir cuándo se bloquea la app.</string>
-    <string name="source_presets_empty_hint">Aún no tienes presets. Un preset agrupa fuentes para que la pestaña Fuentes y la búsqueda global muestren solo esas. Toca Añadir para crear uno.</string>
+    <string name="source_presets_empty_hint">Aún no tienes grupos de fuentes. Un grupo reúne fuentes para que la pestaña Fuentes y la búsqueda global muestren solo esas. Toca Añadir para crear uno.</string>
     <string name="saved_searches_hold_to_delete">Mantén pulsada una búsqueda para borrarla.</string>
     <string name="saved_search_delete_title">¿Borrar esta búsqueda guardada?</string>
     <string name="locked_title">%1$s está bloqueada</string>
@@ -965,9 +964,9 @@
     <string name="category_default_name">Predeterminada</string>
     <string name="category_show">Mostrar categoría</string>
     <string name="category_delete_no_titles">«%1$s» no tiene títulos. Solo se borra la categoría.</string>
-    <string name="source_preset_add">Añadir preset</string>
-    <string name="source_preset_delete">Borrar preset</string>
-    <string name="source_preset_delete_confirm">¿Borrar el preset «%1$s»? Sus fuentes siguen instaladas.</string>
+    <string name="source_preset_add">Nuevo grupo</string>
+    <string name="source_preset_delete">Borrar grupo</string>
+    <string name="source_preset_delete_confirm">¿Borrar el grupo «%1$s»? Sus fuentes siguen instaladas.</string>
     <string name="filter_bookmarked_chapters">Con marcador</string>
     <string name="download_bookmarked_chapters">Capítulos con marcador</string>
     <!-- Fase 4a, R4.8 y R4.3: detalles del título -->
@@ -988,7 +987,7 @@
     <!-- Phone test of 4a -->
     <string name="enhance_cover_blank">La portada mejorada salió en blanco, así que se queda la original</string>
     <string name="category_name_required">Escribe un nombre</string>
-    <string name="source_preset_rename">Renombrar preset</string>
+    <string name="source_preset_rename">Renombrar grupo</string>
     <!-- R4.5: library settings sheet -->
     <string name="library_sheet_tab_filter">Filtros</string>
     <string name="library_sheet_tab_sort">Orden</string>
@@ -1021,4 +1020,31 @@
     <string name="stats_titles_local_source">De la fuente local</string>
     <string name="stats_titles_footnote">Empezados: con al menos un capítulo abierto. Con descargas: con al menos un capítulo en este dispositivo, aunque falten otros.</string>
     <string name="stats_chapters_footnote">Descargados cuenta todos los capítulos guardados en este dispositivo, también los de títulos fuera de tu biblioteca.</string>
+    <!-- Fase 4c: pendientes de R3.3 (textos de Ajustes) -->
+    <string name="backup_saved_searches_feeds">Búsquedas guardadas y novedades</string>
+    <string name="backup_action_create">Crear copia</string>
+    <string name="backup_action_restore">Restaurar</string>
+    <string name="sync_now_needs_server">Configura el servidor primero: añade la dirección WebDAV (https://…)</string>
+    <string name="pref_cover_colors">Colores de la portada</string>
+    <string name="pref_cover_colors_style">Estilo de colores</string>
+    <string name="pref_custom_theme_style_row">Estilo del tema personalizado</string>
+    <string name="theme_custom_short">Personalizado</string>
+    <string name="source_group_add_to">Añadir al grupo…</string>
+    <string name="app_language_search_hint">Buscar idioma</string>
+    <string name="download_quota_none">Sin cuota</string>
+    <string name="download_quota_gb">%1$d GB</string>
+    <string name="download_quota_dialog_body">Cuando las descargas llegan a la cuota, se borran primero los capítulos descargados más antiguos.</string>
+    <string name="download_quota_in_use">Las descargas ocupan ahora %1$s</string>
+    <string name="download_quota_below_usage">Menos de lo que ocupan ahora las descargas</string>
+    <string name="download_speed_limit_value_mb">%1$s MB/s</string>
+    <!-- Phase 4c phone fixes: WebDAV rows and history filter -->
+    <string name="sync_webdav_url">Dirección del servidor WebDAV</string>
+    <string name="sync_webdav_url_summary">La dirección https:// de tu servidor WebDAV</string>
+    <string name="sync_webdav_username">Nombre de usuario</string>
+    <string name="sync_webdav_username_summary">El nombre de usuario de tu cuenta WebDAV</string>
+    <string name="sync_webdav_password">Contraseña</string>
+    <string name="sync_webdav_password_summary">La contraseña de tu cuenta WebDAV</string>
+    <string name="sync_webdav_folder">Carpeta WebDAV</string>
+    <string name="sync_webdav_folder_summary">Los datos de sincronización se guardan en esta carpeta del servidor</string>
+    <string name="history_filter_outside_library">Fuera de la biblioteca</string>
 </resources>

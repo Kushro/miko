@@ -12,13 +12,16 @@
   ~ Secondary #775652
   ~ Tertiary #705C2E
   ~ Neutral #857371
+  ~
+  ~ R4.1: primaryContainer, inversePrimary, error and onError differ from the generated set so
+  ~ primary and error are no longer the same colour; keep in step with TachiyomiColorScheme.kt.
 -->
 <resources>
     <color name="tachiyomi_primary">#FFB4AB</color>
     <color name="tachiyomi_onPrimary">#690005</color>
-    <color name="tachiyomi_primaryContainer">#93000A</color>
+    <color name="tachiyomi_primaryContainer">#7A2E28</color>
     <color name="tachiyomi_onPrimaryContainer">#FFDAD6</color>
-    <color name="tachiyomi_inversePrimary">#C62828</color>
+    <color name="tachiyomi_inversePrimary">#B3261E</color>
     <color name="tachiyomi_secondary">#E7BDB8</color>
     <color name="tachiyomi_onSecondary">#442926</color>
     <color name="tachiyomi_secondaryContainer">#5D3F3B</color>
@@ -36,8 +39,8 @@
     <color name="tachiyomi_surfaceTint">#FFB4AB</color>
     <color name="tachiyomi_inverseSurface">#F1DEDC</color>
     <color name="tachiyomi_inverseOnSurface">#362F2E</color>
-    <color name="tachiyomi_error">#FFB4AB</color>
-    <color name="tachiyomi_onError">#690005</color>
+    <color name="tachiyomi_error">#FF5449</color>
+    <color name="tachiyomi_onError">#2D0001</color>
     <color name="tachiyomi_errorContainer">#93000A</color>
     <color name="tachiyomi_onErrorContainer">#FFDAD6</color>
     <color name="tachiyomi_outline">#A08C8A</color>

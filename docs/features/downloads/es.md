@@ -19,11 +19,17 @@ programa la reanudación con una restricción de carga o un retraso.
 
 ## Velocidad y almacenamiento
 
-- La velocidad es un límite global en KiB/s; cero significa sin límite.
+- La velocidad es un límite global que se elige de una lista: Sin límite, 256 o 512 KB/s,
+  1, 2, 4 u 8 MB/s (se guarda en KiB/s, 0 = sin límite). La fila muestra solo el valor elegido.
   `DownloadThrottle` usa un único depósito de tokens con ráfaga de un segundo,
   compartido entre descargas. Los cambios se aplican al momento. Limita la copia
   de imágenes en bloques de 8 KiB, no el cliente OkHttp compartido, sin afectar al lector.
-- La cuota se mide en MiB; cero la desactiva. Incluye directorios de capítulos y
+- Cuota de almacenamiento: el diálogo explica qué pasa al alcanzarla, muestra lo que ocupan
+  ahora las descargas y ofrece Sin cuota, 1, 2, 5, 10, 20, 50 y 100 GB. Un tamaño menor que lo
+  ocupado se ve pero no se puede elegir. Una cuota escrita antes de que existieran los valores
+  conserva su propia fila, así que nadie la pierde. Se guarda en MiB
+  (`download_storage_quota_mb`, 1 GB = 1024 MiB, 0 = sin cuota; `DownloadLimitChoices`, con la
+  prueba `DownloadLimitChoicesTest`). Incluye directorios de capítulos y
   archivos CBZ. `DownloadCache` memoriza tamaños y los invalida al cambiar el índice.
 - `DownloadQuotaEnforcer` selecciona las descargas más antiguas por modificación del
   archivo o fecha de obtención, con el ID de capítulo como desempate. Borra solo lo
@@ -34,7 +40,7 @@ programa la reanudación con una restricción de carga o un retraso.
 La cuota se comprueba antes de iniciar un capítulo y tras completarlo, con un retardo
 agrupado de cinco segundos. El borrado es asíncrono y la espera por el índice es
 limitada. Cambiar la cuota no borra archivos por sí solo. La tarjeta de uso no sigue
-el progreso en vivo; el diálogo rechaza cuotas inferiores al uso actual.
+el progreso en vivo.
 
 ## Descargar capítulos no leídos de la biblioteca
 

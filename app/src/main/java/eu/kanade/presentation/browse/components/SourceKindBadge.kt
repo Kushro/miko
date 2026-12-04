@@ -1,6 +1,7 @@
 package eu.kanade.presentation.browse.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -40,6 +41,7 @@ import eu.kanade.domain.source.model.SourceFeature
 import eu.kanade.domain.source.model.SourceKind
 import tachiyomi.presentation.core.components.Badge
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.theme.mikoColors
 
 /*
  * MIKO — shared visuals for source kinds and features. Used by the Sources tab, library covers,
@@ -57,27 +59,44 @@ val SourceKind.icon: ImageVector
         SourceKind.NOT_INSTALLED -> Icons.Outlined.Warning
     }
 
+/*
+ * R4.1 (DESIGN-target "Chips de tipo de fuente"): no kind uses `primary` or `errorContainer`.
+ * EXT+ used to be primary and NOT INSTALLED errorContainer, which in dark "Original" were the
+ * same red; BUILT-IN+ used `tertiary`, the downloaded-badge colour on the same covers.
+ */
+
 /** Container colour of a [SourceKind] (badge background). */
 @Composable
 fun SourceKind.containerColor(): Color = when (this) {
     SourceKind.LOCAL -> MaterialTheme.colorScheme.surfaceVariant
-    SourceKind.BUILT_IN -> MaterialTheme.colorScheme.tertiaryContainer
-    SourceKind.BUILT_IN_DEDICATED -> MaterialTheme.colorScheme.tertiary
+    SourceKind.BUILT_IN -> MaterialTheme.colorScheme.surfaceContainerHighest
+    SourceKind.BUILT_IN_DEDICATED -> MaterialTheme.colorScheme.tertiaryContainer
     SourceKind.EXTENSION -> MaterialTheme.colorScheme.secondaryContainer
-    SourceKind.EXTENSION_ENHANCED -> MaterialTheme.colorScheme.primary
-    SourceKind.NOT_INSTALLED -> MaterialTheme.colorScheme.errorContainer
+    SourceKind.EXTENSION_ENHANCED -> MaterialTheme.colorScheme.secondary
+    SourceKind.NOT_INSTALLED -> MaterialTheme.colorScheme.surface
 }
 
 /** Content colour of a [SourceKind] (badge foreground). */
 @Composable
 fun SourceKind.contentColor(): Color = when (this) {
     SourceKind.LOCAL -> MaterialTheme.colorScheme.onSurfaceVariant
-    SourceKind.BUILT_IN -> MaterialTheme.colorScheme.onTertiaryContainer
-    SourceKind.BUILT_IN_DEDICATED -> MaterialTheme.colorScheme.onTertiary
+    SourceKind.BUILT_IN -> MaterialTheme.colorScheme.onSurface
+    SourceKind.BUILT_IN_DEDICATED -> MaterialTheme.colorScheme.onTertiaryContainer
     SourceKind.EXTENSION -> MaterialTheme.colorScheme.onSecondaryContainer
-    SourceKind.EXTENSION_ENHANCED -> MaterialTheme.colorScheme.onPrimary
-    SourceKind.NOT_INSTALLED -> MaterialTheme.colorScheme.onErrorContainer
+    SourceKind.EXTENSION_ENHANCED -> MaterialTheme.colorScheme.onSecondary
+    SourceKind.NOT_INSTALLED -> MaterialTheme.colorScheme.onSurfaceVariant
 }
+
+/** Icon colour of a [SourceKind]: the warning glyph of NOT INSTALLED carries the warning role. */
+@Composable
+fun SourceKind.iconColor(): Color = when (this) {
+    SourceKind.NOT_INSTALLED -> MaterialTheme.mikoColors.warning
+    else -> contentColor()
+}
+
+/** Kinds whose container is close to the surface get an `outline` border to stay visible. */
+private val SourceKind.hasOutline: Boolean
+    get() = this == SourceKind.BUILT_IN || this == SourceKind.NOT_INSTALLED
 
 /** Icon representing a [SourceFeature]. */
 val SourceFeature.icon: ImageVector
@@ -112,6 +131,13 @@ fun SourceKindBadge(
         modifier = modifier
             .clip(MaterialTheme.shapes.extraSmall)
             .background(kind.containerColor())
+            .then(
+                if (kind.hasOutline) {
+                    Modifier.border(1.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.extraSmall)
+                } else {
+                    Modifier
+                },
+            )
             .padding(horizontal = 4.dp, vertical = 1.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(2.dp),
@@ -119,7 +145,7 @@ fun SourceKindBadge(
         Icon(
             imageVector = kind.icon,
             contentDescription = stringResource(kind.titleRes),
-            tint = kind.contentColor(),
+            tint = kind.iconColor(),
             modifier = Modifier.size(12.dp),
         )
         if (!compact) {
@@ -140,7 +166,7 @@ fun SourceKindCoverBadge(kind: SourceKind) {
     Badge(
         imageVector = kind.icon,
         color = kind.containerColor(),
-        iconColor = kind.contentColor(),
+        iconColor = kind.iconColor(),
     )
 }
 

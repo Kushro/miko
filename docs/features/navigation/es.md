@@ -14,7 +14,9 @@ controla la barra inferior del teléfono y la barra lateral de tablets.
 | `CUSTOM` (predeterminado anterior) | Personalizada | Orden MIHON, con Novedades e Historial opcionales |
 
 Los nombres del enum son internos; el diálogo nombra los diseños por lo que hacen, no
-por otras apps. `STANDARD` deja la barra en cinco destinos, el máximo de Material 3,
+por otras apps. Cada diseño es una fila de opción con el nombre en la primera línea y sus
+pestañas en la segunda, separadas 8 dp (`NavPresetPreferenceWidget`); la fila de ajustes
+muestra solo el nombre. `STANDARD` deja la barra en cinco destinos, el máximo de Material 3,
 para que las etiquetas quepan con letra grande. Momentos pasa a la primera fila de
 Más, a un toque.
 

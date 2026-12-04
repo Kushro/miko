@@ -91,13 +91,16 @@ object SettingsBrowseScreen : SearchableSettings {
                         val count by sourcePreferences.sourcesTabCategories().collectAsState()
                         // MIKO -->
                         val activePreset by sourcePreferences.activeSourcePreset().collectAsState()
+                        // §3.11: source categories are "Source groups"
                         val categoriesSubtitle =
-                            pluralStringResource(MR.plurals.num_categories, count.size, count.size)
+                            pluralStringResource(MKMR.plurals.num_source_groups, count.size, count.size)
                         val activePresetSubtitle =
                             stringResource(MKMR.strings.source_preset_active, activePreset)
                         // MIKO <--
                         Preference.PreferenceItem.TextPreference(
-                            title = stringResource(MR.strings.action_edit_categories),
+                            // MIKO -->
+                            title = stringResource(MKMR.strings.source_presets),
+                            // MIKO <--
                             // MIKO -->
                             subtitle = if (activePreset.isEmpty()) {
                                 categoriesSubtitle

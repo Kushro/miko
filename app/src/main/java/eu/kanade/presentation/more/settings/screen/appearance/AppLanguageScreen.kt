@@ -2,10 +2,7 @@ package eu.kanade.presentation.more.settings.screen.appearance
 
 import android.content.Context
 import androidx.appcompat.app.AppCompatDelegate
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -19,16 +16,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.unit.dp
 import androidx.core.os.LocaleListCompat
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
-import eu.kanade.domain.extension.interactor.GetExtensionLanguages.Companion.getLanguageIconID
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.R
@@ -38,7 +32,9 @@ import kotlinx.collections.immutable.toImmutableList
 import org.xmlpull.v1.XmlPullParser
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.components.SettingRowControl
 import tachiyomi.presentation.core.components.material.Scaffold
+import tachiyomi.presentation.core.components.settingRowSemantics
 import tachiyomi.presentation.core.i18n.stringResource
 
 class AppLanguageScreen : Screen() {
@@ -52,6 +48,13 @@ class AppLanguageScreen : Screen() {
         var currentLanguage by remember {
             mutableStateOf(AppCompatDelegate.getApplicationLocales().get(0)?.toLanguageTag() ?: "")
         }
+
+        // MIKO --> C3-42
+        var query by rememberSaveable { mutableStateOf("") }
+        val shownLangs = remember(langs, query) {
+            langs.filter { languageMatches(query, listOf(it.displayName, it.localizedDisplayName, it.langTag)) }
+        }
+        // MIKO <--
 
         LaunchedEffect(currentLanguage) {
             val locale = if (currentLanguage.isEmpty()) {
@@ -74,11 +77,21 @@ class AppLanguageScreen : Screen() {
             LazyColumn(
                 modifier = Modifier.padding(contentPadding),
             ) {
-                items(langs) {
+                // MIKO -->
+                item(key = "search") {
+                    AppLanguageSearchField(query = query, onQueryChange = { query = it })
+                }
+                // MIKO <--
+                items(shownLangs) {
+                    // MIKO: filtered by the search field
                     ListItem(
-                        modifier = Modifier.clickable {
-                            currentLanguage = it.langTag
-                        },
+                        // MIKO --> one radio stop per language, its state read out
+                        modifier = Modifier.settingRowSemantics(
+                            control = SettingRowControl.Radio(selected = currentLanguage == it.langTag),
+                            enabled = true,
+                            onClick = { currentLanguage = it.langTag },
+                        ),
+                        // MIKO <--
                         headlineContent = { Text(it.displayName) },
                         supportingContent = {
                             it.localizedDisplayName?.let {
@@ -86,17 +99,9 @@ class AppLanguageScreen : Screen() {
                             }
                         },
                         // KMK -->
-                        leadingContent = {
-                            val iconResId = getLanguageIconID(it.langTag) ?: R.drawable.globe
-                            Icon(
-                                painter = painterResource(id = iconResId),
-                                tint = Color.Unspecified,
-                                contentDescription = it.langTag,
-                                modifier = Modifier
-                                    .width(48.dp)
-                                    .height(32.dp),
-                            )
-                        },
+                        // MIKO --> C3-42: no flag. Català, Euskara and Español shared the Spanish one,
+                        // and TalkBack read the raw tag ("ca", "ceb") as its description.
+                        // MIKO <--
                         // KMK <--
                         trailingContent = {
                             if (currentLanguage == it.langTag) {

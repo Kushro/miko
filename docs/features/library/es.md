@@ -29,6 +29,13 @@ Los contadores del título de biblioteca también pueden reflejar el filtro glob
 - Asigna una puntuación local de 1 a 5 o bórrala. Filtra entradas puntuadas/sin puntuar,
   ordénalas por puntuación local o agrúpalas por valor. Las puntuaciones del sitio y
   de los servicios de seguimiento son valores distintos.
+- Las estrellas muestran la puntuación guardada en cuanto se abre el título (`ratingStars` la
+  convierte en estrellas llenas). `MangaScreenModel` empieza las suscripciones de puntuación,
+  etiquetas y tipos de marcador solo cuando la pantalla deja de cargar (`awaitSuccessState`): un
+  valor que llegaba antes se descartaba y, tras `distinctUntilChanged`, no volvía a enviarse, así
+  que una puntuación guardada se veía como estrellas vacías.
+- Abrir un título encontrado con la búsqueda de la biblioteca cierra el teclado (`LibraryTab`,
+  `onClickManga`).
 
 `manga_tags` y `manga_ratings` se crean en `49.sqm`. Las etiquetas son únicas por manga
 sin distinguir mayúsculas; `rename` utiliza `UPDATE OR REPLACE` ante colisiones.
@@ -243,7 +250,9 @@ pantallas vacías antiguas cambian también.
   deja el diálogo abierto (los modelos de las pantallas de categorías, etiquetas de orden y presets
   conservan el diálogo abierto cuando su lista cambia). El campo conserva su pista ("Un nombre por
   línea para añadir varias" donde se acepta una lista); "Escribe un nombre" es un error que solo
-  aparece al enviar el campo vacío; en Biblioteca › Categorías una lista pegada (un nombre por línea) añade todos los
+  aparece al enviar el campo vacío. El diálogo de renombrar (categorías, presets de fuentes) sigue
+  la misma regla: sin la pista "*necesaria", **Hecho** con el campo vacío muestra "Escribe un
+  nombre" y un nombre en blanco no se guarda (`renameFieldMessage`); en Biblioteca › Categorías una lista pegada (un nombre por línea) añade todos los
   nombres, en orden (`parseCategoryNames`, `CategoryScreenModel.createCategories`). Los nombres que
   ya existen se omiten y se cuentan.
 - **Borrar**: el diálogo de la biblioteca dice qué pasa con los títulos ("Los 21 títulos de
@@ -294,13 +303,21 @@ el aspecto heredado porque el parámetro vale null por defecto.
 - **Cerrar.** Solo el asa arrastra la hoja para cerrarla (un toque en ella también la cierra y
   TalkBack la lee como "Cerrar"); desplazar una página ya no la cierra. Tocar fuera y Atrás siguen
   cerrándola.
-- **Pestañas.** Desplazables, nunca cortadas, con etiquetas cortas: Filtros, Orden, Vista, Grupos,
-  Especial (`MKMR.library_sheet_tab_*`).
+- **Pestañas.** Etiquetas cortas: Filtros, Orden, Vista, Grupos, Especial
+  (`MKMR.library_sheet_tab_*`). Las etiquetas se miden con la escala de fuente actual; si caben
+  (`sheetTabsFit`: etiqueta más 8 dp a cada lado) las pestañas se reparten la fila en proporción
+  a su etiqueta, así que ninguna queda cortada en un borde (con escala 1,3 la fila desplazable de
+  Material, con 90 dp mínimos y 16 dp de margen por pestaña, cortaba "Especial" y "Filtros"). Solo
+  si las etiquetas no caben de ninguna forma la fila pasa a desplazarse.
 - **Alcance.** En una categoría "especial" cada página empieza con "Editando: Leyendo (ajustes
   propios)" y la pestaña Especial lleva un glifo que se lee "Categoría con ajustes propios". La
   página Vista avisa de que las insignias y las pestañas se aplican a todas las categorías.
 - **Filtros.** Una leyenda bajo las pestañas ("Toca una vez para incluir, dos para excluir"); las
-  filas son `TriStateItem` (`SettingRow`) y anuncian Incluido / Excluido. La fila del filtro de
+  filas son `TriStateItem` (`SettingRow`) y anuncian Incluido / Excluido / No (`stateDescription`).
+  Antes de API 36 Android solo tiene un `checked` booleano, así que Excluido y No salen ambos como
+  `checked=false` en un volcado; la fila expone además `tristate_included` / `tristate_excluded`
+  / `tristate_off` como id de recurso (`triStateRowTag`, `testTagsAsResourceId`), que uiautomator
+  imprime y TalkBack ignora. La fila del filtro de
   categorías también es un `SettingRow`.
 - **Recuentos.** "Mostrar el número de elementos" está activo por defecto con más de cinco
   categorías, solo mientras la preferencia no se haya tocado nunca

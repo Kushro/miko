@@ -180,4 +180,14 @@
         <item quantity="one">%1$d chapter bookmarked</item>
         <item quantity="other">%1$d chapters bookmarked</item>
     </plurals>
+    <!-- Phase 4c: source groups (§3.11) -->
+    <plurals name="num_source_groups">
+        <item quantity="one">%1$d group</item>
+        <item quantity="other">%1$d groups</item>
+    </plurals>
+    <!-- Phase 4c phone fixes: Sources group header count -->
+    <plurals name="sources_header_count">
+        <item quantity="one">%1$d source</item>
+        <item quantity="other">%1$d sources</item>
+    </plurals>
 </resources>

@@ -3,7 +3,6 @@ package eu.kanade.tachiyomi.data.backup.create
 import dev.icerock.moko.resources.StringResource
 import kotlinx.collections.immutable.persistentListOf
 import tachiyomi.i18n.MR
-import tachiyomi.i18n.kmk.KMR
 import tachiyomi.i18n.miko.MKMR
 import tachiyomi.i18n.sy.SYMR
 
@@ -95,7 +94,9 @@ data class BackupOptions(
             ),
             Entry(
                 // KMK-->
-                label = KMR.strings.saved_searches_feeds,
+                // MIKO --> C3-35: the inherited Spanish text read "Búsquedas guardadas & Menos"
+                label = MKMR.strings.backup_saved_searches_feeds,
+                // MIKO <--
                 // KMK <--
                 getter = BackupOptions::savedSearchesFeeds,
                 setter = { options, enabled -> options.copy(savedSearchesFeeds = enabled) },

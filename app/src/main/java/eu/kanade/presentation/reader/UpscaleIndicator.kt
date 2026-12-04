@@ -62,6 +62,7 @@ import eu.kanade.tachiyomi.util.waifu2x.progress.activeIndicator
 import kotlinx.coroutines.delay
 import tachiyomi.i18n.miko.MKMR
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.theme.mikoColors
 import tachiyomi.presentation.core.util.collectAsState
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -270,11 +271,11 @@ private fun StateGlyph(state: IndicatorState) {
     val (icon, tint) = when (state) {
         IndicatorState.NotConfigured -> Icons.Outlined.Settings to MaterialTheme.colorScheme.onSurface
         is IndicatorState.Queued -> Icons.Filled.HourglassEmpty to MaterialTheme.colorScheme.onSurface
-        is IndicatorState.Done -> Icons.Filled.CheckCircle to MaterialTheme.colorScheme.primary
+        is IndicatorState.Done -> Icons.Filled.CheckCircle to MaterialTheme.mikoColors.success
         is IndicatorState.Error -> Icons.Outlined.ErrorOutline to MaterialTheme.colorScheme.error
         is IndicatorState.ServerOffline -> Icons.Outlined.CloudOff to MaterialTheme.colorScheme.error
         is IndicatorState.Paused -> Icons.Outlined.Pause to MaterialTheme.colorScheme.onSurface
-        is IndicatorState.Stalled -> Icons.Outlined.Warning to MaterialTheme.colorScheme.tertiary
+        is IndicatorState.Stalled -> Icons.Outlined.Warning to MaterialTheme.mikoColors.warning
         else -> null to Color.Unspecified
     }
     if (icon != null) Glyph(icon, tint)

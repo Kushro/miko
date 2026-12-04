@@ -213,16 +213,31 @@ fun CategoryRenameDialog(
 
     val focusRequester = remember { FocusRequester() }
     val nameAlreadyExists = remember(name) { categories.contains(name) }
+    // MIKO --> like the add dialog: "Write a name" answers an empty submit (keyboard "Done" on an
+    // empty field) instead of a permanent "*required" hint, and a blank name can't be saved.
+    var emptySubmitted by remember { mutableStateOf(false) }
+    val canRename = valueHasChanged && !nameAlreadyExists && name.isNotBlank()
+    val submit: () -> Unit = {
+        if (name.isBlank()) emptySubmitted = true
+        if (canRename) {
+            onRename(name)
+            onDismissRequest()
+        }
+    }
+    val message = renameFieldMessage(
+        nameAlreadyExists = valueHasChanged && nameAlreadyExists,
+        emptySubmitted = emptySubmitted,
+    )
+    // MIKO <--
 
     AlertDialog(
         onDismissRequest = onDismissRequest,
         confirmButton = {
             TextButton(
-                enabled = valueHasChanged && !nameAlreadyExists,
-                onClick = {
-                    onRename(name)
-                    onDismissRequest()
-                },
+                // MIKO -->
+                enabled = canRename,
+                onClick = submit,
+                // MIKO <--
             ) {
                 Text(text = stringResource(MR.strings.action_ok))
             }
@@ -244,18 +259,26 @@ fun CategoryRenameDialog(
                 onValueChange = {
                     valueHasChanged = name != it
                     name = it
+                    // MIKO -->
+                    emptySubmitted = false
+                    // MIKO <--
                 },
                 label = { Text(text = stringResource(MR.strings.name)) },
-                supportingText = {
-                    val msgRes = if (valueHasChanged && nameAlreadyExists) {
-                        MR.strings.error_category_exists
-                    } else {
-                        MR.strings.information_required_plain
+                // MIKO --> no supporting text until there is an error to show
+                supportingText = when (message) {
+                    NameFieldMessage.AlreadyExists -> {
+                        { Text(text = stringResource(MR.strings.error_category_exists)) }
                     }
-                    Text(text = stringResource(msgRes))
+                    NameFieldMessage.Required -> {
+                        { Text(text = stringResource(MKMR.strings.category_name_required)) }
+                    }
+                    null -> null
                 },
-                isError = valueHasChanged && nameAlreadyExists,
+                isError = message != null,
                 singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { submit() }),
+                // MIKO <--
             )
         },
     )
@@ -266,6 +289,19 @@ fun CategoryRenameDialog(
         focusRequester.requestFocus()
     }
 }
+
+// MIKO --> the error a rename field shows, if any: an existing name, or an empty submit
+internal enum class NameFieldMessage { AlreadyExists, Required }
+
+internal fun renameFieldMessage(
+    nameAlreadyExists: Boolean,
+    emptySubmitted: Boolean,
+): NameFieldMessage? = when {
+    nameAlreadyExists -> NameFieldMessage.AlreadyExists
+    emptySubmitted -> NameFieldMessage.Required
+    else -> null
+}
+// MIKO <--
 
 @Composable
 fun CategoryDeleteDialog(

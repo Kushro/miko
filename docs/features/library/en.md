@@ -26,6 +26,11 @@ remain global. Library title counts can still reflect the global filter.
   and group entries by local tags. Untagged entries have their own group.
 - Set a local rating from 1 to 5 or clear it. Filter rated/unrated manga, sort by
   local rating or group by score. Site ratings and tracker ratings are separate values.
+- The stars show the stored rating as soon as the title opens (`ratingStars` maps it to filled
+  stars). `MangaScreenModel` starts the rating, tag and bookmark-kind subscriptions only once the
+  screen has left Loading (`awaitSuccessState`): a value that arrived earlier was dropped and,
+  behind `distinctUntilChanged`, never sent again, so a stored rating showed as empty stars.
+- Opening a title found with the library search closes the keyboard (`LibraryTab`, `onClickManga`).
 
 `manga_tags` and `manga_ratings` are introduced in `49.sqm`. Tag uniqueness is
 case-insensitive per manga; `rename` uses `UPDATE OR REPLACE` to handle collisions.
@@ -221,7 +226,9 @@ signature and only takes its face from `emptyStateFace`, so every older empty sc
 - **Add category**: the keyboard's **Done** adds; **Add another** adds, clears the field and keeps
   the dialog open (the category, sort-tag and preset screen models keep the open dialog when their
   list updates). The field keeps its hint ("One name per line to add several" where a list is
-  accepted); "Write a name" is an error shown only after submitting an empty field;
+  accepted); "Write a name" is an error shown only after submitting an empty field. The rename
+  dialog (categories, source presets) follows the same rule: no "*required" hint, **Done** on an
+  empty field shows "Write a name", and a blank name can't be saved (`renameFieldMessage`);
   in Library › Categories a pasted list (one name per line) adds every name, in order
   (`parseCategoryNames`, `CategoryScreenModel.createCategories`). Existing names are skipped and
   counted.
@@ -269,13 +276,19 @@ inherited look because the parameter defaults to null.
   `LIBRARY_SHEET_HEIGHT_FRACTION`) on every tab, the whole window below 480 dp of height.
 - **Closing.** Only the handle drags the sheet closed (a tap on it closes too, TalkBack reads it as
   "Close"); scrolling a page no longer dismisses it. Tapping outside and Back still close it.
-- **Tabs.** Scrollable, never cut, with short labels: Filters, Sort, View, Groups, Special
-  (`MKMR.library_sheet_tab_*`).
+- **Tabs.** Short labels: Filters, Sort, View, Groups, Special (`MKMR.library_sheet_tab_*`).
+  The labels are measured with the current font scale; when they fit (`sheetTabsFit`: label plus
+  8 dp on each side) the tabs share the row in proportion to their labels, so none is cut at an
+  edge (at font scale 1.3 the Material scrollable row, 90 dp minimum and 16 dp padding per tab,
+  cut "Especial" and "Filtros"). Only labels that can't fit at all fall back to a scrolling row.
 - **Scope.** In a "special" category every page starts with "Editing: Reading (own settings)" and
   the Special tab carries a glyph read as "Category with its own settings". The View page notes
   that badges and tabs apply to every category.
 - **Filters.** A legend under the tabs ("Tap once to include, twice to exclude"); the rows are
-  `TriStateItem` (`SettingRow`) and announce Included / Excluded. The categories filter row is a
+  `TriStateItem` (`SettingRow`) and announce Included / Excluded / Off (`stateDescription`). Before
+  API 36 Android only has a boolean `checked`, so Excluded and Off both dump `checked=false`; the
+  row also exposes `tristate_included` / `tristate_excluded` / `tristate_off` as its resource id
+  (`triStateRowTag`, `testTagsAsResourceId`), which uiautomator prints and TalkBack ignores. The categories filter row is a
   `SettingRow` too.
 - **Item counts.** "Show the number of items" is on by default with more than five categories,
   only while the preference was never set (`LibrarySheetRules.effectiveShowItemCount`, used by the

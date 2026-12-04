@@ -41,6 +41,9 @@ fun SourceCategoryScreen(
             CategoryFloatingActionButton(
                 lazyListState = lazyListState,
                 onCreate = onClickCreate,
+                // MIKO --> R4.6: the FAB reads "New group", like the dialog it opens (C1-24)
+                text = stringResource(MKMR.strings.source_preset_add),
+                // MIKO <--
             )
         },
     ) { paddingValues ->

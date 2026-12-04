@@ -23,6 +23,7 @@ import tachiyomi.domain.source.model.Source
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.presentation.core.components.Badge
 import tachiyomi.presentation.core.components.BadgeGroup
+import tachiyomi.presentation.core.theme.mikoColors
 import tachiyomi.source.kotatsu.KotatsuSource
 import tachiyomi.source.local.isLocal
 import uy.kohesive.injekt.Injekt
@@ -69,8 +70,10 @@ internal fun LanguageBadge(
             // KMK <--
             Badge(
                 text = sourceLanguage.uppercase(),
-                color = MaterialTheme.colorScheme.tertiary,
-                textColor = MaterialTheme.colorScheme.onTertiary,
+                // MIKO --> R4.1: neutral, so tertiary only means "downloaded" on a cover.
+                color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                textColor = MaterialTheme.colorScheme.onSurface,
+                // MIKO <--
             )
         }
     }
@@ -94,16 +97,19 @@ fun SourceIconBadge(
         source.isStub && icon == null -> {
             Badge(
                 imageVector = Icons.Filled.Warning,
-                iconColor = MaterialTheme.colorScheme.error,
-                color = MaterialTheme.colorScheme.errorContainer,
+                // MIKO --> R4.1: a missing source is a warning, not an error (same as SourceKindBadge).
+                iconColor = MaterialTheme.mikoColors.warning,
+                color = MaterialTheme.colorScheme.surface,
+                // MIKO <--
             )
         }
         // MIKO -->
         isKotatsuSource -> {
             Badge(
                 painter = painterResource(R.drawable.ic_kotatsu_source),
-                color = MaterialTheme.colorScheme.tertiary,
-                tint = MaterialTheme.colorScheme.onTertiary,
+                // R4.1: neutral, so tertiary only means "downloaded" on a cover.
+                color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                tint = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.size(18.dp),
             )
         }
@@ -119,16 +125,20 @@ fun SourceIconBadge(
         source.isLocal() -> {
             Badge(
                 imageVector = Icons.Outlined.Folder,
-                color = MaterialTheme.colorScheme.tertiary,
-                iconColor = MaterialTheme.colorScheme.onTertiary,
+                // MIKO --> R4.1: neutral source badge
+                color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                iconColor = MaterialTheme.colorScheme.onSurface,
+                // MIKO <--
             )
         }
         else -> {
             // Default source icon (if source doesn't have an icon)
             Badge(
                 imageVector = Icons.Outlined.LocalLibrary,
-                color = MaterialTheme.colorScheme.tertiary,
-                iconColor = MaterialTheme.colorScheme.onTertiary,
+                // MIKO --> R4.1: neutral source badge
+                color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                iconColor = MaterialTheme.colorScheme.onSurface,
+                // MIKO <--
             )
         }
     }

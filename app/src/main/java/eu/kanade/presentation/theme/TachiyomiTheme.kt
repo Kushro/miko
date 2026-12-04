@@ -77,7 +77,9 @@ fun TachiyomiTheme(
             style = uiPreferences.themeCoverBasedStyle().get(),
             typography = typography,
             animate = true,
-            content = content,
+            // MIKO -->
+            content = { ProvideMikoColors(exact = false, content = content) },
+            // MIKO <--
         )
     }
 }
@@ -107,7 +109,9 @@ private fun BaseTachiyomiTheme(
                 isAmoled = isAmoled,
             )
         },
-        content = content,
+        // MIKO -->
+        content = { ProvideMikoColors(exact = appTheme == AppTheme.DEFAULT, content = content) },
+        // MIKO <--
     )
 }
 

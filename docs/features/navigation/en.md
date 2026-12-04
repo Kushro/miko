@@ -14,6 +14,8 @@ controls the bottom bar on phones and the navigation rail on tablets.
 | `CUSTOM` (previous default) | Custom | MIHON order, with optional Updates and History |
 
 The enum names are internal; the dialog names presets by behaviour, not by other apps.
+Each layout is one radio row with its name on the first line and its tabs on the second,
+8 dp apart (`NavPresetPreferenceWidget`); the settings row shows the name only.
 `STANDARD` keeps the bar at five destinations, the Material 3 maximum, so labels still
 fit at large font sizes. Moments moves to the first row of More, one tap away.
 

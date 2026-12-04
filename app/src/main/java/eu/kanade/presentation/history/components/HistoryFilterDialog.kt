@@ -112,7 +112,7 @@ private fun ColumnScope.FilterSheet(
 
     val filterNonLibraryManga by screenModel.historyPreferences.filterNonLibraryManga().collectAsState()
     TriStateItem(
-        label = stringResource(KMR.strings.action_filter_non_library_entries),
+        label = stringResource(/* MIKO --> */ MKMR.strings.history_filter_outside_library /* MIKO <-- */),
         state = filterNonLibraryManga,
         onClick = { screenModel.toggleFilter(HistoryPreferences::filterNonLibraryManga) },
     )

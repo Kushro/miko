@@ -9,8 +9,8 @@ y las funciones dependen de cada sitio; que una fuente aparezca no garantiza que
 
 1. En **Ajustes → Explorar y fuentes → Fuentes y extensiones**, elige extensiones, parsers integrados o ambos.
 2. Abre Fuentes. Usa sus ajustes de visualización para agrupar, ordenar o alternar entre lista y cuadrícula.
-3. Mantén pulsada una fuente para configurarla, asignarle categorías o consultar su información.
-4. Activa una categoría de fuentes desde el menú de presets. Desactívala para recuperar todas las fuentes.
+3. Mantén pulsada una fuente para configurarla, añadirla a un grupo de fuentes ("Añadir al grupo…") o consultar su información.
+4. Activa un grupo de fuentes desde el menú de grupos. Desactívalo para recuperar todas las fuentes.
 
 Un preset filtra Fuentes y la búsqueda global, no la biblioteca ni las descargas.
 En la búsqueda global, **Ancladas** y **Todas** respetan el preset activo. Elegir
@@ -64,9 +64,14 @@ Lo mismo vale para la pestaña Portada, los títulos relacionados, las recomenda
 seguidos de MangaDex. La primera selección muestra una vez, bajo el contador, "Mantén pulsado
 otro título para seleccionar el tramo".
 
-Desde la fase 4a, la pantalla de presets, sus diálogos y su estado vacío dicen "preset"
-(`MKMR.source_presets`, `source_preset_add`, `source_preset_delete`, `source_preset_rename`
-para el título del diálogo de renombrar y el botón de editar), no "categoría". Búsquedas
+Desde la fase 4c los presets se llaman **grupos de fuentes** en pantalla (propuesta §3.11):
+"Grupos de fuentes", "Nuevo grupo", "Añadir al grupo…", "Grupo: …" (`MKMR.source_presets`,
+`source_preset_*`, `source_group_add_to`, plural `num_source_groups`). El botón de la pantalla de
+grupos también dice "Nuevo grupo" (`CategoryFloatingActionButton(text = …)`; las categorías de la
+biblioteca siguen con "Añadir"), y las cabeceras de Fuentes cuentan con el plural
+`sources_header_count` ("1 fuente", "2 fuentes"). El código, las claves y la
+preferencia guardada (`active_source_preset`) conservan la palabra "preset"; este texto los
+sigue llamando presets más abajo. Búsquedas
 guardadas: ver [Biblioteca › Estados vacíos y de error](../library/es.md#un-solo-estado-vacío-y-de-error-r42).
 
 ## Tipos y capacidades
@@ -80,7 +85,9 @@ guardadas: ver [Biblioteca › Estados vacíos y de error](../library/es.md#un-s
 | `EXTENSION_ENHANCED` | Una extensión con un delegado o una mejora asociada. |
 | `NOT_INSTALLED` | Una fuente ausente o provisional. |
 
-Las insignias aparecen al explorar, en portadas, búsquedas, detalles y migraciones.
+Las insignias aparecen al explorar, en portadas, búsquedas, detalles y migraciones. Sus
+colores siguen [Tema y colores](../theme/es.md): ningún tipo usa el rojo de la marca ni el de
+error, y NOT_INSTALLED lleva un icono de aviso ámbar.
 Las capacidades describen operaciones como búsqueda, etiquetas, inicio de sesión,
 dominios alternativos y comentarios. Se detectan mediante interfaces, metadatos y
 filtros, sin probar el sitio. La clasificación prioriza los identificadores locales

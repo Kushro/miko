@@ -2,13 +2,14 @@ package eu.kanade.presentation.more.settings.screen
 
 import android.text.format.Formatter
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
@@ -23,7 +24,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastMap
 import androidx.compose.ui.window.DialogProperties
 import eu.kanade.presentation.category.visualName
@@ -44,6 +45,9 @@ import tachiyomi.domain.download.service.DownloadPreferences
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.i18n.miko.MKMR
+import tachiyomi.presentation.core.components.SettingRow
+import tachiyomi.presentation.core.components.SettingRowControl
+import tachiyomi.presentation.core.components.SettingRowDefaults
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
@@ -184,16 +188,11 @@ object SettingsDownloadScreen : SearchableSettings {
                 Preference.PreferenceItem.ListPreference(
                     preference = downloadPreferences.downloadSpeedLimitKbps(),
                     entries = SPEED_LIMIT_VALUES
-                        .associateWith { kbps ->
-                            if (kbps == 0) {
-                                stringResource(MKMR.strings.download_speed_limit_unlimited)
-                            } else {
-                                stringResource(MKMR.strings.download_speed_limit_value, kbps.toString())
-                            }
-                        }
+                        .associateWith { kbps -> speedLimitLabel(kbps) }
                         .toImmutableMap(),
                     title = stringResource(MKMR.strings.pref_download_speed_limit),
-                    subtitle = stringResource(MKMR.strings.pref_download_speed_limit_summary) + "\n%s",
+                    // C3-43: the chosen value only; "0 = no limit" described a control that is a list.
+                    subtitle = "%s",
                 ),
                 Preference.PreferenceItem.CustomPreference(
                     title = stringResource(MKMR.strings.pref_download_storage_quota),
@@ -223,8 +222,10 @@ object SettingsDownloadScreen : SearchableSettings {
     }
 
     /**
-     * Storage quota entry: opens a numeric dialog and refuses a quota below the current usage, the
-     * same guard Futon's settings screen has.
+     * Storage quota entry (C3-43): the summary is the chosen value; the dialog explains the purge,
+     * shows what downloads use now and offers presets in GB. A preset below that usage cannot be
+     * picked, the same guard Futon's settings screen has; a quota saved before the presets keeps
+     * its own row.
      */
     @Composable
     private fun DownloadStorageQuotaPreference(
@@ -237,72 +238,82 @@ object SettingsDownloadScreen : SearchableSettings {
 
         TextPreferenceWidget(
             title = stringResource(MKMR.strings.pref_download_storage_quota),
-            subtitle = if (quotaMb > 0) {
-                Formatter.formatFileSize(context, quotaMb.toLong() * BYTES_PER_MB)
-            } else {
-                stringResource(MKMR.strings.pref_download_storage_quota_summary)
-            },
+            subtitle = quotaLabel(quotaMb),
             onPreferenceClick = { showDialog = true },
         )
 
         if (!showDialog) return
 
-        val usage = usageBytes ?: 0L
-        val tooLowMessage = stringResource(
-            MKMR.strings.download_storage_quota_too_low,
-            Formatter.formatFileSize(context, usage),
-        )
-        var text by rememberSaveable { mutableStateOf(if (quotaMb > 0) quotaMb.toString() else "") }
-        var showTooLow by remember { mutableStateOf(false) }
+        val choices = remember(quotaMb, usageBytes) { DownloadLimitChoices.quotaChoices(quotaMb, usageBytes) }
         val onDismissRequest = { showDialog = false }
+        val rowStyle = SettingRowDefaults.style().copy(rowPadding = PaddingValues(vertical = 4.dp))
 
         AlertDialog(
             onDismissRequest = onDismissRequest,
             title = { Text(text = stringResource(MKMR.strings.pref_download_storage_quota)) },
             text = {
-                Column {
-                    OutlinedTextField(
-                        value = text,
-                        onValueChange = { value ->
-                            text = value.filter { it.isDigit() }.take(MAX_QUOTA_DIGITS)
-                            showTooLow = false
-                        },
-                        label = { Text(text = stringResource(MKMR.strings.download_storage_quota_dialog_hint)) },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        isError = showTooLow,
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
+                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                    Text(
+                        text = stringResource(MKMR.strings.download_quota_dialog_body),
+                        style = MaterialTheme.typography.bodyMedium,
                     )
-                    if (showTooLow) {
+                    if (usageBytes != null) {
                         Text(
-                            text = tooLowMessage,
-                            color = MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.bodySmall,
+                            text = stringResource(
+                                MKMR.strings.download_quota_in_use,
+                                Formatter.formatFileSize(context, usageBytes),
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(vertical = 8.dp),
+                        )
+                    }
+                    choices.forEach { choice ->
+                        val selected = choice.mb == quotaMb
+                        SettingRow(
+                            title = quotaLabel(choice.mb),
+                            control = SettingRowControl.Radio(selected = selected),
+                            onClick = {
+                                onQuotaChanged(choice.mb)
+                                onDismissRequest()
+                            },
+                            enabled = choice.allowed,
+                            disabledReason = stringResource(MKMR.strings.download_quota_below_usage),
+                            style = rowStyle,
+                            leading = { RadioButton(selected = selected, onClick = null, enabled = choice.allowed) },
                         )
                     }
                 }
             },
             confirmButton = {
-                TextButton(
-                    onClick = {
-                        val newQuotaMb = text.toIntOrNull() ?: 0
-                        if (newQuotaMb > 0 && newQuotaMb.toLong() * BYTES_PER_MB < usage) {
-                            showTooLow = true
-                        } else {
-                            onQuotaChanged(newQuotaMb)
-                            onDismissRequest()
-                        }
-                    },
-                ) {
-                    Text(text = stringResource(MR.strings.action_ok))
-                }
-            },
-            dismissButton = {
                 TextButton(onClick = onDismissRequest) {
                     Text(text = stringResource(MR.strings.action_cancel))
                 }
             },
         )
+    }
+
+    /** "No quota", "5 GB", or the exact size of a quota saved before the presets. */
+    @Composable
+    private fun quotaLabel(mb: Int): String {
+        val context = LocalContext.current
+        val gb = DownloadLimitChoices.presetGb(mb)
+        return when {
+            mb <= 0 -> stringResource(MKMR.strings.download_quota_none)
+            gb != null -> stringResource(MKMR.strings.download_quota_gb, gb)
+            else -> Formatter.formatFileSize(context, mb.toLong() * BYTES_PER_MB)
+        }
+    }
+
+    /** "No limit", "512 KB/s" or "2 MB/s". */
+    @Composable
+    private fun speedLimitLabel(kbps: Int): String {
+        if (kbps == 0) return stringResource(MKMR.strings.download_speed_limit_unlimited)
+        val (value, unit) = DownloadLimitChoices.speedLimitParts(kbps)
+        return when (unit) {
+            DownloadLimitChoices.SpeedUnit.KB -> stringResource(MKMR.strings.download_speed_limit_value, value)
+            DownloadLimitChoices.SpeedUnit.MB -> stringResource(MKMR.strings.download_speed_limit_value_mb, value)
+        }
     }
 
     /**
@@ -503,9 +514,6 @@ object SettingsDownloadScreen : SearchableSettings {
 
 // MIKO -->
 private const val BYTES_PER_MB = 1024L * 1024L
-
-/** Enough for a ~10 TiB quota; keeps the Int arithmetic from overflowing. */
-private const val MAX_QUOTA_DIGITS = 7
 
 private val SPEED_LIMIT_VALUES = listOf(0, 256, 512, 1024, 2048, 4096, 8192)
 // MIKO <--

@@ -3,7 +3,7 @@ package eu.kanade.tachiyomi.data.backup.restore
 import dev.icerock.moko.resources.StringResource
 import kotlinx.collections.immutable.persistentListOf
 import tachiyomi.i18n.MR
-import tachiyomi.i18n.kmk.KMR
+import tachiyomi.i18n.miko.MKMR
 
 data class RestoreOptions(
     val libraryEntries: Boolean = true,
@@ -65,7 +65,9 @@ data class RestoreOptions(
             // SY -->
             Entry(
                 // KMK-->
-                label = KMR.strings.saved_searches_feeds,
+                // MIKO --> C3-35
+                label = MKMR.strings.backup_saved_searches_feeds,
+                // MIKO <--
                 // KMK <--
                 getter = RestoreOptions::savedSearchesFeeds,
                 setter = { options, enabled -> options.copy(savedSearchesFeeds = enabled) },
