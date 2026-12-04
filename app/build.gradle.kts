@@ -44,8 +44,8 @@ android {
         // MIKO -->
         applicationId = "app.miko"
 
-        versionCode = 3
-        versionName = "1.2.0"
+        versionCode = 4
+        versionName = "1.3.0"
         // MIKO <--
 
         buildConfigField("String", "COMMIT_COUNT", "\"${getCommitCount()}\"")
