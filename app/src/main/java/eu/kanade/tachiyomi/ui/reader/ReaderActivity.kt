@@ -85,6 +85,7 @@ import eu.kanade.presentation.reader.ChapterCommentsDialog
 import eu.kanade.presentation.reader.ChapterListDialog
 import eu.kanade.presentation.reader.DisplayRefreshHost
 import eu.kanade.presentation.reader.DownloadEnhanceNoticeLine
+import eu.kanade.presentation.reader.LocalReaderSheetOpen
 import eu.kanade.presentation.reader.LocalUpscaleProgressOpener
 import eu.kanade.presentation.reader.OrientationSelectDialog
 import eu.kanade.presentation.reader.ReaderContentOverlay
@@ -436,10 +437,13 @@ class ReaderActivity : BaseActivity() {
                 ContentOverlay(state = state)
 
                 // MIKO --> R2.2: the strip's status row opens "Enhancement progress"
+                // L18: and draws nothing while a reader sheet or dialog is open over the bars
+                val readerDialogOpen = state.dialog != null
                 CompositionLocalProvider(
                     LocalUpscaleProgressOpener provides {
                         viewModel.openUpscaleDialog(READER_SETTINGS_UPSCALE_PROGRESS_TAB)
                     },
+                    LocalReaderSheetOpen provides readerDialogOpen,
                 ) {
                     AppBars(state = state)
                 }
@@ -448,7 +452,8 @@ class ReaderActivity : BaseActivity() {
                 // MIKO --> R2.3: one image-enhancement indicator, drawn after the bars so nothing
                 // ghosts through it; it reads the progress store itself, not [state].
                 UpscaleIndicator(
-                    menuVisible = state.menuVisible,
+                    // L18: hidden under an open sheet too, like under the menu
+                    menuVisible = state.menuVisible || readerDialogOpen,
                     onClick = { tapped ->
                         if (tapped == IndicatorState.NotConfigured) {
                             viewModel.openUpscaleDialog(READER_SETTINGS_UPSCALING_TAB)
@@ -462,7 +467,8 @@ class ReaderActivity : BaseActivity() {
                 DownloadEnhanceNoticeLine(
                     manga = state.manga,
                     chapter = state.currentChapter,
-                    menuVisible = state.menuVisible,
+                    // L18
+                    menuVisible = state.menuVisible || readerDialogOpen,
                 )
                 // MIKO <--
             }
@@ -1344,7 +1350,10 @@ class ReaderActivity : BaseActivity() {
     private fun setProgressDialog(show: Boolean) {
         if (show) {
             viewModel.showLoadingDialog()
-        } else {
+            // MIKO --> L18: the flow re-emits false when the activity is recreated (rotation); only
+            // the loading dialog is ours to close, not a sheet the user has open
+        } else if (viewModel.state.value.dialog is ReaderViewModel.Dialog.Loading) {
+            // MIKO <--
             viewModel.closeDialog()
         }
     }

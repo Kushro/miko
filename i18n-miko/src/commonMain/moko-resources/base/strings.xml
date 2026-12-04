@@ -444,6 +444,7 @@
     <string name="reader_target_resolution">Final size</string>
     <string name="reader_target_width">Final width</string>
     <string name="reader_target_height">Final height</string>
+    <string name="reader_final_size_zero_hint">0 = no limit</string>
     <string name="reader_enhance_on_download">Only enhance when downloading</string>
     <string name="reader_enhance_on_download_summary">Enhances each chapter once when it is downloaded and then shows the stored pages, instead of enhancing them while you read. When this is off, chapters are downloaded unchanged.</string>
     <string name="reader_remote_upscaler_host">Server IP address</string>

@@ -601,3 +601,37 @@ references in `init()`, which already run inside `withIOContext`.
   `ModeSelectionDialog` takes a null `onApply` to hide "Apply"; the reading-mode and rotation
   sheets apply on tap, highlight `effectiveReadingMode` / `effectiveOrientation` (the series'
   value, else what "Default" stands for) and pass `useDefaultEnabled` so the reset stays visible.
+
+### Rotation, sheets over the bars and output limits (L18)
+
+- **Rotation keeps the open sheet.** The open dialog lives in `ReaderViewModel.State.dialog`,
+  which survives a rotation; what closed it was `setProgressDialog(false)`: the
+  `isLoadingAdjacentChapter` flow emits `false` again on every recreate. It now closes only
+  `Dialog.Loading`. Inside `MikoReaderSheet` the tab and the progress view are
+  `rememberSaveable`, so the same sheet comes back on the same tab (the progress sheet's own
+  tab already was). The last tab of the session is keyed by
+  `ReaderSettingsScreenModel.sessionKey` (the reader's state flow), not by the screen model,
+  which the activity builds again on each rotation. `initialReaderSheetTab` is the pure rule.
+- **Nothing peeks out under a sheet.** Sheets are dialog windows, so they and their scrim are
+  already above the bars. But the bar's enhancement status row sat right under the sheet in
+  landscape and showed at its sides. While `state.dialog != null`, `LocalReaderSheetOpen` makes
+  `UpscaleStatusRow` draw nothing, and the floating indicator and the download notice line hide
+  as they do under the menu.
+- **Final size 0 = no limit.** The fields accept `LocalUpscaleSizing.FINAL_SIZE_RANGE`
+  (0..99999) and say "0 = no limit" under them. With 1..99999, deleting "1600" stored 1 on the
+  way and the final "0" was refused, so every page was skipped. Saved values are untouched.
+- **Output limit.** Every result is shrunk to `min(GL texture limit, 16383)` (WebP's limit)
+  before it is cached or shown. A 900 × 16000 page at 2x ran 6.5 minutes and was kept at
+  921 × 16382. The reader decoder and the download enhancer now check
+  `LocalUpscaleSizing.isWorthEnhancing` first and skip the page (`SkipReason.TOO_LARGE`, a WARN
+  log line, the reader's `.skip` marker) when the limit would leave less than
+  `MIN_USEFUL_SCALE` (1.5x). We chose skipping over saving JPEG or PNG in the cache because a
+  bigger file would not help. The reader decodes each cached page into one bitmap and makes it a
+  hardware bitmap, so the GL texture limit applies whatever the format, and the cache contract
+  (one `.webp`-named file per page) stays as it is. Pages that still get
+  1.5x or more are enhanced and shrunk as before (`UpscaleEvents.limited`).
+- **Covers and the server.** Covers are saved as JPEG after `clampToDisplayLimits` and are far
+  below the limit, so they are unchanged. The server path has the same client-side limit:
+  `displayableBytes` decodes, shrinks and re-encodes a result larger than the limit, so nothing
+  is lost on the phone. But the server has already done the full work. Its scale is decided on
+  the server, so the client cannot check it up front.

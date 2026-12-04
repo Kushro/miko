@@ -11,6 +11,7 @@ import eu.kanade.tachiyomi.util.image.ImageFilter
 import eu.kanade.tachiyomi.util.system.GLUtil
 import eu.kanade.tachiyomi.util.waifu2x.EnhancementMode
 import eu.kanade.tachiyomi.util.waifu2x.ImageEnhancementCache
+import eu.kanade.tachiyomi.util.waifu2x.LocalUpscaleSizing
 import eu.kanade.tachiyomi.util.waifu2x.RemoteUpscaler
 import eu.kanade.tachiyomi.util.waifu2x.UpscaleModels
 import eu.kanade.tachiyomi.util.waifu2x.Waifu2x
@@ -168,6 +169,19 @@ object DownloadEnhancer {
                 bitmap.recycle()
                 return@withContext UpscaleResult.Skipped(SkipReason.TOO_LARGE)
             }
+
+            // MIKO --> L18: the result is shrunk to the texture/WebP limit below; when that leaves
+            // less than 1.5x, skip the page before the model runs instead of after minutes of work.
+            val outputLimit = minOf(GLUtil.DEVICE_TEXTURE_LIMIT, ImageEnhancementCache.MAX_WEBP_DIMENSION)
+            if (!LocalUpscaleSizing.isWorthEnhancing(bitmap.width, bitmap.height, effectiveScale, outputLimit)) {
+                logcat(LogPriority.WARN) {
+                    "DownloadEnhancer: skipped page $pageIndex: ${bitmap.width}x${bitmap.height} at ${effectiveScale}x " +
+                        "would be shrunk to $outputLimit px per side, not worth enhancing"
+                }
+                bitmap.recycle()
+                return@withContext UpscaleResult.Skipped(SkipReason.TOO_LARGE)
+            }
+            // MIKO <--
 
             // Performance mode
             val tileSleepMs = when (perfMode) {

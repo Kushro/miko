@@ -270,7 +270,7 @@ class TachiyomiImageDecoder(private val resources: ImageSource, private val opti
                                 UpscaleEvents.skipped(chapterId, pageIndex)
                                 logcat(LogPriority.INFO) {
                                     "On-device enhancement: page $pageIndex of chapter $chapterId was skipped before " +
-                                        "(larger than the final size); not retried"
+                                        "(larger than the final size or the device limit); not retried"
                                 }
                                 // MIKO <--
                             } else if (!skipped) {
@@ -285,14 +285,30 @@ class TachiyomiImageDecoder(private val resources: ImageSource, private val opti
                                     val maxWidth = preferences.realCuganMaxSizeWidth().get()
                                     val maxHeight = preferences.realCuganMaxSizeHeight().get()
                                     val sizing = LocalUpscaleSizing.plan(bitmap.width, bitmap.height, effectiveScale, maxWidth, maxHeight)
-                                    val shouldSkipEnhancement = sizing == LocalUpscaleSizing.Plan.TooLarge
+                                    // L18: the result is shrunk to the texture/WebP limit after the
+                                    // model runs; when that leaves less than 1.5x, skip it up front
+                                    // instead of minutes of work kept at about the page's own size.
+                                    val outputLimit = minOf(GLUtil.DEVICE_TEXTURE_LIMIT, ImageEnhancementCache.MAX_WEBP_DIMENSION)
+                                    val inputWidth = (sizing as? LocalUpscaleSizing.Plan.Prescale)?.width ?: bitmap.width
+                                    val inputHeight = (sizing as? LocalUpscaleSizing.Plan.Prescale)?.height ?: bitmap.height
+                                    val beyondOutputLimit = sizing != LocalUpscaleSizing.Plan.TooLarge &&
+                                        !LocalUpscaleSizing.isWorthEnhancing(inputWidth, inputHeight, effectiveScale, outputLimit)
+                                    val shouldSkipEnhancement = sizing == LocalUpscaleSizing.Plan.TooLarge || beyondOutputLimit
                                     if (shouldSkipEnhancement) {
                                         ImageEnhancementCache.saveSkippedToCache(mangaId, chapterId, pageIndex, configHash, pageVariant)
                                         UpscaleEvents.skipped(chapterId, pageIndex)
                                         logcat(LogPriority.WARN) {
-                                            "On-device enhancement skipped page $pageIndex of chapter $chapterId: " +
-                                                "${bitmap.width}x${bitmap.height} is larger than the final size " +
-                                                "${maxWidth}x$maxHeight (0 = no limit)"
+                                            if (beyondOutputLimit) {
+                                                "On-device enhancement skipped page $pageIndex of chapter $chapterId: " +
+                                                    "${inputWidth}x$inputHeight at ${effectiveScale}x would be shrunk to " +
+                                                    "$outputLimit px per side (" +
+                                                    LocalUpscaleSizing.outputScale(inputWidth, inputHeight, effectiveScale, outputLimit) +
+                                                    "x), not worth enhancing"
+                                            } else {
+                                                "On-device enhancement skipped page $pageIndex of chapter $chapterId: " +
+                                                    "${bitmap.width}x${bitmap.height} is larger than the final size " +
+                                                    "${maxWidth}x$maxHeight (0 = no limit)"
+                                            }
                                         }
                                     }
                                     // MIKO <--
@@ -310,7 +326,7 @@ class TachiyomiImageDecoder(private val resources: ImageSource, private val opti
                                     }
 
                                     // MIKO -->
-                                    if (sizing is LocalUpscaleSizing.Plan.Prescale) {
+                                    if (!shouldSkipEnhancement && sizing is LocalUpscaleSizing.Plan.Prescale) {
                                         val scaledBitmap = nativeScaleBitmap(bitmap, sizing.width, sizing.height)
                                         if (scaledBitmap != bitmap) {
                                             bitmap.recycle()
