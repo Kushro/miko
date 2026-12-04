@@ -754,9 +754,11 @@ private fun HistoryTab(inReader: Boolean, onRetryFailed: (() -> Unit)?) {
                 val retry: (() -> Unit)? = when {
                     !historyRowKind(entry).canRetry() -> null
                     inReader -> onRetryFailed.takeIf { store.snapshot.value.activeChapterId == entry.chapterId }
-                    else -> ({
-                        context.startActivity(ReaderActivity.newIntent(context, entry.mangaId, entry.chapterId))
-                    })
+                    else -> (
+                        {
+                            context.startActivity(ReaderActivity.newIntent(context, entry.mangaId, entry.chapterId))
+                        }
+                        )
                 }
                 HistoryRow(entry, onRetry = retry, onOpen = { details = entry })
             }
