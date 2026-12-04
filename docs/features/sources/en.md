@@ -128,6 +128,32 @@ that automatically trusts future installations.
 - Tests cover classification, capabilities, grouping, preset filters, registry switches
   and site response mapping under `app/src/test/` and `source-kotatsu/src/test/`.
 
+### Catalog performance
+
+R1.7, first half. A catalog (and MangaDex follows, recommendations and the migration
+source search, which reuse `BrowseSourceScreenModel`) no longer opens one database
+subscription per title. `PagingData` holds flat `Pair<Manga, RaisedSearchMetadata?>`
+snapshots; stored metadata is read once per title when its page loads instead of being
+watched. Whether a title is in the library comes from `favoriteIds`, one
+`StateFlow<Set<Long>?>` per screen built from `GetFavorites.subscribe(sourceId)` (one
+query per listed source on each library write, whatever the number of loaded pages).
+Never fold that set into `PagingData`: re-mapping a cached `PagingData` collects it
+twice, which Paging forbids.
+
+- Every "in library" decision goes through `CatalogLibraryState.kt`
+  (`isInLibrary`, `withLibraryState`): the cells, the quick-add toggle
+  (`isInLibraryNow`), "Select all", "Invert", the range, and the held selection, which
+  `BulkFavoriteScreenModel.syncLibraryState` keeps in step for the action bar, "Category…"
+  and "Remove". Reading `manga.favorite` from a page would undo an add made after the
+  page loaded. Until the set is first read, the snapshot is used.
+- Each listing pages in its own scope, cancelled when search, filters or
+  Popular/Latest start a new `Pager`.
+- The grids and lists use `key = itemKey { it.first.id }` and a `contentType`. Paging
+  sources drop repeated URLs, so ids are unique within a listing.
+- Covers, titles and thumbnails stay as loaded until the listing reloads. The cover
+  composable is unchanged until a trace separates its cost. Feed and global-search
+  cards still watch each visible card, released when the card leaves the screen.
+
 ## Limitations
 
 Some parsers require unsupported WebView interception. This integration does not

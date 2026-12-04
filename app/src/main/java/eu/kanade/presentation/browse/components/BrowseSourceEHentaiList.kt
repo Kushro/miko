@@ -17,7 +17,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -30,9 +29,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
+import androidx.paging.compose.itemContentType
+import androidx.paging.compose.itemKey
 import com.gowtham.ratingbar.ComposeStars
 import com.gowtham.ratingbar.RatingBarStyle
 import dev.icerock.moko.resources.StringResource
+import eu.kanade.domain.source.catalog.withLibraryState
 import eu.kanade.presentation.library.components.CommonMangaItemDefaults
 import eu.kanade.presentation.library.components.GRID_SELECTED_COVER_ALPHA
 import eu.kanade.presentation.manga.components.MangaCover
@@ -45,7 +47,6 @@ import exh.util.SourceTagsUtil
 import exh.util.SourceTagsUtil.GenreColor
 import exh.util.SourceTagsUtil.genreTextColor
 import exh.util.floor
-import kotlinx.coroutines.flow.StateFlow
 import tachiyomi.core.common.i18n.pluralStringResource
 import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.domain.manga.model.Manga
@@ -61,13 +62,16 @@ import java.time.ZoneId
 
 @Composable
 fun BrowseSourceEHentaiList(
-    mangaList: LazyPagingItems<StateFlow</* SY --> */Pair<Manga, RaisedSearchMetadata?>/* SY <-- */>>,
+    mangaList: LazyPagingItems</* SY --> */Pair<Manga, RaisedSearchMetadata?>/* SY <-- */>,
     contentPadding: PaddingValues,
     onMangaClick: (Manga) -> Unit,
     onMangaLongClick: (Manga) -> Unit,
     // KMK -->
     selection: List<Manga>,
     // KMK <--
+    // MIKO --> R1.7: "in library" for every cell, read from the screen-level set
+    favoriteIds: Set<Long>? = null,
+    // MIKO <--
 ) {
     // MIKO --> R1.4 (2.3.7): one set per selection change instead of a linear scan per cell
     val selectedIds = remember(selection) { selection.mapTo(HashSet(selection.size)) { it.id } }
@@ -81,9 +85,17 @@ fun BrowseSourceEHentaiList(
             }
         }
 
-        items(count = mangaList.itemCount) { index ->
-            val pair by mangaList[index]?.collectAsState() ?: return@items
-            val manga = pair.first
+        items(
+            count = mangaList.itemCount,
+            // MIKO --> R1.7: stable keys, so a new page or a favorite change keeps the cells
+            key = mangaList.itemKey { it.first.id },
+            contentType = mangaList.itemContentType { "catalog_ehentai" },
+            // MIKO <--
+        ) { index ->
+            // MIKO --> R1.7: a flat snapshot; "in library" comes from favoriteIds
+            val pair = mangaList[index] ?: return@items
+            val manga = remember(pair.first, favoriteIds) { pair.first.withLibraryState(favoriteIds) }
+            // MIKO <--
             val metadata = pair.second
 
             BrowseSourceEHentaiListItem(

@@ -136,6 +136,36 @@ preferencia que confíe automáticamente en instalaciones futuras.
 - Las pruebas cubren clasificación, capacidades, agrupación, presets, interruptores
   y respuestas de sitios en `app/src/test/` y `source-kotatsu/src/test/`.
 
+### Rendimiento del catálogo
+
+R1.7, primera mitad. Un catálogo (y los seguidos de MangaDex, las recomendaciones y la
+búsqueda por fuente de la migración, que reutilizan `BrowseSourceScreenModel`) ya no
+abre una suscripción a la base de datos por título. `PagingData` guarda instantáneas
+planas `Pair<Manga, RaisedSearchMetadata?>`; los metadatos guardados se leen una vez
+por título al cargar su página, sin vigilarlos. Si un título está en la biblioteca lo
+dice `favoriteIds`, un `StateFlow<Set<Long>?>` por pantalla construido con
+`GetFavorites.subscribe(sourceId)` (una consulta por fuente listada en cada escritura
+de la biblioteca, sin importar cuántas páginas haya cargadas). No metas ese conjunto
+dentro de `PagingData`: volver a mapear un `PagingData` cacheado lo recolecta dos
+veces, y Paging lo prohíbe.
+
+- Toda decisión de "en biblioteca" pasa por `CatalogLibraryState.kt`
+  (`isInLibrary`, `withLibraryState`): las celdas, el añadido rápido
+  (`isInLibraryNow`), "Seleccionar todo", "Invertir", el rango y la selección en curso,
+  que `BulkFavoriteScreenModel.syncLibraryState` mantiene al día para la barra de
+  acciones, "Categoría…" y "Quitar". Leer `manga.favorite` de una página desharía un
+  añadido hecho después de cargarla. Hasta la primera lectura del conjunto se usa la
+  instantánea.
+- Cada listado pagina en su propio ámbito, que se cancela cuando una búsqueda, los
+  filtros o Popular/Reciente crean un `Pager` nuevo.
+- Las rejillas y listas usan `key = itemKey { it.first.id }` y un `contentType`. Las
+  fuentes paginadas descartan URL repetidas, así que los ids no se repiten en un
+  listado.
+- Portadas, títulos y miniaturas quedan como se cargaron hasta que el listado se
+  recarga. El composable de portada no cambia hasta que una traza separe su coste. Las
+  tarjetas del Feed y de la búsqueda global siguen vigilando cada tarjeta visible y la
+  sueltan al salir de pantalla.
+
 ## Limitaciones
 
 Algunos parsers requieren interceptores WebView no compatibles. La integración no

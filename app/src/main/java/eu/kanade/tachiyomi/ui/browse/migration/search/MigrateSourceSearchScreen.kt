@@ -7,6 +7,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.animateFloatingActionButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -20,6 +21,7 @@ import cafe.adriel.voyager.core.model.rememberScreenModel
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import eu.kanade.core.util.ifSourcesLoaded
+import eu.kanade.domain.source.catalog.withLibraryState
 import eu.kanade.presentation.browse.BrowseSourceContent
 import eu.kanade.presentation.browse.components.BulkFavoriteDialogs
 import eu.kanade.presentation.browse.components.bulkSelectionButton
@@ -87,6 +89,10 @@ data class MigrateSourceSearchScreen(
 
         val mangaList = screenModel.mangaPagerFlowFlow.collectAsLazyPagingItems()
         // KMK <--
+        // MIKO --> R1.7: "in library" is read from one set, never from the page snapshots
+        val favoriteIds by screenModel.favoriteIds.collectAsState()
+        LaunchedEffect(favoriteIds) { bulkFavoriteScreenModel.syncLibraryState(favoriteIds) }
+        // MIKO <--
 
         Scaffold(
             topBar = { scrollBehavior ->
@@ -99,12 +105,18 @@ data class MigrateSourceSearchScreen(
                         onChangeCategoryClick = bulkFavoriteScreenModel::addFavorite,
                         onSelectAll = {
                             mangaList.itemSnapshotList.items
-                                .map { it.value.first }
+                                // MIKO --> R1.7
+                                .map { it.first }
+                                .withLibraryState(screenModel.favoriteIds.value)
+                                // MIKO <--
                                 .forEach { bulkFavoriteScreenModel.select(it) }
                         },
                         onReverseSelection = {
                             mangaList.itemSnapshotList.items
-                                .map { it.value.first }
+                                // MIKO --> R1.7
+                                .map { it.first }
+                                .withLibraryState(screenModel.favoriteIds.value)
+                                // MIKO <--
                                 .let { bulkFavoriteScreenModel.reverseSelection(it) }
                         },
                     )
@@ -193,6 +205,9 @@ data class MigrateSourceSearchScreen(
                 // KMK -->
                 selection = bulkFavoriteState.selection,
                 // KMK <--
+                // MIKO --> R1.7
+                favoriteIds = favoriteIds,
+                // MIKO <--
             )
         }
 

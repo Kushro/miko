@@ -18,6 +18,8 @@ import dev.icerock.moko.resources.StringResource
 import eu.kanade.core.preference.asState
 import eu.kanade.domain.journal.LibraryActions
 import eu.kanade.domain.manga.interactor.UpdateManga
+import eu.kanade.domain.source.catalog.isInLibrary
+import eu.kanade.domain.source.catalog.mergeFavoriteIds
 import eu.kanade.domain.source.interactor.GetExhSavedSearch
 import eu.kanade.domain.source.interactor.GetIncognitoState
 import eu.kanade.domain.source.interactor.ToggleIncognito
@@ -40,10 +42,18 @@ import exh.source.isEhBasedSource
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -72,6 +82,7 @@ import tachiyomi.domain.journal.model.ActionOrigin
 import tachiyomi.domain.journal.model.CategoryAssignment
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.manga.interactor.GetDuplicateLibraryManga
+import tachiyomi.domain.manga.interactor.GetFavorites
 import tachiyomi.domain.manga.interactor.GetFlatMetadataById
 import tachiyomi.domain.manga.interactor.GetManga
 import tachiyomi.domain.manga.model.Manga
@@ -226,25 +237,65 @@ open class BrowseSourceScreenModel(
      * Flow of Pager flow tied to [State.listing]
      */
     private val hideInLibraryItems = sourcePreferences.hideInLibraryItems().get()
+
+    // MIKO --> R1.7: no per-title database subscription. The pages hold flat snapshots; whether a
+    // title is in the library comes from [favoriteIds], read once for the whole screen. Each
+    // listing pages in its own scope, cancelled when the next listing starts.
+    private val getFavorites: GetFavorites = Injekt.get()
+
+    /** The sources the listed titles belong to (more than one only for merged recommendations). */
+    private val listedSourceIds = MutableStateFlow(setOf(sourceId))
+
+    /** Ids of the listed sources' titles that are in the library; `null` until the first read. */
+    val favoriteIds: StateFlow<Set<Long>?> = listedSourceIds
+        .flatMapLatest { ids ->
+            combine(ids.map { id -> getFavorites.subscribe(id).map { list -> list.map(Manga::id) } }) {
+                mergeFavoriteIds(it.asList())
+            }
+        }
+        .distinctUntilChanged()
+        .stateIn(screenModelScope, SharingStarted.Eagerly, null)
+
+    /** Whether [manga] is in the library now, whatever its page snapshot says. */
+    fun isInLibraryNow(manga: Manga): Boolean = isInLibrary(manga.id, manga.favorite, favoriteIds.value)
+
+    private var listingScope: CoroutineScope? = null
+
+    private fun newListingScope(): CoroutineScope {
+        listingScope?.cancel()
+        val parent = ioCoroutineScope.coroutineContext
+        return CoroutineScope(parent + SupervisorJob(parent[Job])).also { listingScope = it }
+    }
+
+    private suspend fun toCatalogItem(
+        manga: Manga,
+        metadata: RaisedSearchMetadata?,
+    ): Pair<Manga, RaisedSearchMetadata?> {
+        if (manga.source !in listedSourceIds.value) listedSourceIds.update { it + manga.source }
+        // SY: the stored metadata still wins over the network one, read once instead of watched
+        return flowOf(manga).combineMetadata(metadata).first()
+    }
+    // MIKO <--
+
     val mangaPagerFlowFlow = state.map { it.listing }
         .distinctUntilChanged()
         .map { listing ->
+            // MIKO --> R1.7
+            val scope = newListingScope()
+            // MIKO <--
             Pager(PagingConfig(pageSize = 25)) {
                 // SY -->
                 createSourcePagingSource(listing.query ?: "", listing.filters)
                 // SY <--
             }.flow.map { pagingData ->
                 pagingData.map { (manga, metadata) ->
-                    getManga.subscribe(manga.url, manga.source)
-                        .map { it ?: manga }
-                        // SY -->
-                        .combineMetadata(metadata)
-                        // SY <--
-                        .stateIn(ioCoroutineScope)
+                    // MIKO --> R1.7
+                    toCatalogItem(manga, metadata)
+                    // MIKO <--
                 }
-                    .filter { !hideInLibraryItems || !it.value.first.favorite }
+                    .filter { !hideInLibraryItems || !it.first.favorite }
             }
-                .cachedIn(ioCoroutineScope)
+                .cachedIn(/* MIKO --> */ scope /* MIKO <-- */)
         }
         .stateIn(ioCoroutineScope, SharingStarted.Lazily, emptyFlow())
 
