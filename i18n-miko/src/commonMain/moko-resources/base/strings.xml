@@ -514,6 +514,8 @@
     <string name="upscale_indicator_with_errors">%1$d with errors</string>
     <string name="upscale_indicator_skipped">%1$d skipped (too large)</string>
     <string name="upscale_indicator_working">Working on it</string>
+    <string name="upscale_indicator_waiting_title">%1$d of %2$d enhanced</string>
+    <string name="upscale_indicator_waiting_pages">Waiting for the next pages to load</string>
     <string name="upscale_indicator_eta_min">about %1$d min %2$d s left</string>
     <string name="upscale_indicator_eta_sec">about %1$d s left</string>
     <string name="upscale_indicator_done">Done</string>

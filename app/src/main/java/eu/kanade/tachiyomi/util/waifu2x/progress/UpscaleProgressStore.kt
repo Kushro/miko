@@ -90,7 +90,7 @@ class UpscaleProgressStore(
         cacheProbe.watchInvalidation(::onCacheInvalidated)
         // The one timer behind "Stalled": runs only while some entry has pending, unpaused work.
         scope.launch {
-            state.map { s -> s.chapters.values.any { it.awaitsWork && it.paused == null } }
+            state.map { s -> s.chapters.values.any { it.hasActiveWork && it.paused == null } }
                 .distinctUntilChanged()
                 .collectLatest { active ->
                     while (active && isActive) {

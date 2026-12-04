@@ -602,10 +602,20 @@ class ReaderActivity : BaseActivity() {
                         screenModel = settingsScreenModel,
                         chapters = chapters,
                         onClickChapter = {
-                            // MIKO --> move to the picked chapter once it is loaded, as the
-                            // next/previous buttons do; the viewer stayed on the old page before
+                            // MIKO --> open the picked chapter at its saved page. The webtoon
+                            // viewer hides until it arrives and positions itself (no page of
+                            // another chapter is selected meanwhile); the pager moves after the
+                            // load, as the next/previous buttons do.
+                            val webtoon = viewModel.state.value.viewer as? WebtoonViewer
                             lifecycleScope.launch {
-                                if (viewModel.loadNewChapterFromDialog(it)) moveToRequestedPage()
+                                val loaded = viewModel.loadNewChapterFromDialog(it) { chapter, startPage ->
+                                    webtoon?.prepareChapterJump(chapter, startPage)
+                                }
+                                if (webtoon != null) {
+                                    webtoon.finishChapterJump(viewModel.state.value.viewerChapters.takeIf { loaded })
+                                } else if (loaded) {
+                                    moveToRequestedPage()
+                                }
                             }
                             // MIKO <--
                             onDismissRequest()

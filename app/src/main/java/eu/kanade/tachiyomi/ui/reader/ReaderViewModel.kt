@@ -776,8 +776,20 @@ class ReaderViewModel @JvmOverloads constructor(
     // MIKO --> returns whether the chapter was loaded, like loadNextChapter: the activity then
     // moves the viewer to it. The webtoon viewer keeps its scroll position across setChapters, so
     // a jump to the next chapter kept showing (and reporting) the previous chapter's page.
-    suspend fun loadNewChapterFromDialog(chapter: Chapter): Boolean {
+    // The page it opens at is taken here, before the load and before any page is selected, and
+    // handed to [onBeforeLoad] (the webtoon viewer hides until that chapter arrives).
+    suspend fun loadNewChapterFromDialog(
+        chapter: Chapter,
+        onBeforeLoad: (chapter: ReaderChapter, startPage: Int) -> Unit = { _, _ -> },
+    ): Boolean {
         val newChapter = chapterList.firstOrNull { it.chapter.id == chapter.id } ?: return false
+        val startPage = ChapterJump.startPage(
+            read = newChapter.chapter.read,
+            lastPageRead = newChapter.chapter.last_page_read,
+            preserveReadingPosition = readerPreferences.preserveReadingPosition().get(),
+        )
+        newChapter.requestedPage = startPage
+        onBeforeLoad(newChapter, startPage)
         return loadAdjacent(newChapter)
     }
     // MIKO <--

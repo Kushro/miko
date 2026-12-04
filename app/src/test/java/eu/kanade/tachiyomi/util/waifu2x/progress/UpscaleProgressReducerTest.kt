@@ -236,6 +236,7 @@ class UpscaleProgressReducerTest {
         p = r.started(p, 0, 0)
         p = r.result(p, 0, UpscaleResult.Done(), 3_000)
         p.msPerPage shouldBe 3_000L
+        (1..9).forEach { p = r.queued(p, it, 3_000) }
         // 9 pages left at 3 s each = 27 s, shown as 30 s.
         (p.indicator() as IndicatorState.Processing).etaMs shouldBe 30_000L
     }
@@ -247,6 +248,7 @@ class UpscaleProgressReducerTest {
         p = r.result(p, 6, UpscaleResult.Done(), 3_000)
         // Reading page 6: pages 0-5 are behind and never queued; 7, 8 and 9 are owed (9 s).
         p = r.focused(p, 6)
+        (7..9).forEach { p = r.queued(p, it, 3_000) }
         (p.indicator() as IndicatorState.Processing).etaMs shouldBe 10_000L
         // Everything from the reading position done: the pages behind were never requested, so
         // the chapter is finished instead of waiting on them.
@@ -303,15 +305,26 @@ class UpscaleProgressReducerTest {
     }
 
     @Test
-    fun `pages ahead with nothing queued or running stall after the threshold`() {
-        // Opened at a saved page and nothing queued the rest (phone test, bug 2), or the queue
-        // waits on downloads that never come: "no progress", not "working" forever.
-        var p = entry(pages = 18, now = 0)
-        p = r.focused(p, 10)
+    fun `pages ahead that are not loaded yet are waited for, never stalled`() {
+        // Opened at page 1 (phone retest 2, bug 2): the loaded pages are done and the rest are
+        // past the preload window, so nothing is queued. That is waiting for the reader.
+        var p = entry(pages = 16, now = 0)
+        (0..11).forEach { p = r.result(p, it, UpscaleResult.Done(), 1_000) }
         p.hasActiveWork shouldBe false
         p.awaitsWork shouldBe true
-        r.checkStalled(p, 44_999).stalled shouldBe false
-        r.checkStalled(p, 45_000).stalled shouldBe true
+        r.checkStalled(p, 10_000_000).stalled shouldBe false
+        p.indicator() shouldBe IndicatorState.Processing(
+            done = 12,
+            total = 16,
+            failed = 0,
+            skipped = 0,
+            etaMs = null,
+            waiting = true,
+        )
+        // Once the reader queues the next page, the time left and the stall rule are back.
+        p = r.queued(p, 12, 2_000)
+        (p.indicator() as IndicatorState.Processing).waiting shouldBe false
+        r.checkStalled(p, 2_000 + 45_000).stalled shouldBe true
     }
 
     @Test
@@ -326,15 +339,17 @@ class UpscaleProgressReducerTest {
     @Test
     fun `moving the reading position is not an event and clears a stall that no longer applies`() {
         var p = entry(pages = 4, now = 0)
-        (2..3).forEach { p = r.result(p, it, UpscaleResult.Done(), 0) }
+        p = r.started(p, 1, 0)
         p = r.checkStalled(p, 60_000)
         p.stalled shouldBe true
+        // Work still running: the stall stays wherever the reader goes.
         val moved = r.focused(p, 2)
         moved.lastEventAt shouldBe p.lastEventAt
-        moved.stalled shouldBe false
-        // Still owed from the new position: the stall stays.
-        r.focused(p, 1).stalled shouldBe true
+        moved.stalled shouldBe true
         r.focused(p, p.focusPage) shouldBeSameInstanceAs p
+        // A stall left over with nothing queued or running is cleared by the next move.
+        val idle = r.settled(p, 1, 60_000).copy(stalled = true)
+        r.focused(idle, 3).stalled shouldBe false
     }
 
     @Test

@@ -18,6 +18,7 @@ import androidx.recyclerview.widget.WebtoonLayoutManager
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.ui.reader.model.ChapterTransition
+import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import eu.kanade.tachiyomi.ui.reader.model.ViewerChapters
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
@@ -103,6 +104,9 @@ class WebtoonViewer(
      * page must never yank someone who already started reading.
      */
     private var pendingScroll: Pair<ReaderPage, Float>? = null
+
+    /** A chapter picked in the chapter list and the page it opens at; see [prepareChapterJump]. */
+    private var chapterJump: Pair<ReaderChapter, Int>? = null
     // MIKO <--
 
     private val threshold: Int =
@@ -324,6 +328,23 @@ class WebtoonViewer(
         val forceTransition = config.alwaysShowChapterTransition || currentPage is ChapterTransition
         adapter.setChapters(chapters, forceTransition)
 
+        // MIKO --> a chapter-list jump lands like a freshly opened reader (see prepareChapterJump)
+        chapterJump?.let { (chapter, startPage) ->
+            // Another chapter set (a preload finishing meanwhile): stay hidden until ours arrives.
+            if (chapter.chapter.id != chapters.currChapter.chapter.id) return
+            chapterJump = null
+            val pages = chapters.currChapter.pages
+            if (!pages.isNullOrEmpty()) {
+                val target = pages[startPage.coerceIn(0, pages.lastIndex)]
+                moveToPage(target)
+                // The only page selected by the jump; the layout that follows finds it current.
+                onScrolled(pos = adapter.items.indexOf(target))
+            }
+            recycler.isVisible = true
+            return
+        }
+        // MIKO <--
+
         if (recycler.isGone) {
             logcat { "Recycler first layout" }
             val pages = chapters.currChapter.pages ?: return
@@ -344,6 +365,33 @@ class WebtoonViewer(
     override fun moveToPage(page: ReaderPage) = moveToPage(page, scrollFraction = null)
 
     // MIKO -->
+    /**
+     * A chapter was picked in the chapter list. The strip hides at once and stays hidden until
+     * [setChapters] brings [chapter], which then moves to [startPage] before showing it, as a
+     * freshly opened reader does. Otherwise the recycler kept its scroll index over the new
+     * adapter list: it showed and selected pages of the wrong chapter (marking them read, making
+     * them active and saving page 1 over the picked chapter's saved page) before the move.
+     */
+    fun prepareChapterJump(chapter: ReaderChapter, startPage: Int) {
+        chapterJump = chapter to startPage
+        recycler.isVisible = false
+    }
+
+    /**
+     * The load ended: [chapters] are the reader's current ones. A jump still pending (the chapter
+     * failed to load, or it was the one already open, so no new chapters were set) is finished
+     * here: positioned when [chapters] is the picked chapter, otherwise shown where it was.
+     */
+    fun finishChapterJump(chapters: ViewerChapters?) {
+        val (chapter, _) = chapterJump ?: return
+        if (chapters != null && chapters.currChapter.chapter.id == chapter.chapter.id) {
+            setChapters(chapters)
+        } else {
+            chapterJump = null
+            recycler.isVisible = true
+        }
+    }
+
     /**
      * Moves to [page] and, when [scrollFraction] is given, restores how far into that page the
      * reader was when a page bookmark was taken (see `PageBookmark.scrollFraction`).

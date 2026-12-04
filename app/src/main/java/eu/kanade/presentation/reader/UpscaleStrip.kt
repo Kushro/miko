@@ -318,9 +318,15 @@ internal fun statusLine(state: IndicatorState): String = when (state) {
     IndicatorState.NotConfigured -> stringResource(MKMR.strings.upscale_indicator_not_configured_hint)
     is IndicatorState.Queued -> stringResource(MKMR.strings.upscale_indicator_queued_title, state.total)
     is IndicatorState.Processing -> buildList {
-        add(stringResource(MKMR.strings.upscale_indicator_processing_title, state.done, state.total))
+        // Waiting for pages to load reads calm, not "Enhancing".
+        if (state.waiting) {
+            add(stringResource(MKMR.strings.upscale_indicator_waiting_title, state.done, state.total))
+        } else {
+            add(stringResource(MKMR.strings.upscale_indicator_processing_title, state.done, state.total))
+        }
         if (state.failed > 0) add(stringResource(MKMR.strings.upscale_indicator_with_errors, state.failed))
         state.etaMs?.let { add(etaLine(it)) }
+        if (state.waiting && state.failed == 0) add(stringResource(MKMR.strings.upscale_indicator_waiting_pages))
     }.joinToString(" · ")
     is IndicatorState.Done -> "${stringResource(MKMR.strings.upscale_indicator_done_title)} · " +
         stringResource(MKMR.strings.upscale_indicator_done_detail, state.done, state.total)

@@ -26,6 +26,11 @@ sealed interface IndicatorState {
         val skipped: Int,
         /** Rounded to 10 s so the value doesn't change between two page events. */
         val etaMs: Long?,
+        /**
+         * Nothing queued or running: every loaded page is done and the rest waits for the reader
+         * to load it. Shown calm ("waiting for the next pages"), with no time left.
+         */
+        val waiting: Boolean = false,
     ) : IndicatorState
 
     /** [notRequested]: pages behind where the reader started, never asked for (not a failure). */
@@ -70,6 +75,11 @@ fun ChapterUpscaleProgress?.toIndicatorState(server: ServerState): IndicatorStat
     val working = progress.count(PageState.WORKING)
     if (done + skipped + failed == 0 && working == 0) return IndicatorState.Queued(total)
 
+    // Nothing queued or running: the pages left are not loaded yet, so there is no time left to
+    // tell and nothing is working.
+    if (!progress.hasActiveWork) {
+        return IndicatorState.Processing(done, total, failed, skipped, etaMs = null, waiting = true)
+    }
     // Only the pages the queue still owes: pages behind the reader are never queued.
     val remaining = progress.owedPages()
     val eta = progress.msPerPage?.takeIf { remaining > 0 }?.let { perPage ->

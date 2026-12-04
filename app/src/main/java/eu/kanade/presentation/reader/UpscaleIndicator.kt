@@ -329,8 +329,18 @@ private fun indicatorText(state: IndicatorState): IndicatorText {
                 if (state.skipped > 0) add(stringResource(MKMR.strings.upscale_indicator_skipped, state.skipped))
                 state.etaMs?.let { add(etaText(it)) }
             }
-            val title = stringResource(MKMR.strings.upscale_indicator_processing_title, state.done, state.total)
-            val detail = parts.joinToString(" · ").ifEmpty { stringResource(MKMR.strings.upscale_indicator_working) }
+            // Waiting for pages to load: calm, not "Working" (and never "No progress").
+            val title = if (state.waiting) {
+                stringResource(MKMR.strings.upscale_indicator_waiting_title, state.done, state.total)
+            } else {
+                stringResource(MKMR.strings.upscale_indicator_processing_title, state.done, state.total)
+            }
+            val idle = if (state.waiting) {
+                stringResource(MKMR.strings.upscale_indicator_waiting_pages)
+            } else {
+                stringResource(MKMR.strings.upscale_indicator_working)
+            }
+            val detail = parts.joinToString(" · ").ifEmpty { idle }
             IndicatorText(
                 short = stringResource(MKMR.strings.upscale_indicator_count, state.done, state.total),
                 title = title,
@@ -340,7 +350,7 @@ private fun indicatorText(state: IndicatorState): IndicatorText {
                 announce = if (state.failed > 0) {
                     stringResource(MKMR.strings.upscale_indicator_with_errors, state.failed)
                 } else {
-                    stringResource(MKMR.strings.upscale_indicator_working)
+                    idle
                 },
             )
         }

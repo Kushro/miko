@@ -16,12 +16,12 @@ sobre todas las páginas del capítulo ("12/40"), así que el total no cambia mi
 | Indicador | Qué significa |
 |---|---|
 | **En cola** | Hay páginas esperando; todavía no ha empezado nada. |
-| **12/40** con anillo | Páginas mejoradas hasta ahora. Una insignia roja con un número indica cuántas fallaron mientras otras siguen en curso. |
+| **12/40** con anillo | Páginas mejoradas hasta ahora. Una insignia roja con un número indica cuántas fallaron mientras otras siguen en curso. Cuando todas las páginas cargadas están mejoradas y las siguientes aún no han cargado, dice "12 de 40 mejoradas · Esperando a que carguen las páginas siguientes", sin tiempo restante: las páginas se mejoran a medida que el lector las carga (el ajuste de precarga de páginas marca hasta dónde). |
 | **Listo** | Todas las páginas están mejoradas u omitidas. Se oculta a los 4 segundos aprox. Las páginas omitidas (demasiado grandes) se cuentan aparte y nunca como mejoradas. Un capítulo que abriste en una página guardada queda listo cuando lo están todas las páginas desde ahí: las anteriores salen como "sin pedir" (ni con error ni esperando) y tienen su propio chip en **Progreso de mejora**. Si vuelves a leerlas, se mejoran como siempre. |
 | **3 con error** | Ya no queda trabajo y algunas páginas fallaron. Se queda hasta que lo tocas. |
 | **Sin conexión** | El servidor rechazó la conexión o no respondió a tiempo. Se queda hasta que vuelva a responder. |
 | **Configura el servidor** | El modo servidor está activo pero no hay dirección. Tócalo para abrir el ajuste. |
-| **Sin avance** | Quedan páginas por mejorar desde donde lees, pero no pasa nada desde hace un rato (30 s como mínimo; más con estrategias por lotes): no hay nada en cola ni en curso, o lo que corre no responde. Las páginas anteriores a donde abriste el capítulo no se esperan. |
+| **Sin avance** | Hay páginas en cola o mejorándose, pero no pasa nada desde hace un rato (30 s como mínimo; más con estrategias por lotes): lo que corre no responde. Las páginas que aún no han cargado se esperan sin contar como atascadas, y las anteriores a donde abriste el capítulo no se esperan. |
 | **En pausa** | La mejora en el dispositivo se detuvo un momento para que la lectura siga fluida: el lector tardaba en responder a tu dedo, o el teléfono está muy caliente. Se reanuda sola tras unos segundos sin tirones. En modo servidor nunca se pausa por esto: el trabajo lo hace el servidor. |
 
 Toca el indicador para abrir **Progreso de mejora** (más abajo), con las páginas que
@@ -148,15 +148,19 @@ vez al abrir el capítulo en el lector (`ReaderUpscaleProgress`) y otra tras cad
   (su resultado fue a una entrada que se reemplazó) vuelve a leer el disco, así que una página
   que terminó entretanto sigue contando.
 - **Sin avance.** El temporizador del propio almacén marca una entrada como detenida cuando hay
-  trabajo debido (`ChapterUpscaleProgress.awaitsWork`: una página en cola o en curso o, en el
-  lector, una página sin estado desde `focusPage`) y no llega ningún evento en
-  `max(30 s, 3 × ms por página × tamaño del lote)`, nunca por debajo de la espera de 120 s del
-  holder con estrategias por lotes, y con la espera del holder (45 s / 120 s) mientras no hay
-  media. Antes las páginas sin estado solo contaban si algo estaba en cola, así que un capítulo
-  cuya cola se paró (abierto en una página guardada, o esperando descargas) decía "Mejorando"
-  con un tiempo restante congelado para siempre. El lector informa su posición con
-  `onFocusChanged`; moverla no es un evento, y quita un "sin avance" cuando desde la nueva
-  posición no se debe nada. Las páginas anteriores a `focusPage` nunca entran en la cola
+  páginas en cola o en curso (`ChapterUpscaleProgress.hasActiveWork`) y no llega ningún evento
+  en `max(30 s, 3 × ms por página × tamaño del lote)`, nunca por debajo de la espera de 120 s
+  del holder con estrategias por lotes, y con la espera del holder (45 s / 120 s) mientras no
+  hay media. Las páginas sin estado desde `focusPage` (`hasPendingAhead`) se siguen debiendo
+  pero nunca se detienen: la precarga pone una página en cola cuando llega a
+  `Page.State.Ready`, así que son páginas más allá de la ventana de precarga, esperando al
+  lector. Antes contaban, y un capítulo abierto en la página 1 decía "Sin avance" unos 45 s
+  después, cuando terminaban sus páginas cargadas (segunda prueba en el teléfono). Sin nada en
+  cola ni en curso y con páginas debidas, el indicador es
+  `IndicatorState.Processing(waiting = true)`: "12 de 16 mejoradas · Esperando a que carguen las
+  páginas siguientes", sin tiempo restante ni "Trabajando". El lector informa su posición con
+  `onFocusChanged`; moverla no es un evento, y quita un "sin avance" cuando no queda nada en
+  cola ni en curso. Las páginas anteriores a `focusPage` nunca entran en la cola
   (`isFarBehind`), así que no cuentan como debidas y el tiempo restante (`owedPages`) las deja
   fuera. Las entradas de descarga solo se detienen con trabajo en cola o en curso.
 - **Sin pedir.** Las páginas sin estado anteriores a `focusPage` son
@@ -172,12 +176,18 @@ vez al abrir el capítulo en el lector (`ReaderUpscaleProgress`) y otra tras cad
   mejorador con esa página como objetivo inicial y lleva la entrada del almacén (y con ella el
   indicador, la hoja y la fila del historial) a ese capítulo. Cubre abrir el lector en una
   página guardada, los botones de anterior y siguiente, la lista de capítulos y pasar una
-  transición desplazándote. Cuando carga un capítulo elegido en la lista de capítulos,
-  `ReaderActivity` lleva el visor a la página con la que se cargó (`moveToRequestedPage`, igual
-  que los botones van a la página 1): el visor webtoon conserva su desplazamiento en
-  `setChapters`, así que al elegir el capítulo siguiente seguía mostrando, informando y mejorando
-  la página del anterior mientras la barra nombraba el nuevo. Esa parte venía heredada
-  (`loadNewChapterFromDialog` nunca movía el visor). `followEnhancementChapter` antes corría solo desde `init` y
+  transición desplazándote. Un capítulo elegido en la lista de capítulos se abre como lo abre el
+  lector: en su página guardada si no está leído (o con "conservar la posición de lectura"), y
+  si no en la página 1 (`ChapterJump.startPage`, tomada al elegirlo, antes de que nada pueda
+  escribir su progreso). En modo webtoon, `WebtoonViewer.prepareChapterJump` oculta la tira antes
+  de cargar; cuando `setChapters` trae el capítulo elegido, va a esa página, selecciona solo esa
+  página y muestra la tira (`finishChapterJump` cubre una carga fallida y elegir el capítulo ya
+  abierto). El paginado se mueve tras la carga (`moveToRequestedPage`), como los botones. El
+  recycler del webtoon conservaba su índice de desplazamiento sobre la nueva lista: al elegir el
+  capítulo siguiente seguía mostrando la página del anterior, y al elegir uno no contiguo
+  seleccionaba de paso páginas de un capítulo vecino, lo marcaba como leído y guardaba la página
+  1 encima de la página guardada del capítulo elegido. No mover el visor venía heredado
+  (`loadNewChapterFromDialog`). `followEnhancementChapter` antes corría solo desde `init` y
   `loadNewChapter`, cuando el visor ya
   había seleccionado la página (el reinicio tiraba lo que acababa de entrar en cola y ponía el
   objetivo en la página 0), y nunca con los botones ni el diálogo, que cargan por

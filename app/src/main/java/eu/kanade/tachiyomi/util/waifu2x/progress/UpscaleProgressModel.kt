@@ -116,7 +116,11 @@ data class ChapterUpscaleProgress(
         get() = origin == UpscaleOrigin.READER &&
             (focusPage.coerceAtLeast(0) until pages.size).any { pages[it] == PageState.NONE }
 
-    /** Work is due: something queued or running, or pages ahead still waiting for it. */
+    /**
+     * Work is due: something queued or running, or pages ahead still waiting for it. Only the
+     * first can stall (see [UpscaleProgressReducer.checkStalled]): pages ahead with no state are
+     * not loaded yet, and the reader queues them as they load.
+     */
     val awaitsWork: Boolean get() = hasActiveWork || hasPendingAhead
 
     /**

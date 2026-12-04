@@ -196,7 +196,7 @@ object UpscaleProgressReducer {
     fun focused(progress: ChapterUpscaleProgress, page: Int): ChapterUpscaleProgress {
         if (progress.focusPage == page) return progress
         val next = progress.copy(focusPage = page)
-        return if (next.stalled && !next.awaitsWork) next.copy(stalled = false) else next
+        return if (next.stalled && !next.hasActiveWork) next.copy(stalled = false) else next
     }
 
     fun paused(progress: ChapterUpscaleProgress, reason: PauseReason?, now: Long): ChapterUpscaleProgress {
@@ -253,12 +253,15 @@ object UpscaleProgressReducer {
     }
 
     /**
-     * "No progress": work is due ([ChapterUpscaleProgress.awaitsWork]: queued, running, or pages
-     * ahead of the reader that nothing is working on) and no event came for the threshold.
+     * "No progress": pages are queued or running ([ChapterUpscaleProgress.hasActiveWork]) and no
+     * event came for the threshold. Pages ahead of the reader with no state don't count: the
+     * reader queues a page once it has loaded, so those are waiting for the reader (the preload
+     * window), not stuck. They used to, and opening a chapter at page 1 said "No progress" ~45 s
+     * later, once the loaded pages were done. An unreachable server shows as offline instead.
      */
     fun checkStalled(progress: ChapterUpscaleProgress, now: Long): ChapterUpscaleProgress {
         val stalled = progress.paused == null &&
-            progress.awaitsWork &&
+            progress.hasActiveWork &&
             now - progress.lastEventAt >= stallThresholdMs(progress.pacing, progress.msPerPage)
         return if (stalled == progress.stalled) progress else progress.copy(stalled = stalled)
     }

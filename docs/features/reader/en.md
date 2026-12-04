@@ -16,12 +16,12 @@ against every page of the chapter ("12/40"), so the total never moves while you 
 | Indicator | Meaning |
 |---|---|
 | **Queued** | Pages are waiting; nothing has started yet. |
-| **12/40** with a ring | Pages enhanced so far. A red badge with a number means that many pages failed while others are still in progress. |
+| **12/40** with a ring | Pages enhanced so far. A red badge with a number means that many pages failed while others are still in progress. When every page loaded so far is enhanced and the next ones haven't loaded yet, it says "12 of 40 enhanced · Waiting for the next pages to load", with no time left: pages are enhanced as the reader loads them (the page preload setting sets how far ahead). |
 | **Done** | Every page is enhanced or skipped. Hides after about 4 seconds. Skipped pages (too large) are listed apart and never count as enhanced. A chapter opened at a saved page is done once every page from there on is: the pages before it say "not requested" (neither failed nor waiting) and have their own chip in **Enhancement progress**. Read back into them and they are enhanced as usual. |
 | **3 failed** | Work has finished and some pages failed. Stays until you tap it. |
 | **Offline** | The server refused the connection or timed out. Stays until it answers again. |
 | **Set up server** | Server mode is on but no address is set. Tap to open the setting. |
-| **No progress** | Pages from where you are reading on still need enhancing, but nothing has happened for a while (at least 30 s; longer with batch strategies): nothing is queued or running, or what runs gives no answer. Pages behind where you opened the chapter are not waited for. |
+| **No progress** | Pages are queued or being enhanced, but nothing has happened for a while (at least 30 s; longer with batch strategies): what runs gives no answer. Pages that haven't loaded yet are waited for, not counted as stuck, and pages behind where you opened the chapter are not waited for. |
 | **Paused** | Enhancement on the device stopped for a moment so reading stays smooth: the reader was slow to respond to your finger, or the phone is very hot. It resumes by itself after a few seconds without stutter. Server mode never pauses for this: the work runs on the server. |
 
 Tap the indicator to open **Enhancement progress** (below), with the pages that need
@@ -140,15 +140,18 @@ when the reader opens a chapter (`ReaderUpscaleProgress`) and again after an inv
   (`UpscaleProgressReducer.reopen`), and `onPageSettled` on a page that already had no state
   (its result went to an entry that was replaced) scans the disk again, so a page that finished
   meanwhile still counts.
-- **Stalled.** The store's own timer marks an entry stalled when work is due
-  (`ChapterUpscaleProgress.awaitsWork`: a page queued or running, or, for the reader, a page
-  from `focusPage` on with no state) and no event came for
+- **Stalled.** The store's own timer marks an entry stalled when pages are queued or running
+  (`ChapterUpscaleProgress.hasActiveWork`) and no event came for
   `max(30 s, 3 × ms per page × batch size)`, never below the holder's 120 s wait with batch
-  strategies, and the holder's wait (45 s / 120 s) before an average exists. Pages with no
-  state used to count only while something was queued, so a chapter whose queue stopped (opened
-  at a saved page, or waiting on downloads) said "Enhancing" with a frozen time left forever.
-  The reader reports its position with `onFocusChanged`; moving it is not an event, and it
-  clears a stall when nothing is owed from the new position. Pages behind `focusPage` are never
+  strategies, and the holder's wait (45 s / 120 s) before an average exists. Pages from
+  `focusPage` on with no state (`hasPendingAhead`) are still owed but never stall: the prefetch
+  queues a page once it reaches `Page.State.Ready`, so they are pages past the preload window,
+  waiting for the reader. They used to count, and a chapter opened at page 1 said "No progress"
+  about 45 s later, once its loaded pages were done (phone retest 2). With nothing queued or
+  running and pages still owed, the indicator is `IndicatorState.Processing(waiting = true)`:
+  "12 of 16 enhanced · Waiting for the next pages to load", no time left, no "Working". The
+  reader reports its position with `onFocusChanged`; moving it is not an event, and it clears a
+  stall when nothing is queued or running. Pages behind `focusPage` are never
   queued (`isFarBehind`), so they don't count as owed and the time left (`owedPages`) leaves
   them out. Download entries are only stalled with work queued or running.
 - **Not requested.** Pages before `focusPage` with no state are `ChapterUpscaleProgress.notRequested`
@@ -163,11 +166,17 @@ when the reader opens a chapter (`ReaderUpscaleProgress`) and again after an inv
   with that page as the initial target and moves the store's entry (and so the indicator, the
   sheet and the history row) to that chapter. This covers opening the reader at a saved page,
   the next/previous buttons, the chapter list and scrolling across a transition. After a chapter
-  picked in the chapter list loads, `ReaderActivity` moves the viewer to the page it was loaded at
-  (`moveToRequestedPage`, as the buttons move to page 1): the webtoon viewer keeps its scroll
-  position across `setChapters`, so picking the next chapter kept showing, reporting and
-  enhancing the previous chapter's page while the toolbar named the new one. That part was
-  inherited (`loadNewChapterFromDialog` never moved the viewer). `followEnhancementChapter` used to run
+  picked in the chapter list loads, the reader opens it the way it opens a chapter: at its saved
+  page while unread (or with "preserve reading position"), else at page 1
+  (`ChapterJump.startPage`, taken when the chapter is picked, before anything can write its
+  progress). In webtoon mode, `WebtoonViewer.prepareChapterJump` hides the strip before the
+  load; when `setChapters` brings the picked chapter it moves to that page, selects only that
+  page and shows the strip (`finishChapterJump` covers a failed load and picking the chapter
+  already open). The pager moves after the load (`moveToRequestedPage`), as the buttons do. The
+  webtoon recycler used to keep its scroll index over the new adapter list: picking the next
+  chapter kept showing the previous chapter's page, and a non-adjacent pick selected pages of a
+  neighbouring chapter on the way, marking it read and saving page 1 over the picked chapter's
+  saved page. Not moving the viewer at all was inherited (`loadNewChapterFromDialog`). `followEnhancementChapter` used to run
   from `init` and `loadNewChapter` only, after the viewer had already selected the page (so the
   reset dropped what was just queued and set the target to page 0), and never for the buttons
   and the dialog, which load through `loadAdjacent`. `ImageEnhancer.enhance` also opens its
