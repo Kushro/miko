@@ -413,7 +413,8 @@ private fun ChapterActions(
             }
             if (failed > 0 && onRetryFailed != null) {
                 Button(onClick = onRetryFailed, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(stringResource(MKMR.strings.upscale_progress_retry_failed, failed))
+                    // Batch F: "Reintentar 1 fallida", a plural
+                    Text(pluralStringResource(MKMR.plurals.upscale_progress_retry_failed_n, failed, failed))
                 }
             }
         }
@@ -494,7 +495,10 @@ private fun ModeFooter(entry: ChapterUpscaleProgress, onConfigure: () -> Unit) {
 }
 
 /** "3,2" in the locale's decimals, for "s per page". */
-private fun secondsPerPage(ms: Long): String = String.format(Locale.getDefault(), "%.1f", ms / 1000.0)
+// Batch F: the app's language (per-app locale), not the device's, so Spanish reads "6,7 s"
+@Composable
+private fun secondsPerPage(ms: Long): String =
+    String.format(LocalConfiguration.current.locales[0] ?: Locale.getDefault(), "%.1f", ms / 1000.0)
 
 /** The navigator's strip at 16 dp, with a tick every 10 pages and their numbers under it. */
 @Composable

@@ -25,6 +25,7 @@ import eu.kanade.tachiyomi.util.waifu2x.ImageEnhancer
 import eu.kanade.tachiyomi.util.waifu2x.RemoteUpscaleSkip
 import eu.kanade.tachiyomi.util.waifu2x.RemoteUpscaleStrategy
 import eu.kanade.tachiyomi.util.waifu2x.RemoteUpscaler
+import eu.kanade.tachiyomi.util.waifu2x.UpscaleDeviceRules
 import eu.kanade.tachiyomi.util.waifu2x.UpscaleStats
 import eu.kanade.tachiyomi.util.waifu2x.isUsableRemoteUrl
 import eu.kanade.tachiyomi.util.waifu2x.progress.UpscaleEvents
@@ -226,7 +227,10 @@ class WebtoonPageHolder(
             val prefs = viewer.activity.viewModel.readerPreferences
             val enhancementMode = prefs.enhancementMode().get()
             // When "only upscale when downloading" is on, the reader never enhances live.
-            val liveEnhancement = enhancementMode != EnhancementMode.NONE && !prefs.enhanceOnDownload().get()
+            val liveEnhancement = enhancementMode != EnhancementMode.NONE && !prefs.enhanceOnDownload().get() &&
+                // MIKO --> batch F: server mode with no address waits for the setup, shows the original
+                !UpscaleDeviceRules.remoteWaitsForSetup(enhancementMode, prefs.remoteUpscalerHost().get())
+            // MIKO <--
             val mangaId = page?.chapter?.chapter?.manga_id ?: -1L
             val chapterId = page?.chapter?.chapter?.id ?: -1L
             val pageIndex = page?.index ?: -1

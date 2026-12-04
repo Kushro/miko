@@ -1,14 +1,11 @@
 package eu.kanade.presentation.more.settings.widget
 
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MultiChoiceSegmentedButtonRow
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import eu.kanade.domain.ui.model.ThemeMode
+import eu.kanade.presentation.reader.settings.ChoiceOption
+import eu.kanade.presentation.reader.settings.ConnectedChoiceRow
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -25,24 +22,15 @@ internal fun AppThemeModePreferenceWidget(
 ) {
     BasePreferenceWidget(
         subcomponent = {
-            MultiChoiceSegmentedButtonRow(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = PrefsHorizontalPadding),
-            ) {
-                options.onEachIndexed { index, (mode, labelRes) ->
-                    SegmentedButton(
-                        checked = mode == value,
-                        onCheckedChange = { onItemClick(mode) },
-                        shape = SegmentedButtonDefaults.itemShape(
-                            index,
-                            options.size,
-                        ),
-                    ) {
-                        Text(stringResource(labelRes))
-                    }
-                }
-            }
+            // MIKO --> batch F: at font 1.3 "Del sistema" was clipped in the segmented buttons;
+            // the connected choice row wraps a label to two lines, or stacks the options
+            ConnectedChoiceRow(
+                options = options.map { (mode, labelRes) -> ChoiceOption(mode, stringResource(labelRes)) },
+                selected = value,
+                onSelect = onItemClick,
+                modifier = Modifier.padding(horizontal = PrefsHorizontalPadding),
+            )
+            // MIKO <--
         },
     )
 }

@@ -760,3 +760,23 @@ las referencias fusionadas en `init()`, que ya corren dentro de `withIOContext`.
   desactivada: contorno (no atenuado).
 - **Vista previa del indicador**: `UpscaleIndicatorContent(state, style, opacityPct)` dibuja solo
   el aspecto del indicador, para la vista previa de la pantalla Mejora de imagen.
+
+### Arreglos de la prueba en tableta (lote F)
+
+- **El modo servidor sin dirección espera.** `UpscaleDeviceRules.remoteWaitsForSetup` impide que
+  la cola del lector y las páginas se mejoren mientras el modo es «Servidor» y la dirección está
+  vacía, así que «Configurar» de la primera activación ya no encola páginas que solo fallan. La
+  hoja viene con «En un servidor» elegido (mockup 14) y «Configurar» abre Mejora de imagen sola,
+  así que Atrás vuelve a la página.
+- **«Sin conexión» se recupera.** Mientras el almacén dice «Sin conexión», pregunta `/status` cada
+  15 s y vuelve a Ok cuando el servidor responde (`UpscaleProgressStore.onServerRecovered`, que
+  además vuelve a encolar el capítulo del lector).
+- **Historial**: una fila por capítulo y día, su sesión más reciente (`groupHistoryByDay`).
+- **Número de página**: queda libre de la barra de navegación aunque esté oculta
+  (`pageIndicatorInsets`), a la altura del indicador compacto; los snackbars van encima. La pista
+  de las zonas de toque se dibuja justo bajo el centro de la pantalla, donde ninguna barra la tapa.
+- **Barra vertical**: «Mostrar barra de desplazamiento vertical en horizontal» ahora vale también
+  para los lectores por páginas.
+- **Palabras**: la hoja rápida dice «Rotación», «Predeterminada» y «Predeterminadas» en vez del
+  «Original» heredado; Ajustes dice «Lector» (`settings_reader_title`), con «Modo de lectura
+  predeterminado» como primera fila de la portada.

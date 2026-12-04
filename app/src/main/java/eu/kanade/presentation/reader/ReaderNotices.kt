@@ -92,9 +92,19 @@ fun ReaderNoticeHost(notices: ReaderNotices, menuVisible: Boolean, modifier: Mod
             hostState = notices.hostState,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .then(if (lift != null) Modifier.padding(bottom = lift) else Modifier.navigationBarsPadding())
+                // Batch F: with the menu hidden it sits above the page-number pill, never over it
+                .then(
+                    if (lift != null) {
+                        Modifier.padding(bottom = lift)
+                    } else {
+                        Modifier.navigationBarsPadding().padding(bottom = PAGE_PILL_CLEARANCE)
+                    },
+                )
                 .widthIn(max = 560.dp),
         )
     }
 }
+
+/** Batch F: the page-number pill's height and margins (24 dp + 12 dp below + 4 dp gap). */
+private val PAGE_PILL_CLEARANCE = 40.dp
 // MIKO <--

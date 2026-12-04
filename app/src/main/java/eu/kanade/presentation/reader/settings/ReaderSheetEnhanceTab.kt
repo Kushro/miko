@@ -161,8 +161,10 @@ private fun EnhanceStatusCard(
         (notConfigured || (indicator != IndicatorState.Hidden && text.isProblem))
 
     Surface(
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        // Batch F (mockup 16): the sheet is surfaceContainerHigh, so the card takes the next tone
+        // up to show as its own rounded container
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerHighest,
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp),
@@ -192,7 +194,7 @@ private fun EnhanceStatusCard(
             ) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleSmall,
+                    style = MaterialTheme.typography.titleMedium,
                     color = if (isProblem) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
                 )
                 if (detail != null) {

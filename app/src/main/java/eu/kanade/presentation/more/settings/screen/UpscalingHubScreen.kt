@@ -38,6 +38,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -75,6 +76,7 @@ import eu.kanade.presentation.reader.settings.SettingsInfoText
 import eu.kanade.presentation.reader.settings.UpscaleServerForm
 import eu.kanade.presentation.reader.settings.UpscaleServerSection
 import eu.kanade.presentation.reader.settings.serverTestText
+import eu.kanade.presentation.util.LocalBackPress
 import eu.kanade.presentation.util.Screen
 import eu.kanade.presentation.util.ioCoroutineScope
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
@@ -126,6 +128,7 @@ class UpscalingHubScreen(
     override fun Content() {
         val context = LocalContext.current
         val navigator = LocalNavigator.currentOrThrow
+        val backPress = LocalBackPress.current
         val screenModel = rememberScreenModel { HubScreenModel(context) }
         val preferences = screenModel.preferences
 
@@ -203,7 +206,8 @@ class UpscalingHubScreen(
             topBar = { scrollBehavior ->
                 AppBar(
                     title = stringResource(MKMR.strings.upscaling_hub_title),
-                    navigateUp = navigator::pop,
+                    // Batch F (B5): opened alone from the reader, the arrow closes it like Back
+                    navigateUp = { if (navigator.canPop) navigator.pop() else backPress?.invoke() },
                     scrollBehavior = scrollBehavior,
                 )
             },
@@ -258,7 +262,12 @@ class UpscalingHubScreen(
                         // 3. Server
                         item(key = "server") {
                             SectionHeader(stringResource(MKMR.strings.upscale_setup_server))
-                            UpscaleServerSection(form = screenModel.serverForm, addressFocus = addressFocus)
+                            UpscaleServerSection(
+                                form = screenModel.serverForm,
+                                addressFocus = addressFocus,
+                                // Batch F: the status card already says "Connected"
+                                showSuccess = false,
+                            )
                         }
                         // 4. How pages are sent
                         item(key = "sending") {
@@ -1040,11 +1049,21 @@ internal fun upscaleSettingsSummary(): String {
     val store = remember { Injekt.get<UpscaleProgressStore>() }
     val server by remember(store) { store.snapshot.map { it.server } }.collectAsState(ServerState.Ok)
     // MIKO <--
+    // Batch F (mockups 18/19): "En un servidor · conectado" when the server answers /status;
+    // asked once per address while the summary is on screen, the address until it answers.
+    val answers by produceState<Boolean?>(null, mode, host, port) {
+        value = if (mode == EnhancementMode.REMOTE && host.isNotBlank()) {
+            runCatching { RemoteUpscaler.checkStatus(host, port) != null }.getOrNull()
+        } else {
+            null
+        }
+    }
     val modeText = stringResource(modeLabel(mode))
     if (mode != EnhancementMode.REMOTE) return modeText
     val serverText = when {
         host.isBlank() -> stringResource(MKMR.strings.upscale_setup_state_no_server)
-        server is ServerState.Offline -> stringResource(MKMR.strings.upscale_setup_state_offline)
+        answers == true -> stringResource(MKMR.strings.upscale_setup_state_connected)
+        server is ServerState.Offline || answers == false -> stringResource(MKMR.strings.upscale_setup_state_offline)
         else -> "$host:$port"
     }
     return stringResource(MKMR.strings.upscale_setup_state_line, modeText, serverText)

@@ -55,13 +55,20 @@ data class HistoryDay(val date: LocalDate, val daysAgo: Long, val entries: List<
 
 /**
  * Groups [entries] (newest first, as the repository returns them) by the local day they ended,
- * or started while still open, keeping their order.
+ * or started while still open, keeping their order. Batch F (mockup 10): one row per chapter and
+ * origin in a day, its newest session; a chapter read in four sittings used to fill four rows.
  */
 fun groupHistoryByDay(entries: List<UpscaleHistoryEntry>, now: Long, zone: ZoneId): List<HistoryDay> {
     val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
     return entries
         .groupBy { Instant.ofEpochMilli(it.finishedAt ?: it.startedAt).atZone(zone).toLocalDate() }
-        .map { (date, dayEntries) -> HistoryDay(date, ChronoUnit.DAYS.between(date, today), dayEntries) }
+        .map { (date, dayEntries) ->
+            HistoryDay(
+                date = date,
+                daysAgo = ChronoUnit.DAYS.between(date, today),
+                entries = dayEntries.distinctBy { it.chapterId to it.origin },
+            )
+        }
 }
 
 /** One "Summary" line: pages enhanced in one mode and the average time per page, when known. */

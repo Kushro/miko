@@ -125,6 +125,10 @@ object SettingsMainScreen : Screen() {
                     items.indexOfFirst { it.screen::class == navigator.items.first()::class }
                         .also {
                             LaunchedEffect(Unit) {
+                                // MIKO --> batch F: the first screen can be one with no root entry
+                                // (Settings search after a font-scale change): -1 crashed here
+                                if (it < 0) return@LaunchedEffect
+                                // MIKO <--
                                 state.animateScrollToItem(it)
                                 if (it > 0) {
                                     // Lift scroll

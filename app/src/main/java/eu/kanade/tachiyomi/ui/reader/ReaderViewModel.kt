@@ -57,6 +57,7 @@ import eu.kanade.tachiyomi.util.storage.cacheImageDir
 import eu.kanade.tachiyomi.util.waifu2x.EnhancementMode
 import eu.kanade.tachiyomi.util.waifu2x.ImageEnhancementCache
 import eu.kanade.tachiyomi.util.waifu2x.ImageEnhancer
+import eu.kanade.tachiyomi.util.waifu2x.UpscaleDeviceRules
 import eu.kanade.tachiyomi.util.waifu2x.progress.PageState
 import eu.kanade.tachiyomi.util.waifu2x.progress.ReaderUpscaleProgress
 import eu.kanade.tachiyomi.util.waifu2x.progress.UpscaleProgressStore
@@ -966,6 +967,9 @@ class ReaderViewModel @JvmOverloads constructor(
 
         val mode = readerPreferences.enhancementMode().get()
         if (mode == EnhancementMode.NONE || readerPreferences.enhanceOnDownload().get()) return
+        // MIKO --> batch F: server mode with no address waits for the setup (no pages that only fail)
+        if (UpscaleDeviceRules.remoteWaitsForSetup(mode, readerPreferences.remoteUpscalerHost().get())) return
+        // MIKO <--
 
         val currentIndex = pages.indexOf(currentPage)
         if (currentIndex == -1) return

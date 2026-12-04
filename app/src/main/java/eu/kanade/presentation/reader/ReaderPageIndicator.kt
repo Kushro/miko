@@ -2,8 +2,12 @@ package eu.kanade.presentation.reader
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -35,7 +39,8 @@ fun ReaderPageIndicator(
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
-            .padding(bottom = 4.dp)
+            // Batch F (mockup 08): centred on the compact indicator's line (8 dp + (32 - 24) / 2)
+            .padding(bottom = 12.dp)
             .heightIn(min = 24.dp)
             .background(
                 color = MaterialTheme.colorScheme.inverseSurface.copy(alpha = 0.8f),
@@ -54,6 +59,15 @@ fun ReaderPageIndicator(
     }
     // MIKO <--
 }
+
+// MIKO -->
+/**
+ * Batch F (mockup 08): the page number stays clear of the navigation bar even while the bar is
+ * hidden, since in the reader it slides in over the page on a swipe.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+fun Modifier.pageIndicatorInsets(): Modifier = windowInsetsPadding(WindowInsets.navigationBarsIgnoringVisibility)
+// MIKO <--
 
 @PreviewLightDark
 @Composable

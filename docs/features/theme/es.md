@@ -82,3 +82,10 @@ hoja de mejora, y el amarillo del filtro activo 1,55:1.
 - **Sin verificar.** Las relaciones están calculadas, no medidas en un dispositivo. Las otras
   22 paletas, Monet y el tema de portada solo los protege la vuelta atrás en tiempo de
   ejecución; no se comprobaron una por una.
+- **Caché de esquemas (lote F).** El tema de portada y el tema personalizado calculan su esquema
+  dinámico una vez por combinación de entradas en el proceso (`MikoColorSchemes`,
+  `ColorSchemeCache`: semilla, oscuro, AMOLED y estilo; SPEC_2025, contraste 0). Cada página y
+  cada vista de transición del lector compone su propio `TachiyomiTheme`, y recalcular el esquema
+  en cada una costaba minutos de CPU del hilo principal en una tableta lenta (el ANR al girar). Un
+  cambio en las entradas sigue dando su esquema al momento; el color de portada ya no se anima
+  entre dos semillas.

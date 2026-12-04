@@ -10,7 +10,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import com.materialkolor.DynamicMaterialExpressiveTheme
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.domain.ui.model.AppTheme
 import eu.kanade.presentation.theme.colorscheme.AmberColorScheme
@@ -19,7 +18,6 @@ import eu.kanade.presentation.theme.colorscheme.CatppuccinColorScheme
 import eu.kanade.presentation.theme.colorscheme.ClassicColorScheme
 import eu.kanade.presentation.theme.colorscheme.CloudflareColorScheme
 import eu.kanade.presentation.theme.colorscheme.CottoncandyColorScheme
-import eu.kanade.presentation.theme.colorscheme.CustomColorScheme
 import eu.kanade.presentation.theme.colorscheme.DattebayoOrangeColorScheme
 import eu.kanade.presentation.theme.colorscheme.DoomColorScheme
 import eu.kanade.presentation.theme.colorscheme.GreenAppleColorScheme
@@ -71,16 +69,20 @@ fun TachiyomiTheme(
     } else {
         val uiPreferences = Injekt.get<UiPreferences>()
         val isAmoled = amoled ?: uiPreferences.themeDarkAmoled().get()
-        DynamicMaterialExpressiveTheme(
-            seedColor = seedColor,
-            isAmoled = isAmoled,
-            style = uiPreferences.themeCoverBasedStyle().get(),
+        // MIKO --> batch F (rotation ANR): the scheme comes from a process-wide cache instead of
+        // being recomputed by every ComposeView (DynamicMaterialExpressiveTheme with animate = true);
+        // a changed seed, brightness, AMOLED or style still gives its own scheme at once.
+        val isDark = isSystemInDarkTheme()
+        val style = uiPreferences.themeCoverBasedStyle().get()
+        val colorScheme = remember(seedColor, isDark, isAmoled, style) {
+            MikoColorSchemes.seeded(seedColor, isDark, isAmoled, style)
+        }
+        MaterialExpressiveTheme(
+            colorScheme = colorScheme,
             typography = typography,
-            animate = true,
-            // MIKO -->
             content = { ProvideMikoColors(exact = false, content = content) },
-            // MIKO <--
         )
+        // MIKO <--
     }
 }
 // KMK <--
@@ -128,10 +130,12 @@ private fun getThemeColorScheme(
         // KMK -->
         AppTheme.CUSTOM -> {
             val uiPreferences = Injekt.get<UiPreferences>()
-            CustomColorScheme(
-                seed = Color(uiPreferences.colorTheme().get()),
+            // MIKO --> batch F: built once per seed and style (each build computes two schemes)
+            MikoColorSchemes.custom(
+                seedColor = Color(uiPreferences.colorTheme().get()),
                 style = uiPreferences.customThemeStyle().get(),
             )
+            // MIKO <--
         }
         // KMK <--
         else -> {

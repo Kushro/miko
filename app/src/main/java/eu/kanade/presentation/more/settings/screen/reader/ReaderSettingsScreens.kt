@@ -51,7 +51,8 @@ internal typealias ReaderSettingsItem = Preference.PreferenceItem<out Any, out A
 /** Title of each page; stable, so the settings search (R3.4) can index pages by it. */
 val ReaderSettingsPage.titleRes: StringResource
     get() = when (this) {
-        ReaderSettingsPage.COVER -> MR.strings.pref_category_reader
+        // Batch F (mockup 18): "Lector"; upstream's Spanish says "Visor"
+        ReaderSettingsPage.COVER -> MKMR.strings.settings_reader_title
         ReaderSettingsPage.MODE -> MKMR.strings.reader_settings_page_mode
         ReaderSettingsPage.PAGED -> MKMR.strings.reader_settings_page_paged
         ReaderSettingsPage.WEBTOON -> MKMR.strings.reader_settings_page_webtoon
@@ -199,7 +200,7 @@ object ReaderSettingsCoverScreen : SearchableSettings {
 
     @ReadOnlyComposable
     @Composable
-    override fun getTitleRes() = MR.strings.pref_category_reader
+    override fun getTitleRes() = MKMR.strings.settings_reader_title
 
     @Composable
     override fun getPreferences(): List<Preference> {
@@ -207,7 +208,10 @@ object ReaderSettingsCoverScreen : SearchableSettings {
         val pages = readerSettingsPages()
         // MIKO --> F-26 (mockup 18): icons, a fixed line saying what each page holds, and dividers
         // around the subpages.
-        val direct = pages[ReaderSettingsPage.COVER].orEmpty().flatMap { it.items }.map { it.withCoverIcon() }
+        // Batch F (mockup 18): the default-mode row reads "Default reading mode" over its value
+        val defaultModeTitle = stringResource(MKMR.strings.reader_settings_default_mode)
+        val direct = pages[ReaderSettingsPage.COVER].orEmpty().flatMap { it.items }
+            .map { it.withCoverIcon(defaultModeTitle) }
 
         val subpageRows = ReaderSettingsPage.SUBPAGES.map { page ->
             coverRow(
@@ -277,11 +281,17 @@ object ReaderSettingsCoverScreen : SearchableSettings {
         },
     )
 
-    /** "Default reading mode" with the book icon of mockup 18; other direct rows stay as they are. */
-    private fun ReaderSettingsItem.withCoverIcon(): ReaderSettingsItem = when (this) {
+    /**
+     * "Default reading mode" with the book icon of mockup 18 and, batch F, its title (upstream's
+     * Spanish reads "Sentido de lectura normal"); other direct rows stay as they are.
+     */
+    private fun ReaderSettingsItem.withCoverIcon(defaultModeTitle: String): ReaderSettingsItem = when (this) {
         is Preference.PreferenceItem.ListPreference<*> -> {
             @Suppress("UNCHECKED_CAST")
-            (this as Preference.PreferenceItem.ListPreference<Any>).copy(icon = Icons.AutoMirrored.Outlined.MenuBook)
+            (this as Preference.PreferenceItem.ListPreference<Any>).copy(
+                icon = Icons.AutoMirrored.Outlined.MenuBook,
+                title = defaultModeTitle,
+            )
         }
         else -> this
     }

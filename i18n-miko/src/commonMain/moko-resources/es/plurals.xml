@@ -256,4 +256,9 @@
         <item quantity="one">Fijar, desactivar y los grupos se aplican a su %1$d idioma.</item>
         <item quantity="other">Fijar, desactivar y los grupos se aplican a sus %1$d idiomas.</item>
     </plurals>
+    <!-- fix/fidelity-activity (batch F): tablet check of batches A+B -->
+    <plurals name="upscale_progress_retry_failed_n">
+        <item quantity="one">Reintentar %1$d fallida</item>
+        <item quantity="other">Reintentar %1$d fallidas</item>
+    </plurals>
 </resources>

@@ -161,6 +161,9 @@ internal fun UpscaleServerSection(
     form: UpscaleServerForm,
     modifier: Modifier = Modifier,
     addressFocus: FocusRequester = remember { FocusRequester() },
+    // Batch F: where a status card above already says "Connected", the line under the button
+    // would repeat it; problems still show here, next to the fields they concern.
+    showSuccess: Boolean = true,
 ) {
     val state by form.state.collectAsState()
     val check = state.check
@@ -236,7 +239,8 @@ internal fun UpscaleServerSection(
         ) {
             Text(stringResource(MKMR.strings.upscale_setup_save_test))
         }
-        ServerTestResultRow(state.test)
+        val connected = (state.test as? ServerTestState.Done)?.result is ServerTestResult.Connected
+        if (showSuccess || !connected) ServerTestResultRow(state.test)
     }
 }
 

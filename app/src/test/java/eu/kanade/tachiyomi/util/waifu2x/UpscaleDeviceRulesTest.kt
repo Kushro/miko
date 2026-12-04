@@ -83,4 +83,12 @@ class UpscaleDeviceRulesTest {
         UpscaleDeviceRules.rememberModeBeforeOff(preferences, previous = EnhancementMode.NONE)
         preferences.lastEnhancementMode().isSet() shouldBe false
     }
+
+    @Test
+    fun `batch F server mode with no address waits for the setup`() {
+        UpscaleDeviceRules.remoteWaitsForSetup(EnhancementMode.REMOTE, "") shouldBe true
+        UpscaleDeviceRules.remoteWaitsForSetup(EnhancementMode.REMOTE, "  ") shouldBe true
+        UpscaleDeviceRules.remoteWaitsForSetup(EnhancementMode.REMOTE, "192.168.1.43") shouldBe false
+        UpscaleDeviceRules.remoteWaitsForSetup(EnhancementMode.LOCAL, "") shouldBe false
+    }
 }

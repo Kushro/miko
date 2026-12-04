@@ -71,7 +71,9 @@ fun UpscaleFirstRunSheet(
         value = withIOContext { UpscaleDeviceCapabilities.read(context.applicationContext) }
     }
     val localAvailable = capabilities?.let(UpscaleDeviceRules::localAvailable) ?: true
-    var choice by rememberSaveable { mutableStateOf<Int?>(null) }
+    // Batch F (mockup 14): "On a server" comes selected, so "Set up" is ready at once. With no
+    // address yet the reader waits for the setup instead of queueing pages (remoteWaitsForSetup).
+    var choice by rememberSaveable { mutableStateOf<Int?>(EnhancementMode.REMOTE) }
 
     AdaptiveSheet(onDismissRequest = onDismissRequest) {
         Column(
@@ -198,7 +200,8 @@ private fun localHint(caps: UpscaleDeviceCapabilities?, localAvailable: Boolean)
             if (caps.thermalSevere) add(stringResource(MKMR.strings.upscale_first_run_hot))
         }
     }
-    return parts.joinToString(" ")
+    // Batch F: "(30 %)" never breaks before the percent sign
+    return parts.joinToString(" ").replace(" %", "\u00A0%")
 }
 
 /** The mockup's info row: an icon and one tonal line, read as one stop. */
@@ -206,7 +209,9 @@ private fun localHint(caps: UpscaleDeviceCapabilities?, localAvailable: Boolean)
 private fun InfoLine(text: String) {
     Surface(
         shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        // Batch F: the sheet itself is surfaceContainerHigh, so the line needs the next tone up to
+        // read as its own container (mockup 14)
+        color = MaterialTheme.colorScheme.surfaceContainerHighest,
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 4.dp),

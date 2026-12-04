@@ -366,8 +366,15 @@ private fun ReadingTab(screenModel: ReaderSettingsScreenModel, onOpenAllSettings
         ReaderSheetScope.ALL -> ReaderOrientation.entries - ReaderOrientation.DEFAULT
     }
     SheetChoiceRow(
-        title = stringResource(MR.strings.rotation_type),
-        options = orientationOptions.map { it to stringResource(it.stringRes) },
+        // Batch F (mockup 15): "Rotación" and "Predeterminada", not the upstream "Original"
+        title = stringResource(MKMR.strings.reader_sheet_rotation),
+        options = orientationOptions.map {
+            it to if (it == ReaderOrientation.DEFAULT) {
+                stringResource(MKMR.strings.reader_sheet_rotation_default)
+            } else {
+                stringResource(it.stringRes)
+            }
+        },
         selected = orientation,
         onSelect = { writer.setOrientation(scope, it) },
     )
@@ -464,12 +471,18 @@ private fun readingRowStyle() = SettingRowDefaults.sheetStyle().copy(
     summaryColor = MaterialTheme.colorScheme.onSurfaceVariant,
 )
 
+/** Batch F (mockup 15): the first tap-zone choice reads "Predeterminadas", not "Original". */
+@Composable
+private fun tapZoneOptions(): List<Pair<Int, String>> = ReaderPreferences.TapZones.mapIndexed { index, res ->
+    index to if (index == 0) stringResource(MKMR.strings.reader_sheet_tap_zones_default) else stringResource(res)
+}
+
 @Composable
 private fun PagedRows(preferences: ReaderPreferences) {
     val navigationMode by preferences.navigationModePager().collectAsState()
     SheetChoiceRow(
         title = stringResource(MR.strings.pref_viewer_nav),
-        options = ReaderPreferences.TapZones.mapIndexed { index, res -> index to stringResource(res) },
+        options = tapZoneOptions(),
         selected = navigationMode,
         onSelect = preferences.navigationModePager()::set,
     )
@@ -508,7 +521,7 @@ private fun StripRows(preferences: ReaderPreferences, continuousVertical: Boolea
     val navigationMode by preferences.navigationModeWebtoon().collectAsState()
     SheetChoiceRow(
         title = stringResource(MR.strings.pref_viewer_nav),
-        options = ReaderPreferences.TapZones.mapIndexed { index, res -> index to stringResource(res) },
+        options = tapZoneOptions(),
         selected = navigationMode,
         onSelect = preferences.navigationModeWebtoon()::set,
     )

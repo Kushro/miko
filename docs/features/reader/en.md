@@ -712,3 +712,22 @@ references in `init()`, which already run inside `withIOContext`.
   rewritten and everyone keeps the button. On: filled image icon; off: outlined (not dimmed).
 - **Indicator preview**: `UpscaleIndicatorContent(state, style, opacityPct)` draws the indicator's
   look alone, for the Image enhancement screen's preview.
+
+### Tablet check fixes (batch F)
+
+- **Server mode without an address waits.** `UpscaleDeviceRules.remoteWaitsForSetup` keeps the
+  reader's queue and page holders from enhancing while the mode is "Server" and the address is
+  empty, so the first-run "Set up" no longer queues pages that only fail. The first-run sheet comes
+  with "On a server" selected (mockup 14), and "Set up" opens Image enhancement alone, so Back
+  returns to the page.
+- **Offline recovers.** While the store says "Offline" it asks `/status` every 15 s and goes
+  back to Ok when the server answers (`UpscaleProgressStore.onServerRecovered`, which also queues
+  the reader's chapter again).
+- **History** shows one row per chapter a day, its newest session (`groupHistoryByDay`).
+- **Page number** sits clear of the navigation bar even while the bar is hidden
+  (`pageIndicatorInsets`), on the compact indicator's line; snackbars sit above it. The tap-zone
+  hint is drawn just below the middle of the screen, where no bar covers it.
+- **Vertical slider:** "Show vertical seekbar in landscape" now applies to the paged readers too.
+- **Words:** the quick sheet says "Rotation", "Default" (rotation) and "Default" (tap zones) instead
+  of the upstream "Original"; Settings says "Reader" (`settings_reader_title`), with "Default
+  reading mode" as the cover's first row.

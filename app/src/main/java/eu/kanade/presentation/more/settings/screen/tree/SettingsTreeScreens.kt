@@ -41,7 +41,8 @@ val SettingsPage.titleRes: StringResource
     get() = when (this) {
         SettingsPage.APPEARANCE -> MR.strings.pref_category_appearance
         SettingsPage.LIBRARY -> MR.strings.pref_category_library
-        SettingsPage.READER -> MR.strings.pref_category_reader
+        // Batch F (mockup 19): "Lector"; upstream's Spanish says "Visor"
+        SettingsPage.READER -> MKMR.strings.settings_reader_title
         SettingsPage.ENHANCEMENT -> MKMR.strings.upscaling_hub_title
         SettingsPage.DOWNLOADS -> MR.strings.pref_category_downloads
         SettingsPage.BROWSE_SOURCES -> MKMR.strings.settings_browse_sources

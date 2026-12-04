@@ -6,6 +6,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 
@@ -104,5 +107,38 @@ class UpscaleProgressStoreTest {
         entry.historyCounts().bytesReceived shouldBe 6_000L
         entry.historyCounts().plusTraffic(sent = 10L, received = 20L).bytesSent shouldBe 1_510L
         store.snapshot.value.chapters.containsKey(99L) shouldBe false
+    }
+
+    @Test
+    fun `batch F an offline server is asked again and recovers without a page`() = runTest {
+        val recovering = UpscaleProgressStore(
+            scope = backgroundScope,
+            clock = { 0L },
+            cacheProbe = probe,
+            serverProbe = { true },
+        )
+        recovering.onServerState(ServerState.Offline("192.168.1.43:8282", FailCause.TIMEOUT))
+
+        advanceTimeBy(15_001L)
+        runCurrent()
+
+        recovering.snapshot.value.server shouldBe ServerState.Ok
+    }
+
+    @Test
+    fun `batch F a server still down stays offline`() = runTest {
+        val down = UpscaleProgressStore(
+            scope = backgroundScope,
+            clock = { 0L },
+            cacheProbe = probe,
+            serverProbe = { false },
+        )
+        val offline = ServerState.Offline("192.168.1.43:8282", FailCause.TIMEOUT)
+        down.onServerState(offline)
+
+        advanceTimeBy(30_001L)
+        runCurrent()
+
+        down.snapshot.value.server shouldBe offline
     }
 }

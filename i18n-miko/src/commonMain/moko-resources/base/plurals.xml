@@ -256,4 +256,9 @@
         <item quantity="one">Pin, disable and groups apply to its %1$d language.</item>
         <item quantity="other">Pin, disable and groups apply to its %1$d languages.</item>
     </plurals>
+    <!-- fix/fidelity-activity (batch F): tablet check of batches A+B -->
+    <plurals name="upscale_progress_retry_failed_n">
+        <item quantity="one">Retry %1$d failed</item>
+        <item quantity="other">Retry %1$d failed</item>
+    </plurals>
 </resources>

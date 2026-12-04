@@ -57,6 +57,13 @@ object UpscaleDeviceRules {
 
     fun localAvailable(caps: UpscaleDeviceCapabilities): Boolean = caps.hasVulkan
 
+    /**
+     * Batch F: server mode chosen but no address yet (first-run "Set up" before the server form is
+     * filled). The reader waits for the setup instead of queueing pages that can only fail.
+     */
+    fun remoteWaitsForSetup(mode: Int, host: String): Boolean =
+        mode == EnhancementMode.REMOTE && host.isBlank()
+
     fun isLowMemory(caps: UpscaleDeviceCapabilities): Boolean =
         caps.isLowRamDevice || (caps.memoryClassMb in 1 until LOW_MEMORY_CLASS_MB)
 

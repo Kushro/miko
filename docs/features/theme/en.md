@@ -79,3 +79,9 @@ enhancement sheet, and the active-filter yellow 1.55:1.
 - **Not verified.** The ratios are calculated, not measured on a device. The other 22 palettes,
   Monet and the cover theme are only protected by the runtime fallback; they were not checked
   one by one.
+- **Scheme cache (batch F).** The cover-based theme and the custom app theme compute their
+  dynamic schemes once per set of inputs for the process (`MikoColorSchemes`,
+  `ColorSchemeCache`: seed, dark, AMOLED and style; SPEC_2025, contrast 0). Every reader page
+  holder and transition view composes its own `TachiyomiTheme`, and recomputing the scheme in
+  each one cost minutes of main-thread CPU on a slow tablet (the rotation ANR). A changed input
+  still gives its own scheme at once; the cover colour no longer animates between two seeds.

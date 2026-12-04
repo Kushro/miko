@@ -11,8 +11,6 @@ import android.view.View
 import android.view.ViewPropertyAnimator
 import androidx.core.graphics.withScale
 import androidx.core.graphics.withTranslation
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import eu.kanade.tachiyomi.ui.reader.viewer.ViewerNavigation
 import eu.kanade.tachiyomi.ui.reader.viewer.navigation.DisabledNavigation
@@ -107,7 +105,10 @@ class ReaderNavigationOverlayView(context: Context, attributeSet: AttributeSet) 
         color = Color.argb(204, 0, 0, 0)
     }
 
-    /** A pill near the bottom with "Tap the centre to see the menu.", above the navigation bar. */
+    /**
+     * A pill with "Tap the centre to see the menu.". Batch F: just below the middle of the
+     * screen, where neither the page slider nor the bottom bar (shown with the menu) can cover it.
+     */
     private fun drawHint(canvas: Canvas) {
         val hint = context.stringResource(MKMR.strings.reader_tap_zones_hint)
         val padH = 16f * density
@@ -115,10 +116,8 @@ class ReaderNavigationOverlayView(context: Context, attributeSet: AttributeSet) 
         val textWidth = hintPaint.measureText(hint).coerceAtMost(width - 4 * padH)
         val metrics = hintPaint.fontMetrics
         val textHeight = metrics.descent - metrics.ascent
-        val navInsets = ViewCompat.getRootWindowInsets(this)?.getInsets(WindowInsetsCompat.Type.navigationBars())
-        val bottomInset = (navInsets?.bottom ?: 0).toFloat()
-        val bottom = height - bottomInset - 48f * density
-        val top = bottom - textHeight - 2 * padV
+        val top = height * HINT_TOP_FRACTION
+        val bottom = top + textHeight + 2 * padV
         val cx = width / 2f
         canvas.drawRoundRect(
             cx - textWidth / 2f - padH,
@@ -172,3 +171,7 @@ class ReaderNavigationOverlayView(context: Context, attributeSet: AttributeSet) 
 }
 
 private const val FADE_DURATION = 1000L
+
+// MIKO --> batch F: the tap-zone hint's top, as a fraction of the overlay's height
+private const val HINT_TOP_FRACTION = 0.58f
+// MIKO <--

@@ -84,6 +84,18 @@ class UpscaleHistoryRowsTest {
     }
 
     @Test
+    fun `batch F one chapter read in several sittings is one row a day, its newest`() {
+        val newest = entry(id = 1, finishedAt = now - 1_000L)
+        val earlier = entry(id = 2, finishedAt = now - 60_000L).copy(chapterId = 1L)
+        val earliest = entry(id = 3, finishedAt = now - 120_000L).copy(chapterId = 1L)
+        val other = entry(id = 4, finishedAt = now - 180_000L)
+
+        val days = groupHistoryByDay(listOf(newest, earlier, earliest, other), now, zone)
+
+        days.single().entries.map { it.id } shouldBe listOf(1L, 4L)
+    }
+
+    @Test
     fun `the summary counts pages per mode and averages only timed finished sessions`() {
         val summaries = historySummaries(
             listOf(

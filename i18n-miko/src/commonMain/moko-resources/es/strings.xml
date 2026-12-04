@@ -563,7 +563,6 @@
     <string name="upscale_progress_tab_current">En curso</string>
     <string name="upscale_progress_tab_history">Historial</string>
     <string name="upscale_progress_chapter">%1$s · %2$s</string>
-    <string name="upscale_progress_retry_failed">Reintentar %1$d fallidas</string>
     <string name="upscale_progress_retry">Reintentar</string>
     <string name="upscale_progress_reenhance">Volver a mejorar el capítulo</string>
     <string name="upscale_progress_reenhance_confirm">Se volverán a mejorar las %1$d páginas de %2$s.</string>
@@ -1152,4 +1151,10 @@
     <string name="source_variant_language_body">A partir de ahora se abre en este idioma. Para cambiarlo, mantén pulsada la fuente.</string>
     <string name="source_variant_language_open">Abrir</string>
     <string name="source_variant_language_item">Idioma: %1$s</string>
+    <!-- fix/fidelity-activity (batch F): tablet check of batches A+B -->
+    <string name="reader_sheet_rotation">Rotación</string>
+    <string name="reader_sheet_rotation_default">Predeterminada</string>
+    <string name="reader_sheet_tap_zones_default">Predeterminadas</string>
+    <string name="settings_reader_title">Lector</string>
+    <string name="reader_settings_default_mode">Modo de lectura predeterminado</string>
 </resources>

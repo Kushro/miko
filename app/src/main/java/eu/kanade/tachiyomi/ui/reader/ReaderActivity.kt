@@ -35,7 +35,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -94,6 +93,7 @@ import eu.kanade.presentation.reader.ReaderNoticeHost
 import eu.kanade.presentation.reader.ReaderNotices
 import eu.kanade.presentation.reader.ReaderPageActionsDialog
 import eu.kanade.presentation.reader.ReaderPageIndicator
+import eu.kanade.presentation.reader.pageIndicatorInsets
 import eu.kanade.presentation.reader.ReadingModeSelectDialog
 import eu.kanade.presentation.reader.UpscaleIndicator
 import eu.kanade.presentation.reader.appbars.NavBarType
@@ -442,7 +442,10 @@ class ReaderActivity : BaseActivity() {
                         totalPages = state.totalPages,
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
-                            .navigationBarsPadding(),
+                            // MIKO --> batch F (mockup 08): clear of the navigation bar even while
+                            // it is hidden (it slides in over the page), on the indicator's line
+                            .pageIndicatorInsets(),
+                        // MIKO <--
                     )
                 }
 
@@ -922,8 +925,11 @@ class ReaderActivity : BaseActivity() {
             configuration.orientation == Configuration.ORIENTATION_LANDSCAPE && landscapeVerticalSeekbar
         val verticalSeekbarHorizontal = configuration.orientation == Configuration.ORIENTATION_PORTRAIT
         val viewerIsVertical = (state.viewer is WebtoonViewer || state.viewer is VerticalPagerViewer)
-        val showVerticalSeekbar =
-            !forceHorizontalSeekbar && (verticalSeekbarLandscape || verticalSeekbarHorizontal) && viewerIsVertical
+        // MIKO --> batch F (A10): "Show vertical seekbar in landscape" also applies to the paged
+        // readers, as its summary says; it used to do nothing unless the reader scrolled vertically
+        val showVerticalSeekbar = !forceHorizontalSeekbar &&
+            (verticalSeekbarLandscape || (verticalSeekbarHorizontal && viewerIsVertical))
+        // MIKO <--
         val navBarType = when {
             !showVerticalSeekbar -> NavBarType.Bottom
             leftHandedVerticalSeekbar -> NavBarType.VerticalLeft
