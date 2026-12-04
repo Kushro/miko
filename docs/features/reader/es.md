@@ -649,7 +649,14 @@ las referencias fusionadas en `init()`, que ya corren dentro de `withIOContext`.
   las series" en `defaultReadingMode` / `defaultOrientationType`, `ReadingModeChoice` traduce
   tipo/dirección/separación a los cinco modos guardados y `readerSheetHeightDp` es la regla de
   altura (60 %, toda la altura por debajo de 480 dp). La hoja es un `AdaptiveSheet` sin cierre
-  por deslizamiento y con asa propia (tocarla o arrastrarla la cierra). El modo de la pestaña Mejora
+  por deslizamiento y con asa propia (tocarla o arrastrarla la cierra). Desde el lote J todo
+  `AdaptiveSheet` es una hoja inferior también en tablet (el envoltorio de la app usa siempre la
+  disposición de teléfono: anclada abajo, centrada, 460 dp de ancho como mucho, velo y deslizamiento
+  de 350 ms), como en las maquetas; el diálogo centrado del componente compartido ya no se usa.
+  La ventana del diálogo va de borde a borde (`decorFitsSystemWindows = false`): la hoja llega al
+  borde inferior, redondeada solo arriba, deja el hueco de la barra de navegación dentro de sí y
+  el teclado la levanta (`imePadding`).
+  El modo de la pestaña Mejora
   usa `ConnectedChoiceRow`, el control de la pantalla Mejora de imagen, así que sus etiquetas
   pasan a otra línea en vez de cortarse. `ReaderSettingsActivity` muestra Ajustes › Lector (o la
   pantalla Mejora de imagen encima) sobre el lector. Desde R2.6 la pestaña Mejora no tiene opciones

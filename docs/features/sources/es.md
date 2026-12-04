@@ -99,8 +99,10 @@ filtros, sin probar el sitio. La clasificación prioriza los identificadores loc
 y propios, las fuentes ausentes y los parsers integrados antes que las extensiones.
 
 En las listas una fuente muestra como mucho tres glifos de capacidad y «+n» para el resto (F-23,
-`SourceFeatureIcons`, `splitInlineFeatures`). Los glifos son un solo objetivo de 48 dp de alto sin
-hacer más alta la fila (`tallTouchTarget`) que abre la leyenda (`SourceFeatureLegendDialog`: cada
+`SourceFeatureIcons`, `splitInlineFeatures`). Los glifos son un solo objetivo; en una fila de
+fuente es un hueco al final de al menos 48 × 48 dp, tan alto como el contenido de la fila, con los
+glifos centrados (lote J: lo que sobresalía de la fila quedaba recortado). Abre la leyenda
+(`SourceFeatureLegendDialog`: cada
 glifo con su nombre; los que la fuente no tiene, atenuados y marcados «no disponible»). TalkBack lo
 lee como un botón que nombra todas las capacidades. Un toque y no un tooltip: el tooltip se abre
 manteniendo pulsado, y mantener pulsada una fila de fuente ya abre su menú. El encabezado de la

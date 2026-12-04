@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -47,7 +48,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -195,7 +195,7 @@ fun SourceKindCoverBadge(kind: SourceKind) {
  * only [SourceFeature.inlineFeatures] are shown.
  *
  * F-23 (DESIGN-target "Chips de tipo de fuente y glifos de capacidad"): at most [max] glyphs, then
- * "+n" for the rest. The glyphs are one 48 dp target that
+ * "+n" for the rest. The glyphs are one target (48 dp in the list, batch J) that
  * opens the legend ([SourceFeatureLegendDialog]); TalkBack reads it as one button naming every
  * feature. A tap, not a long-press: holding a source row already opens its menu.
  */
@@ -214,10 +214,11 @@ fun SourceFeatureIcons(
     val names = all.map { stringResource(it.titleRes) }
     val description = stringResource(MKMR.strings.source_features_a11y, names.joinToString(", "))
     val openLabel = stringResource(MKMR.strings.source_features_legend_open)
-    Row(
+    // Batch J: the target is this Box. Pointer input past a parent's bounds is clipped, so the row
+    // gives it the room: in the source list it is a trailing slot as tall as the row's content
+    // (48 dp) and at least 48 dp wide, with the glyphs centred in it.
+    Box(
         modifier = modifier
-            // Batch H/I: a 48 dp target that does not make the row taller (batch G grew rows 96 → 126 px)
-            .tallTouchTarget()
             .clickable(onClickLabel = openLabel, role = Role.Button) { legendOpen = true }
             .clearAndSetSemantics {
                 contentDescription = description
@@ -227,25 +228,28 @@ fun SourceFeatureIcons(
                     true
                 }
             },
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-        // Batch I: the glyphs sit at the bottom of the 48 dp target, where the row shows them
-        verticalAlignment = Alignment.Bottom,
+        contentAlignment = Alignment.Center,
     ) {
-        shown.forEach { feature ->
-            Icon(
-                imageVector = feature.icon,
-                contentDescription = null,
-                tint = tint,
-                modifier = Modifier.size(14.dp),
-            )
-        }
-        if (hidden > 0) {
-            Text(
-                text = stringResource(MKMR.strings.source_features_more, hidden),
-                style = MaterialTheme.typography.labelSmall,
-                color = tint,
-                maxLines = 1,
-            )
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            shown.forEach { feature ->
+                Icon(
+                    imageVector = feature.icon,
+                    contentDescription = null,
+                    tint = tint,
+                    modifier = Modifier.size(14.dp),
+                )
+            }
+            if (hidden > 0) {
+                Text(
+                    text = stringResource(MKMR.strings.source_features_more, hidden),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = tint,
+                    maxLines = 1,
+                )
+            }
         }
     }
     if (legendOpen) {
@@ -323,27 +327,7 @@ fun SourceFeatureLegendDialog(
     )
 }
 
-/**
- * Batch H/I: lays the target out [TOUCH_TARGET] tall, ending at its content's bottom, but reports
- * only the content's height to the row, so the row keeps its height while the 48 dp band
- * (overlapping the line and padding above) takes the tap. Compose does not clip pointer input to the
- * parent's bounds, so the overhang is touchable.
- */
-private fun Modifier.tallTouchTarget(): Modifier = layout { measurable, constraints ->
-    val target = TOUCH_TARGET.roundToPx()
-    // The content's own height, asked through intrinsics: a measurable is measured only once.
-    val visibleHeight = measurable.minIntrinsicHeight(constraints.maxWidth)
-        .coerceIn(constraints.minHeight, constraints.maxHeight)
-    val tall = measurable.measure(
-        constraints.copy(minHeight = target, maxHeight = maxOf(target, constraints.maxHeight)),
-    )
-    layout(tall.width, visibleHeight) {
-        // Batch I: grown upwards only. Centred, half of the target hung below the source row and
-        // was cut there (69 px read in the dump); the line above (title, padding) has the room.
-        tall.place(0, visibleHeight - tall.height)
-    }
-}
-
-private val TOUCH_TARGET = 48.dp
+/** The glyph group's minimum touch target, given by the row that hosts it. */
+val SOURCE_FEATURE_TOUCH_TARGET = 48.dp
 private const val MAX_INLINE_FEATURES = 3
 private const val LACKING_ALPHA = 0.6f

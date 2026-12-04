@@ -4,7 +4,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -68,9 +70,9 @@ private val defaultIcon: @Composable RowScope.(Source) -> Unit = { source ->
 
 // MIKO -->
 /**
- * Default two-line row: the source name, then language, NSFW marker, the [SourceKind] badge and
- * the detected capabilities. `null` [kind]/[features] simply render nothing, which is what the
- * screens that switched those overlays off pass.
+ * Default two-line row: the source name, then language, NSFW marker and the [SourceKind] badge;
+ * the detected capabilities sit in a trailing 48 dp slot (batch J). `null` [kind]/[features]
+ * simply render nothing, which is what the screens that switched those overlays off pass.
  */
 @Composable
 private fun RowScope.DefaultSourceItemContent(
@@ -131,10 +133,18 @@ private fun RowScope.DefaultSourceItemContent(
             if (kind != null) {
                 SourceKindBadge(kind = kind)
             }
-            SourceFeatureIcons(features = features)
             // MIKO <--
         }
         // KMK <--
     }
+    // Batch J: the glyphs in a trailing slot as tall as the row's content (48 dp) and at
+    // least 48 dp wide, so the whole slot opens the legend (the overhang of batch I was clipped)
+    SourceFeatureIcons(
+        features = features,
+        modifier = Modifier
+            .heightIn(min = SOURCE_FEATURE_TOUCH_TARGET)
+            .widthIn(min = SOURCE_FEATURE_TOUCH_TARGET)
+            .secondaryItemAlpha(),
+    )
 }
 // MIKO <--

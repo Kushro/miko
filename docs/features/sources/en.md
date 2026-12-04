@@ -92,8 +92,10 @@ by testing the website. Classification prioritizes local/app-native IDs, missing
 sources and bundled parsers before installed extensions.
 
 In lists a source shows at most three capability glyphs and "+n" for the rest (F-23,
-`SourceFeatureIcons`, `splitInlineFeatures`). The glyphs are one target, 48 dp tall without making
-the row taller (`tallTouchTarget`), that opens the legend (`SourceFeatureLegendDialog`: every
+`SourceFeatureIcons`, `splitInlineFeatures`). The glyphs are one target; in a
+source row it is a trailing slot at least 48 × 48 dp, as tall as the row's content, with the
+glyphs centred (batch J: an overhang past the row was clipped). It opens the legend
+(`SourceFeatureLegendDialog`: every
 glyph and its name, the ones the source lacks dimmed and marked "not available"). TalkBack reads
 it as one button naming every feature. A tap, not a tooltip: tooltips open on a long-press, and a
 long-press on a source row already opens its menu. The list header has it too (§3.2 item 7): an

@@ -207,7 +207,7 @@ catalogs" too: "Select" opens the related-titles screen with that title selected
 the saved ones (two journal entries).
 
 The **category sheet** (`CategorySheet.kt`) replaces the "Set categories" dialog in the
-catalog, bulk add, global search, details and library. Its title names the subject, "Default"
+catalog, bulk add, global search, details, library, History and MangaDex follows (batch J). Its title names the subject, "Default"
 is the first row, rows are tri-state for mixed selections (one toggleable with
 `Role.Checkbox`), a search field appears above 8 categories, "+ New category" creates one inline
 (tapping it focuses the field and opens the keyboard) and leaves it checked, and "Don't ask again; always use «X»" writes `defaultCategory`.

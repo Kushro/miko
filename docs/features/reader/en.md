@@ -609,7 +609,13 @@ references in `init()`, which already run inside `withIOContext`.
   "This series" through the reader and "All series" to `defaultReadingMode` /
   `defaultOrientationType`, `ReadingModeChoice` maps type/direction/gap to the five stored modes,
   and `readerSheetHeightDp` is the height rule (60 %, full height under 480 dp). The sheet is an
-  `AdaptiveSheet` with swipe-dismiss off and its own handle (tap or drag closes it). The Enhance
+  `AdaptiveSheet` with swipe-dismiss off and its own handle (tap or drag closes it). Since batch J
+  every `AdaptiveSheet` is a bottom sheet on tablets too (the app wrapper always takes the phone
+  layout: anchored to the bottom, centred, 460 dp wide at most, scrim and 350 ms slide), as in
+  the mockups; the centred dialog of the shared component is no longer used. The sheet's dialog
+  window is edge to edge (`decorFitsSystemWindows = false`): the sheet reaches the bottom edge,
+  rounded on top only, pads the navigation bar inside itself and is lifted by the keyboard
+  (`imePadding`). The Enhance
   tab's mode uses `ConnectedChoiceRow`, the Image enhancement screen's control, so its labels wrap
   instead of being cut. `ReaderSettingsActivity` hosts
   Settings › Reader (or the Image enhancement screen on top of it) over the reader. Since R2.6 the

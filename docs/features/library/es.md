@@ -224,7 +224,8 @@ abre la pantalla de relacionados con ese título seleccionado.
 "Categoría…" añade los nuevos y recategoriza los guardados (dos entradas en el diario).
 
 La **hoja de categorías** (`CategorySheet.kt`) sustituye al diálogo "Asignar categorías" en el
-catálogo, el añadido masivo, la búsqueda global, los detalles y la biblioteca. El título nombra
+catálogo, el añadido masivo, la búsqueda global, los detalles, la biblioteca, el Historial y los
+seguidos de MangaDex (lote J). El título nombra
 el sujeto, "Predeterminada" es la primera fila, las filas son tri-estado en selecciones mixtas
 (una sola fila conmutable con `Role.Checkbox`), aparece un buscador con más de 8 categorías,
 "+ Nueva categoría" crea una en línea (al tocarla enfoca el campo y abre el teclado) y la deja

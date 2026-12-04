@@ -116,7 +116,7 @@ class UpscaleServerForm(
         // a complete paste is split here, the rest when the field loses focus or on save.
         val update = ServerAddress.applyHostEdit(current.host, text, current.port, commit = false)
         current.copy(host = update.host, port = update.port, split = update.split)
-            .withoutStaleFailure(changed = update.host != current.host || update.port != current.port)
+            .withoutStaleResult(changed = update.host != current.host || update.port != current.port)
     }
 
     /** The address field lost focus: split what typing left in it (`host:port`, a URL). */
@@ -127,18 +127,15 @@ class UpscaleServerForm(
 
     fun onPortChange(text: String) = _state.update { current ->
         val port = text.filter(Char::isDigit).take(5)
-        current.copy(port = port).withoutStaleFailure(changed = port != current.port)
+        current.copy(port = port).withoutStaleResult(changed = port != current.port)
     }
 
     /**
-     * Batch I: a failed test ("Nadie responde en …") says nothing about an address being edited,
-     * so the row goes away until the next test; a success stays until then.
+     * Batch I/J: a finished test ("Nadie responde en …" or "Conectado · 192.168.1.43:8282") says
+     * nothing about an address being edited, so its row goes away until the next test.
      */
-    private fun State.withoutStaleFailure(changed: Boolean): State {
-        val done = test as? ServerTestState.Done ?: return this
-        val failed = done.result is ServerTestResult.Failed || done.result is ServerTestResult.NotReady
-        return if (changed && failed) copy(test = ServerTestState.Untested) else this
-    }
+    private fun State.withoutStaleResult(changed: Boolean): State =
+        if (changed && test is ServerTestState.Done) copy(test = ServerTestState.Untested) else this
 
     /** Writes the preferences when the fields are valid and tests the server. False when invalid. */
     fun saveAndTest(): Boolean {

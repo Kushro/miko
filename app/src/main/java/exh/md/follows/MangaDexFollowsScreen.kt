@@ -23,17 +23,19 @@ import eu.kanade.presentation.browse.components.BulkFavoriteDialogs
 import eu.kanade.presentation.browse.components.CatalogSelectionActionBar
 import eu.kanade.presentation.browse.components.CatalogSelectionTopBar
 import eu.kanade.presentation.browse.components.RemoveMangaDialog
-import eu.kanade.presentation.category.components.ChangeCategoryDialog
+import eu.kanade.presentation.category.components.CategorySheet
+import eu.kanade.presentation.category.components.toCategoryChecks
 import eu.kanade.presentation.journal.ActionSnackbarEffect
 import eu.kanade.presentation.manga.DuplicateMangaDialog
 import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.ui.browse.BulkFavoriteScreenModel
 import eu.kanade.tachiyomi.ui.browse.source.browse.BrowseSourceScreenModel
-import eu.kanade.tachiyomi.ui.category.CategoryScreen
 import eu.kanade.tachiyomi.ui.manga.MangaScreen
 import mihon.feature.migration.dialog.MigrateMangaDialog
 import mihon.presentation.core.util.collectAsLazyPagingItems
 import tachiyomi.core.common.util.lang.launchIO
+import tachiyomi.i18n.MR
+import tachiyomi.i18n.miko.MKMR
 import tachiyomi.i18n.sy.SYMR
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
@@ -209,17 +211,19 @@ class MangaDexFollowsScreen(private val sourceId: Long) : Screen() {
                 )
             }
             is BrowseSourceScreenModel.Dialog.ChangeMangaCategory -> {
-                ChangeCategoryDialog(
-                    initialSelection = dialog.initialSelection,
+                // MIKO --> Batch J: the category sheet (mockup 04), as in BrowseSourceScreen
+                CategorySheet(
+                    title = stringResource(MKMR.strings.category_sheet_title_add_one, dialog.manga.title),
+                    initial = dialog.initialSelection.toCategoryChecks(),
+                    confirmLabel = stringResource(MR.strings.action_add),
                     onDismissRequest = onDismissRequest,
-                    onEditCategories = {
-                        navigator.push(CategoryScreen())
+                    onConfirm = { assignment ->
+                        screenModel.addToLibraryJournaled(dialog.manga, assignment.resolve(emptyList()))
                     },
-                    onConfirm = { include, _ ->
-                        screenModel.changeMangaFavorite(dialog.manga)
-                        screenModel.moveMangaToCategories(dialog.manga, include)
-                    },
+                    offerAlwaysUse = true,
+                    preselectLastUsed = true,
                 )
+                // MIKO <--
             }
             else -> {}
         }

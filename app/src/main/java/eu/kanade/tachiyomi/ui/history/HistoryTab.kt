@@ -24,7 +24,7 @@ import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.domain.ui.model.NavTabId
 import eu.kanade.domain.ui.model.resolveNavTabs
 import eu.kanade.presentation.category.components.CategorySheet
-import eu.kanade.presentation.category.components.ChangeCategoryDialog
+import eu.kanade.presentation.category.components.toCategoryChecks
 import eu.kanade.presentation.category.visualName
 import eu.kanade.presentation.components.SourceVisibilityDialog
 import eu.kanade.presentation.history.HistoryScreen
@@ -38,7 +38,6 @@ import eu.kanade.presentation.util.Tab
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.connections.discord.DiscordRPCService
 import eu.kanade.tachiyomi.data.connections.discord.DiscordScreen
-import eu.kanade.tachiyomi.ui.category.CategoryScreen
 import eu.kanade.tachiyomi.ui.home.HomeScreen
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.ui.manga.MangaScreen
@@ -176,14 +175,17 @@ data object HistoryTab : Tab {
                 )
             }
             is HistoryScreenModel.Dialog.ChangeCategory -> {
-                ChangeCategoryDialog(
-                    initialSelection = dialog.initialSelection,
+                // MIKO --> Batch J: the category sheet (mockup 04) instead of the "Set categories" dialog
+                CategorySheet(
+                    title = stringResource(MKMR.strings.category_sheet_title_add_one, dialog.manga.title),
+                    initial = dialog.initialSelection.toCategoryChecks(),
+                    confirmLabel = stringResource(MR.strings.action_add),
                     onDismissRequest = onDismissRequest,
-                    onEditCategories = { navigator.push(CategoryScreen()) },
-                    onConfirm = { include, _ ->
-                        screenModel.moveMangaToCategoriesAndAddToLibrary(dialog.manga, include)
-                    },
+                    onConfirm = { assignment -> screenModel.addToLibrary(listOf(dialog.manga), assignment) },
+                    offerAlwaysUse = true,
+                    preselectLastUsed = true,
                 )
+                // MIKO <--
             }
             is HistoryScreenModel.Dialog.Migrate -> {
                 MigrateMangaDialog(
