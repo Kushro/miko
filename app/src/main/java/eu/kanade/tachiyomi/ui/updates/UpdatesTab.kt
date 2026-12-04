@@ -21,6 +21,7 @@ import eu.kanade.core.preference.asState
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.domain.ui.model.NavTabId
 import eu.kanade.domain.ui.model.resolveNavTabs
+import eu.kanade.presentation.journal.ActionSnackbarEffect
 import eu.kanade.presentation.updates.UpdateScreen
 import eu.kanade.presentation.updates.UpdatesDeleteConfirmationDialog
 import eu.kanade.presentation.updates.UpdatesFilterDialog
@@ -89,6 +90,9 @@ data object UpdatesTab : Tab {
         val screenModel = rememberScreenModel { UpdatesScreenModel() }
         val settingsScreenModel = rememberScreenModel { UpdatesSettingsScreenModel() }
         val state by screenModel.state.collectAsState()
+        // MIKO --> 2.2.8 (3): "8 chapters marked as read · Undo"
+        ActionSnackbarEffect(screenModel.snackbarHostState)
+        // MIKO <--
 
         // KMK -->
         val usePanoramaCover by settingsScreenModel.updatesPreferences.usePanoramaCover().collectAsState()

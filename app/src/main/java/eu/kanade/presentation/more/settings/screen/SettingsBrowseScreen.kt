@@ -166,6 +166,21 @@ object SettingsBrowseScreen : SearchableSettings {
                         title = stringResource(MKMR.strings.pref_source_mode),
                         subtitle = stringResource(MKMR.strings.source_mode_summary),
                     ),
+                    // R1.4: what a long-press does on a title in a catalog
+                    Preference.PreferenceItem.ListPreference(
+                        preference = sourcePreferences.catalogLongPress(),
+                        entries = persistentMapOf(
+                            SourcePreferences.CatalogLongPress.SELECT to
+                                stringResource(MKMR.strings.pref_catalog_long_press_select),
+                            SourcePreferences.CatalogLongPress.QUICK_ADD to
+                                stringResource(MKMR.strings.pref_catalog_long_press_quick_add),
+                        ),
+                        title = stringResource(MKMR.strings.pref_catalog_long_press),
+                        subtitleProvider = { value, entries ->
+                            entries[value].orEmpty() + "\n" +
+                                stringResource(MKMR.strings.pref_catalog_long_press_summary)
+                        },
+                    ),
                     // MIKO <--
                     Preference.PreferenceItem.SwitchPreference(
                         preference = sourcePreferences.hideInLibraryItems(),

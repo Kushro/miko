@@ -9,6 +9,7 @@ import eu.kanade.domain.extension.interactor.GetExtensionLanguages
 import eu.kanade.domain.extension.interactor.GetExtensionSources
 import eu.kanade.domain.extension.interactor.GetExtensionsByType
 import eu.kanade.domain.extension.interactor.TrustExtension
+import eu.kanade.domain.journal.ChapterActions
 import eu.kanade.domain.journal.LibraryActions
 import eu.kanade.domain.manga.interactor.GetExcludedScanlators
 import eu.kanade.domain.manga.interactor.SetExcludedScanlators
@@ -91,6 +92,7 @@ import tachiyomi.domain.history.repository.HistoryRepository
 import tachiyomi.domain.journal.ActionJournal
 import tachiyomi.domain.journal.ActionJournalImpl
 import tachiyomi.domain.journal.interactor.ChapterFlagsDefaults
+import tachiyomi.domain.journal.interactor.ChapterMutations
 import tachiyomi.domain.journal.interactor.LibraryChapterFlagsDefaults
 import tachiyomi.domain.journal.interactor.LibraryMutations
 import tachiyomi.domain.journal.repository.LibraryMutationRepository
@@ -217,6 +219,9 @@ class DomainModule : InjektModule {
         addSingletonFactory<ChapterFlagsDefaults> { LibraryChapterFlagsDefaults(get()) }
         addFactory { LibraryMutations(get(), get(), get()) }
         addSingletonFactory { LibraryActions(get(), get(), get(), get(), get(), get()) }
+        // Chapter read / unread / bookmark with "Undo" (2.2.8, criterion 3)
+        addFactory { ChapterMutations(get(), get()) }
+        addFactory { ChapterActions(get(), get(), get(), get(), get(), get()) }
         // MIKO <--
         addFactory {
             MigrateMangaUseCase(

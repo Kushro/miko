@@ -18,9 +18,11 @@ import eu.kanade.core.util.ifSourcesLoaded
 import eu.kanade.presentation.browse.BrowseSourceContent
 import eu.kanade.presentation.browse.components.BrowseSourceSimpleToolbar
 import eu.kanade.presentation.browse.components.BulkFavoriteDialogs
+import eu.kanade.presentation.browse.components.CatalogSelectionActionBar
+import eu.kanade.presentation.browse.components.CatalogSelectionTopBar
 import eu.kanade.presentation.browse.components.RemoveMangaDialog
 import eu.kanade.presentation.category.components.ChangeCategoryDialog
-import eu.kanade.presentation.components.BulkSelectionToolbar
+import eu.kanade.presentation.journal.ActionSnackbarEffect
 import eu.kanade.presentation.manga.DuplicateMangaDialog
 import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.ui.browse.BulkFavoriteScreenModel
@@ -60,6 +62,9 @@ class MangaDexFollowsScreen(private val sourceId: Long) : Screen() {
         // KMK <--
 
         val snackbarHostState = remember { SnackbarHostState() }
+        // MIKO --> R1.2
+        ActionSnackbarEffect(snackbarHostState)
+        // MIKO <--
 
         // KMK -->
         val mangaList = screenModel.mangaPagerFlowFlow.collectAsLazyPagingItems()
@@ -68,22 +73,13 @@ class MangaDexFollowsScreen(private val sourceId: Long) : Screen() {
             topBar = { scrollBehavior ->
                 // KMK -->
                 if (bulkFavoriteState.selectionMode) {
-                    BulkSelectionToolbar(
-                        selectedCount = bulkFavoriteState.selection.size,
-                        isRunning = bulkFavoriteState.isRunning,
-                        onClickClearSelection = bulkFavoriteScreenModel::toggleSelectionMode,
-                        onChangeCategoryClick = bulkFavoriteScreenModel::addFavorite,
-                        onSelectAll = {
-                            mangaList.itemSnapshotList.items
-                                .map { it.value.first }
-                                .forEach { bulkFavoriteScreenModel.select(it) }
-                        },
-                        onReverseSelection = {
-                            mangaList.itemSnapshotList.items
-                                .map { it.value.first }
-                                .let { bulkFavoriteScreenModel.reverseSelection(it) }
-                        },
+                    // MIKO --> R1.4: contextual top bar; the actions moved to the bottom bar
+                    CatalogSelectionTopBar(
+                        bulkFavoriteScreenModel = bulkFavoriteScreenModel,
+                        state = bulkFavoriteState,
+                        visibleMangas = { mangaList.itemSnapshotList.items.map { it.value.first } },
                     )
+                    // MIKO <--
                 } else {
                     // KMK <--
                     BrowseSourceSimpleToolbar(
@@ -102,6 +98,9 @@ class MangaDexFollowsScreen(private val sourceId: Long) : Screen() {
             snackbarHost = {
                 SnackbarHost(hostState = snackbarHostState)
             },
+            // MIKO --> R1.5
+            bottomBar = { CatalogSelectionActionBar(bulkFavoriteScreenModel, bulkFavoriteState) },
+            // MIKO <--
         ) { paddingValues ->
             BrowseSourceContent(
                 source = screenModel.source,
@@ -126,23 +125,31 @@ class MangaDexFollowsScreen(private val sourceId: Long) : Screen() {
                     }
                 },
                 onMangaLongClick = { manga ->
-                    // KMK -->
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    if (bulkFavoriteState.selectionMode) {
-                        navigator.push(MangaScreen(manga.id, true))
-                    } else {
-                        // KMK <--
-                        scope.launchIO {
-                            val duplicates = screenModel.getDuplicateLibraryManga(manga)
-                            when {
-                                manga.favorite -> screenModel.setDialog(BrowseSourceScreenModel.Dialog.RemoveManga(manga))
-                                duplicates.isNotEmpty() -> screenModel.setDialog(
-                                    BrowseSourceScreenModel.Dialog.AddDuplicateManga(manga, duplicates),
-                                )
-                                else -> screenModel.addFavorite(manga)
+                    // MIKO --> R1.4: long-press selects (a second one takes the range); with
+                    // "Quick add" it adds or removes as before
+                    bulkFavoriteScreenModel.onCatalogLongPress(
+                        manga = manga,
+                        ordered = { mangaList.itemSnapshotList.items.map { it.value.first } },
+                        haptic = haptic,
+                        quickAdd = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            // MIKO <--
+                            scope.launchIO {
+                                val duplicates = screenModel.getDuplicateLibraryManga(manga)
+                                when {
+                                    manga.favorite -> screenModel.setDialog(
+                                        BrowseSourceScreenModel.Dialog.RemoveManga(manga),
+                                    )
+                                    duplicates.isNotEmpty() -> screenModel.setDialog(
+                                        BrowseSourceScreenModel.Dialog.AddDuplicateManga(manga, duplicates),
+                                    )
+                                    else -> screenModel.addFavorite(manga)
+                                }
                             }
-                        }
-                    }
+                            // MIKO -->
+                        },
+                    )
+                    // MIKO <--
                 },
                 // KMK -->
                 selection = bulkFavoriteState.selection,

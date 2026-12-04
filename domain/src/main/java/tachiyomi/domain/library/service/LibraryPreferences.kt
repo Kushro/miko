@@ -199,6 +199,16 @@ class LibraryPreferences(
      * read by History to scope itself to the same category.
      */
     fun activeCategoryId() = preferenceStore.getLong(Preference.appStateKey("active_category_id"), -1L)
+
+    /**
+     * R1.6: ids of the categories last confirmed in the category sheet ("0" = Default). Preselects
+     * the sheet and, while [defaultCategory] is "always ask", names the catalog's "Add to ‹X›".
+     * App state: category ids are not stable across a backup restore.
+     */
+    fun lastUsedCategories() = preferenceStore.getStringSet(
+        Preference.appStateKey("miko_last_used_categories"),
+        emptySet(),
+    )
     // MIKO <--
 
     fun categoryTabs() = preferenceStore.getBoolean("display_category_tabs", true)

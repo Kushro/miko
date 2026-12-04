@@ -5,9 +5,10 @@ import kotlinx.serialization.Serializable
 /**
  * MIKO — what a journal entry did. Stored by name in `action_journal.kind`.
  *
- * R1.2 writes [ADD_TO_LIBRARY], [REMOVE_FROM_LIBRARY], [SET_CATEGORIES] and [REVERT]; the other
- * kinds are reserved for the read-state, migration and download entries of later items, so the
- * stored names never change meaning.
+ * R1.2 writes [ADD_TO_LIBRARY], [REMOVE_FROM_LIBRARY], [SET_CATEGORIES] and [REVERT]; R1.2's
+ * chapter part writes [SET_READ] and [SET_BOOKMARK] (chapter-level items, [ChapterSnapshot]). The
+ * other kinds are reserved for the migration and download entries of later items, so the stored
+ * names never change meaning.
  */
 enum class ActionKind {
     ADD_TO_LIBRARY,
@@ -18,6 +19,13 @@ enum class ActionKind {
     REVERT,
     MIGRATE,
     DOWNLOADS_DELETED,
+
+    /**
+     * "Move to…" (2.3.6). Same payload and undo as [SET_CATEGORIES]; `label_arg` is the target
+     * category, or null for "Default". Added after [SET_CATEGORIES] shipped, so an older build
+     * reading it shows it as an unknown kind.
+     */
+    MOVE_CATEGORIES,
     ;
 
     companion object {
@@ -121,7 +129,12 @@ data class ActionRecord(
     val revertedBy: Long?,
 )
 
-/** MIKO — one title of a journal entry (`action_journal_item` row). Identity is ([source], [url]). */
+/**
+ * MIKO — one title, or one chapter, of a journal entry (`action_journal_item` row). A title is
+ * identified by ([source], [url]); a chapter by ([source], [url], [ChapterSnapshot.chapterUrl]).
+ * Title items carry [before]/[after], chapter items [chapterBefore]/[chapterAfter]; the stored JSON
+ * says which ([ChapterSnapshot.level]).
+ */
 data class ActionItem(
     val id: Long,
     val actionId: Long,
@@ -132,7 +145,72 @@ data class ActionItem(
     /** Null when the stored payload could not be read ([JournalCodec.decode]); undo then skips the title. */
     val before: MangaSnapshot?,
     val after: MangaSnapshot?,
+    val chapterBefore: ChapterSnapshot? = null,
+    val chapterAfter: ChapterSnapshot? = null,
+) {
+    val isChapter: Boolean get() = chapterBefore != null || chapterAfter != null
+
+    /** The chapter url of a chapter item, null for a title item. */
+    val chapterUrl: String? get() = (chapterAfter ?: chapterBefore)?.chapterUrl
+}
+
+/**
+ * MIKO — the read state of one chapter, as stored in `before_json` / `after_json` of a chapter
+ * item. [level] tags the payload (a title payload has no such key); [chapterId] is only a hint,
+ * because `chapters._id` can be reused: the chapter is ([ActionItem.source], [ActionItem.url],
+ * [chapterUrl]).
+ */
+@Serializable
+data class ChapterSnapshot(
+    val level: String = LEVEL,
+    val chapterId: Long,
+    val chapterUrl: String,
+    val name: String,
+    val chapterNumber: Double,
+    val read: Boolean,
+    val bookmark: Boolean,
+    val lastPageRead: Long,
+) {
+    /** What an action changes and undo compares; name and number are only for display. */
+    fun sameState(other: ChapterSnapshot): Boolean =
+        read == other.read && bookmark == other.bookmark && lastPageRead == other.lastPageRead
+
+    companion object {
+        const val LEVEL = "chapter"
+    }
+}
+
+/** MIKO — a chapter row plus its title's identity, read inside a transaction. */
+data class ChapterLibraryState(
+    val mangaId: Long,
+    val source: Long,
+    val mangaUrl: String,
+    val mangaTitle: String,
+    val chapter: ChapterSnapshot,
+) {
+    val chapterId: Long get() = chapter.chapterId
+}
+
+/** MIKO — chapter item of an entry about to be inserted. */
+data class NewChapterItem(
+    val mangaId: Long,
+    val source: Long,
+    val url: String,
+    val title: String,
+    val before: ChapterSnapshot,
+    val after: ChapterSnapshot,
 )
+
+/**
+ * MIKO — `label_arg` of [ActionKind.SET_READ] / [ActionKind.SET_BOOKMARK] entries: which way the
+ * chapters went, so the snackbar and the Activity screen say "8 chapters marked as read".
+ */
+object ChapterActionLabel {
+    const val READ = "READ"
+    const val UNREAD = "UNREAD"
+    const val BOOKMARKED = "BOOKMARKED"
+    const val UNBOOKMARKED = "UNBOOKMARKED"
+}
 
 /** MIKO — header of an entry about to be inserted. */
 data class NewAction(
@@ -176,6 +254,7 @@ object ActionEffect {
  *
  * For [ActionKind.SET_CATEGORIES], a non-null [labelArg] means every title ended in that one
  * category ("10 moved to Action"); null means a mixed assignment ("Categories updated in 10 titles").
+ * For [ActionKind.MOVE_CATEGORIES], [labelArg] is the move target, or null for "Default".
  * For [ActionKind.ADD_TO_LIBRARY], [labelArg] is the single destination category, or null for the
  * default one.
  */

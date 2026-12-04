@@ -39,6 +39,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import eu.kanade.presentation.components.SelectionCheckBadge
+import eu.kanade.presentation.components.rowSelection
 import eu.kanade.tachiyomi.data.download.model.Download
 import me.saket.swipe.SwipeableActionsBox
 import tachiyomi.domain.chapter.model.ChapterBookmarkType
@@ -47,7 +49,6 @@ import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.DISABLED_ALPHA
 import tachiyomi.presentation.core.components.material.SECONDARY_ALPHA
 import tachiyomi.presentation.core.i18n.stringResource
-import tachiyomi.presentation.core.util.selectedBackground
 
 @Composable
 fun MangaChapterListItem(
@@ -111,7 +112,9 @@ fun MangaChapterListItem(
     ) {
         Row(
             modifier = Modifier
-                .selectedBackground(selected)
+                // MIKO --> R1.4 (2.3.2): one selection mark; was `.selectedBackground(selected)`
+                .rowSelection(selected)
+                // MIKO <--
                 .combinedClickable(
                     onClick = onClick,
                     onLongClick = onLongClick,
@@ -237,6 +240,15 @@ fun MangaChapterListItem(
                 downloadProgressProvider = downloadProgressProvider,
                 onClick = { onDownloadClick?.invoke(it) },
             )
+            // MIKO --> R1.4 (2.3.2): the check badge at the trailing edge of a selected row
+            if (selected) {
+                SelectionCheckBadge(
+                    modifier = Modifier
+                        .align(Alignment.CenterVertically)
+                        .padding(start = 4.dp),
+                )
+            }
+            // MIKO <--
         }
     }
 }

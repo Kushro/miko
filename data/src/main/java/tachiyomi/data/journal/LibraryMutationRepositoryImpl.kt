@@ -10,10 +10,13 @@ import tachiyomi.domain.journal.model.ActionOrigin
 import tachiyomi.domain.journal.model.ActionRecord
 import tachiyomi.domain.journal.model.ActionState
 import tachiyomi.domain.journal.model.CategoryRef
+import tachiyomi.domain.journal.model.ChapterLibraryState
+import tachiyomi.domain.journal.model.ChapterSnapshot
 import tachiyomi.domain.journal.model.JournalCodec
 import tachiyomi.domain.journal.model.MangaLibraryState
 import tachiyomi.domain.journal.model.NewAction
 import tachiyomi.domain.journal.model.NewActionItem
+import tachiyomi.domain.journal.model.NewChapterItem
 import tachiyomi.domain.journal.model.SYSTEM_CATEGORY_ID
 import tachiyomi.domain.journal.repository.LibraryMutationRepository
 import tachiyomi.domain.journal.repository.LibraryMutationTransaction
@@ -156,6 +159,40 @@ class LibraryMutationRepositoryImpl(
                 actionId = actionId,
             )
         }
+
+        override suspend fun readChapterStates(chapterIds: Collection<Long>): List<ChapterLibraryState> {
+            if (chapterIds.isEmpty()) return emptyList()
+            return chapterIds.distinct().chunked(ActionJournalConfig.IN_CHUNK).flatMap { chunk ->
+                db.action_journalQueries.getChapterStates(chunk, ::mapChapterState).executeAsList()
+            }
+        }
+
+        override suspend fun findChapterId(source: Long, mangaUrl: String, chapterUrl: String): Long? {
+            return db.action_journalQueries.getChapterIdByUrls(source, mangaUrl, chapterUrl).executeAsOneOrNull()
+        }
+
+        override suspend fun writeChapterState(chapterId: Long, read: Boolean, bookmark: Boolean, lastPageRead: Long) {
+            db.action_journalQueries.setChapterState(
+                read = read,
+                bookmark = bookmark,
+                lastPageRead = lastPageRead,
+                chapterId = chapterId,
+            )
+        }
+
+        override suspend fun insertChapterItems(actionId: Long, items: List<NewChapterItem>) {
+            items.forEach { item ->
+                db.action_journalQueries.insertItem(
+                    actionId = actionId,
+                    mangaId = item.mangaId,
+                    source = item.source,
+                    url = item.url,
+                    title = item.title,
+                    beforeJson = JournalCodec.encodeChapter(item.before),
+                    afterJson = JournalCodec.encodeChapter(item.after),
+                )
+            }
+        }
     }
 }
 
@@ -205,4 +242,35 @@ private fun mapItem(
     title = title,
     before = JournalCodec.decode(beforeJson),
     after = JournalCodec.decode(afterJson),
+    chapterBefore = JournalCodec.decodeChapter(beforeJson),
+    chapterAfter = JournalCodec.decodeChapter(afterJson),
+)
+
+@Suppress("LongParameterList")
+private fun mapChapterState(
+    chapterId: Long,
+    mangaId: Long,
+    source: Long,
+    mangaUrl: String,
+    title: String,
+    url: String,
+    name: String,
+    chapterNumber: Double,
+    read: Boolean,
+    bookmark: Boolean,
+    lastPageRead: Long,
+): ChapterLibraryState = ChapterLibraryState(
+    mangaId = mangaId,
+    source = source,
+    mangaUrl = mangaUrl,
+    mangaTitle = title,
+    chapter = ChapterSnapshot(
+        chapterId = chapterId,
+        chapterUrl = url,
+        name = name,
+        chapterNumber = chapterNumber,
+        read = read,
+        bookmark = bookmark,
+        lastPageRead = lastPageRead,
+    ),
 )

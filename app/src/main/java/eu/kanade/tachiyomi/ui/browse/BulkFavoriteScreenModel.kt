@@ -11,6 +11,14 @@ import cafe.adriel.voyager.core.model.StateScreenModel
 import cafe.adriel.voyager.core.model.screenModelScope
 import eu.kanade.domain.journal.LibraryActions
 import eu.kanade.domain.manga.interactor.UpdateManga
+import eu.kanade.domain.selection.CategoryCheck
+import eu.kanade.domain.selection.QuickAddTarget
+import eu.kanade.domain.selection.anchorAfterToggle
+import eu.kanade.domain.selection.categoryChecks
+import eu.kanade.domain.selection.invertSelectionOf
+import eu.kanade.domain.selection.quickAddTarget
+import eu.kanade.domain.selection.rangeSelection
+import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.domain.track.interactor.AddTracks
 import eu.kanade.presentation.components.BulkSelectionToolbar
 import eu.kanade.presentation.manga.DuplicateMangaDialog
@@ -59,6 +67,9 @@ class BulkFavoriteScreenModel(
     private val updateMangaFromRemote: UpdateMangaFromRemote = Injekt.get(),
     // MIKO -->
     private val libraryActions: LibraryActions = Injekt.get(),
+    private val sourcePreferences: SourcePreferences = Injekt.get(),
+    /** The screen this selection lives on, as the Activity screen names it ("From global search"). */
+    private val origin: ActionOrigin = ActionOrigin.CATALOG,
     // MIKO <--
 ) : StateScreenModel<BulkFavoriteScreenModel.State>(initialState) {
 
@@ -72,6 +83,8 @@ class BulkFavoriteScreenModel(
             state.copy(
                 selectionMode = mode,
                 selection = if (mode) state.selection else persistentListOf(),
+                // MIKO: a closed selection forgets its range anchor
+                anchorId = if (mode) state.anchorId else null,
             )
         }
     }
@@ -98,6 +111,14 @@ class BulkFavoriteScreenModel(
             state.copy(
                 selection = newSelection,
                 selectionMode = newSelection.isNotEmpty(),
+                // MIKO --> R1.4: a tap moves the range anchor, so a later long-press ranges from it
+                anchorId = anchorAfterToggle(
+                    currentAnchor = state.anchorId,
+                    toggledId = manga.id,
+                    nowSelected = newSelection.fastAny { it.id == manga.id },
+                    remainingIds = newSelection.map(Manga::id),
+                ),
+                // MIKO <--
             )
         }
     }
@@ -158,6 +179,14 @@ class BulkFavoriteScreenModel(
             val categories = getCategories()
             val defaultCategoryId = libraryPreferences.defaultCategory().get()
             val defaultCategory = categories.find { it.id == defaultCategoryId.toLong() }
+            // MIKO --> R1.6: while "always ask" is set, the categories last confirmed in the sheet
+            // are used, as the "Add to ‹X›" action of the selection bar promises.
+            val quickTarget = quickAddTarget(
+                defaultCategory = defaultCategoryId,
+                lastUsed = libraryPreferences.lastUsedCategories().get(),
+                userCategoryIds = categories.mapTo(HashSet()) { it.id },
+            )
+            // MIKO <--
 
             when {
                 // Default category set
@@ -172,6 +201,13 @@ class BulkFavoriteScreenModel(
                     // Automatic 'Default' or no categories
                     setMangasCategories(mangaList, emptyList(), emptyList())
                 }
+
+                // MIKO --> R1.6
+                quickTarget is QuickAddTarget.Categories -> {
+                    stopRunning()
+                    setMangasCategories(mangaList, quickTarget.ids, emptyList())
+                }
+                // MIKO <--
 
                 else -> {
                     // Get indexes of the common categories to preselect.
@@ -236,7 +272,7 @@ class BulkFavoriteScreenModel(
             libraryActions.add(
                 mangas = mangaList,
                 assignment = CategoryAssignment.Delta(add = addCategories, remove = removeCategories),
-                origin = ActionOrigin.CATALOG,
+                origin = origin,
             )
             stopRunning()
             toggleSelectionMode(false)
@@ -340,12 +376,12 @@ class BulkFavoriteScreenModel(
         // remote fetch run after the commit (LibraryActions), at most 2 at a time per source.
         screenModelScope.launchNonCancellable {
             if (manga.favorite) {
-                libraryActions.remove(listOf(manga), ActionOrigin.CATALOG)
+                libraryActions.remove(listOf(manga), origin)
             } else {
                 libraryActions.add(
                     mangas = listOf(manga),
                     assignment = CategoryAssignment.Delta(add = emptyList(), remove = emptyList()),
-                    origin = ActionOrigin.CATALOG,
+                    origin = origin,
                 )
             }
         }
@@ -355,7 +391,7 @@ class BulkFavoriteScreenModel(
     // MIKO --> R1.1/R1.2
     private fun addToLibraryJournaled(manga: Manga, categoryIds: List<Long>) {
         screenModelScope.launchNonCancellable {
-            libraryActions.add(listOf(manga), CategoryAssignment.Replace(categoryIds), ActionOrigin.CATALOG)
+            libraryActions.add(listOf(manga), CategoryAssignment.Replace(categoryIds), origin)
         }
     }
     // MIKO <--
@@ -437,6 +473,113 @@ class BulkFavoriteScreenModel(
         }
     }
 
+    // MIKO --> R1.4/R1.5/R1.6: the unified selection model of the catalog surfaces
+    /**
+     * Long-press on a title of a catalog surface (proposal 2.3.1): while selecting it takes the
+     * range from the anchor; otherwise it starts a selection, or runs [quickAdd] when the user
+     * chose "Quick add" (the inherited behaviour, now with the "Undo" snackbar).
+     *
+     * @param ordered the titles in the order the screen shows them, for the range.
+     */
+    fun onCatalogLongPress(
+        manga: Manga,
+        ordered: () -> List<Manga>,
+        haptic: HapticFeedback?,
+        quickAdd: () -> Unit = { addRemoveManga(manga, haptic) },
+    ) {
+        when {
+            state.value.selectionMode -> {
+                haptic?.performHapticFeedback(HapticFeedbackType.LongPress)
+                selectRange(manga, ordered())
+            }
+            sourcePreferences.catalogLongPress().get() == SourcePreferences.CatalogLongPress.QUICK_ADD -> quickAdd()
+            else -> {
+                haptic?.performHapticFeedback(HapticFeedbackType.LongPress)
+                mutableState.update { state ->
+                    state.copy(
+                        selection = persistentListOf(manga),
+                        selectionMode = true,
+                        anchorId = manga.id,
+                    )
+                }
+            }
+        }
+    }
+
+    private fun selectRange(target: Manga, ordered: List<Manga>) {
+        mutableState.update { state ->
+            val already = state.selectedIds
+            val ids = rangeSelection(ordered.map(Manga::id), already, state.anchorId, target.id)
+            val added = (ordered + target)
+                .filter { it.id in ids && it.id !in already }
+                .distinctBy(Manga::id)
+            state.copy(
+                selection = state.selection.addAll(added),
+                selectionMode = true,
+                anchorId = target.id,
+            )
+        }
+    }
+
+    /** "Select all" in one state update (2.3.7): no per-item `select` and no linear scan each. */
+    fun selectAll(mangas: List<Manga>) {
+        mutableState.update { state ->
+            val already = state.selectedIds
+            val added = mangas.filter { it.id !in already }.distinctBy(Manga::id)
+            val selection = state.selection.addAll(added)
+            state.copy(selection = selection, selectionMode = selection.isNotEmpty())
+        }
+    }
+
+    /** "Invert selection" over [mangas], compared by id (the inherited one compares whole objects). */
+    fun invertSelection(mangas: List<Manga>) {
+        mutableState.update { state ->
+            val ids = invertSelectionOf(mangas.map(Manga::id), state.selectedIds)
+            val selection = mangas.filter { it.id in ids }.distinctBy(Manga::id).toPersistentList()
+            state.copy(selection = selection, selectionMode = selection.isNotEmpty())
+        }
+    }
+
+    /** "Category…": the category sheet for the whole selection, saved titles included. */
+    fun openCategorySheet() {
+        screenModelScope.launchIO {
+            val mangas = state.value.selection.toList()
+            if (mangas.isEmpty()) return@launchIO
+            val perTitle = mangas.map { manga ->
+                if (manga.favorite) getCategories.await(manga.id).map { it.id } else emptyList()
+            }
+            setDialog(Dialog.SetCategoriesSheet(mangas, categoryChecks(perTitle)))
+        }
+    }
+
+    /**
+     * Confirms "Category…": titles not in the library are added with [assignment], saved ones are
+     * recategorised with it. One journaled transaction each, so each can be undone.
+     */
+    fun applyCategorySheet(mangas: List<Manga>, assignment: CategoryAssignment) {
+        screenModelScope.launchNonCancellable {
+            startRunning()
+            val (saved, fresh) = mangas.partition(Manga::favorite)
+            if (fresh.isNotEmpty()) libraryActions.add(fresh, assignment, origin)
+            if (saved.isNotEmpty()) {
+                libraryActions.setCategories(saved.map(Manga::id), assignment, origin)
+            }
+            stopRunning()
+            toggleSelectionMode(false)
+        }
+    }
+
+    /** "Remove from library" of the selection bar; only the saved titles of the selection. */
+    fun removeSelectionFromLibrary() {
+        val saved = state.value.selection.filter(Manga::favorite)
+        if (saved.isEmpty()) return
+        screenModelScope.launchNonCancellable {
+            libraryActions.remove(saved, origin)
+            toggleSelectionMode(false)
+        }
+    }
+    // MIKO <--
+
     sealed interface Dialog {
         data class Migrate(val target: Manga, val current: Manga) : Dialog
         data class AddDuplicateManga(val manga: Manga, val duplicates: List<MangaWithChapterCount>) : Dialog
@@ -446,6 +589,10 @@ class BulkFavoriteScreenModel(
             val mangas: List<Manga>,
             val initialSelection: ImmutableList<CheckboxState<Category>>,
         ) : Dialog
+
+        // MIKO --> R1.6: "Category…" of the selection bar
+        data class SetCategoriesSheet(val mangas: List<Manga>, val initial: Map<Long, CategoryCheck>) : Dialog
+        // MIKO <--
     }
 
     @Immutable
@@ -454,5 +601,14 @@ class BulkFavoriteScreenModel(
         val selection: PersistentList<Manga> = persistentListOf(),
         val selectionMode: Boolean = false,
         val isRunning: Boolean = false,
-    )
+        // MIKO --> R1.4: the title a second long-press takes the range from
+        val anchorId: Long? = null,
+        // MIKO <--
+    ) {
+        // MIKO --> R1.4 (2.3.7): O(1) membership for the cells and the range
+        val selectedIds: Set<Long> by lazy(LazyThreadSafetyMode.NONE) {
+            selection.mapTo(HashSet(selection.size)) { it.id }
+        }
+        // MIKO <--
+    }
 }

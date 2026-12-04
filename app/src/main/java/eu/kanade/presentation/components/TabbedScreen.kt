@@ -24,8 +24,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.zIndex
 import dev.icerock.moko.resources.StringResource
+import eu.kanade.presentation.browse.components.CatalogSelectionActionBar
+import eu.kanade.presentation.browse.components.CatalogSelectionTopBar
+import eu.kanade.presentation.journal.ActionSnackbarEffect
 import eu.kanade.tachiyomi.ui.browse.BulkFavoriteScreenModel
 import eu.kanade.tachiyomi.ui.browse.feed.FeedScreenModel
+import eu.kanade.tachiyomi.ui.browse.feed.feedMangas
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.launch
@@ -52,6 +56,9 @@ fun TabbedScreen(
     val feedState by feedScreenModel.state.collectAsState()
     val bulkFavoriteState by bulkFavoriteScreenModel.state.collectAsState()
     // KMK <--
+    // MIKO --> R1.2: the "Undo" snackbar of adds made from the feed
+    ActionSnackbarEffect(snackbarHostState)
+    // MIKO <--
 
     Scaffold(
         topBar = {
@@ -59,26 +66,13 @@ fun TabbedScreen(
             val searchEnabled = tab.searchEnabled
             // KMK -->
             if (bulkFavoriteState.selectionMode) {
-                BulkSelectionToolbar(
-                    selectedCount = bulkFavoriteState.selection.size,
-                    isRunning = bulkFavoriteState.isRunning,
-                    onClickClearSelection = bulkFavoriteScreenModel::toggleSelectionMode,
-                    onChangeCategoryClick = bulkFavoriteScreenModel::addFavorite,
-                    onSelectAll = {
-                        feedState.items?.let { result ->
-                            result.mapNotNull { it.results }
-                                .flatten()
-                                .forEach { bulkFavoriteScreenModel.select(it) }
-                        }
-                    },
-                    onReverseSelection = {
-                        feedState.items?.let { result ->
-                            result.mapNotNull { it.results }
-                                .flatten()
-                                .let { bulkFavoriteScreenModel.reverseSelection(it) }
-                        }
-                    },
+                // MIKO --> R1.4: contextual top bar; the actions moved to the bottom bar
+                CatalogSelectionTopBar(
+                    bulkFavoriteScreenModel = bulkFavoriteScreenModel,
+                    state = bulkFavoriteState,
+                    visibleMangas = { feedState.feedMangas() },
                 )
+                // MIKO <--
             } else {
                 // KMK <--
                 SearchToolbar(
@@ -91,6 +85,9 @@ fun TabbedScreen(
             }
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        // MIKO --> R1.5: the feed tab's selection bar (hidden unless selecting)
+        bottomBar = { CatalogSelectionActionBar(bulkFavoriteScreenModel, bulkFavoriteState) },
+        // MIKO <--
     ) { contentPadding ->
         Column(
             modifier = Modifier.padding(

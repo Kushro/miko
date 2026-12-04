@@ -67,4 +67,78 @@
         <item quantity="one">%1$d of %2$d undone; %3$d changed since</item>
         <item quantity="other">%1$d of %2$d undone; %3$d changed since</item>
     </plurals>
+
+    <!-- R1.3: Activity screen -->
+    <plurals name="activity_undid_n">
+        <item quantity="one">Undid a change to %1$d title</item>
+        <item quantity="other">Undid a change to %1$d titles</item>
+    </plurals>
+    <plurals name="activity_changed_n">
+        <item quantity="one">%1$d title changed</item>
+        <item quantity="other">%1$d titles changed</item>
+    </plurals>
+    <plurals name="activity_reason_changed_since">
+        <item quantity="one">%1$d changed afterwards</item>
+        <item quantity="other">%1$d changed afterwards</item>
+    </plurals>
+
+    <!-- R1.4 / R1.5 / R1.6: selection model, selection action bar and category sheets -->
+    <plurals name="selection_count">
+        <item quantity="one">%1$d selected</item>
+        <item quantity="other">%1$d selected</item>
+    </plurals>
+    <plurals name="selection_new_count">
+        <item quantity="one">%1$d new</item>
+        <item quantity="other">%1$d new</item>
+    </plurals>
+    <plurals name="selection_saved_count">
+        <item quantity="one">%1$d already in your library</item>
+        <item quantity="other">%1$d already in your library</item>
+    </plurals>
+    <plurals name="category_sheet_title_add">
+        <item quantity="one">Add %1$d title to…</item>
+        <item quantity="other">Add %1$d titles to…</item>
+    </plurals>
+    <plurals name="category_sheet_title_edit">
+        <item quantity="one">Categories of %1$d title</item>
+        <item quantity="other">Categories of %1$d titles</item>
+    </plurals>
+    <plurals name="category_sheet_saved_note">
+        <item quantity="one">%1$d is already in your library and won\'t change</item>
+        <item quantity="other">%1$d are already in your library and won\'t change</item>
+    </plurals>
+    <plurals name="move_sheet_title_from">
+        <item quantity="one">Move %1$d title from %2$s to…</item>
+        <item quantity="other">Move %1$d titles from %2$s to…</item>
+    </plurals>
+    <plurals name="move_sheet_title">
+        <item quantity="one">Move %1$d title to…</item>
+        <item quantity="other">Move %1$d titles to…</item>
+    </plurals>
+    <plurals name="selection_add_to_categories">
+        <item quantity="one">Add to %1$d category</item>
+        <item quantity="other">Add to %1$d categories</item>
+    </plurals>
+
+    <!-- R1.2 (2.2.8 criterion 3): chapter read / unread / bookmark with Undo -->
+    <plurals name="journal_chapters_marked_read">
+        <item quantity="one">%1$d chapter marked as read</item>
+        <item quantity="other">%1$d chapters marked as read</item>
+    </plurals>
+    <plurals name="journal_chapters_marked_unread">
+        <item quantity="one">%1$d chapter marked as unread</item>
+        <item quantity="other">%1$d chapters marked as unread</item>
+    </plurals>
+    <plurals name="journal_chapters_bookmarked">
+        <item quantity="one">%1$d chapter bookmarked</item>
+        <item quantity="other">%1$d chapters bookmarked</item>
+    </plurals>
+    <plurals name="journal_chapters_unbookmarked">
+        <item quantity="one">Bookmark removed from %1$d chapter</item>
+        <item quantity="other">Bookmark removed from %1$d chapters</item>
+    </plurals>
+    <plurals name="library_remove_delete_downloads_title">
+        <item quantity="one">Remove %1$d title and delete its downloads?</item>
+        <item quantity="other">Remove %1$d titles and delete their downloads?</item>
+    </plurals>
 </resources>

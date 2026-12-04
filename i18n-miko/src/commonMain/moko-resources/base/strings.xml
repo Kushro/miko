@@ -632,4 +632,90 @@
     <string name="journal_undo_not_possible_restore">Can\'t undo: the library was restored afterwards</string>
     <string name="journal_undo_not_possible">This change can no longer be undone</string>
     <string name="journal_nothing_to_undo">Already undone</string>
+
+    <!-- R1.3: Activity screen (journal list, detail and undo) -->
+    <string name="activity_title">Activity</string>
+    <string name="activity_section_recent">Recent</string>
+    <string name="activity_today">Today</string>
+    <string name="activity_yesterday">Yesterday</string>
+    <string name="activity_origin_catalog">From a catalog</string>
+    <string name="activity_origin_feed">From Feed</string>
+    <string name="activity_origin_global_search">From global search</string>
+    <string name="activity_origin_library">From Library</string>
+    <string name="activity_origin_details">From title details</string>
+    <string name="activity_origin_updates">From Updates</string>
+    <string name="activity_origin_history">From History</string>
+    <string name="activity_origin_activity">From Activity</string>
+    <string name="activity_support_line">%1$s · %2$s</string>
+    <string name="activity_state_undoable">Can be undone</string>
+    <string name="activity_state_undone">Undone</string>
+    <string name="activity_state_partly_undone">Partly undone</string>
+    <string name="activity_state_not_undoable">Can\'t be undone</string>
+    <string name="activity_state_with_reason">%1$s: %2$s</string>
+    <string name="activity_reason_restore">the library was restored afterwards</string>
+    <string name="activity_reason_sync">the library was synced afterwards</string>
+    <string name="activity_reason_downloads">deleted downloads don\'t come back</string>
+    <string name="activity_reason_covers">the custom cover doesn\'t come back</string>
+    <string name="activity_reason_tracker">progress already sent to a tracker stays</string>
+    <string name="activity_a11y_row">%1$s, %2$s %3$s, %4$s</string>
+    <string name="activity_open_detail">Show details</string>
+    <string name="activity_empty_title">Your changes will show up here</string>
+    <string name="activity_empty_body">When you add, move or mark titles, you can undo it from this list for 14 days.</string>
+    <string name="activity_load_error">Couldn\'t load the activity.</string>
+    <string name="activity_undo_failed">Couldn\'t undo. Nothing was changed.</string>
+    <string name="activity_side_not_in_library">Not in library</string>
+    <string name="activity_side_no_category">No category</string>
+    <string name="activity_side_unknown">Unknown</string>
+    <string name="activity_before_after">%1$s → %2$s</string>
+    <string name="activity_detail_left_alone">Not undone: it changed afterwards</string>
+    <string name="activity_detail_lost">Undo doesn\'t bring back: %1$s</string>
+
+    <!-- R1.4 / R1.5 / R1.6: selection model, selection action bar and category sheets -->
+    <string name="selection_close">Close selection</string>
+    <string name="selection_invert">Invert selection</string>
+    <string name="selection_select">Select</string>
+    <string name="selection_range_hint">Long-press another title to select the range</string>
+    <string name="selection_add_to">Add to “%1$s”</string>
+    <string name="selection_add_ask">Add…</string>
+    <string name="selection_category_catalog">Category…</string>
+    <string name="selection_set_categories">Categories</string>
+    <string name="selection_remove_from_library">Remove from library</string>
+    <string name="selection_move">Move</string>
+    <string name="selection_mark_read">Read</string>
+    <string name="selection_mark_unread">Unread</string>
+    <string name="selection_download">Download</string>
+    <string name="selection_bookmark">Bookmark</string>
+    <string name="selection_remove_bookmark">Unbookmark</string>
+    <string name="selection_delete_download">Delete download</string>
+    <string name="selection_remove_from_history">Remove from history</string>
+    <string name="selection_add_to_library">Add to library</string>
+    <string name="category_sheet_title_add_one">Add «%1$s» to…</string>
+    <string name="category_sheet_title_edit_one">Categories of «%1$s»</string>
+    <string name="category_sheet_search">Search category</string>
+    <string name="category_sheet_new">New category</string>
+    <string name="category_sheet_new_hint">Category name</string>
+    <string name="category_sheet_always_use">Don\'t ask again; always use «%1$s»</string>
+    <string name="category_sheet_mixed">Some titles</string>
+    <string name="move_sheet_replaces">Replaces all their categories</string>
+    <string name="move_sheet_current">They\'re here</string>
+    <string name="move_sheet_move_to">Move to %1$s</string>
+    <string name="move_sheet_current_state">Current, unavailable</string>
+    <string name="move_sheet_create_and_move">Create category and move</string>
+    <string name="pref_catalog_long_press">Long-press in catalogs</string>
+    <string name="pref_catalog_long_press_select">Select</string>
+    <string name="pref_catalog_long_press_quick_add">Quick add</string>
+    <string name="pref_catalog_long_press_summary">Quick add adds or removes the title at once, with Undo. Select starts a selection.</string>
+
+    <!-- R1.2 (2.2.8 criterion 3): chapter read / unread / bookmark with Undo -->
+    <string name="journal_downloads_deleted">downloads deleted</string>
+    <string name="activity_chapter_number">Ch. %1$s</string>
+    <string name="activity_chapter_change">%1$s: %2$s</string>
+    <string name="activity_side_read">read</string>
+    <string name="activity_side_unread">unread</string>
+    <string name="activity_side_bookmarked">bookmarked</string>
+    <string name="activity_side_not_bookmarked">no bookmark</string>
+    <!-- MIKO: library "Remove and delete downloads" (2.2.8 criterion 7) -->
+    <string name="selection_remove_and_delete_downloads">Remove and delete downloads</string>
+    <string name="library_remove_delete_downloads_text">Deleted downloads can’t be recovered. Removing the titles from your library can still be undone.</string>
+    <string name="library_remove_delete_downloads_confirm">Remove and delete</string>
 </resources>

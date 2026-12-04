@@ -15,6 +15,7 @@ import tachiyomi.domain.journal.ActionJournal
 import tachiyomi.domain.journal.model.ActionEffect
 import tachiyomi.domain.journal.model.ActionKind
 import tachiyomi.domain.journal.model.ActionReceipt
+import tachiyomi.domain.journal.model.ChapterActionLabel
 import tachiyomi.domain.journal.model.RevertResult
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.miko.MKMR
@@ -56,13 +57,20 @@ fun ActionSnackbarEffect(snackbarHostState: SnackbarHostState) {
     }
 }
 
-/** What a receipt says, independent of Android resources, so the copy rules are unit-tested. */
-internal sealed interface ReceiptCopy {
+/**
+ * What a receipt says, independent of Android resources, so the copy rules are unit-tested. Also
+ * the title of the matching row in the Activity screen (R1.3).
+ */
+sealed interface ReceiptCopy {
     data class Added(val count: Int, val label: String?) : ReceiptCopy
     data class AllSkipped(val count: Int) : ReceiptCopy
-    data class Moved(val count: Int, val label: String) : ReceiptCopy
+    /** [label] is the target category; null is the default category, named in the current language. */
+    data class Moved(val count: Int, val label: String?) : ReceiptCopy
     data class CategoriesUpdated(val count: Int) : ReceiptCopy
     data class Removed(val count: Int) : ReceiptCopy
+
+    /** "8 chapters marked as read"; [label] is a [ChapterActionLabel]. */
+    data class ChaptersChanged(val count: Int, val label: String) : ReceiptCopy
 }
 
 /** Null when there is nothing to say (e.g. a recategorisation that changed nothing). */
@@ -81,6 +89,10 @@ internal fun ActionReceipt.toCopy(): Pair<ReceiptCopy, Int>? {
             label != null -> ReceiptCopy.Moved(applied, label)
             else -> ReceiptCopy.CategoriesUpdated(applied)
         }
+        // MIKO: "Move to…" always names its target, whatever set each title ends in (2.3.6).
+        ActionKind.MOVE_CATEGORIES -> ReceiptCopy.Moved(applied, label).takeIf { applied > 0 }
+        ActionKind.SET_READ, ActionKind.SET_BOOKMARK ->
+            if (applied > 0 && label != null) ReceiptCopy.ChaptersChanged(applied, label) else null
         else -> null
     } ?: return null
     // Only adds report the titles they left alone ("12 added to Reading; 3 were already there").
@@ -90,32 +102,54 @@ internal fun ActionReceipt.toCopy(): Pair<ReceiptCopy, Int>? {
 
 private fun Context.receiptMessage(receipt: ActionReceipt): String? {
     val (copy, skippedNote) = receipt.toCopy() ?: return null
-    val main = when (copy) {
-        is ReceiptCopy.Added -> when {
-            copy.count == 1 && copy.label != null -> stringResource(MKMR.strings.journal_added_to_category, copy.label)
-            copy.count == 1 -> stringResource(MKMR.strings.journal_added_to_library)
-            copy.label != null ->
-                pluralStringResource(MKMR.plurals.journal_added_n_to_category, copy.count, copy.count, copy.label)
-            else -> pluralStringResource(MKMR.plurals.journal_added_n_to_library, copy.count, copy.count)
-        }
-        is ReceiptCopy.AllSkipped ->
-            pluralStringResource(MKMR.plurals.journal_all_already_in_library, copy.count, copy.count)
-        is ReceiptCopy.Moved ->
-            pluralStringResource(MKMR.plurals.journal_moved_n_to_category, copy.count, copy.count, copy.label)
-        is ReceiptCopy.CategoriesUpdated ->
-            pluralStringResource(MKMR.plurals.journal_categories_updated, copy.count, copy.count)
-        is ReceiptCopy.Removed -> if (copy.count == 1) {
-            stringResource(MKMR.strings.journal_removed_from_library)
-        } else {
-            pluralStringResource(MKMR.plurals.journal_removed_n_from_library, copy.count, copy.count)
-        }
+    val main = receiptCopyText(copy)
+    // MIKO: marking read with "delete after manually marked as read" says the downloads went away.
+    if (copy is ReceiptCopy.ChaptersChanged && ActionEffect.DOWNLOADS in receipt.notUndoable) {
+        return stringResource(
+            MKMR.strings.journal_message_with_note,
+            main,
+            stringResource(MKMR.strings.journal_downloads_deleted),
+        )
     }
     if (skippedNote <= 0) return main
     val note = pluralStringResource(MKMR.plurals.journal_already_in_library, skippedNote, skippedNote)
     return stringResource(MKMR.strings.journal_message_with_note, main, note)
 }
 
-private fun Context.revertMessage(result: RevertResult): String = when (result) {
+/** Shared by the snackbar and the Activity screen rows, so both say exactly the same. */
+internal fun Context.receiptCopyText(copy: ReceiptCopy): String = when (copy) {
+    is ReceiptCopy.Added -> when {
+        copy.count == 1 && copy.label != null -> stringResource(MKMR.strings.journal_added_to_category, copy.label)
+        copy.count == 1 -> stringResource(MKMR.strings.journal_added_to_library)
+        copy.label != null ->
+            pluralStringResource(MKMR.plurals.journal_added_n_to_category, copy.count, copy.count, copy.label)
+        else -> pluralStringResource(MKMR.plurals.journal_added_n_to_library, copy.count, copy.count)
+    }
+    is ReceiptCopy.AllSkipped ->
+        pluralStringResource(MKMR.plurals.journal_all_already_in_library, copy.count, copy.count)
+    is ReceiptCopy.Moved -> pluralStringResource(
+        MKMR.plurals.journal_moved_n_to_category,
+        copy.count,
+        copy.count,
+        copy.label ?: stringResource(MR.strings.label_default),
+    )
+    is ReceiptCopy.CategoriesUpdated ->
+        pluralStringResource(MKMR.plurals.journal_categories_updated, copy.count, copy.count)
+    is ReceiptCopy.Removed -> if (copy.count == 1) {
+        stringResource(MKMR.strings.journal_removed_from_library)
+    } else {
+        pluralStringResource(MKMR.plurals.journal_removed_n_from_library, copy.count, copy.count)
+    }
+    is ReceiptCopy.ChaptersChanged -> when (copy.label) {
+        ChapterActionLabel.READ -> MKMR.plurals.journal_chapters_marked_read
+        ChapterActionLabel.UNREAD -> MKMR.plurals.journal_chapters_marked_unread
+        ChapterActionLabel.BOOKMARKED -> MKMR.plurals.journal_chapters_bookmarked
+        ChapterActionLabel.UNBOOKMARKED -> MKMR.plurals.journal_chapters_unbookmarked
+        else -> MKMR.plurals.activity_changed_n
+    }.let { plural -> pluralStringResource(plural, copy.count, copy.count) }
+}
+
+internal fun Context.revertMessage(result: RevertResult): String = when (result) {
     is RevertResult.Done -> stringResource(MKMR.strings.journal_undone)
     is RevertResult.Partial -> {
         val changed = result.total - result.reverted

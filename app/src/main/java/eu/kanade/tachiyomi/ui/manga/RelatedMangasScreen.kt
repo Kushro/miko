@@ -18,7 +18,9 @@ import eu.kanade.core.preference.asState
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.presentation.browse.RelatedMangasContent
 import eu.kanade.presentation.browse.components.BrowseSourceSimpleToolbar
-import eu.kanade.presentation.components.BulkSelectionToolbar
+import eu.kanade.presentation.browse.components.CatalogSelectionActionBar
+import eu.kanade.presentation.browse.components.CatalogSelectionTopBar
+import eu.kanade.presentation.journal.ActionSnackbarEffect
 import eu.kanade.tachiyomi.ui.browse.BulkFavoriteScreenModel
 import eu.kanade.tachiyomi.ui.browse.source.SourcesScreen
 import eu.kanade.tachiyomi.ui.browse.source.browse.BrowseSourceScreen
@@ -27,6 +29,7 @@ import eu.kanade.tachiyomi.ui.webview.WebViewActivity
 import exh.recs.sources.RECOMMENDS_SOURCE
 import kotlinx.coroutines.CoroutineScope
 import tachiyomi.domain.library.service.LibraryPreferences
+import tachiyomi.domain.manga.model.Manga
 import tachiyomi.presentation.core.components.material.Scaffold
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -51,36 +54,20 @@ fun RelatedMangasScreen(
     // MIKO <--
 
     val snackbarHostState = remember { SnackbarHostState() }
+    // MIKO --> R1.2
+    ActionSnackbarEffect(snackbarHostState)
+    // MIKO <--
 
     Scaffold(
         topBar = { scrollBehavior ->
             if (bulkFavoriteState.selectionMode) {
-                BulkSelectionToolbar(
-                    selectedCount = bulkFavoriteState.selection.size,
-                    isRunning = bulkFavoriteState.isRunning,
-                    onClickClearSelection = bulkFavoriteScreenModel::toggleSelectionMode,
-                    onChangeCategoryClick = bulkFavoriteScreenModel::addFavorite,
-                    onSelectAll = {
-                        successState.relatedMangasSorted?.let { result ->
-                            result.filterIsInstance<RelatedManga.Success>() // MIKO: a trailing Loading is possible while fetching
-                                .flatMap { it.mangaList }
-                                // MIKO --> external suggestions can never be bulk-favorited
-                                .filter { it.source != RECOMMENDS_SOURCE }
-                                // MIKO <--
-                                .forEach { bulkFavoriteScreenModel.select(it) }
-                        }
-                    },
-                    onReverseSelection = {
-                        successState.relatedMangasSorted?.let { result ->
-                            result.filterIsInstance<RelatedManga.Success>() // MIKO: a trailing Loading is possible while fetching
-                                .flatMap { it.mangaList }
-                                // MIKO --> external suggestions can never be bulk-favorited
-                                .filter { it.source != RECOMMENDS_SOURCE }
-                                // MIKO <--
-                                .let { bulkFavoriteScreenModel.reverseSelection(it) }
-                        }
-                    },
+                // MIKO --> R1.4: contextual top bar; the actions moved to the bottom bar
+                CatalogSelectionTopBar(
+                    bulkFavoriteScreenModel = bulkFavoriteScreenModel,
+                    state = bulkFavoriteState,
+                    visibleMangas = { selectableRelated(successState) },
                 )
+                // MIKO <--
             } else {
                 BrowseSourceSimpleToolbar(
                     navigateUp = navigateUp,
@@ -94,6 +81,9 @@ fun RelatedMangasScreen(
             }
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        // MIKO --> R1.5
+        bottomBar = { CatalogSelectionActionBar(bulkFavoriteScreenModel, bulkFavoriteState) },
+        // MIKO <--
     ) { paddingValues ->
         RelatedMangasContent(
             relatedMangas = successState.relatedMangasSorted,
@@ -116,8 +106,12 @@ fun RelatedMangasScreen(
                 when {
                     manga.source == RECOMMENDS_SOURCE ->
                         WebViewActivity.newIntent(context, manga.url, title = manga.title).let(context::startActivity)
-                    !bulkFavoriteState.selectionMode -> bulkFavoriteScreenModel.addRemoveManga(manga, haptic)
-                    else -> navigator.push(MangaScreen(manga.id, true))
+                    // R1.4: long-press selects, a second one takes the range
+                    else -> bulkFavoriteScreenModel.onCatalogLongPress(
+                        manga = manga,
+                        ordered = { selectableRelated(successState) },
+                        haptic = haptic,
+                    )
                 }
             },
             // MIKO <--
@@ -131,6 +125,14 @@ fun RelatedMangasScreen(
         )
     }
 }
+
+// MIKO --> R1.4: the titles that can be selected, in screen order (external suggestions cannot)
+internal fun selectableRelated(successState: MangaScreenModel.State.Success): List<Manga> =
+    successState.relatedMangasSorted.orEmpty()
+        .filterIsInstance<RelatedManga.Success>()
+        .flatMap { it.mangaList }
+        .filter { it.source != RECOMMENDS_SOURCE }
+// MIKO <--
 
 private fun getColumnsPreference(orientation: Int): GridCells {
     val libraryPreferences: LibraryPreferences = Injekt.get()

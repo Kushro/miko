@@ -60,5 +60,6 @@ val migrations: List<Migration>
         // KMK <--
         // MIKO -->
         NavPresetLegacyDefaultMigration(),
+        CatalogLongPressLegacyDefaultMigration(),
         // MIKO <--
     )

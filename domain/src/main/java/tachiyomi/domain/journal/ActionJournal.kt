@@ -14,9 +14,11 @@ import tachiyomi.domain.journal.model.ActionKind
 import tachiyomi.domain.journal.model.ActionReceipt
 import tachiyomi.domain.journal.model.ActionRecord
 import tachiyomi.domain.journal.model.ActionState
+import tachiyomi.domain.journal.model.ChapterLibraryState
 import tachiyomi.domain.journal.model.MangaLibraryState
 import tachiyomi.domain.journal.model.NewAction
 import tachiyomi.domain.journal.model.NewActionItem
+import tachiyomi.domain.journal.model.NewChapterItem
 import tachiyomi.domain.journal.model.RevertResult
 import tachiyomi.domain.journal.repository.LibraryMutationRepository
 import tachiyomi.domain.journal.repository.LibraryMutationTransaction
@@ -103,6 +105,8 @@ class ActionJournalImpl(
         }
         val items = getItems(actionId)
         if (items.isEmpty()) return RevertResult.NothingToRevert to false
+        // MIKO: chapter entries (SET_READ / SET_BOOKMARK, and their own undo) restore chapters.
+        if (items.any { it.isChapter }) return revertChaptersInTransaction(action, items)
 
         val current = resolveCurrentStates(items)
         val categoryIds = items.flatMap { item -> item.before?.categories.orEmpty().map { it.id } }.toSet()
@@ -164,6 +168,80 @@ class ActionJournalImpl(
             RevertResult.Partial(reverted = revertItems.size, total = items.size, conflicted = conflicted)
         }
         return result to true
+    }
+
+    /** [revertInTransaction] for chapter items: same states, conflicts and REVERT entry. */
+    private suspend fun LibraryMutationTransaction.revertChaptersInTransaction(
+        action: ActionRecord,
+        items: List<ActionItem>,
+    ): Pair<RevertResult, Boolean> {
+        val plan = RevertPlanner.planChapters(items, resolveCurrentChapters(items))
+        val conflicted = plan.conflicts.map { it.item.title }
+        if (plan.restores.isEmpty()) {
+            return RevertResult.Partial(reverted = 0, total = items.size, conflicted = conflicted) to false
+        }
+        val revertItems = plan.restores.map { restore ->
+            val target = restore.target
+            writeChapterState(restore.current.chapterId, target.read, target.bookmark, target.lastPageRead)
+            NewChapterItem(
+                mangaId = restore.current.mangaId,
+                source = restore.current.source,
+                url = restore.current.mangaUrl,
+                title = restore.current.mangaTitle,
+                before = restore.current.chapter,
+                after = target.copy(chapterId = restore.current.chapterId),
+            )
+        }
+        val revertId = insertAction(
+            NewAction(
+                kind = ActionKind.REVERT,
+                origin = action.origin,
+                createdAt = clock(),
+                itemCount = revertItems.size,
+                labelArg = action.labelArg,
+                state = ActionState.APPLIED,
+                stateReason = null,
+            ),
+        )
+        insertChapterItems(revertId, revertItems)
+        val effects = ActionEffect.decode(action.stateReason)
+        val fullyReverted = conflicted.isEmpty() && effects.isEmpty()
+        setActionState(
+            actionId = action.id,
+            state = if (fullyReverted) ActionState.REVERTED else ActionState.PARTIALLY_REVERTED,
+            reason = action.stateReason,
+            revertedBy = revertId,
+        )
+        val result = if (conflicted.isEmpty()) {
+            RevertResult.Done(revertItems.size)
+        } else {
+            RevertResult.Partial(reverted = revertItems.size, total = items.size, conflicted = conflicted)
+        }
+        return result to true
+    }
+
+    /**
+     * A chapter item's `chapterId` is only a hint, like `manga_id`: it must still be the same
+     * chapter url of the same title; otherwise the chapter is looked up by (source, url, chapter url).
+     */
+    private suspend fun LibraryMutationTransaction.resolveCurrentChapters(
+        items: List<ActionItem>,
+    ): Map<Long, ChapterLibraryState?> {
+        val hints = items.mapNotNull { (it.chapterAfter ?: it.chapterBefore)?.chapterId }.distinct()
+        val byId = readChapterStates(hints).associateBy { it.chapterId }
+        return items.associate { item ->
+            val snapshot = item.chapterAfter ?: item.chapterBefore
+            val resolved = snapshot?.let { chapter ->
+                byId[chapter.chapterId]
+                    ?.takeIf {
+                        it.source == item.source && it.mangaUrl == item.url &&
+                            it.chapter.chapterUrl == chapter.chapterUrl
+                    }
+                    ?: findChapterId(item.source, item.url, chapter.chapterUrl)
+                        ?.let { id -> readChapterStates(listOf(id)).firstOrNull() }
+            }
+            item.id to resolved
+        }
     }
 
     /**

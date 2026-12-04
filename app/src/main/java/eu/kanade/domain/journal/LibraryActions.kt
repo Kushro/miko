@@ -87,6 +87,14 @@ class LibraryActions(
         origin: ActionOrigin,
     ): ActionReceipt? = guarded { mutations.setCategories(mangaIds, assignment, origin) }
 
+    /** "Move to…": journaled with the target as its label ("10 moved to Action"). */
+    suspend fun moveToCategory(
+        mangaIds: List<Long>,
+        assignment: CategoryAssignment,
+        targetCategoryId: Long,
+        origin: ActionOrigin,
+    ): ActionReceipt? = guarded { mutations.moveToCategory(mangaIds, assignment, targetCategoryId, origin) }
+
     /**
      * A failed transaction wrote nothing; it is logged and reported as null instead of crashing the
      * non-cancellable coroutine of the calling screen, like the inherited interactors did.

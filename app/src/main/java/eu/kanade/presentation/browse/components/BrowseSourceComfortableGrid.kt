@@ -12,7 +12,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.util.fastAny
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import eu.kanade.presentation.library.components.CommonMangaItemDefaults
@@ -40,6 +39,9 @@ fun BrowseSourceComfortableGrid(
     usePanoramaCover: Boolean = false,
     // KMK <--
 ) {
+    // MIKO --> R1.4 (2.3.7): one set per selection change instead of a linear scan per cell
+    val selectedIds = remember(selection) { selection.mapTo(HashSet(selection.size)) { it.id } }
+    // MIKO <--
     LazyVerticalGrid(
         columns = columns,
         contentPadding = contentPadding + PaddingValues(8.dp),
@@ -67,7 +69,7 @@ fun BrowseSourceComfortableGrid(
                 onClick = { onMangaClick(manga) },
                 onLongClick = { onMangaLongClick(manga) },
                 // KMK -->
-                isSelected = selection.fastAny { selected -> selected.id == manga.id },
+                isSelected = manga.id in selectedIds,
                 usePanoramaCover = usePanoramaCover,
                 // KMK <--
             )

@@ -24,9 +24,9 @@ when no preset is active. It searches every source only when you have neither, o
 you tap **All**. The chip you tap is remembered; a choice saved by an earlier version
 is kept as it is. Changing chip during a search changes the list at once: sources that
 leave it stop being queried, sources that stay keep their results and only new ones
-are queried. **Retry failed (N)** queries again only the sources that failed. Errors
-use the same plain wording as the rest of the app, and the keyboard closes when you
-submit.
+are queried. **Retry failed (N)** queries again only the sources that failed; it is the
+first chip of the row, so it shows without scrolling. Errors use the same plain wording as
+the rest of the app, and the keyboard closes when you submit.
 
 ### Order, folding and adult sources
 
@@ -45,6 +45,18 @@ the new switch: you installed them yourself.
 Installing an extension that ships several languages (MangaDex, for example) keeps
 only your enabled languages switched on (by default "all", English and the device
 language). Updates do not change these switches.
+
+### Long-press in catalogs
+
+In a source catalog, its feed and global search, long-press a title to start a selection; a
+second long-press takes the range, and the bottom bar offers "Add to ‹Reading›", "Category…"
+and, for saved titles, "Remove from library" (see the library feature page). **Settings →
+Browse → Long-press in catalogs** switches it back to **Quick add**, which adds or removes the
+title at once with the Undo snackbar; a "Select" entry in the toolbar menu then starts a
+selection (with "Select" the toolbar has no selection icon at all). Fresh installs start on **Select**. An upgrade keeps **Quick add** when the setting was
+never chosen (`CatalogLongPressLegacyDefaultMigration`, version 4, key `pref_catalog_long_press`).
+The same applies to the Feed tab, related titles, recommendations and MangaDex follows. The
+first selection shows "Long-press another title to select the range" under the count once.
 
 ## Source kinds and capabilities
 

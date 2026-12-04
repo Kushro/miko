@@ -6,7 +6,10 @@ import androidx.compose.ui.util.fastFilter
 import cafe.adriel.voyager.core.model.StateScreenModel
 import cafe.adriel.voyager.core.model.screenModelScope
 import eu.kanade.core.util.insertSeparators
+import eu.kanade.domain.journal.LibraryActions
 import eu.kanade.domain.manga.interactor.UpdateManga
+import eu.kanade.domain.selection.QuickAddTarget
+import eu.kanade.domain.selection.quickAddTarget
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.domain.track.interactor.AddTracks
 import eu.kanade.presentation.components.SourceVisibilityRow
@@ -36,6 +39,7 @@ import tachiyomi.core.common.preference.CheckboxState
 import tachiyomi.core.common.preference.TriState
 import tachiyomi.core.common.preference.mapAsCheckboxState
 import tachiyomi.core.common.util.lang.launchIO
+import tachiyomi.core.common.util.lang.launchNonCancellable
 import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.category.interactor.GetCategories
@@ -48,6 +52,8 @@ import tachiyomi.domain.history.interactor.RemoveHistory
 import tachiyomi.domain.history.model.HistorySort
 import tachiyomi.domain.history.model.HistoryWithRelations
 import tachiyomi.domain.history.service.HistoryPreferences
+import tachiyomi.domain.journal.model.ActionOrigin
+import tachiyomi.domain.journal.model.CategoryAssignment
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.manga.interactor.GetDuplicateLibraryManga
 import tachiyomi.domain.manga.interactor.GetManga
@@ -76,6 +82,7 @@ class HistoryScreenModel(
     // KMK <--
     // MIKO -->
     private val sourcePreferences: SourcePreferences = Injekt.get(),
+    private val libraryActions: LibraryActions = Injekt.get(),
     // MIKO <--
 ) : StateScreenModel<HistoryScreenModel.State>(State()) {
 
@@ -528,6 +535,40 @@ class HistoryScreenModel(
     }
     // KMK <--
 
+    // MIKO --> R1.5: "Add to library" of the selection bar
+    /**
+     * Adds the titles of the selected entries that are not in the library yet: to the default
+     * category, else the categories last used, else after asking with the category sheet.
+     */
+    fun addSelectionToLibrary() {
+        val mangaIds = state.value.selected.map { it.mangaId }.distinct()
+        screenModelScope.launchIO {
+            val mangas = mangaIds.mapNotNull { getManga.await(it) }.filterNot { it.favorite }
+            if (mangas.isEmpty()) {
+                toggleSelectionMode(false)
+                return@launchIO
+            }
+            val target = quickAddTarget(
+                defaultCategory = libraryPreferences.defaultCategory().get(),
+                lastUsed = libraryPreferences.lastUsedCategories().get(),
+                userCategoryIds = getCategories().mapTo(HashSet()) { it.id },
+            )
+            when (target) {
+                is QuickAddTarget.Categories -> addToLibrary(mangas, CategoryAssignment.Replace(target.ids))
+                QuickAddTarget.Ask -> mutableState.update { it.copy(dialog = Dialog.AddToLibrarySheet(mangas)) }
+            }
+        }
+    }
+
+    /** One journaled transaction; the "Undo" snackbar names the destination. */
+    fun addToLibrary(mangas: List<Manga>, assignment: CategoryAssignment) {
+        screenModelScope.launchNonCancellable {
+            libraryActions.add(mangas, assignment, ActionOrigin.HISTORY)
+        }
+        toggleSelectionMode(false)
+    }
+    // MIKO <--
+
     private fun getHistoryItemPreferenceFlow(): Flow<ItemPreferences> {
         return combine(
             historyPreferences.filterUnfinishedManga().changes(),
@@ -645,6 +686,9 @@ class HistoryScreenModel(
 
         /** The toolbar eye. [rows] is materialized once, at the moment the dialog is opened. */
         data class SourceVisibility(val rows: ImmutableList<SourceVisibilityRow>) : Dialog
+
+        /** R1.5: "Add to library" of the selection when the categories must be asked. */
+        data class AddToLibrarySheet(val mangas: List<Manga>) : Dialog
         // MIKO <--
     }
 

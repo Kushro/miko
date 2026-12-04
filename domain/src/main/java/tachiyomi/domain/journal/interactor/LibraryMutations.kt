@@ -13,6 +13,7 @@ import tachiyomi.domain.journal.model.MangaLibraryState
 import tachiyomi.domain.journal.model.MangaSnapshot
 import tachiyomi.domain.journal.model.NewAction
 import tachiyomi.domain.journal.model.NewActionItem
+import tachiyomi.domain.journal.model.SYSTEM_CATEGORY_ID
 import tachiyomi.domain.journal.model.normalizedCategories
 import tachiyomi.domain.journal.repository.LibraryMutationRepository
 import tachiyomi.domain.journal.repository.LibraryMutationTransaction
@@ -99,6 +100,35 @@ class LibraryMutations(
         assignment: CategoryAssignment,
         origin: ActionOrigin,
     ): ActionReceipt = mutate(publishEmpty = false) {
+        applyCategories(mangaIds, assignment, origin, ActionKind.SET_CATEGORIES) { items, _ ->
+            singleDestination(items)
+        }
+    }
+
+    /**
+     * "Move to…": [setCategories] journaled as [ActionKind.MOVE_CATEGORIES] with the **target**
+     * as `label_arg`, whatever set each title ends in ("1 moved to Action" even when the title
+     * keeps another category). [targetCategoryId] is [SYSTEM_CATEGORY_ID] for "Default"; the label
+     * is then null and the UI names the default category in the current language.
+     */
+    suspend fun moveToCategory(
+        mangaIds: List<Long>,
+        assignment: CategoryAssignment,
+        targetCategoryId: Long,
+        origin: ActionOrigin,
+    ): ActionReceipt = mutate(publishEmpty = false) {
+        applyCategories(mangaIds, assignment, origin, ActionKind.MOVE_CATEGORIES) { _, names ->
+            if (targetCategoryId == SYSTEM_CATEGORY_ID) null else names[targetCategoryId]
+        }
+    }
+
+    private suspend fun LibraryMutationTransaction.applyCategories(
+        mangaIds: List<Long>,
+        assignment: CategoryAssignment,
+        origin: ActionOrigin,
+        kind: ActionKind,
+        label: (List<NewActionItem>, Map<Long, String>) -> String?,
+    ): ActionReceipt {
         val now = clock()
         val ids = mangaIds.distinct()
         val states = readStates(ids)
@@ -111,13 +141,13 @@ class LibraryMutations(
             replaceCategoriesIfChanged(state, after)
             state.toItem(after)
         }
-        if (items.isEmpty()) return@mutate emptyReceipt(ActionKind.SET_CATEGORIES, ids.size)
-        record(
-            kind = ActionKind.SET_CATEGORIES,
+        if (items.isEmpty()) return emptyReceipt(kind, ids.size)
+        return record(
+            kind = kind,
             origin = origin,
             now = now,
             items = items,
-            label = singleDestination(items),
+            label = label(items, names),
             skipped = ids.size - items.size,
             effects = emptySet(),
         )

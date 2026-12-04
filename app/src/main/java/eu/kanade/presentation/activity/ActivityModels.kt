@@ -1,0 +1,234 @@
+package eu.kanade.presentation.activity
+
+import androidx.compose.runtime.Immutable
+import eu.kanade.presentation.journal.ReceiptCopy
+import tachiyomi.domain.journal.model.ActionEffect
+import tachiyomi.domain.journal.model.ActionItem
+import tachiyomi.domain.journal.model.ActionKind
+import tachiyomi.domain.journal.model.ActionRecord
+import tachiyomi.domain.journal.model.ActionState
+import tachiyomi.domain.journal.model.MangaSnapshot
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+
+// MIKO — what the Activity screen (R1.3) shows for the action journal, independent of Android
+// resources so the grouping, the row copy per state and the detail mapping are unit-tested.
+// See docs/features/library/en.md ("Activity screen").
+
+/** Header of a "Recent" group. */
+sealed interface ActivityDay {
+    data object Today : ActivityDay
+    data object Yesterday : ActivityDay
+    data class On(val date: LocalDate) : ActivityDay
+}
+
+@Immutable
+data class ActivityDayGroup(val day: ActivityDay, val entries: List<ActivityEntry>)
+
+/** One row: the journal header plus what its title and state say. */
+@Immutable
+data class ActivityEntry(
+    val record: ActionRecord,
+    val title: ActivityTitle,
+    val status: ActivityStatus,
+)
+
+/** Row title. Library actions reuse the snackbar copy ("10 moved to Action"). */
+sealed interface ActivityTitle {
+    data class Receipt(val copy: ReceiptCopy) : ActivityTitle
+
+    /** A [ActionKind.REVERT] entry: "Undid a change to 10 titles". */
+    data class Undid(val count: Int) : ActivityTitle
+
+    /** Kinds the journal reserves for later items (read state, migration...). */
+    data class Changed(val count: Int) : ActivityTitle
+}
+
+/** Row state. Always said in text, never only with color. */
+sealed interface ActivityStatus {
+    /** Shows the "Undo" button. [lost] are effects undo will not bring back ([ActionEffect]). */
+    data class Undoable(val lost: Set<String>) : ActivityStatus
+
+    /** No button, dimmed. */
+    data object Undone : ActivityStatus
+
+    /**
+     * [changedSince] titles were left alone because they changed after the action (0 when only
+     * effects were lost); [lost] are the effects that did not come back.
+     */
+    data class PartlyUndone(val changedSince: Int, val lost: Set<String>) : ActivityStatus
+
+    /** [reason] is [ActionEffect.RESTORE], [ActionEffect.SYNC] or null when unknown. */
+    data class NotUndoable(val reason: String?) : ActivityStatus
+}
+
+/** Effects that describe something lost, as opposed to the reasons an entry was invalidated. */
+private val LOST_EFFECTS = setOf(ActionEffect.DOWNLOADS, ActionEffect.COVERS, ActionEffect.TRACKER)
+
+/** Newest first, as [tachiyomi.domain.journal.ActionJournal.subscribeRecent] emits them. */
+fun buildActivityEntries(records: List<ActionRecord>): List<ActivityEntry> {
+    val byId = records.associateBy { it.id }
+    return records.map { record ->
+        ActivityEntry(
+            record = record,
+            title = record.activityTitle(),
+            status = record.activityStatus(revertItemCount = record.revertedBy?.let { byId[it]?.itemCount }),
+        )
+    }
+}
+
+fun ActionRecord.activityTitle(): ActivityTitle {
+    // Local copy: no smart cast on a property declared in another module.
+    val label = labelArg
+    return when (kind) {
+        ActionKind.ADD_TO_LIBRARY -> ActivityTitle.Receipt(ReceiptCopy.Added(itemCount, label))
+        ActionKind.REMOVE_FROM_LIBRARY -> ActivityTitle.Receipt(ReceiptCopy.Removed(itemCount))
+        ActionKind.SET_CATEGORIES -> if (label != null) {
+            ActivityTitle.Receipt(ReceiptCopy.Moved(itemCount, label))
+        } else {
+            ActivityTitle.Receipt(ReceiptCopy.CategoriesUpdated(itemCount))
+        }
+        // MIKO: "Move to…" names its target; a null label is the default category.
+        ActionKind.MOVE_CATEGORIES -> ActivityTitle.Receipt(ReceiptCopy.Moved(itemCount, label))
+        ActionKind.REVERT -> ActivityTitle.Undid(itemCount)
+        // MIKO: chapter read / bookmark entries (2.2.8 criterion 3)
+        ActionKind.SET_READ, ActionKind.SET_BOOKMARK -> if (label != null) {
+            ActivityTitle.Receipt(ReceiptCopy.ChaptersChanged(itemCount, label))
+        } else {
+            ActivityTitle.Changed(itemCount)
+        }
+        else -> ActivityTitle.Changed(itemCount)
+    }
+}
+
+/**
+ * @param revertItemCount titles the undo entry restored, when that entry is still in the journal;
+ *   the difference with [ActionRecord.itemCount] is what changed afterwards.
+ */
+fun ActionRecord.activityStatus(revertItemCount: Int?): ActivityStatus {
+    val effects = ActionEffect.decode(stateReason)
+    return when (state) {
+        ActionState.APPLIED -> ActivityStatus.Undoable(effects intersect LOST_EFFECTS)
+        ActionState.REVERTED -> ActivityStatus.Undone
+        ActionState.PARTIALLY_REVERTED -> ActivityStatus.PartlyUndone(
+            changedSince = revertItemCount?.let { (itemCount - it).coerceAtLeast(0) } ?: 0,
+            lost = effects intersect LOST_EFFECTS,
+        )
+        ActionState.NOT_REVERSIBLE -> ActivityStatus.NotUndoable(
+            effects.firstOrNull { it == ActionEffect.RESTORE || it == ActionEffect.SYNC },
+        )
+    }
+}
+
+/** Groups consecutive entries by local day, keeping their (newest first) order. */
+fun groupActivityByDay(
+    entries: List<ActivityEntry>,
+    today: LocalDate,
+    zone: ZoneId,
+): List<ActivityDayGroup> {
+    val yesterday = today.minusDays(1)
+    val groups = mutableListOf<ActivityDayGroup>()
+    entries.forEach { entry ->
+        val date = Instant.ofEpochMilli(entry.record.createdAt).atZone(zone).toLocalDate()
+        val day = when (date) {
+            today -> ActivityDay.Today
+            yesterday -> ActivityDay.Yesterday
+            else -> ActivityDay.On(date)
+        }
+        val last = groups.lastOrNull()
+        if (last != null && last.day == day) {
+            groups[groups.lastIndex] = last.copy(entries = last.entries + entry)
+        } else {
+            groups += ActivityDayGroup(day, listOf(entry))
+        }
+    }
+    return groups
+}
+
+/** One side of "Reading → Action" in the detail. */
+sealed interface LibrarySide {
+    data object NotInLibrary : LibrarySide
+
+    /** An empty [categories] list means the title sits in no category (the default one). */
+    data class InLibrary(val categories: List<String>) : LibrarySide
+
+    /** The stored payload could not be read. */
+    data object Unknown : LibrarySide
+
+    /** A chapter item of a read entry: "unread → read". */
+    data class ChapterRead(val read: Boolean) : LibrarySide
+
+    /** A chapter item of a bookmark entry: "no bookmark → bookmark". */
+    data class ChapterBookmark(val bookmarked: Boolean) : LibrarySide
+}
+
+/** Which chapter a chapter item is about: "Ch. 12", or its name when it has no number. */
+@Immutable
+data class ChapterLabel(val number: Double, val name: String)
+
+@Immutable
+data class ActivityDetailLine(
+    val itemId: Long,
+    val title: String,
+    val before: LibrarySide,
+    val after: LibrarySide,
+    /** True when a partial undo left this title alone because it changed afterwards. */
+    val leftAlone: Boolean,
+    /** Set for a chapter item: the line reads "Ch. 12: unread → read" under [title]. */
+    val chapter: ChapterLabel? = null,
+)
+
+fun MangaSnapshot?.toLibrarySide(): LibrarySide = when {
+    this == null -> LibrarySide.Unknown
+    !favorite -> LibrarySide.NotInLibrary
+    else -> LibrarySide.InLibrary(normalized().categories.map { it.name })
+}
+
+/**
+ * Every title of an entry with its before and after.
+ *
+ * @param revertItems items of the undo entry ([ActionRecord.revertedBy]) for a partly undone
+ *   entry, null otherwise. A title missing from them, matched by (source, url), was left alone.
+ */
+fun buildDetailLines(items: List<ActionItem>, revertItems: List<ActionItem>?): List<ActivityDetailLine> {
+    // A chapter is matched by (source, url, chapter url); a title by (source, url).
+    val restored = revertItems?.map { Triple(it.source, it.url, it.chapterUrl) }?.toSet()
+    return items.map { item ->
+        val leftAlone = restored != null && Triple(item.source, item.url, item.chapterUrl) !in restored
+        if (item.isChapter) {
+            item.toChapterDetailLine(leftAlone)
+        } else {
+            ActivityDetailLine(
+                itemId = item.id,
+                title = item.title,
+                before = item.before.toLibrarySide(),
+                after = item.after.toLibrarySide(),
+                leftAlone = leftAlone,
+            )
+        }
+    }
+}
+
+/** Shows what the entry changed: the read state, else the bookmark. */
+private fun ActionItem.toChapterDetailLine(leftAlone: Boolean): ActivityDetailLine {
+    val before = chapterBefore
+    val after = chapterAfter
+    val snapshot = after ?: before
+    val readChanged = before != null && after != null && before.read != after.read
+    val bookmarkChanged = before != null && after != null && before.bookmark != after.bookmark
+    fun side(read: Boolean?, bookmark: Boolean?): LibrarySide = when {
+        readChanged && read != null -> LibrarySide.ChapterRead(read)
+        bookmarkChanged && bookmark != null -> LibrarySide.ChapterBookmark(bookmark)
+        read != null -> LibrarySide.ChapterRead(read)
+        else -> LibrarySide.Unknown
+    }
+    return ActivityDetailLine(
+        itemId = id,
+        title = title,
+        before = side(before?.read, before?.bookmark),
+        after = side(after?.read, after?.bookmark),
+        leftAlone = leftAlone,
+        chapter = snapshot?.let { ChapterLabel(it.chapterNumber, it.name) },
+    )
+}

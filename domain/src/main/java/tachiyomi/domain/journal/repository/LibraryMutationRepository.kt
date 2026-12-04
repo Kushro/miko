@@ -4,9 +4,11 @@ import kotlinx.coroutines.flow.Flow
 import tachiyomi.domain.journal.model.ActionItem
 import tachiyomi.domain.journal.model.ActionRecord
 import tachiyomi.domain.journal.model.ActionState
+import tachiyomi.domain.journal.model.ChapterLibraryState
 import tachiyomi.domain.journal.model.MangaLibraryState
 import tachiyomi.domain.journal.model.NewAction
 import tachiyomi.domain.journal.model.NewActionItem
+import tachiyomi.domain.journal.model.NewChapterItem
 
 /**
  * MIKO — batch library writes plus the action journal, one database transaction per action.
@@ -63,4 +65,17 @@ interface LibraryMutationTransaction {
     suspend fun getItems(actionId: Long): List<ActionItem>
 
     suspend fun setActionState(actionId: Long, state: ActionState, reason: String?, revertedBy: Long?)
+
+    // Chapter read state (SET_READ / SET_BOOKMARK entries) ------------------------------------
+
+    /** One `IN (…)` query on `chapters` joined to `mangas`; unknown ids are absent. */
+    suspend fun readChapterStates(chapterIds: Collection<Long>): List<ChapterLibraryState>
+
+    /** The chapter ([chapterUrl]) of the title ([source], [mangaUrl]), whatever its id is now. */
+    suspend fun findChapterId(source: Long, mangaUrl: String, chapterUrl: String): Long?
+
+    /** Undo only: the interactors write the forward change. */
+    suspend fun writeChapterState(chapterId: Long, read: Boolean, bookmark: Boolean, lastPageRead: Long)
+
+    suspend fun insertChapterItems(actionId: Long, items: List<NewChapterItem>)
 }

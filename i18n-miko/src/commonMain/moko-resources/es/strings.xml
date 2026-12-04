@@ -632,4 +632,90 @@
     <string name="journal_undo_not_possible_restore">No se puede deshacer: la biblioteca se restauró después</string>
     <string name="journal_undo_not_possible">Este cambio ya no se puede deshacer</string>
     <string name="journal_nothing_to_undo">Ya estaba deshecho</string>
+
+    <!-- R1.3: Activity screen (journal list, detail and undo) -->
+    <string name="activity_title">Actividad</string>
+    <string name="activity_section_recent">Reciente</string>
+    <string name="activity_today">Hoy</string>
+    <string name="activity_yesterday">Ayer</string>
+    <string name="activity_origin_catalog">Desde un catálogo</string>
+    <string name="activity_origin_feed">Desde Portada</string>
+    <string name="activity_origin_global_search">Desde la búsqueda global</string>
+    <string name="activity_origin_library">Desde Biblioteca</string>
+    <string name="activity_origin_details">Desde los detalles del título</string>
+    <string name="activity_origin_updates">Desde Novedades</string>
+    <string name="activity_origin_history">Desde Historial</string>
+    <string name="activity_origin_activity">Desde Actividad</string>
+    <string name="activity_support_line">%1$s · %2$s</string>
+    <string name="activity_state_undoable">Se puede deshacer</string>
+    <string name="activity_state_undone">Deshecho</string>
+    <string name="activity_state_partly_undone">Deshecho en parte</string>
+    <string name="activity_state_not_undoable">No se puede deshacer</string>
+    <string name="activity_state_with_reason">%1$s: %2$s</string>
+    <string name="activity_reason_restore">la biblioteca se restauró después</string>
+    <string name="activity_reason_sync">la biblioteca se sincronizó después</string>
+    <string name="activity_reason_downloads">las descargas borradas no se recuperan</string>
+    <string name="activity_reason_covers">la portada personalizada no se recupera</string>
+    <string name="activity_reason_tracker">el avance ya enviado a un tracker se mantiene</string>
+    <string name="activity_a11y_row">%1$s, %2$s %3$s, %4$s</string>
+    <string name="activity_open_detail">Ver detalle</string>
+    <string name="activity_empty_title">Aquí verás lo que cambies</string>
+    <string name="activity_empty_body">Cuando añadas, muevas o marques títulos podrás deshacerlo desde esta lista durante 14 días.</string>
+    <string name="activity_load_error">No se pudo cargar la actividad.</string>
+    <string name="activity_undo_failed">No se pudo deshacer. No se cambió nada.</string>
+    <string name="activity_side_not_in_library">Fuera de la biblioteca</string>
+    <string name="activity_side_no_category">Sin categoría</string>
+    <string name="activity_side_unknown">Desconocido</string>
+    <string name="activity_before_after">%1$s → %2$s</string>
+    <string name="activity_detail_left_alone">No se deshizo: cambió después</string>
+    <string name="activity_detail_lost">Deshacer no recupera: %1$s</string>
+
+    <!-- R1.4 / R1.5 / R1.6: modelo de selección, barra de acciones y hojas de categorías -->
+    <string name="selection_close">Cerrar selección</string>
+    <string name="selection_invert">Invertir selección</string>
+    <string name="selection_select">Seleccionar</string>
+    <string name="selection_range_hint">Mantén pulsado otro título para seleccionar el tramo</string>
+    <string name="selection_add_to">Añadir a «%1$s»</string>
+    <string name="selection_add_ask">Añadir…</string>
+    <string name="selection_category_catalog">Categoría…</string>
+    <string name="selection_set_categories">Categorías</string>
+    <string name="selection_remove_from_library">Quitar de la biblioteca</string>
+    <string name="selection_move">Mover</string>
+    <string name="selection_mark_read">Leído</string>
+    <string name="selection_mark_unread">No leído</string>
+    <string name="selection_download">Descargar</string>
+    <string name="selection_bookmark">Marcador</string>
+    <string name="selection_remove_bookmark">Quitar marcador</string>
+    <string name="selection_delete_download">Borrar descarga</string>
+    <string name="selection_remove_from_history">Quitar del historial</string>
+    <string name="selection_add_to_library">Añadir a la biblioteca</string>
+    <string name="category_sheet_title_add_one">Añadir «%1$s» a…</string>
+    <string name="category_sheet_title_edit_one">Categorías de «%1$s»</string>
+    <string name="category_sheet_search">Buscar categoría</string>
+    <string name="category_sheet_new">Nueva categoría</string>
+    <string name="category_sheet_new_hint">Nombre de la categoría</string>
+    <string name="category_sheet_always_use">No volver a preguntar; usar siempre «%1$s»</string>
+    <string name="category_sheet_mixed">Algunos títulos</string>
+    <string name="move_sheet_replaces">Sustituye todas sus categorías</string>
+    <string name="move_sheet_current">Están aquí</string>
+    <string name="move_sheet_move_to">Mover a %1$s</string>
+    <string name="move_sheet_current_state">Actual, no disponible</string>
+    <string name="move_sheet_create_and_move">Crear categoría y mover</string>
+    <string name="pref_catalog_long_press">Mantener pulsado en catálogos</string>
+    <string name="pref_catalog_long_press_select">Seleccionar</string>
+    <string name="pref_catalog_long_press_quick_add">Añadir rápido</string>
+    <string name="pref_catalog_long_press_summary">«Añadir rápido» añade o quita el título al momento, con Deshacer. «Seleccionar» inicia una selección.</string>
+
+    <!-- R1.2 (2.2.8 criterio 3): capítulos leídos / no leídos / con marcador, con Deshacer -->
+    <string name="journal_downloads_deleted">descargas borradas</string>
+    <string name="activity_chapter_number">Cap. %1$s</string>
+    <string name="activity_chapter_change">%1$s: %2$s</string>
+    <string name="activity_side_read">leído</string>
+    <string name="activity_side_unread">no leído</string>
+    <string name="activity_side_bookmarked">con marcador</string>
+    <string name="activity_side_not_bookmarked">sin marcador</string>
+    <!-- MIKO: "Quitar y borrar descargas" de la biblioteca (2.2.8 criterio 7) -->
+    <string name="selection_remove_and_delete_downloads">Quitar y borrar descargas</string>
+    <string name="library_remove_delete_downloads_text">Las descargas borradas no se pueden recuperar. Quitar los títulos de la biblioteca sí se puede deshacer.</string>
+    <string name="library_remove_delete_downloads_confirm">Quitar y borrar</string>
 </resources>

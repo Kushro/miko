@@ -29,16 +29,19 @@ import cafe.adriel.voyager.navigator.Navigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import cafe.adriel.voyager.navigator.tab.LocalTabNavigator
 import cafe.adriel.voyager.navigator.tab.TabOptions
-import eu.kanade.presentation.category.components.ChangeCategoryDialog
+import eu.kanade.presentation.category.components.CategorySheet
+import eu.kanade.presentation.category.components.MoveToCategorySheet
+import eu.kanade.presentation.category.components.toCategoryChecks
+import eu.kanade.presentation.components.LibrarySelectionActionBar
 import eu.kanade.presentation.journal.ActionSnackbarEffect
 import eu.kanade.presentation.library.DeleteLibraryMangaDialog
 import eu.kanade.presentation.library.LibrarySettingsDialog
+import eu.kanade.presentation.library.RemoveAndDeleteDownloadsDialog
 import eu.kanade.presentation.library.components.LibraryContent
 import eu.kanade.presentation.library.components.LibraryToolbar
 import eu.kanade.presentation.library.components.SyncFavoritesConfirmDialog
 import eu.kanade.presentation.library.components.SyncFavoritesProgressDialog
 import eu.kanade.presentation.library.components.SyncFavoritesWarningDialog
-import eu.kanade.presentation.manga.components.LibraryBottomActionMenu
 import eu.kanade.presentation.more.onboarding.GETTING_STARTED_URL
 import eu.kanade.presentation.util.Tab
 import eu.kanade.tachiyomi.R
@@ -49,7 +52,6 @@ import eu.kanade.tachiyomi.data.library.LibraryUpdateJob
 import eu.kanade.tachiyomi.data.sync.SyncDataJob
 import eu.kanade.tachiyomi.ui.browse.source.SourcesScreen
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.GlobalSearchScreen
-import eu.kanade.tachiyomi.ui.category.CategoryScreen
 import eu.kanade.tachiyomi.ui.home.HomeScreen
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.ui.manga.MangaScreen
@@ -76,8 +78,10 @@ import tachiyomi.domain.library.model.LibraryManga
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
+import tachiyomi.i18n.miko.MKMR
 import tachiyomi.i18n.sy.SYMR
 import tachiyomi.presentation.core.components.material.Scaffold
+import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.screens.EmptyScreenAction
@@ -219,14 +223,22 @@ data object LibraryTab : Tab {
                 )
             },
             bottomBar = {
-                LibraryBottomActionMenu(
+                // MIKO --> R1.5/R1.6: labelled actions (Move · Categories · Read · Download)
+                LibrarySelectionActionBar(
                     visible = state.selectionMode,
+                    selectedCount = state.selection.size,
+                    onMoveClicked = screenModel::openMoveSheet,
+                    // MIKO <--
                     onChangeCategoryClicked = screenModel::openChangeCategoryDialog,
                     onMarkAsReadClicked = { screenModel.markReadSelection(true) },
                     onMarkAsUnreadClicked = { screenModel.markReadSelection(false) },
                     onDownloadClicked = screenModel::performDownloadAction
                         .takeIf { state.selectedManga.fastAll { !it.isLocal() } },
-                    onDeleteClicked = screenModel::openDeleteMangaDialog,
+                    // MIKO --> 2.2.8 criterion 7: remove at once with Undo; deleting downloads asks
+                    onDeleteClicked = screenModel::removeSelectionFromLibrary,
+                    onRemoveAndDeleteDownloadsClicked = screenModel::openRemoveAndDeleteDownloadsDialog
+                        .takeIf { state.selectedManga.fastAll { !it.isLocal() } },
+                    // MIKO <--
                     onMigrateClicked = {
                         val selection = state
                             // KMK -->
@@ -394,23 +406,51 @@ data object LibraryTab : Tab {
                 )
             }
             is LibraryScreenModel.Dialog.ChangeCategory -> {
-                ChangeCategoryDialog(
-                    initialSelection = dialog.initialSelection,
-                    onDismissRequest = onDismissRequest,
-                    onEditCategories = {
-                        // KMK -->
-                        // screenModel.clearSelection()
-                        // KMK <--
-                        navigator.push(CategoryScreen())
+                // MIKO --> R1.6: the category sheet replaces the "Set categories" dialog (LIB-06)
+                val single = dialog.manga.singleOrNull()
+                CategorySheet(
+                    title = if (single != null) {
+                        stringResource(MKMR.strings.category_sheet_title_edit_one, single.title)
+                    } else {
+                        pluralStringResource(
+                            MKMR.plurals.category_sheet_title_edit,
+                            dialog.manga.size,
+                            dialog.manga.size,
+                        )
                     },
-                    onConfirm = { include, exclude ->
+                    initial = dialog.initialSelection.toCategoryChecks(),
+                    confirmLabel = stringResource(MR.strings.action_save),
+                    onDismissRequest = onDismissRequest,
+                    onConfirm = { assignment ->
                         screenModel.clearSelection()
-                        // MIKO --> R1.1: one journaled transaction
-                        screenModel.setMangaCategoriesJournaled(dialog.manga, include, exclude)
-                        // MIKO <--
+                        screenModel.setCategoriesFromSheet(dialog.manga, assignment)
+                    },
+                )
+                // MIKO <--
+            }
+            // MIKO --> R1.6
+            is LibraryScreenModel.Dialog.MoveSheet -> {
+                MoveToCategorySheet(
+                    count = dialog.manga.size,
+                    sourceCategoryId = dialog.sourceCategoryId,
+                    onDismissRequest = onDismissRequest,
+                    onMove = { target ->
+                        screenModel.clearSelection()
+                        screenModel.moveSelection(dialog.manga, dialog.sourceCategoryId, target)
                     },
                 )
             }
+            is LibraryScreenModel.Dialog.RemoveAndDeleteDownloads -> {
+                RemoveAndDeleteDownloadsDialog(
+                    count = dialog.manga.size,
+                    onDismissRequest = onDismissRequest,
+                    onConfirm = {
+                        screenModel.clearSelection()
+                        screenModel.removeMangasJournaled(dialog.manga, deleteFromLibrary = true, deleteChapters = true)
+                    },
+                )
+            }
+            // MIKO <--
             is LibraryScreenModel.Dialog.DeleteManga -> {
                 DeleteLibraryMangaDialog(
                     containsLocalManga = dialog.manga.any(Manga::isLocal),

@@ -32,7 +32,9 @@ import eu.kanade.presentation.category.visualName
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.components.AppBarTitle
+import eu.kanade.presentation.components.HistorySelectionActionBar
 import eu.kanade.presentation.components.SearchToolbar
+import eu.kanade.presentation.components.SelectionTopBar
 import eu.kanade.presentation.components.relativeDateText
 import eu.kanade.presentation.history.components.HistoryItem
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
@@ -75,6 +77,7 @@ fun HistoryScreen(
     onClearScope: () -> Unit,
     onDeleteScopedClicked: () -> Unit,
     onSourceVisibilityClicked: () -> Unit,
+    onAddSelectionToLibrary: () -> Unit = {},
     // MIKO <--
 ) {
     // KMK -->
@@ -90,13 +93,15 @@ fun HistoryScreen(
         topBar = { scrollBehavior ->
             // KMK -->
             when {
-                state.selectionMode -> HistorySelectionToolbar(
+                // MIKO --> R1.4: the shared contextual top bar; "Remove from history" moved to the
+                // bottom bar
+                state.selectionMode -> SelectionTopBar(
                     selectedCount = state.selection.size,
-                    onCancelActionMode = toggleSelectionMode,
-                    onClickSelectAll = { onSelectAll(true) },
-                    onClickInvertSelection = onInvertSelection,
-                    onClickClearHistory = { onDialogChange(HistoryScreenModel.Dialog.Delete(state.selected)) },
+                    onClose = toggleSelectionMode,
+                    onSelectAll = { onSelectAll(true) },
+                    onInvertSelection = onInvertSelection,
                 )
+                // MIKO <--
                 // KMK <--
                 else -> SearchToolbar(
                     titleContent = { AppBarTitle(stringResource(MR.strings.history)) },
@@ -126,7 +131,9 @@ fun HistoryScreen(
                                 ),
                                 // MIKO <--
                                 AppBar.Action(
-                                    title = stringResource(MR.strings.pref_clear_history),
+                                    // MIKO --> R1.4: the icon opens a selection, so it says so
+                                    title = stringResource(MKMR.strings.selection_select),
+                                    // MIKO <--
                                     // KMK -->
                                     icon = Icons.Outlined.Checklist,
                                     onClick = toggleSelectionMode,
@@ -146,6 +153,16 @@ fun HistoryScreen(
             }
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        // MIKO --> R1.5
+        bottomBar = {
+            HistorySelectionActionBar(
+                visible = state.selectionMode,
+                selectedCount = state.selection.size,
+                onRemoveFromHistoryClicked = { onDialogChange(HistoryScreenModel.Dialog.Delete(state.selected)) },
+                onAddToLibraryClicked = onAddSelectionToLibrary,
+            )
+        },
+        // MIKO <--
     ) { contentPadding ->
         state.list.let {
             // KMK -->

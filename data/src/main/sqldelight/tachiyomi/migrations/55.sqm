@@ -4,7 +4,9 @@
 -- (0 APPLIED, 1 REVERTED, 2 PARTIALLY_REVERTED, 3 NOT_REVERSIBLE). An item is identified by
 -- (source, url): `manga_id` is only a hint, because mangas._id is reused by SQLite. No foreign
 -- key to `mangas` on purpose, so an entry survives the cleanup of non-library titles.
--- `before_json`/`after_json` (BEFORE/AFTER are SQL keywords) hold a MangaSnapshot.
+-- `before_json`/`after_json` (BEFORE/AFTER are SQL keywords) hold a MangaSnapshot (title item) or,
+-- tagged with "level":"chapter", a ChapterSnapshot (chapter item of SET_READ / SET_BOOKMARK, identified
+-- by source, url and the chapter url inside the JSON).
 -- Kept to 100 entries / 14 days (ActionJournalConfig). Not part of backups.
 -- DDL kept byte-identical to action_journal.sq.
 CREATE TABLE action_journal(

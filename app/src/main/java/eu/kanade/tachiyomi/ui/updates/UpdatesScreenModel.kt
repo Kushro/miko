@@ -10,6 +10,7 @@ import cafe.adriel.voyager.core.model.screenModelScope
 import eu.kanade.core.preference.asState
 import eu.kanade.core.util.addOrRemove
 import eu.kanade.domain.chapter.interactor.SetReadStatus
+import eu.kanade.domain.journal.ChapterActions
 import eu.kanade.presentation.manga.components.ChapterDownloadAction
 import eu.kanade.presentation.updates.UpdatesUiModel
 import eu.kanade.tachiyomi.data.download.DownloadCache
@@ -49,7 +50,7 @@ import tachiyomi.domain.chapter.interactor.GetChapter
 import tachiyomi.domain.chapter.interactor.GetChapterBookmarkTypes
 import tachiyomi.domain.chapter.interactor.UpdateChapter
 import tachiyomi.domain.chapter.model.ChapterBookmarkType
-import tachiyomi.domain.chapter.model.ChapterUpdate
+import tachiyomi.domain.journal.model.ActionOrigin
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.manga.interactor.GetManga
 import tachiyomi.domain.manga.model.applyFilter
@@ -78,6 +79,7 @@ class UpdatesScreenModel(
     // SY <--
     // MIKO -->
     private val getChapterBookmarkTypes: GetChapterBookmarkTypes = Injekt.get(),
+    private val chapterActions: ChapterActions = Injekt.get(),
     // MIKO <--
 ) : StateScreenModel<UpdatesScreenModel.State>(State()) {
 
@@ -310,12 +312,13 @@ class UpdatesScreenModel(
      */
     fun markUpdatesRead(updates: List<UpdatesItem>, read: Boolean) {
         screenModelScope.launchIO {
-            setReadStatus.await(
+            // MIKO --> 2.2.8 (3): the same SetReadStatus call, journaled for "Undo"
+            chapterActions.setRead(
+                chapters = updates.mapNotNull { getChapter.await(it.update.chapterId) },
                 read = read,
-                chapters = updates
-                    .mapNotNull { getChapter.await(it.update.chapterId) }
-                    .toTypedArray(),
+                origin = ActionOrigin.UPDATES,
             )
+            // MIKO <--
         }
         toggleAllSelection(false)
     }
@@ -326,10 +329,13 @@ class UpdatesScreenModel(
      */
     fun bookmarkUpdates(updates: List<UpdatesItem>, bookmark: Boolean) {
         screenModelScope.launchIO {
-            updates
-                .filterNot { it.update.bookmark == bookmark }
-                .map { ChapterUpdate(id = it.update.chapterId, bookmark = bookmark) }
-                .let { updateChapter.awaitAll(it) }
+            // MIKO --> 2.2.8 (3): one journaled transaction, with "Undo"
+            chapterActions.setBookmark(
+                chapters = updates.mapNotNull { getChapter.await(it.update.chapterId) },
+                bookmarked = bookmark,
+                origin = ActionOrigin.UPDATES,
+            )
+            // MIKO <--
         }
         toggleAllSelection(false)
     }

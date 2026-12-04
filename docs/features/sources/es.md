@@ -25,7 +25,8 @@ uno ni lo otro, o cuando tocas **Todas**. El chip que tocas se recuerda; una ele
 guardada por una versión anterior se conserva tal cual. Cambiar de chip durante una
 búsqueda cambia la lista al instante: las fuentes que salen dejan de consultarse, las
 que se quedan conservan sus resultados y solo se consultan las nuevas. **Reintentar
-fallidas (N)** vuelve a consultar solo las fuentes que fallaron. Los errores usan el
+fallidas (N)** vuelve a consultar solo las fuentes que fallaron; es el primer chip de la
+fila, así que se ve sin desplazarla. Los errores usan el
 mismo texto claro que el resto de la app, y el teclado se cierra al enviar.
 
 ### Orden, plegado y fuentes para adultos
@@ -47,6 +48,21 @@ para adultos: las instalaste tú.
 Al instalar una extensión con varios idiomas (MangaDex, por ejemplo) solo quedan
 activados tus idiomas habilitados (por defecto "todos", inglés y el idioma del
 dispositivo). Las actualizaciones no cambian esos interruptores.
+
+### Mantener pulsado en catálogos
+
+En el catálogo de una fuente, su feed y la búsqueda global, mantén pulsado un título para
+empezar una selección; un segundo mantener pulsado toma el tramo, y la barra inferior ofrece
+"Añadir a ‹Leyendo›", "Categoría…" y, para los guardados, "Quitar de la biblioteca" (ver la
+página de la biblioteca). **Ajustes → Explorar → Mantener pulsado en catálogos** vuelve a
+**Añadir rápido**, que añade o quita el título al momento con el snackbar de Deshacer; entonces
+una entrada "Seleccionar" del menú de la barra inicia una selección (con "Seleccionar" la barra
+no tiene icono de selección). Las instalaciones nuevas
+empiezan en **Seleccionar**. Al actualizar se queda en **Añadir rápido** si nunca elegiste el
+ajuste (`CatalogLongPressLegacyDefaultMigration`, versión 4, clave `pref_catalog_long_press`).
+Lo mismo vale para la pestaña Portada, los títulos relacionados, las recomendaciones y los
+seguidos de MangaDex. La primera selección muestra una vez, bajo el contador, "Mantén pulsado
+otro título para seleccionar el tramo".
 
 ## Tipos y capacidades
 

@@ -15,10 +15,12 @@ import cafe.adriel.voyager.navigator.currentOrThrow
 import eu.kanade.core.util.ifSourcesLoaded
 import eu.kanade.presentation.browse.GlobalSearchScreen
 import eu.kanade.presentation.browse.components.BulkFavoriteDialogs
+import eu.kanade.presentation.browse.visibleSearchResults
 import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.ui.browse.BulkFavoriteScreenModel
 import eu.kanade.tachiyomi.ui.browse.source.browse.BrowseSourceScreen
 import eu.kanade.tachiyomi.ui.manga.MangaScreen
+import tachiyomi.domain.journal.model.ActionOrigin
 import tachiyomi.presentation.core.screens.LoadingScreen
 
 class GlobalSearchScreen(
@@ -47,7 +49,11 @@ class GlobalSearchScreen(
         }
 
         // KMK -->
-        val bulkFavoriteScreenModel = rememberScreenModel { BulkFavoriteScreenModel() }
+        val bulkFavoriteScreenModel = rememberScreenModel {
+            // MIKO --> R1.3: the Activity screen names where the add came from
+            BulkFavoriteScreenModel(origin = ActionOrigin.GLOBAL_SEARCH)
+            // MIKO <--
+        }
         val bulkFavoriteState by bulkFavoriteScreenModel.state.collectAsState()
 
         val haptic = LocalHapticFeedback.current
@@ -97,13 +103,14 @@ class GlobalSearchScreen(
                     }
                 },
                 onLongClickItem = { manga ->
-                    // KMK -->
-                    if (!bulkFavoriteState.selectionMode) {
-                        bulkFavoriteScreenModel.addRemoveManga(manga, haptic)
-                    } else {
-                        // KMK <--
-                        navigator.push(MangaScreen(manga.id, true))
-                    }
+                    // MIKO --> R1.4: long-press selects, a second one takes the range;
+                    // "Quick add" keeps the inherited add/remove.
+                    bulkFavoriteScreenModel.onCatalogLongPress(
+                        manga = manga,
+                        ordered = { state.visibleSearchResults() },
+                        haptic = haptic,
+                    )
+                    // MIKO <--
                 },
                 // KMK -->
                 bulkFavoriteScreenModel = bulkFavoriteScreenModel,

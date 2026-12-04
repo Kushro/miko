@@ -109,4 +109,31 @@ assert db.execute("SELECT count(*) FROM action_journal_item").fetchone() == (30,
 recent = run("getRecent", limit=5)
 assert [r[3] for r in recent] == [2129, 2128, 2127, 2126, 2125], recent
 
+# 6) chapter items (SET_READ / SET_BOOKMARK): read through the title's identity, written back on undo
+db.executescript("""
+CREATE TABLE chapters(_id INTEGER NOT NULL PRIMARY KEY, manga_id INTEGER NOT NULL, url TEXT NOT NULL, name TEXT NOT NULL,
+  read INTEGER NOT NULL, bookmark INTEGER NOT NULL, last_page_read INTEGER NOT NULL, chapter_number REAL NOT NULL,
+  is_syncing INTEGER NOT NULL DEFAULT 0,
+  FOREIGN KEY(manga_id) REFERENCES mangas (_id) ON DELETE CASCADE);
+INSERT INTO chapters(_id, manga_id, url, name, read, bookmark, last_page_read, chapter_number)
+VALUES (100, 11, '/b/1', 'Ch 1', 0, 0, 7, 1.0), (101, 11, '/b/2', 'Ch 2', 1, 0, 0, 2.0), (102, 10, '/b/1', 'Other', 0, 0, 0, 1.0);
+""")
+rows = run("getChapterStates", chapterIds=[100, 101, 404])
+assert sorted(rows) == [(100, 11, 1, "/b", "B", "/b/1", "Ch 1", 1.0, 0, 0, 7),
+                        (101, 11, 1, "/b", "B", "/b/2", "Ch 2", 2.0, 1, 0, 0)], rows
+# Same chapter url under another title is not a match: (source, manga url, chapter url).
+assert run("getChapterIdByUrls", source=1, mangaUrl="/b", chapterUrl="/b/1") == [(100,)]
+assert run("getChapterIdByUrls", source=1, mangaUrl="/a", chapterUrl="/b/1") == [(102,)]
+assert run("getChapterIdByUrls", source=2, mangaUrl="/b", chapterUrl="/b/1") == []
+run("setChapterState", read=1, bookmark=1, lastPageRead=0, chapterId=100)
+assert db.execute("SELECT read, bookmark, last_page_read FROM chapters WHERE _id = 100").fetchone() == (1, 1, 0)
+run("insertAction", kind="SET_READ", origin="DETAILS", createdAt=3000, itemCount=1, labelArg="READ", state=0,
+    stateReason="DOWNLOADS")
+aid = run("selectLastInsertedRowId")[0][0]
+chapter_json = '{"level":"chapter","chapterId":100,"chapterUrl":"/b/1","name":"Ch 1","chapterNumber":1.0,' \
+    '"read":false,"bookmark":false,"lastPageRead":7}'
+run("insertItem", actionId=aid, mangaId=11, source=1, url="/b", title="B", beforeJson=chapter_json,
+    afterJson=chapter_json)
+assert run("getItems", actionId=aid)[0][6] == chapter_json
+
 print("action-journal: OK")

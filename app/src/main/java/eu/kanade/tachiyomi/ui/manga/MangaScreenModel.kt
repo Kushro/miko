@@ -28,6 +28,7 @@ import eu.kanade.core.util.addOrRemove
 import eu.kanade.core.util.insertSeparators
 import eu.kanade.domain.chapter.interactor.GetAvailableScanlators
 import eu.kanade.domain.chapter.interactor.SetReadStatus
+import eu.kanade.domain.journal.ChapterActions
 import eu.kanade.domain.journal.LibraryActions
 import eu.kanade.domain.manga.interactor.GetExcludedScanlators
 import eu.kanade.domain.manga.interactor.GetPagePreviews
@@ -130,7 +131,6 @@ import tachiyomi.domain.chapter.interactor.SetMangaDefaultChapterFlags
 import tachiyomi.domain.chapter.interactor.UpdateChapter
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.chapter.model.ChapterBookmarkType
-import tachiyomi.domain.chapter.model.ChapterUpdate
 import tachiyomi.domain.chapter.model.NoChaptersException
 import tachiyomi.domain.chapter.service.calculateChapterGap
 import tachiyomi.domain.chapter.service.deduplicateByScanlatorPriority
@@ -262,6 +262,7 @@ class MangaScreenModel(
     private val enhancementRegistry: SourceEnhancementRegistry = Injekt.get(),
     private val recommendationEngine: RecommendationEngine = Injekt.get(),
     private val libraryActions: LibraryActions = Injekt.get(),
+    private val chapterActions: ChapterActions = Injekt.get(),
     // MIKO <--
 ) : StateScreenModel<MangaScreenModel.State>(State.Loading) {
 
@@ -1541,10 +1542,9 @@ class MangaScreenModel(
         toggleAllSelection(false)
         if (chapters.isEmpty()) return
         screenModelScope.launchIO {
-            setReadStatus.await(
-                read = read,
-                chapters = chapters.toTypedArray(),
-            )
+            // MIKO --> 2.2.8 (3): the same SetReadStatus call, journaled for "Undo"
+            chapterActions.setRead(chapters, read, ActionOrigin.DETAILS)
+            // MIKO <--
 
             if (!read || successState?.hasLoggedInTrackers == false || autoTrackState == AutoTrackState.NEVER) {
                 return@launchIO
@@ -1630,10 +1630,9 @@ class MangaScreenModel(
      */
     fun bookmarkChapters(chapters: List<Chapter>, bookmarked: Boolean) {
         screenModelScope.launchIO {
-            chapters
-                .filterNot { it.bookmark == bookmarked }
-                .map { ChapterUpdate(id = it.id, bookmark = bookmarked) }
-                .let { updateChapter.awaitAll(it) }
+            // MIKO --> 2.2.8 (3): one journaled transaction, with "Undo"
+            chapterActions.setBookmark(chapters, bookmarked, ActionOrigin.DETAILS)
+            // MIKO <--
         }
         toggleAllSelection(false)
     }

@@ -42,11 +42,13 @@ import eu.kanade.presentation.browse.BrowseSourceContent
 import eu.kanade.presentation.browse.MissingSourceScreen
 import eu.kanade.presentation.browse.components.BrowseSourceToolbar
 import eu.kanade.presentation.browse.components.BulkFavoriteDialogs
+import eu.kanade.presentation.browse.components.CatalogSelectionActionBar
+import eu.kanade.presentation.browse.components.CatalogSelectionTopBar
 import eu.kanade.presentation.browse.components.RemoveMangaDialog
 import eu.kanade.presentation.browse.components.SavedSearchCreateDialog
 import eu.kanade.presentation.browse.components.SavedSearchDeleteDialog
-import eu.kanade.presentation.category.components.ChangeCategoryDialog
-import eu.kanade.presentation.components.BulkSelectionToolbar
+import eu.kanade.presentation.category.components.CategorySheet
+import eu.kanade.presentation.category.components.toCategoryChecks
 import eu.kanade.presentation.journal.ActionSnackbarEffect
 import eu.kanade.presentation.manga.DuplicateMangaDialog
 import eu.kanade.presentation.more.settings.screen.SettingsEhScreen
@@ -58,7 +60,6 @@ import eu.kanade.tachiyomi.ui.browse.BulkFavoriteScreenModel
 import eu.kanade.tachiyomi.ui.browse.extension.details.SourcePreferencesScreen
 import eu.kanade.tachiyomi.ui.browse.source.SourcesScreen
 import eu.kanade.tachiyomi.ui.browse.source.browse.BrowseSourceScreenModel.Listing
-import eu.kanade.tachiyomi.ui.category.CategoryScreen
 import eu.kanade.tachiyomi.ui.manga.MangaScreen
 import eu.kanade.tachiyomi.ui.webview.WebViewScreen
 import eu.kanade.tachiyomi.util.system.toast
@@ -78,6 +79,7 @@ import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.domain.source.model.StubSource
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
+import tachiyomi.i18n.miko.MKMR
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
@@ -195,22 +197,13 @@ data class BrowseSourceScreen(
                 ) {
                     // KMK -->
                     if (bulkFavoriteState.selectionMode) {
-                        BulkSelectionToolbar(
-                            selectedCount = bulkFavoriteState.selection.size,
-                            isRunning = bulkFavoriteState.isRunning,
-                            onClickClearSelection = bulkFavoriteScreenModel::toggleSelectionMode,
-                            onChangeCategoryClick = bulkFavoriteScreenModel::addFavorite,
-                            onSelectAll = {
-                                mangaList.itemSnapshotList.items
-                                    .map { it.value.first }
-                                    .forEach { bulkFavoriteScreenModel.select(it) }
-                            },
-                            onReverseSelection = {
-                                mangaList.itemSnapshotList.items
-                                    .map { it.value.first }
-                                    .let { bulkFavoriteScreenModel.reverseSelection(it) }
-                            },
+                        // MIKO --> R1.4: contextual top bar; the actions moved to the bottom bar
+                        CatalogSelectionTopBar(
+                            bulkFavoriteScreenModel = bulkFavoriteScreenModel,
+                            state = bulkFavoriteState,
+                            visibleMangas = { mangaList.itemSnapshotList.items.map { it.value.first } },
                         )
+                        // MIKO <--
                     } else {
                         // KMK <--
                         BrowseSourceToolbar(
@@ -343,6 +336,9 @@ data class BrowseSourceScreen(
                 }
             },
             snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+            // MIKO --> R1.5
+            bottomBar = { CatalogSelectionActionBar(bulkFavoriteScreenModel, bulkFavoriteState) },
+            // MIKO <--
         ) { paddingValues ->
             BrowseSourceContent(
                 source = screenModel.source,
@@ -377,23 +373,32 @@ data class BrowseSourceScreen(
                     }
                 },
                 onMangaLongClick = { manga ->
-                    // KMK -->
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    if (bulkFavoriteState.selectionMode) {
-                        navigator.push(MangaScreen(manga.id, true))
-                    } else {
-                        // KMK <--
-                        scope.launchIO {
-                            val duplicates = screenModel.getDuplicateLibraryManga(manga)
-                            when {
-                                manga.favorite -> screenModel.setDialog(BrowseSourceScreenModel.Dialog.RemoveManga(manga))
-                                duplicates.isNotEmpty() -> screenModel.setDialog(
-                                    BrowseSourceScreenModel.Dialog.AddDuplicateManga(manga, duplicates),
-                                )
-                                else -> screenModel.addFavorite(manga)
+                    // MIKO --> R1.4: long-press selects (a second one takes the range); with
+                    // "Quick add" it adds or removes as before. Inside a selection it no longer
+                    // opens the title.
+                    bulkFavoriteScreenModel.onCatalogLongPress(
+                        manga = manga,
+                        ordered = { mangaList.itemSnapshotList.items.map { it.value.first } },
+                        haptic = haptic,
+                        quickAdd = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            // MIKO <--
+                            scope.launchIO {
+                                val duplicates = screenModel.getDuplicateLibraryManga(manga)
+                                when {
+                                    manga.favorite -> screenModel.setDialog(
+                                        BrowseSourceScreenModel.Dialog.RemoveManga(manga),
+                                    )
+                                    duplicates.isNotEmpty() -> screenModel.setDialog(
+                                        BrowseSourceScreenModel.Dialog.AddDuplicateManga(manga, duplicates),
+                                    )
+                                    else -> screenModel.addFavorite(manga)
+                                }
                             }
-                        }
-                    }
+                            // MIKO -->
+                        },
+                    )
+                    // MIKO <--
                 },
                 // KMK -->
                 selection = bulkFavoriteState.selection,
@@ -484,16 +489,19 @@ data class BrowseSourceScreen(
                 )
             }
             is BrowseSourceScreenModel.Dialog.ChangeMangaCategory -> {
-                ChangeCategoryDialog(
-                    initialSelection = dialog.initialSelection,
+                // MIKO --> R1.6: the category sheet replaces the "Set categories" dialog (BRW-04)
+                CategorySheet(
+                    title = stringResource(MKMR.strings.category_sheet_title_add_one, dialog.manga.title),
+                    initial = dialog.initialSelection.toCategoryChecks(),
+                    confirmLabel = stringResource(MR.strings.action_add),
                     onDismissRequest = onDismissRequest,
-                    onEditCategories = { navigator.push(CategoryScreen()) },
-                    onConfirm = { include, _ ->
-                        // MIKO --> R1.1/R1.2
-                        screenModel.addToLibraryJournaled(dialog.manga, include)
-                        // MIKO <--
+                    onConfirm = { assignment ->
+                        screenModel.addToLibraryJournaled(dialog.manga, assignment.resolve(emptyList()))
                     },
+                    offerAlwaysUse = true,
+                    preselectLastUsed = true,
                 )
+                // MIKO <--
             }
             is BrowseSourceScreenModel.Dialog.CreateSavedSearch -> SavedSearchCreateDialog(
                 onDismissRequest = onDismissRequest,
