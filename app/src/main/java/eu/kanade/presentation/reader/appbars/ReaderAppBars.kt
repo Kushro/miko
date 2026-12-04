@@ -34,7 +34,9 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import eu.kanade.presentation.reader.UpscaleStatusRow
 import eu.kanade.presentation.reader.components.ChapterNavigator
+import eu.kanade.presentation.reader.rememberActiveUpscaleStrip
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderOrientation
 import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
 import eu.kanade.tachiyomi.ui.reader.viewer.Viewer
@@ -335,6 +337,12 @@ fun ReaderAppBars(
                         // KMK <--
                     )
                 }
+                // MIKO --> F-16 (proposal 2.4.2 "Vertical y RTL"): with the slider on a side, the
+                // strip's status row still sits above the bottom bar
+                if (navBarType != NavBarType.Bottom && rememberActiveUpscaleStrip() != null) {
+                    UpscaleStatusRow()
+                }
+                // MIKO <--
                 ReaderBottomBar(
                     modifier = Modifier
                         .fillMaxWidth()

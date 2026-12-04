@@ -68,8 +68,9 @@ captura. Las capturas se incluyen solo al elegir la opción de copia `momentCapt
 - El diálogo de visibilidad de fuentes (el ojo) de Momentos lista solo las fuentes que tienen
   algún marcador de página o de capítulo, más las que están ocultas ahora para poder volver a
   mostrarlas (`visibilitySourceIds`); Historial conserva la lista completa.
-- No se hace aquí: el lector sigue confirmando una página guardada con un aviso; un snackbar con
-  **Añadir nota** necesita islas en `ReaderActivity`/`ReaderViewModel` y queda para otra tanda.
+- Guardar una página en el lector muestra el snackbar "Página guardada en Momentos" con **Añadir
+  nota**, que abre el diálogo de nota de esa página (ver docs/features/reader/es.md, "Fidelidad al
+  diseño, tanda A").
 
 ## Verificación y limitaciones
 

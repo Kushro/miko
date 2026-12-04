@@ -167,6 +167,23 @@ fun UpscaleIndicator(
     }
 }
 
+/**
+ * The indicator's look for [state] alone, with no position, tap or live region: what the
+ * "Image enhancement" screen's preview draws, so it always matches the reader.
+ */
+@Composable
+fun UpscaleIndicatorContent(state: IndicatorState, style: Int, opacityPct: Int) {
+    if (state == IndicatorState.Hidden || style == UpscaleIndicatorStyle.OFF) return
+    val text = indicatorText(state)
+    val alpha = opacityPct.coerceIn(10, 100) / 100f
+    val containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = alpha)
+    if (style == UpscaleIndicatorStyle.DETAILED) {
+        DetailedPanel(state, text, containerColor)
+    } else {
+        CompactPill(state, text, containerColor)
+    }
+}
+
 @Composable
 private fun CompactPill(state: IndicatorState, text: IndicatorText, containerColor: Color) {
     Surface(
@@ -255,9 +272,12 @@ private fun DetailedPanel(state: IndicatorState, text: IndicatorText, containerC
     }
 }
 
-/** The icon of each state; the ring carries the progress itself. Never color alone. */
+/**
+ * The icon of each state; the ring carries the progress itself. Never color alone. Also the
+ * leading glyph of the reader sheet's status card (F-02).
+ */
 @Composable
-private fun StateGlyph(state: IndicatorState) {
+internal fun StateGlyph(state: IndicatorState) {
     val fraction = state.fraction()
     if (state is IndicatorState.Processing && fraction != null) {
         CircularProgressIndicator(
@@ -295,8 +315,8 @@ private fun IndicatorState.fraction(): Float? = when (this) {
     else -> null
 }
 
-/** Every string the indicator shows or says for one state. */
-private data class IndicatorText(
+/** Every string the indicator shows or says for one state; the sheet's status card reads it too. */
+internal data class IndicatorText(
     val short: String,
     val title: String,
     val detail: String,
@@ -310,7 +330,7 @@ private data class IndicatorText(
 }
 
 @Composable
-private fun indicatorText(state: IndicatorState): IndicatorText {
+internal fun indicatorText(state: IndicatorState): IndicatorText {
     val text = when (state) {
         IndicatorState.Hidden -> IndicatorText("", "", "", "", false)
         IndicatorState.NotConfigured -> {
@@ -437,4 +457,10 @@ fun causeText(cause: FailCause): String = stringResource(
         FailCause.DECODE -> MKMR.strings.upscale_cause_decode
     },
 )
+/** F-03: "Tap to resume" on the indicator ends the user's pause of the chapter on screen. */
+fun resumeUpscaleUserPause() {
+    val store = Injekt.get<UpscaleProgressStore>()
+    val chapterId = store.snapshot.value.activeChapterId ?: return
+    store.setPaused(chapterId, null)
+}
 // MIKO <--

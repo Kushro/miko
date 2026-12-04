@@ -16,8 +16,11 @@ class ReaderBarActionTest {
         hasWebView: Boolean = true,
         dualPageSplit: Boolean = false,
         doublePages: Boolean = false,
+        enhance: Boolean = true,
     ) = readerBottomBarButtonCount(
-        enabledButtons = buttons.map { it.value }.toSet(),
+        // The enhancement button is shown by default (its own preference, F-15).
+        enabledButtons = buttons.map { it.value }.toSet() +
+            listOfNotNull(ReaderBottomButton.ImageEnhancement.value.takeIf { enhance }),
         hasWebView = hasWebView,
         hasBrowser = true,
         hasShare = true,
@@ -27,8 +30,13 @@ class ReaderBarActionTest {
     )
 
     @Test
-    fun `enhancement and settings are always there`() {
+    fun `enhancement and settings are there by default`() {
         assertEquals(2, count(emptySet()))
+    }
+
+    @Test
+    fun `the enhancement button can be removed, settings stays`() {
+        assertEquals(1, count(emptySet(), enhance = false))
     }
 
     @Test

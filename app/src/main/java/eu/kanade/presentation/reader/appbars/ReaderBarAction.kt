@@ -34,8 +34,8 @@ import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
 const val READER_BAR_MAX_LABELLED = 5
 
 /**
- * How many buttons [ReaderBottomBar] draws: the same conditions, in the same order. Image
- * enhancement and Settings are always there.
+ * How many buttons [ReaderBottomBar] draws: the same conditions, in the same order. Settings is
+ * always there; image enhancement is unless it was removed in "Bottom buttons" (F-15).
  */
 fun readerBottomBarButtonCount(
     enabledButtons: Set<String>,
@@ -59,8 +59,7 @@ fun readerBottomBarButtonCount(
         ReaderBottomButton.ReadingMode.isIn(enabledButtons),
         ReaderBottomButton.Rotation.isIn(enabledButtons),
         cropBorders.isIn(enabledButtons),
-        // Image enhancement
-        true,
+        ReaderBottomButton.ImageEnhancement.isIn(enabledButtons),
         !dualPageSplitEnabled &&
             ReaderBottomButton.PageLayout.isIn(enabledButtons) &&
             ReadingMode.isPagerType(currentReadingMode.flagValue),

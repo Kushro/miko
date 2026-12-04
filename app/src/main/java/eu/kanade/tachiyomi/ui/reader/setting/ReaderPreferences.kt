@@ -204,6 +204,14 @@ class ReaderPreferences(
 
     fun readerBottomButtons() = preferenceStore.getStringSet("reader_bottom_buttons", ReaderBottomButton.BUTTONS_DEFAULTS)
 
+    // MIKO --> F-15: the image-enhancement bottom button, shown unless turned off in "Bottom
+    // buttons"; readerBottomButtonsWithEnhance() is the set the bar and that row use.
+    fun readerBarEnhanceButton() = preferenceStore.getBoolean("miko_reader_bar_enhance_button", true)
+
+    fun readerBottomButtonsWithEnhance(): Preference<Set<String>> =
+        ReaderBottomButtonsPreference(readerBottomButtons(), readerBarEnhanceButton())
+    // MIKO <--
+
     fun pageLayout() = preferenceStore.getInt("page_layout", PagerConfig.PageLayout.AUTOMATIC)
 
     fun invertDoublePages() = preferenceStore.getBoolean("invert_double_pages", false)

@@ -3,8 +3,10 @@ package eu.kanade.presentation.reader.appbars
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.FormatListNumbered
+import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Share
@@ -221,39 +223,41 @@ fun ReaderBottomBar(
 
         // KMK --> Image enhancement toggle
         // MIKO --> R2.7: the first tap opens the first-run sheet instead of turning on-device
-        // enhancement on in silence (C2-21); the button reads as a toggle with its state.
-        // §2.5.2: labelled like the other bar buttons.
+        // enhancement on in silence (C2-21); F-01: it keeps opening it while no mode was ever
+        // chosen. The button reads as a toggle with its state. §2.5.2: labelled like the other
+        // bar buttons. F-15: it can be removed in "Bottom buttons", and its state is a filled
+        // or outlined icon instead of a dimmed one.
         val readerPreferences = remember { Injekt.get<ReaderPreferences>() }
         val context = LocalContext.current
         var showUpscaleFirstRun by remember { mutableStateOf(false) }
-        ReaderBarAction(
-            label = stringResource(MKMR.strings.reader_bar_enhance),
-            showLabel = showLabels,
-            checked = imageEnhancementEnabled,
-            onClick = {
-                if (UpscaleDeviceRules.shouldShowFirstRun(readerPreferences)) {
-                    readerPreferences.upscaleFirstRunShown().set(true)
-                    showUpscaleFirstRun = true
-                } else {
-                    if (!imageEnhancementEnabled && !UpscaleDeviceRules.everActivated(readerPreferences)) {
-                        // Turned on later by the button alone: still the device's performance.
-                        UpscaleDeviceRules.applyFirstActivationDefaults(
-                            readerPreferences,
-                            UpscaleDeviceCapabilities.read(context.applicationContext),
-                        )
+        if (ReaderBottomButton.ImageEnhancement.isIn(enabledButtons)) {
+            ReaderBarAction(
+                label = stringResource(MKMR.strings.reader_bar_enhance),
+                showLabel = showLabels,
+                checked = imageEnhancementEnabled,
+                onClick = {
+                    if (UpscaleDeviceRules.shouldShowFirstRun(readerPreferences)) {
+                        readerPreferences.upscaleFirstRunShown().set(true)
+                        showUpscaleFirstRun = true
+                    } else {
+                        if (!imageEnhancementEnabled && !UpscaleDeviceRules.everActivated(readerPreferences)) {
+                            // Turned on later by the button alone: still the device's performance.
+                            UpscaleDeviceRules.applyFirstActivationDefaults(
+                                readerPreferences,
+                                UpscaleDeviceCapabilities.read(context.applicationContext),
+                            )
+                        }
+                        onClickImageEnhancement()
                     }
-                    onClickImageEnhancement()
-                }
-            },
-        ) {
-            // MIKO <--
-            Icon(
-                painter = painterResource(R.drawable.ic_photo_24dp),
-                contentDescription = stringResource(MKMR.strings.reader_image_enhancement),
-                tint = if (imageEnhancementEnabled) iconColor else iconColor.copy(alpha = 0.6f),
-            )
+                },
+            ) {
+                Icon(
+                    imageVector = if (imageEnhancementEnabled) Icons.Filled.Image else Icons.Outlined.Image,
+                    contentDescription = stringResource(MKMR.strings.reader_image_enhancement),
+                    tint = iconColor,
+                )
+            }
         }
-        // MIKO -->
         if (showUpscaleFirstRun) {
             UpscaleFirstRunSheet(onDismissRequest = { showUpscaleFirstRun = false })
         }

@@ -200,4 +200,29 @@
         <item quantity="one">%1$d account connected</item>
         <item quantity="other">%1$d accounts connected</item>
     </plurals>
+    <!-- fix/fidelity-reader (batch A): reader chrome and enhancement progress -->
+    <plurals name="reader_sheet_enhance_again_server">
+        <item quantity="one">Repeats the %1$d page on the server</item>
+        <item quantity="other">Repeats the %1$d pages on the server</item>
+    </plurals>
+    <plurals name="reader_sheet_enhance_again_device">
+        <item quantity="one">Repeats the %1$d page on this device</item>
+        <item quantity="other">Repeats the %1$d pages on this device</item>
+    </plurals>
+    <plurals name="reader_sheet_enhance_again_confirm_pages">
+        <item quantity="one">The %1$d page of this chapter will be enhanced again. It takes time and uses the server or the battery again.</item>
+        <item quantity="other">The %1$d pages of this chapter will be enhanced again. It takes time and uses the server or the battery again.</item>
+    </plurals>
+    <plurals name="upscale_history_summary_pages_server">
+        <item quantity="one">%1$d page enhanced on a server</item>
+        <item quantity="other">%1$d pages enhanced on a server</item>
+    </plurals>
+    <plurals name="upscale_history_summary_pages_device">
+        <item quantity="one">%1$d page enhanced on the device</item>
+        <item quantity="other">%1$d pages enhanced on the device</item>
+    </plurals>
+    <plurals name="upscale_history_skipped">
+        <item quantity="one">%1$d skipped</item>
+        <item quantity="other">%1$d skipped</item>
+    </plurals>
 </resources>

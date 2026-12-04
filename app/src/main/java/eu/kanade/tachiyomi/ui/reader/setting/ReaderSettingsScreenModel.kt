@@ -39,6 +39,9 @@ class ReaderSettingsScreenModel(
     // MIKO --> L18: one reading session; the reader's state outlives this model, which the
     // activity builds again on every rotation (the quick sheet remembers its last tab by it)
     val sessionKey: Any get() = readerState
+
+    /** F-02: pages of the chapter on screen, the count "Enhance again" names. */
+    val totalPages: Int get() = readerState.value.totalPages
     // MIKO <--
 
     val viewerFlow = readerState

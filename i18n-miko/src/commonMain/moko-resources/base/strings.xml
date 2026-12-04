@@ -1082,4 +1082,31 @@
     <string name="onboarding_step_theme_description">Choose how %1$s looks. You can change it later in Settings › Appearance.</string>
     <string name="source_preset_exists">A group with this name already exists</string>
     <string name="source_preset_invalid_name">That group name is not valid</string>
+    <!-- fix/fidelity-reader (batch A): reader chrome and enhancement progress -->
+    <string name="reader_sheet_enhance_mode_off">Off</string>
+    <string name="reader_sheet_enhance_mode_device">Device</string>
+    <string name="reader_sheet_enhance_mode_server">Server</string>
+    <string name="reader_sheet_enhance_scope">Applies to all series.</string>
+    <string name="reader_sheet_enhance_no_server">There is no server yet. Add its address in Image enhancement.</string>
+    <string name="reader_sheet_enhance_configure_summary">Server, indicator, cache and diagnostics</string>
+    <string name="upscale_progress_configure">Configure</string>
+    <string name="reader_sheet_mode_rotation">Mode and rotation</string>
+    <string name="reader_sheet_group_strip">Vertical strip</string>
+    <string name="reader_sheet_default_line_auto">Automatic: %1$s.</string>
+    <string name="reader_sheet_default_line">Default: %1$s.</string>
+    <string name="upscale_progress_needs_attention">Needs attention</string>
+    <string name="upscale_progress_seconds_per_page">%1$s s per page</string>
+    <string name="upscale_history_summary">Summary</string>
+    <string name="upscale_history_summary_average">%1$s s per page on average</string>
+    <string name="upscale_history_count">%1$d of %2$d</string>
+    <string name="upscale_history_in_reader">In the reader</string>
+    <string name="upscale_history_traffic">Data: %1$s sent · %2$s received</string>
+    <string name="upscale_history_retention">The last %1$d chapters are kept for %2$d days.</string>
+    <string name="reader_page_saved_moments">Page saved in Moments</string>
+    <string name="reader_page_saved_add_note">Add note</string>
+    <string name="reader_notice_crop_on">Crop borders on</string>
+    <string name="reader_notice_crop_off">Crop borders off</string>
+    <string name="reader_notice_enhance_on">Image enhancement on</string>
+    <string name="reader_notice_enhance_off">Image enhancement off</string>
+    <string name="reader_tap_zones_hint">Tap the centre to see the menu.</string>
 </resources>

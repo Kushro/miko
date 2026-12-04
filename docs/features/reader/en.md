@@ -106,16 +106,24 @@ slider as "Page 2 of 40. 12 pages enhanced, 3 queued, 1 with errors".
 
 Tap the status row or the floating indicator to open **Enhancement progress**. It has two tabs:
 
-- **In progress**: the chapter's title, its status line and a bar; **Retry N failed** when pages
-  failed; **Enhance chapter again**, which asks first and says how many pages it will redo; the
-  strip at full width with a tick every 10 pages; and the chips **Enhanced**, **Queued**,
-  **Error** and **Skipped**, which are the strip's legend and filter the list below (they wrap onto a second line at large font sizes). By default
-  the list shows only pages that need attention (failed or skipped), each with its cause and
-  **Retry**. A page the device's texture limit shrank says "Effective scale 1.02×, limited by
-  the device".
-- **History**: recent chapters, newest first: "18 of 18 · 1 min 12 s · On a server · date",
-  with **At download** or the failed count when they apply. Tap a row for the model or server
-  used, skipped pages and the last error.
+- **In progress** (mockup 09): the chapter's title and its status line; the strip at full width
+  with a tick every 10 pages and the page numbers 1, 10, 20… under it; the chips **Enhanced**,
+  **Queued**, **Error** and **Skipped**, which are the strip's legend and filter the list below
+  (they wrap onto a second line at large font sizes). By default the list, headed **Needs
+  attention**, shows only failed (error icon) and skipped (block icon) pages, each with its cause
+  and **Retry**. Then **Pause** / **Resume**, **Retry N failed** when pages failed and, under
+  **More** (⋮), **Enhance the chapter again**, which asks first and says how many pages it will
+  redo. A footer says where the work runs, with what and how fast ("On a server · Real-ESRGAN
+  Anime · 3.2 s per page") with **Configure**. A page the device's texture limit shrank says
+  "Effective scale 1.02×, limited by the device".
+- **History** (mockup 10): recent chapters grouped by day (**Today**, **Yesterday**, then the
+  date), each with a state icon (done, failed, no server, in progress, unfinished), "16 of 16 ·
+  51 s · When downloading" (or "In the reader", "2 failed · 1 skipped", "No connection with the
+  server"), a thin bar and the time, or **Retry** on a failed or server-less row (in the reader
+  for the chapter on screen; from Settings it opens the chapter). Tap a row for its details:
+  model or server, skipped pages, the last error and, when recorded, the data sent and received.
+  Below, **Summary** ("66 pages enhanced on a server · 4.2 s per page on average") and "The
+  last 100 chapters are kept for 30 days."
 
 The same two tabs open full screen from **Settings › Image enhancement › View history**, where
 "In progress" lists every active job. The statistics on that screen are totals of the history
@@ -130,9 +138,9 @@ phone, with the page still visible at the sides) and three tabs that stay where 
 
 | Tab | What it holds |
 |---|---|
-| **Reading** | **This series** / **All series** at the top decides where the type, direction and rotation go: this title only, or the default for every title. **Type** (Pages / Strip), then the **direction** (→ ← ↓) for pages or **With a gap between pages** for a strip. **Use the default** says what the default is right now ("Default: Vertical strip (automatic)" when auto webtoon picked it). **Rotation** opens the list of orientations. Below, the five options of the mode in use (tap zones, scale, crop borders, double page and landscape zoom for pages; tap zones, side padding, crop borders, double-tap zoom and width for a strip), and **All reader settings**. |
+| **Reading** | Under the heading **Mode and rotation**, **This series** / **All series** at the top decides where the type, direction and rotation go: this title only, or the default for every title. **Pages** / **Strip**, then the **direction** (→ ← ↓) for pages or **With a gap between pages** for a strip. One line says what the default is ("Automatic: vertical strip." when auto webtoon picked it) and ends with **Use the default** (checked while the series uses it). **Rotation ›** opens the list of orientations. Below, under the mode's name with **All series** on the right, the five options of the mode in use (toggles are switches) (tap zones, scale, crop borders, double page and landscape zoom for pages; tap zones, side padding, crop borders, double-tap zoom and width for a strip), and, after a divider, **All reader settings ›**. Tab icons: book, brightness, image. |
 | **Display** | Background colour, custom brightness, colour filter (its sliders open inside the sheet without it jumping, and the page stays undimmed so you see the result), grayscale, inverted colours, keep screen on and the page number. These apply to every series. |
-| **Enhance** | The enhancement status of this chapter, the mode (Off / On this device / On my server), for a server the same **Address**, **Port** and **Save and test** as the Image enhancement screen, **View progress**, **Enhance this chapter again** (asks first), and **Set up image enhancement** (the indicator and strip options are on that screen, under **While you read**). |
+| **Enhance** | Mockup 16: a status card in the indicator's words ("Enhancing · 12 of 40" / "2 failed · about 1 min 30 s left") with **See progress** on the right (off: says so; a server mode with no address: says so with **Configure**); **Mode** as three connected buttons **Off / Device / Server**; "Applies to all series."; **Enhance this chapter again** with "Repeats the 40 pages on the server" (or on this device; the confirmation names the page count); a divider; **Image enhancement** ("Server, indicator, cache and diagnostics") with a chevron. The server address and port live only on the Image enhancement screen. |
 
 Only the handle at the top closes the sheet, with a tap or a drag down (TalkBack reads it as
 "Close reader options"); scrolling inside it never does. The sheet
@@ -405,9 +413,10 @@ when the reader opens a chapter (`ReaderUpscaleProgress`) and again after an inv
   "all time" counters are no longer shown. `UpscaleStats` still feeds the lifetime preferences,
   now with atomic updates.
 - **Known limits.** `bytes_sent`/`bytes_received` stay 0 until the remote path reports real
-  traffic per chapter. There is no user Pause action yet: the queue honors
-  `ChapterUpscaleProgress.paused` only for the protection pause (R2.8). The vertical slider shows
-  the strip but not the status row.
+  traffic per chapter (the row details show them once they are non-zero). **Pause** in
+  "Enhancement progress" sets `PauseReason.USER` on the reader's chapter (`ImageEnhancer.awaitNotPaused`
+  waits on it); the protection pause never overrides or clears it. With the slider on a side,
+  the status row sits above the bottom bar (`ReaderAppBars`, F-16).
 
 ### Reading stays smooth with enhancement on (R2.8)
 
@@ -515,8 +524,11 @@ What R0.17 did not cover of C2-31 (proposal 4.9). The pure rules live in
   `UpscaleDeviceRules.shouldShowFirstRun`: the new app-state preference
   `miko_upscale_first_run_shown` (`Preference.appStateKey`, default false, not backed up) is
   false, enhancement was never turned on or off, and it is off. The preference is set when the
-  sheet opens. After **Not now**, the next tap toggles as before (to the last mode, on-device by
-  default) with the recommended GPU use. The button is an `IconToggleButton`, so it announces
+  sheet opens. F-01: the preference no longer decides; while enhancement is off and
+  `pref_last_enhancement_mode` was never written, every tap opens the sheet again, also after
+  **Not now**, so a tap never starts on-device enhancement without a choice. Turning it off from
+  the button or the quick sheet writes that preference (`UpscaleDeviceRules.rememberModeBeforeOff`),
+  so the next tap restores the chosen mode. The button is an `IconToggleButton`, so it announces
   its on/off state.
 
 ### Chapter list without runBlocking (R2.9)
@@ -666,3 +678,31 @@ references in `init()`, which already run inside `withIOContext`.
   known scale only a page larger than the limit itself is skipped. `/status` is asked (at most once
   a minute per server) only for a page whose answer depends on it: longest side between limit / 1.5
   and the limit. URL strategies, where the size is unknown up front, send every page as before.
+
+## Design fidelity, batch A (reader chrome and enhancement progress)
+
+- **First activation (F-01).** See "Shown once" above: `UpscaleDeviceRules.shouldShowFirstRun(lastModeIsSet, currentMode)`.
+- **Quick sheet** (F-02, F-17): `ReaderSheetEnhanceTab.kt` holds the Enhance tab; the Reading tab
+  in `MikoReaderSheet.kt` uses `SheetSectionHeading`, `DefaultModeLine` and switch rows. The sheet
+  keeps one height on every tab.
+- **Enhancement progress** (F-03, F-09, F-10): `UpscaleProgressSheet.kt`; the pure row rules
+  (state, day grouping, summary) are in `UpscaleHistoryRows.kt` (`UpscaleHistoryRowsTest`). A
+  paused indicator ("Tap to resume") resumes on tap (`resumeUpscaleUserPause`).
+- **Page number** (F-05): `ReaderPageIndicator` is a 24 dp pill, `inverseSurface` at 80 % with
+  `inverseOnSurface` text.
+- **Tap-zone overlay** (F-06): `ReaderNavigationOverlayView` consumes the whole gesture that
+  starts while it shows (it only fades out; no menu, no page turn) and draws "Tap the centre to
+  see the menu." near the bottom.
+- **Notices** (F-08, F-14): `ReaderNotices` / `ReaderNoticeHost` show the reader's snackbars
+  above the bottom bar (above the navigation bar when the menu is hidden), 560 dp wide at most:
+  "Page saved in Moments" with **Add note** (opens `PageBookmarkNoteDialog`, saved through
+  `TogglePageBookmark.updateNote(chapterId, pageIndex, note)`), "Image enhancement on/off", "Crop
+  borders on/off", "Webtoon-style reading", reading mode and rotation changes, bookmark kind,
+  picture saved and cover results. Load errors and E-Hentai tools still use toasts.
+- **Enhance button** (F-15): `ReaderBottomButton.ImageEnhancement` ("ie") is listed in Settings ›
+  Reader › Controls › Bottom buttons. Its visibility is the new preference
+  `miko_reader_bar_enhance_button` (default shown), combined with the inherited
+  `reader_bottom_buttons` set by `ReaderBottomButtonsPreference` (same key), so no saved set is
+  rewritten and everyone keeps the button. On: filled image icon; off: outlined (not dimmed).
+- **Indicator preview**: `UpscaleIndicatorContent(state, style, opacityPct)` draws the indicator's
+  look alone, for the Image enhancement screen's preview.

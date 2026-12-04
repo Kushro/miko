@@ -112,17 +112,25 @@ error".
 Toca la fila de estado o el indicador flotante para abrir **Progreso de mejora**. Tiene dos
 pestañas:
 
-- **En curso**: el título del capítulo, su línea de estado y una barra; **Reintentar N
-  fallidas** cuando hay fallos; **Volver a mejorar el capítulo**, que pregunta antes y dice
-  cuántas páginas va a rehacer; la franja a todo el ancho con una marca cada 10 páginas; y los
-  chips **Mejoradas**, **En cola**, **Error** y **Omitidas**, que son la leyenda de la franja y
-  filtran la lista de abajo (con letra grande pasan a una segunda línea). Por defecto la lista muestra solo las páginas que necesitan
-  atención (con error u omitidas), cada una con su causa y **Reintentar**. Una página que el
-  límite de texturas del dispositivo recortó dice "Escala efectiva 1,02×, limitada por el
-  dispositivo".
-- **Historial**: los capítulos recientes, del más nuevo al más antiguo: "18 de 18 · 1 min 12 s
-  · En un servidor · fecha", con **Al descargar** o el número de fallos cuando corresponde. Toca
-  una fila para ver el modelo o servidor usado, las páginas omitidas y el último error.
+- **En curso** (maqueta 09): el título del capítulo y su línea de estado; la franja a todo el
+  ancho con una marca cada 10 páginas y los números 1, 10, 20… debajo; los chips **Mejoradas**,
+  **En cola**, **Error** y **Omitidas**, que son la leyenda de la franja y filtran la lista de
+  abajo (con letra grande pasan a una segunda línea). Por defecto la lista, con el encabezado
+  **Necesitan atención**, muestra solo las páginas con error (icono de error) u omitidas (icono
+  de bloqueo), cada una con su causa y **Reintentar**. Después, **Pausar** / **Reanudar**,
+  **Reintentar N fallidas** cuando hay fallos y, en **Más** (⋮), **Volver a mejorar el
+  capítulo**, que pregunta antes y dice cuántas páginas va a rehacer. Un pie dice dónde se hace,
+  con qué y a qué ritmo ("En un servidor · Real-ESRGAN Anime · 3,2 s por página") con
+  **Configurar**. Una página que el límite de texturas del dispositivo recortó dice "Escala
+  efectiva 1,02×, limitada por el dispositivo".
+- **Historial** (maqueta 10): los capítulos recientes agrupados por día (**Hoy**, **Ayer** y
+  luego la fecha), cada uno con un icono de estado (hecho, con error, sin servidor, en curso, sin
+  terminar), "16 de 16 · 51 s · Al descargar" (o "En el lector", "2 con error · 1 omitida", "Sin
+  conexión con el servidor"), una barra fina y la hora, o **Reintentar** en una fila con error o
+  sin servidor (en el lector, para el capítulo abierto; desde Ajustes abre el capítulo). Toca
+  una fila para ver su detalle: modelo o servidor, páginas omitidas, el último error y, cuando
+  se registran, los datos enviados y recibidos. Debajo, **Resumen** ("66 páginas mejoradas en un
+  servidor · 4,2 s por página de media") y "Se guardan los últimos 100 capítulos durante 30 días."
 
 Las mismas dos pestañas se abren a pantalla completa desde **Ajustes › Mejora de imagen › Ver historial**, donde "En curso" lista todos los trabajos activos. Las estadísticas de esa
 pantalla son totales del historial (últimos 30 días, hasta 100 capítulos), así que siempre
@@ -138,9 +146,9 @@ mueven:
 
 | Pestaña | Qué contiene |
 |---|---|
-| **Lectura** | Arriba, **Esta serie** / **Todas las series** decide adónde van el tipo, la dirección y la rotación: solo este título o el predeterminado de todos. **Tipo** (Páginas / Tira) y después la **dirección** (→ ← ↓) para páginas o **Con separación entre páginas** para la tira. **Usar el predeterminado** dice cuál es ahora ("Predeterminado: Tira vertical (automático)" cuando lo eligió el modo webtoon automático). **Rotación** abre la lista de orientaciones. Debajo, las cinco opciones del modo en uso (zonas de toque, escala, recortar bordes, página doble y zoom en horizontal para páginas; zonas de toque, margen lateral, recortar bordes, zoom con doble toque y ancho para la tira) y **Todos los ajustes del lector**. |
+| **Lectura** | Bajo el encabezado **Modo y rotación**, **Esta serie** / **Todas las series** decide adónde van el tipo, la dirección y la rotación: solo este título o el predeterminado de todos. **Páginas** / **Tira** y después la **dirección** (→ ← ↓) para páginas o **Con separación entre páginas** para la tira. Una línea dice cuál es el predeterminado ("Automático: tira vertical." cuando lo eligió el modo webtoon automático) y termina con **Usar el predeterminado** (marcado mientras la serie lo usa). **Rotación ›** abre la lista de orientaciones. Debajo, bajo el nombre del modo con **Todas las series** a la derecha, las cinco opciones del modo en uso (los interruptores son switches) (zonas de toque, escala, recortar bordes, página doble y zoom en horizontal para páginas; zonas de toque, margen lateral, recortar bordes, zoom con doble toque y ancho para la tira) y, tras un separador, **Todos los ajustes del lector ›**. Iconos de las pestañas: libro, brillo, imagen. |
 | **Pantalla** | Color de fondo, brillo personalizado, filtro de color (sus deslizadores se abren dentro de la hoja sin que salte, y la página no se oscurece para que veas el resultado), escala de grises, colores invertidos, mantener la pantalla encendida y el número de página. Se aplican a todas las series. |
-| **Mejora** | El estado de la mejora de este capítulo, el modo (No mejorar / En este dispositivo / En mi servidor), con servidor, los mismos **Dirección**, **Puerto** y **Guardar y probar** que la pantalla Mejora de imagen, **Ver progreso**, **Volver a mejorar este capítulo** (pregunta antes) y **Configurar mejora de imagen** (las opciones del indicador y de la franja están en esa pantalla, en **Mientras lees**). |
+| **Mejora** | Maqueta 16: una tarjeta de estado con las palabras del indicador ("Mejorando · 12 de 40" / "2 con error · falta 1 min 30 s aprox.") y **Ver progreso** a la derecha (apagada: lo dice; servidor sin dirección: lo dice, con **Configurar**); **Modo** con tres botones conectados **Desactivada / Dispositivo / Servidor**; "Se aplica a todas las series."; **Volver a mejorar este capítulo** con "Repite las 40 páginas en el servidor" (o en el dispositivo; la confirmación dice cuántas páginas); un separador; **Mejora de imagen** ("Servidor, indicador, caché y diagnóstico") con cheurón. La dirección y el puerto del servidor solo están en la pantalla Mejora de imagen. |
 
 Solo el asa de arriba cierra la hoja, tocándola o arrastrándola hacia abajo (TalkBack la lee
 como "Cerrar las opciones del lector"); desplazarte dentro nunca la cierra. La
@@ -435,9 +443,11 @@ vez al abrir el capítulo en el lector (`ReaderUpscaleProgress`) y otra tras cad
   de sesión y "de siempre" ya no se muestran. `UpscaleStats` sigue alimentando las preferencias
   acumuladas, ahora con actualizaciones atómicas.
 - **Límites conocidos.** `bytes_sent`/`bytes_received` quedan en 0 hasta que el camino remoto
-  informe del tráfico real por capítulo. Todavía no hay un botón de pausa: la cola respeta
-  `ChapterUpscaleProgress.paused` solo para la pausa de protección (R2.8). La barra vertical
-  muestra la franja pero no la fila de estado.
+  informe del tráfico real por capítulo (el detalle de la fila los muestra cuando no son 0).
+  **Pausar** en "Progreso de mejora" pone `PauseReason.USER` en el capítulo del lector
+  (`ImageEnhancer.awaitNotPaused` lo espera); la pausa de protección nunca la sustituye ni la
+  quita. Con la barra en un lateral, la fila de estado va sobre la barra inferior
+  (`ReaderAppBars`, F-16).
 
 ### La lectura sigue fluida con la mejora activa (R2.8)
 
@@ -550,8 +560,11 @@ Lo que R0.17 no cubrió de C2-31 (propuesta 4.9). Las reglas puras están en
   `UpscaleDeviceRules.shouldShowFirstRun`: la nueva preferencia de estado
   `miko_upscale_first_run_shown` (`Preference.appStateKey`, por defecto false, fuera de las copias
   de seguridad) es false, la mejora nunca se activó ni desactivó y está apagada. La preferencia se
-  escribe al abrir la hoja. Tras **Ahora no**, el siguiente toque alterna como antes (al último
-  modo, en el dispositivo por defecto) con el uso de GPU recomendado. El botón es un
+  escribe al abrir la hoja. F-01: la preferencia ya no decide; mientras la mejora está apagada y
+  `pref_last_enhancement_mode` nunca se escribió, cada toque vuelve a abrir la hoja, también tras
+  **Ahora no**, así que un toque nunca arranca la mejora en el dispositivo sin una elección.
+  Apagarla desde el botón o desde la hoja rápida escribe esa preferencia
+  (`UpscaleDeviceRules.rememberModeBeforeOff`), y el siguiente toque recupera el modo elegido. El botón es un
   `IconToggleButton`, así que anuncia si está activado o desactivado.
 
 ### Lista de capítulos sin runBlocking (R2.9)
@@ -710,3 +723,34 @@ las referencias fusionadas en `init()`, que ya corren dentro de `withIOContext`.
   límite. Solo se pregunta a `/status` (como mucho una vez por minuto y servidor) por una página
   cuya respuesta depende de ella: lado mayor entre límite / 1,5 y el límite. Las estrategias por
   URL, donde el tamaño no se conoce antes, envían todas las páginas como antes.
+
+## Fidelidad al diseño, tanda A (cromo del lector y progreso de mejora)
+
+- **Primera activación (F-01).** Ver "Una sola vez" arriba: `UpscaleDeviceRules.shouldShowFirstRun(lastModeIsSet, currentMode)`.
+- **Hoja rápida** (F-02, F-17): la pestaña Mejora está en `ReaderSheetEnhanceTab.kt`; la pestaña
+  Lectura de `MikoReaderSheet.kt` usa `SheetSectionHeading`, `DefaultModeLine` y filas con
+  interruptor. La hoja mantiene la misma altura en todas las pestañas.
+- **Progreso de mejora** (F-03, F-09, F-10): `UpscaleProgressSheet.kt`; las reglas puras de las
+  filas (estado, agrupación por día, resumen) están en `UpscaleHistoryRows.kt`
+  (`UpscaleHistoryRowsTest`). El indicador en pausa ("Toca para reanudar") reanuda al tocarlo
+  (`resumeUpscaleUserPause`).
+- **Número de página** (F-05): `ReaderPageIndicator` es una píldora de 24 dp, `inverseSurface` al
+  80 % con texto `inverseOnSurface`.
+- **Superposición de zonas de toque** (F-06): `ReaderNavigationOverlayView` consume todo el gesto
+  que empieza mientras se ve (solo se desvanece; ni menú ni cambio de página) y dibuja "Toca en
+  el centro para ver el menú." cerca del borde inferior.
+- **Avisos** (F-08, F-14): `ReaderNotices` / `ReaderNoticeHost` muestran los snackbars del lector
+  sobre la barra inferior (sobre la barra de navegación con el menú oculto), con 560 dp de ancho
+  como máximo: "Página guardada en Momentos" con **Añadir nota** (abre `PageBookmarkNoteDialog` y
+  guarda con `TogglePageBookmark.updateNote(chapterId, pageIndex, note)`), "Mejora de imagen
+  activada/desactivada", "Recortar bordes activado/desactivado", "Lectura estilo webtoon", los
+  cambios de modo y rotación, el tipo de marcador, la imagen guardada y la portada. Los errores de
+  carga y las herramientas de E-Hentai siguen con avisos (toasts).
+- **Botón Mejora** (F-15): `ReaderBottomButton.ImageEnhancement` ("ie") aparece en Ajustes ›
+  Lector › Controles › Botones inferiores. Su visibilidad es la preferencia nueva
+  `miko_reader_bar_enhance_button` (visible por defecto), combinada con el conjunto heredado
+  `reader_bottom_buttons` por `ReaderBottomButtonsPreference` (misma clave): ningún conjunto
+  guardado se reescribe y todos conservan el botón. Activada: icono de imagen relleno;
+  desactivada: contorno (no atenuado).
+- **Vista previa del indicador**: `UpscaleIndicatorContent(state, style, opacityPct)` dibuja solo
+  el aspecto del indicador, para la vista previa de la pantalla Mejora de imagen.

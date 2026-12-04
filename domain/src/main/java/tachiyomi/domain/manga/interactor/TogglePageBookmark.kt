@@ -79,6 +79,16 @@ class TogglePageBookmark(
     suspend fun updateNote(id: Long, note: String?) = repository.updateNote(id, note)
 
     /**
+     * F-08: writes the note of the bookmark of [pageIndex] in [chapterId], the page the reader just
+     * saved ("Add note" on its snackbar). False when that bookmark is gone meanwhile.
+     */
+    suspend fun updateNote(chapterId: Long, pageIndex: Int, note: String?): Boolean {
+        val existing = repository.get(chapterId, pageIndex) ?: return false
+        repository.updateNote(existing.id, note)
+        return true
+    }
+
+    /**
      * Stores the page image URL the preview just re-resolved against the source, so the list
      * thumbnail (keyed by that URL in `ChapterCache`) finds the freshly cached image.
      */

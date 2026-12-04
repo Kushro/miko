@@ -67,8 +67,8 @@ Captures are included only when the `momentCaptures` backup option is selected.
 - The source-visibility (eye) dialog of Moments lists only the sources that own a page or chapter
   bookmark, plus the ones hidden now so they can be shown again (`visibilitySourceIds`); History
   keeps the full list.
-- Not done here: the reader still confirms a saved page with a toast; a snackbar with **Add note**
-  needs islands in `ReaderActivity`/`ReaderViewModel` and is left for a later batch.
+- Saving a page in the reader shows the snackbar "Page saved in Moments" with **Add note**, which
+  opens the note dialog for that page (see docs/features/reader/en.md, "Design fidelity, batch A").
 
 ## Verification and limitations
 
