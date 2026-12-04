@@ -61,6 +61,11 @@ first selection shows "Long-press another title to select the range" under the c
 Presets are called **source groups** on screen since phase 4c (proposal §3.11): "Source groups",
 "New group", "Add to group…", "Group: …" (`MKMR.source_presets`, `source_preset_*`,
 `source_group_add_to`, `source_preset_rename` for the rename dialog title and the edit button, plural `num_source_groups`).
+The create and rename dialogs say "A group with this name already exists" (`source_preset_exists`,
+through `alreadyExistsError`, which `CategoryRenameDialog` takes too since F-32) and an invalid
+name toasts `source_preset_invalid_name`, so "category" no longer appears on the groups screen.
+The "New group…" dialog of the Sources long-press menu (`SourcesTab.kt`) still passes no
+`alreadyExistsError`.
 The groups screen's button reads "New group" too (`CategoryFloatingActionButton(text = …)`, the
 library categories keep "Add"), and the Sources headers count with the plural
 `sources_header_count` ("1 source", "2 sources"). The code, the keys and the stored preference

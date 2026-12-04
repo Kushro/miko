@@ -54,6 +54,8 @@ class SourceCategoryScreen : Screen() {
                     categories = successState.categories,
                     // MIKO --> R4.6: presets are called presets (C1-24, BRW-20)
                     title = stringResource(MKMR.strings.source_preset_add),
+                    // F-32: no "category" anywhere on the groups screen (proposal §3.2 (6))
+                    alreadyExistsError = MKMR.strings.source_preset_exists,
                     // MIKO <--
                     // SY <--
                 )
@@ -67,6 +69,7 @@ class SourceCategoryScreen : Screen() {
                     category = dialog.category,
                     // MIKO --> R4.6: presets are called presets
                     title = stringResource(MKMR.strings.source_preset_rename),
+                    alreadyExistsError = MKMR.strings.source_preset_exists,
                     // MIKO <--
                     // SY <--
                 )
@@ -88,7 +91,15 @@ class SourceCategoryScreen : Screen() {
         LaunchedEffect(Unit) {
             screenModel.events.collectLatest { event ->
                 if (event is SourceCategoryEvent.LocalizedMessage) {
-                    context.toast(event.stringRes)
+                    // MIKO --> F-32: the invalid-name message says "group" here
+                    context.toast(
+                        if (event is SourceCategoryEvent.InvalidName) {
+                            MKMR.strings.source_preset_invalid_name
+                        } else {
+                            event.stringRes
+                        },
+                    )
+                    // MIKO <--
                 }
             }
         }

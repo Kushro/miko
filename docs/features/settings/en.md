@@ -32,6 +32,18 @@ Where things moved from:
 
 No setting was renamed or reset: every switch keeps its value and its stored key.
 
+Each row's summary says its state where there is one: **Appearance** the theme and light/dark
+("Theme Original · light"), **Reader** the default reading mode ("Vertical strip by default"),
+**Image enhancement** the mode and, for a server, its address or "no connection" when the reader
+last found it down, **Tracking and services** the connected accounts ("No accounts connected",
+"2 accounts connected"), **Data and backups** the newest manual or automatic backup ("Last
+backup: today, 22:28") and **Security** whether the app lock is on. The other rows say what is
+inside. **Settings › Reader** shows an icon on every row, a line saying what each page holds,
+and dividers around the six pages.
+
+In **Security › Lock days**, the week starts on the first day of your region's week (Monday in
+Spain, Sunday in the US), in the list and in the row's summary.
+
 In the More tab, **Settings** is the first link under the two switches and the header is smaller,
 so it is on screen without scrolling. "Data and storage" and "About" are reached from Settings.
 
@@ -116,5 +128,20 @@ Tap the magnifier in Settings and type part of a word.
   limits: see [Downloads](../downloads/en.md#speed-and-storage) (C3-43). Source categories are
   "Source groups" (see [Sources](../sources/en.md)).
 - **Limits.** The Downloads page builds the whole inherited Data screen to take its first row,
-  which costs one favourites query when it opens. The rename dialog of a source group still uses
-  the shared category dialog title.
+  which costs one favourites query when it opens.
+- **Root summaries (F-26).** `SettingsRootSummaries.kt` (`tree/`) holds the composables the root
+  table calls (`appearanceSummary`, `readerSummary`, `trackingSummary`, `dataSummary`,
+  `securitySummary`); `BackupAge` (pure, `BackupAgeTest`) decides today / yesterday / date. They
+  read existing preferences only (`appTheme`, `themeMode`, `defaultReadingMode`,
+  `lastAutoBackupTimestamp` + `MikoAppStatePreferences.lastManualBackupTimestamp`,
+  `use_biometric_lock`) and `TrackerManager.loggedInTrackersFlow()`. The enhancement row never
+  claims "connected": nothing tests the server from the root, so it shows the address unless the
+  progress store holds `ServerState.Offline`. The Reader cover's rows are `CustomPreference`s
+  drawing `TextPreferenceWidget` with an icon and a chevron (`TextPreference` has no icon); their
+  title stays on the item, so the search still indexes them. Dividers are titleless
+  `CustomPreference`s, which the search skips. Lines and icons per page: `ReaderSettingsPage.summaryRes`
+  and `.icon`; "Other settings" still lists its first rows.
+- **Lock days (F-28).** `LockDayOrder.kt`: `lockDaysInWeekOrder(firstDayOfWeek)` rotates the
+  inherited `DayOption` enum (Sunday first) to `WeekFields.of(locale).firstDayOfWeek`; the dialog
+  and the summary in `SettingsSecurityScreen` call it inside `// MIKO` islands. The stored bit mask
+  is unchanged.

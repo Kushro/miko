@@ -4,7 +4,7 @@
 
 Pick a colour scheme in **Settings → Appearance**. New installs start in **Original**, the
 Miko red; **Dynamic** (colours from your wallpaper) is one tap away there and in the first
-onboarding step. If you installed Miko before this change and never picked a scheme, you keep
+onboarding step (titled **Theme**, under the Miko torii mark). If you installed Miko before this change and never picked a scheme, you keep
 **Dynamic**: nothing changes under you.
 
 ## What the colours mean

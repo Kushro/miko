@@ -13,11 +13,14 @@ de traducción eligen una versión de cada capítulo conservando el progreso de 
 Abre **Ajustes › Mejora de imagen** (su fila dice el modo y, si usas un servidor, su dirección).
 Las secciones mantienen su orden; lo que añade un modo aparece debajo del control de modo:
 
-1. **Estado**: el modo y, con servidor, lo que encontró la última prueba ("En mi servidor ·
-   conectado"), con **Probar** y **Ver progreso**.
-2. **Modo**: No mejorar, En este dispositivo o En mi servidor, con lo que cuesta debajo. Sin
-   Vulkan, "En este dispositivo" aparece deshabilitado y la pantalla dice por qué (salvo que ya
-   lo uses).
+1. **Estado**: siempre visible. Un icono, una palabra y una línea: "Conectado" con el modelo y
+   el tiempo de respuesta, "Sin conexión" o "Error del servidor" con el motivo, "Sin servidor",
+   "Probando…", "En el dispositivo" o "Mejora desactivada". El enlace **Historial** de la derecha
+   abre el historial; mientras se mejora un capítulo o una descarga, la tarjeta añade sus cifras
+   y **Ver progreso**.
+2. **Modo**: Desactivada, En el dispositivo o En un servidor, con lo que cuesta debajo. Sin
+   Vulkan, "En el dispositivo" aparece deshabilitado y la pantalla dice por qué (salvo que ya lo
+   uses).
 3. **Servidor** (modo servidor): **Dirección** y **Puerto**, y después **Guardar y probar**. Nada
    se guarda mientras escribes. Una dirección vacía, con espacios o no válida, o un puerto fuera
    de 1–65535, se explica bajo el campo y no se guarda. Si pegas `http://192.168.1.20:8282/` se
@@ -34,18 +37,24 @@ Las secciones mantienen su orden; lo que añade un modo aparece debajo del contr
    (una a una o en lotes).
 5. **En este dispositivo** (modo en el dispositivo): modelo, reducción de ruido, escala, uso de
    GPU (la recomendada para este dispositivo va marcada) y tamaño máximo.
-6. **Mientras lees**: el indicador de progreso, la franja de la barra de páginas y las páginas
-   por adelantado (se editan en Ajustes › Lector).
+6. **Mientras lees**: el indicador de progreso (Desactivado, Compacto o Detallado en un control
+   conectado; su esquina en una lista de cuatro, junto a una vista previa de una página con el
+   indicador en esa esquina y con la opacidad elegida; después la opacidad), la **Franja de
+   mejora en la barra de páginas** y **Páginas por adelantado** con su número (se edita en
+   Ajustes › Lector).
 7. **Al descargar**: "Mejorar solo al descargar" y lo que cambia.
 8. **Almacenamiento**: tamaño de la caché, su límite (una lista) y **Vaciar caché**, que dice
    cuántos archivos y megabytes se borran.
 9. **Historial** y **Diagnóstico** (plegado): los totales de 30 días, el tiempo activo, las
    solicitudes y el modelo del servidor, y una mejora de prueba.
 
-La primera vez que tocas el botón de mejora del lector, una hoja explica los dos modos, lo que
-puede hacer este dispositivo (Vulkan, memoria, temperatura, el uso de GPU recomendado) y, para un
-servidor, muestra los mismos campos de dirección y la prueba. Nada se activa hasta que eliges un
-modo y tocas **Activar**; **Ahora no** no cambia nada. Aparece una sola vez, y nunca a quien ya
+La primera vez que tocas el botón de mejora del lector, una hoja explica los dos modos con su
+coste; la línea de "En el dispositivo" añade lo que sugiere este dispositivo ("Recomendado en este
+dispositivo: rendimiento Equilibrado.", un aviso de poca memoria o de calor) o por qué no se puede
+usar. Una línea informativa dice "Mientras se mejora verás un indicador con el progreso. La página
+original se muestra primero." Nada se activa hasta que eliges un modo y tocas **Configurar**, que
+activa ese modo y abre Ajustes › Mejora de imagen sobre el lector (atrás vuelve a la página), donde
+se escribe y se prueba el servidor; **Ahora no** no cambia nada. Aparece una sola vez, y nunca a quien ya
 había activado o desactivado la mejora.
 
 ## Ver el progreso de la mejora mientras lees
@@ -629,7 +638,22 @@ las referencias fusionadas en `init()`, que ya corren dentro de `withIOContext`.
   `UpscaleServerSection` con su propio `UpscaleServerForm`, y elegir "En este dispositivo" aplica
   `UpscaleDeviceRules.applyFirstActivationDefaults` como la pantalla. El enlace de la portada a la
   pantalla muestra `upscaleSettingsSummary()`; la fila de precarga de la pantalla abre la subpágina
-  "Carga y caché".
+  "Carga y caché". Las filas de la portada llevan un icono y una línea fija por página
+  (`ReaderSettingsPage.icon` / `summaryRes`, maqueta 18; ver [Ajustes](../settings/es.md)).
+- **Pasada de fidelidad (F-11, F-12, F-13).** La tarjeta de estado de la pantalla es `StatusCard` +
+  `statusHeadline` en `UpscalingHubScreen.kt` (siempre visible, DECIDIDO D-02); reutiliza
+  `serverTestText` para el detalle de los fallos. Las opciones del indicador (`OverlaySettings` en
+  `UpscalingPage.kt`) usan `ConnectedChoiceRow` para el estilo y `RadioItem` para la esquina;
+  `UpscaleIndicatorPreview.kt` dibuja la vista previa a escala de miniatura (texto medido en dp para
+  que sea una imagen con cualquier tamaño de letra, decorativa para TalkBack). Copia la forma de la
+  píldora y el panel de `UpscaleIndicator` en lugar de llamarlos: son privados del archivo del
+  lector; exponer allí un `UpscaleIndicatorContent(state, style, opacity)` permitiría compartirlos.
+  La hoja de primera activación (`UpscaleFirstRunSheet.kt`) ya no incluye el formulario del
+  servidor: **Configurar** escribe el modo (con `applyFirstActivationDefaults` para el dispositivo,
+  como antes) y abre `ReaderSettingsActivity.newIntent(context, enhancement = true)`. Las etiquetas
+  de modo son los valores de `reader_enhancement_*` ("Desactivada / En el dispositivo / En un
+  servidor"), así que la hoja del lector, el diálogo de portada y la hoja de primera activación
+  también las usan.
 - **Comprobación en cada merge.** Si upstream añade una opción del lector a `ReadingModePage`,
   `GeneralSettingsPage` o `ColorFilterPage`, llega sola a Ajustes › Lector (por la partición) pero
   no a la hoja rápida; compara esas tres páginas en cada merge.

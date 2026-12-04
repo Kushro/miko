@@ -428,8 +428,8 @@
     <string name="reader_image_enhancement_toast">Image enhancement: %1$s</string>
     <string name="reader_enhancement_mode">Enhance images</string>
     <string name="reader_enhancement_none">Off</string>
-    <string name="reader_enhancement_live">On this device</string>
-    <string name="reader_enhancement_remote">On my server</string>
+    <string name="reader_enhancement_live">On the device</string>
+    <string name="reader_enhancement_remote">On a server</string>
     <string name="reader_model">Model</string>
     <string name="reader_denoise_level">Noise reduction</string>
     <string name="reader_none">None</string>
@@ -547,7 +547,7 @@
     <string name="upscale_page_skipped">Skipped (too large)</string>
     <string name="upscale_page_not_requested">Not requested: it comes before where you started reading</string>
     <string name="pref_show_download_notch">Download marker on the page slider</string>
-    <string name="pref_show_upscale_notch">Enhancement marker on the page slider</string>
+    <string name="pref_show_upscale_notch">Enhancement strip on the page slider</string>
     <string name="upscaling_chapter_progress">Chapter progress</string>
     <string name="upscaling_page_number">Page %1$d</string>
     <string name="upscaling_page_number_variant">Page %1$d (%2$s)</string>
@@ -854,7 +854,7 @@
     <string name="upscale_setup_collapsed">Collapsed</string>
     <string name="upscale_setup_test_upscale_ok">Test image enhanced in %1$d ms (%2$d × %3$d)</string>
     <string name="upscale_first_run_title">Turn on image enhancement</string>
-    <string name="upscale_first_run_intro">Choose where pages are enhanced. You can change it later in Settings › Image enhancement.</string>
+    <string name="upscale_first_run_intro">Choose where pages are processed. You can change it later in Settings.</string>
     <string name="upscale_first_run_device">This device</string>
     <string name="upscale_first_run_vulkan_yes">GPU enhancement (Vulkan): available</string>
     <string name="upscale_first_run_vulkan_no">GPU enhancement (Vulkan): not available</string>
@@ -922,12 +922,12 @@
     <string name="reader_pref_webtoon_smart_scale_gaps">Also apply smart scale to the vertical strip with gaps</string>
     <!-- R3.3: Settings tree, 11 root entries -->
     <string name="settings_root_browse">Explore and sources</string>
-    <string name="settings_root_browse_summary">Sources, extensions, suggestions and adult content</string>
+    <string name="settings_root_browse_summary">Sources, extensions, suggestions, adult content</string>
     <string name="settings_root_tracking">Tracking and services</string>
     <string name="settings_root_tracking_summary">Trackers and Discord</string>
     <string name="settings_root_data">Data and backups</string>
     <string name="settings_root_data_summary">Backup, restore, sync and storage usage</string>
-    <string name="settings_root_downloads_summary">Location, automatic downloads, schedule and quota</string>
+    <string name="settings_root_downloads_summary">Location, quota, limits and schedule</string>
     <string name="settings_browse_sources">Sources and extensions</string>
     <string name="settings_browse_sources_summary">Source groups, catalog and extension repositories</string>
     <string name="settings_browse_enhancements">Source enhancements</string>
@@ -1047,4 +1047,39 @@
     <string name="sync_webdav_folder">WebDAV folder</string>
     <string name="sync_webdav_folder_summary">Sync data is kept in this folder on the server</string>
     <string name="history_filter_outside_library">Not in library</string>
+    <!-- fix/fidelity-settings: design fidelity batch B (F-11, F-12, F-13, F-26, F-27, F-28, F-32) -->
+    <string name="upscale_status_off">Enhancement off</string>
+    <string name="upscale_status_off_hint">Choose a mode to enhance pages while you read.</string>
+    <string name="upscale_status_no_server">No server</string>
+    <string name="upscale_status_testing">Testing…</string>
+    <string name="upscale_status_connected">Connected</string>
+    <string name="upscale_status_connected_detail">%1$s · responds in %2$d ms</string>
+    <string name="upscale_status_connected_detail_no_model">Responds in %1$d ms</string>
+    <string name="upscale_status_not_ready">Not ready</string>
+    <string name="upscale_status_offline">No connection</string>
+    <string name="upscale_status_error">Server error</string>
+    <string name="upscale_setup_preload_title">Pages ahead</string>
+    <string name="upscale_first_run_info">While pages are enhanced you\'ll see an indicator with the progress. The original page shows first.</string>
+    <string name="upscale_first_run_configure">Set up</string>
+    <string name="upscale_first_run_recommended_line">Recommended on this device: %1$s performance.</string>
+    <string name="settings_root_appearance_state">Theme %1$s · %2$s</string>
+    <string name="settings_root_library_summary">Categories, updates and gestures</string>
+    <string name="settings_root_reader_state">%1$s by default</string>
+    <string name="settings_root_tracking_none">No accounts connected</string>
+    <string name="settings_root_backup_last">Last backup: %1$s</string>
+    <string name="settings_root_backup_today">today, %1$s</string>
+    <string name="settings_root_backup_yesterday">yesterday, %1$s</string>
+    <string name="settings_root_security_lock_on">Lock on</string>
+    <string name="settings_root_security_lock_off">Lock off</string>
+    <string name="settings_root_advanced_summary">Network, maintenance, danger zone</string>
+    <string name="reader_settings_page_mode_summary">Starting rotation, skip read or filtered chapters</string>
+    <string name="reader_settings_page_paged_summary">Scale, zoom, double page, tap zones</string>
+    <string name="reader_settings_page_webtoon_summary">Margin, cropping, zoom, gaps</string>
+    <string name="reader_settings_page_controls_summary">Page slider, volume keys, menu buttons</string>
+    <string name="reader_settings_page_display_summary">Background, fullscreen, page number, e-ink</string>
+    <string name="reader_settings_page_loading_summary">Pages ahead, threads, cache size</string>
+    <string name="onboarding_step_theme_title">Theme</string>
+    <string name="onboarding_step_theme_description">Choose how %1$s looks. You can change it later in Settings › Appearance.</string>
+    <string name="source_preset_exists">A group with this name already exists</string>
+    <string name="source_preset_invalid_name">That group name is not valid</string>
 </resources>

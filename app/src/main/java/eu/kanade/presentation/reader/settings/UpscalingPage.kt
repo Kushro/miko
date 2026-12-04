@@ -1,13 +1,16 @@
 package eu.kanade.presentation.reader.settings
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.FilterChip
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
@@ -17,7 +20,7 @@ import eu.kanade.tachiyomi.util.waifu2x.UpscaleIndicatorStyle
 import tachiyomi.i18n.miko.MKMR
 import tachiyomi.presentation.core.components.CheckboxItem
 import tachiyomi.presentation.core.components.HeadingItem
-import tachiyomi.presentation.core.components.SettingsChipRow
+import tachiyomi.presentation.core.components.RadioItem
 import tachiyomi.presentation.core.components.SettingsItemsPaddings
 import tachiyomi.presentation.core.components.SliderItem
 import tachiyomi.presentation.core.i18n.stringResource
@@ -65,47 +68,77 @@ internal fun UpscalingPage(screenModel: ReaderSettingsScreenModel) {
 internal fun OverlaySettings(preferences: ReaderPreferences) {
     HeadingItem(stringResource(MKMR.strings.upscaling_overlay_settings))
 
-    // MIKO --> R2.3: one indicator in two styles instead of the four variants A–D
+    // MIKO --> F-11: one indicator in two styles (R2.3). Three options are a connected group and
+    // the four corners a radio list (DESIGN-target "Elección única": FilterChip is for
+    // multi-select), beside a preview of the indicator where and how it will appear.
     val indicatorStyle by preferences.upscaleIndicator().collectAsState()
-    SettingsChipRow(MKMR.strings.upscaling_overlay_type) {
-        listOf(
-            UpscaleIndicatorStyle.OFF to stringResource(MKMR.strings.upscaling_overlay_type_off),
-            UpscaleIndicatorStyle.COMPACT to stringResource(MKMR.strings.upscale_indicator_style_compact),
-            UpscaleIndicatorStyle.DETAILED to stringResource(MKMR.strings.upscale_indicator_style_detailed),
-        ).forEach { (value, label) ->
-            FilterChip(
-                selected = indicatorStyle == value,
-                onClick = { preferences.upscaleIndicator().set(value) },
-                label = { Text(label) },
-            )
-        }
-    }
+    ChoiceLabel(stringResource(MKMR.strings.upscaling_overlay_type))
+    ConnectedChoiceRow(
+        options = listOf(
+            ChoiceOption(UpscaleIndicatorStyle.OFF, stringResource(MKMR.strings.upscaling_overlay_type_off)),
+            ChoiceOption(UpscaleIndicatorStyle.COMPACT, stringResource(MKMR.strings.upscale_indicator_style_compact)),
+            ChoiceOption(UpscaleIndicatorStyle.DETAILED, stringResource(MKMR.strings.upscale_indicator_style_detailed)),
+        ),
+        selected = indicatorStyle,
+        onSelect = { preferences.upscaleIndicator().set(it) },
+        modifier = Modifier.padding(horizontal = SettingsItemsPaddings.Horizontal, vertical = 4.dp),
+    )
 
     if (indicatorStyle == UpscaleIndicatorStyle.OFF) return
-    // MIKO <--
 
     val overlayPosition by preferences.enhancementOverlayPosition().collectAsState()
-    SettingsChipRow(MKMR.strings.upscaling_overlay_position) {
-        listOf(
-            0 to stringResource(MKMR.strings.upscaling_overlay_position_bottom_start),
-            1 to stringResource(MKMR.strings.upscaling_overlay_position_bottom_end),
-            2 to stringResource(MKMR.strings.upscaling_overlay_position_top_start),
-            3 to stringResource(MKMR.strings.upscaling_overlay_position_top_end),
-        ).forEach { (value, label) ->
-            FilterChip(
-                selected = overlayPosition == value,
-                onClick = { preferences.enhancementOverlayPosition().set(value) },
-                label = { Text(label) },
-            )
-        }
-    }
-
     val overlayOpacity by preferences.enhancementOverlayOpacity().collectAsState()
+    ChoiceLabel(stringResource(MKMR.strings.upscaling_overlay_position))
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(end = SettingsItemsPaddings.Horizontal),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .selectableGroup(),
+        ) {
+            listOf(
+                0 to stringResource(MKMR.strings.upscaling_overlay_position_bottom_start),
+                1 to stringResource(MKMR.strings.upscaling_overlay_position_bottom_end),
+                2 to stringResource(MKMR.strings.upscaling_overlay_position_top_start),
+                3 to stringResource(MKMR.strings.upscaling_overlay_position_top_end),
+            ).forEach { (value, label) ->
+                RadioItem(
+                    label = label,
+                    selected = overlayPosition == value,
+                    onClick = { preferences.enhancementOverlayPosition().set(value) },
+                )
+            }
+        }
+        UpscaleIndicatorPreview(
+            style = indicatorStyle,
+            position = overlayPosition,
+            opacityPct = overlayOpacity,
+        )
+    }
+    // MIKO <--
+
     SliderItem(
         value = overlayOpacity,
         valueRange = 10..100,
         label = stringResource(MKMR.strings.upscaling_overlay_opacity),
         valueString = "$overlayOpacity%",
         onChange = { preferences.enhancementOverlayOpacity().set(it) },
+    )
+}
+
+@Composable
+private fun ChoiceLabel(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelLarge,
+        modifier = Modifier.padding(
+            start = SettingsItemsPaddings.Horizontal,
+            end = SettingsItemsPaddings.Horizontal,
+            top = 8.dp,
+        ),
     )
 }

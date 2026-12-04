@@ -427,9 +427,9 @@
     <string name="reader_image_enhancement">Mejora de imagen</string>
     <string name="reader_image_enhancement_toast">Mejora de imagen: %1$s</string>
     <string name="reader_enhancement_mode">Mejorar imágenes</string>
-    <string name="reader_enhancement_none">No mejorar</string>
-    <string name="reader_enhancement_live">En este dispositivo</string>
-    <string name="reader_enhancement_remote">En mi servidor</string>
+    <string name="reader_enhancement_none">Desactivada</string>
+    <string name="reader_enhancement_live">En el dispositivo</string>
+    <string name="reader_enhancement_remote">En un servidor</string>
     <string name="reader_model">Modelo</string>
     <string name="reader_denoise_level">Reducción de ruido</string>
     <string name="reader_none">Ninguna</string>
@@ -547,7 +547,7 @@
     <string name="upscale_page_skipped">Omitida (demasiado grande)</string>
     <string name="upscale_page_not_requested">Sin pedir: está antes de donde empezaste a leer</string>
     <string name="pref_show_download_notch">Marcador de descarga en la barra de páginas</string>
-    <string name="pref_show_upscale_notch">Marca de mejora en la barra de páginas</string>
+    <string name="pref_show_upscale_notch">Franja de mejora en la barra de páginas</string>
     <string name="upscaling_chapter_progress">Progreso del capítulo</string>
     <string name="upscaling_page_number">Página %1$d</string>
     <string name="upscaling_page_number_variant">Página %1$d (%2$s)</string>
@@ -854,7 +854,7 @@
     <string name="upscale_setup_collapsed">Plegado</string>
     <string name="upscale_setup_test_upscale_ok">Imagen de prueba mejorada en %1$d ms (%2$d × %3$d)</string>
     <string name="upscale_first_run_title">Activar mejora de imagen</string>
-    <string name="upscale_first_run_intro">Elige dónde se mejoran las páginas. Puedes cambiarlo después en Ajustes › Mejora de imagen.</string>
+    <string name="upscale_first_run_intro">Elige dónde se procesan las páginas. Puedes cambiarlo después en Ajustes.</string>
     <string name="upscale_first_run_device">Este dispositivo</string>
     <string name="upscale_first_run_vulkan_yes">Mejora con la GPU (Vulkan): disponible</string>
     <string name="upscale_first_run_vulkan_no">Mejora con la GPU (Vulkan): no disponible</string>
@@ -922,12 +922,12 @@
     <string name="reader_pref_webtoon_smart_scale_gaps">Aplicar también el ajuste inteligente a la tira vertical discontinua</string>
     <!-- R3.3: Settings tree, 11 root entries -->
     <string name="settings_root_browse">Explorar y fuentes</string>
-    <string name="settings_root_browse_summary">Fuentes, extensiones, sugerencias y contenido +18</string>
+    <string name="settings_root_browse_summary">Fuentes, extensiones, sugerencias, contenido +18</string>
     <string name="settings_root_tracking">Seguimiento y servicios</string>
     <string name="settings_root_tracking_summary">Rastreadores y Discord</string>
     <string name="settings_root_data">Datos y copias</string>
     <string name="settings_root_data_summary">Copia de seguridad, restauración, sincronización y espacio usado</string>
-    <string name="settings_root_downloads_summary">Ubicación, descargas automáticas, horario y cuota</string>
+    <string name="settings_root_downloads_summary">Ubicación, cuota, límites y horario</string>
     <string name="settings_browse_sources">Fuentes y extensiones</string>
     <string name="settings_browse_sources_summary">Grupos de fuentes, catálogo y repositorios de extensiones</string>
     <string name="settings_browse_enhancements">Mejoras de fuentes</string>
@@ -1047,4 +1047,39 @@
     <string name="sync_webdav_folder">Carpeta WebDAV</string>
     <string name="sync_webdav_folder_summary">Los datos de sincronización se guardan en esta carpeta del servidor</string>
     <string name="history_filter_outside_library">Fuera de la biblioteca</string>
+    <!-- fix/fidelity-settings: design fidelity batch B (F-11, F-12, F-13, F-26, F-27, F-28, F-32) -->
+    <string name="upscale_status_off">Mejora desactivada</string>
+    <string name="upscale_status_off_hint">Elige un modo para mejorar las páginas mientras lees.</string>
+    <string name="upscale_status_no_server">Sin servidor</string>
+    <string name="upscale_status_testing">Probando…</string>
+    <string name="upscale_status_connected">Conectado</string>
+    <string name="upscale_status_connected_detail">%1$s · responde en %2$d ms</string>
+    <string name="upscale_status_connected_detail_no_model">Responde en %1$d ms</string>
+    <string name="upscale_status_not_ready">No está listo</string>
+    <string name="upscale_status_offline">Sin conexión</string>
+    <string name="upscale_status_error">Error del servidor</string>
+    <string name="upscale_setup_preload_title">Páginas por adelantado</string>
+    <string name="upscale_first_run_info">Mientras se mejora verás un indicador con el progreso. La página original se muestra primero.</string>
+    <string name="upscale_first_run_configure">Configurar</string>
+    <string name="upscale_first_run_recommended_line">Recomendado en este dispositivo: rendimiento %1$s.</string>
+    <string name="settings_root_appearance_state">Tema %1$s · %2$s</string>
+    <string name="settings_root_library_summary">Categorías, actualización y gestos</string>
+    <string name="settings_root_reader_state">%1$s por defecto</string>
+    <string name="settings_root_tracking_none">Sin cuentas conectadas</string>
+    <string name="settings_root_backup_last">Última copia: %1$s</string>
+    <string name="settings_root_backup_today">hoy, %1$s</string>
+    <string name="settings_root_backup_yesterday">ayer, %1$s</string>
+    <string name="settings_root_security_lock_on">Bloqueo activado</string>
+    <string name="settings_root_security_lock_off">Bloqueo desactivado</string>
+    <string name="settings_root_advanced_summary">Red, mantenimiento, zona de riesgo</string>
+    <string name="reader_settings_page_mode_summary">Rotación inicial, saltar capítulos leídos o filtrados</string>
+    <string name="reader_settings_page_paged_summary">Escala, zoom, página doble, zonas de toque</string>
+    <string name="reader_settings_page_webtoon_summary">Margen, recorte, zoom, separación</string>
+    <string name="reader_settings_page_controls_summary">Barra de páginas, teclas de volumen, botones del menú</string>
+    <string name="reader_settings_page_display_summary">Fondo, pantalla completa, número de página, tinta electrónica</string>
+    <string name="reader_settings_page_loading_summary">Páginas por adelantado, hilos, tamaño de caché</string>
+    <string name="onboarding_step_theme_title">Tema</string>
+    <string name="onboarding_step_theme_description">Elige cómo se ve %1$s. Puedes cambiarlo más tarde en Ajustes › Apariencia.</string>
+    <string name="source_preset_exists">Ya hay un grupo con este nombre</string>
+    <string name="source_preset_invalid_name">Ese nombre de grupo no es válido</string>
 </resources>

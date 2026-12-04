@@ -1,8 +1,26 @@
 package eu.kanade.presentation.more.settings.screen.reader
 
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.outlined.AutoStories
+import androidx.compose.material.icons.outlined.Brightness6
+import androidx.compose.material.icons.outlined.Cached
+import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.ScreenRotation
+import androidx.compose.material.icons.outlined.TouchApp
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.ViewDay
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.dp
 import cafe.adriel.voyager.core.screen.ScreenKey
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
@@ -15,6 +33,7 @@ import eu.kanade.presentation.more.settings.screen.reader.ReaderSettingsPartitio
 import eu.kanade.presentation.more.settings.screen.reader.ReaderSettingsPartition.Slot
 import eu.kanade.presentation.more.settings.screen.reader.ReaderSettingsPartition.SourceGroup
 import eu.kanade.presentation.more.settings.screen.upscaleSettingsSummary
+import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -41,6 +60,32 @@ val ReaderSettingsPage.titleRes: StringResource
         ReaderSettingsPage.LOADING -> MKMR.strings.reader_settings_page_loading
         ReaderSettingsPage.OTHERS -> MKMR.strings.reader_settings_page_others
     }
+
+// MIKO --> F-26 (mockup 18): the cover's icon and line for each page.
+val ReaderSettingsPage.icon: ImageVector
+    get() = when (this) {
+        ReaderSettingsPage.COVER -> Icons.AutoMirrored.Outlined.MenuBook
+        ReaderSettingsPage.MODE -> Icons.Outlined.ScreenRotation
+        ReaderSettingsPage.PAGED -> Icons.Outlined.AutoStories
+        ReaderSettingsPage.WEBTOON -> Icons.Outlined.ViewDay
+        ReaderSettingsPage.CONTROLS -> Icons.Outlined.TouchApp
+        ReaderSettingsPage.DISPLAY -> Icons.Outlined.Brightness6
+        ReaderSettingsPage.LOADING -> Icons.Outlined.Cached
+        ReaderSettingsPage.OTHERS -> Icons.Outlined.Tune
+    }
+
+/** What the page holds, as the mockup says it; null shows the page's first row titles instead. */
+val ReaderSettingsPage.summaryRes: StringResource?
+    get() = when (this) {
+        ReaderSettingsPage.MODE -> MKMR.strings.reader_settings_page_mode_summary
+        ReaderSettingsPage.PAGED -> MKMR.strings.reader_settings_page_paged_summary
+        ReaderSettingsPage.WEBTOON -> MKMR.strings.reader_settings_page_webtoon_summary
+        ReaderSettingsPage.CONTROLS -> MKMR.strings.reader_settings_page_controls_summary
+        ReaderSettingsPage.DISPLAY -> MKMR.strings.reader_settings_page_display_summary
+        ReaderSettingsPage.LOADING -> MKMR.strings.reader_settings_page_loading_summary
+        ReaderSettingsPage.COVER, ReaderSettingsPage.OTHERS -> null
+    }
+// MIKO <--
 
 /** Every reader settings screen, cover first; the list R3.4 adds to the search index. */
 val readerSettingsSearchScreens: List<SearchableSettings>
@@ -160,21 +205,26 @@ object ReaderSettingsCoverScreen : SearchableSettings {
     override fun getPreferences(): List<Preference> {
         val navigator = LocalNavigator.currentOrThrow
         val pages = readerSettingsPages()
-        val direct = pages[ReaderSettingsPage.COVER].orEmpty().flatMap { it.items }
+        // MIKO --> F-26 (mockup 18): icons, a fixed line saying what each page holds, and dividers
+        // around the subpages.
+        val direct = pages[ReaderSettingsPage.COVER].orEmpty().flatMap { it.items }.map { it.withCoverIcon() }
 
         val subpageRows = ReaderSettingsPage.SUBPAGES.map { page ->
-            Preference.PreferenceItem.TextPreference(
+            coverRow(
                 title = stringResource(page.titleRes),
-                subtitle = previewOf(pages[page].orEmpty(), extraTitles = extraTitles(page)),
+                subtitle = page.summaryRes?.let { stringResource(it) }
+                    ?: previewOf(pages[page].orEmpty()),
+                icon = page.icon,
                 onClick = { navigator.push(ReaderSettingsSubpageScreen(page)) },
             )
         }
         val others = pages[ReaderSettingsPage.OTHERS].orEmpty()
         val othersRow = if (others.isNotEmpty()) {
             listOf(
-                Preference.PreferenceItem.TextPreference(
+                coverRow(
                     title = stringResource(ReaderSettingsPage.OTHERS.titleRes),
-                    subtitle = previewOf(others, extraTitles = emptyList()),
+                    subtitle = previewOf(others),
+                    icon = ReaderSettingsPage.OTHERS.icon,
                     onClick = { navigator.push(ReaderSettingsSubpageScreen(ReaderSettingsPage.OTHERS)) },
                 ),
             )
@@ -182,28 +232,60 @@ object ReaderSettingsCoverScreen : SearchableSettings {
             emptyList()
         }
 
-        return direct + subpageRows + othersRow + listOf(
-            Preference.PreferenceItem.TextPreference(
+        return direct + coverDivider() + subpageRows + othersRow + coverDivider() + listOf(
+            coverRow(
                 title = stringResource(MKMR.strings.upscaling_hub_title),
                 subtitle = upscaleSettingsSummary(),
+                icon = Icons.Outlined.Image,
                 onClick = { navigator.push(UpscalingHubScreen()) },
             ),
         )
+        // MIKO <--
     }
 
     /** "Tap zones, Scale type, Crop borders…": the first rows of the page, so it says what is inside. */
-    private fun previewOf(sections: List<Section<ReaderSettingsItem>>, extraTitles: List<String>): String {
-        val titles = sections.flatMap { it.items }.map { it.title }.filter { it.isNotBlank() } + extraTitles
+    private fun previewOf(sections: List<Section<ReaderSettingsItem>>): String {
+        val titles = sections.flatMap { it.items }.map { it.title }.filter { it.isNotBlank() }
         val shown = titles.distinct().take(PREVIEW_ROWS)
         return shown.joinToString(", ") + if (titles.size > shown.size) "…" else ""
     }
 
-    @Composable
-    private fun extraTitles(page: ReaderSettingsPage): List<String> = when (page) {
-        ReaderSettingsPage.WEBTOON -> listOf(stringResource(SYMR.strings.pref_smooth_scroll))
-        ReaderSettingsPage.DISPLAY -> listOf(stringResource(MKMR.strings.pref_show_download_notch))
-        else -> emptyList()
+    // MIKO --> F-26: the cover's rows draw an icon and a chevron, which TextPreference can't.
+    // The title stays on the CustomPreference, so the settings search still finds the row.
+    private fun coverRow(title: String, subtitle: String, icon: ImageVector, onClick: () -> Unit) =
+        Preference.PreferenceItem.CustomPreference(title = title) {
+            TextPreferenceWidget(
+                title = title,
+                subtitle = subtitle,
+                icon = icon,
+                iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
+                widget = {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                },
+                onPreferenceClick = onClick,
+            )
+        }
+
+    /** A full-width divider; an empty title keeps it out of the settings search. */
+    private fun coverDivider() = listOf(
+        Preference.PreferenceItem.CustomPreference(title = "") {
+            HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+        },
+    )
+
+    /** "Default reading mode" with the book icon of mockup 18; other direct rows stay as they are. */
+    private fun ReaderSettingsItem.withCoverIcon(): ReaderSettingsItem = when (this) {
+        is Preference.PreferenceItem.ListPreference<*> -> {
+            @Suppress("UNCHECKED_CAST")
+            (this as Preference.PreferenceItem.ListPreference<Any>).copy(icon = Icons.AutoMirrored.Outlined.MenuBook)
+        }
+        else -> this
     }
+    // MIKO <--
 
     private const val PREVIEW_ROWS = 3
 }

@@ -4,7 +4,7 @@
 
 Elige el esquema de colores en **Ajustes → Apariencia**. Las instalaciones nuevas empiezan en
 **Original**, el rojo de Miko; **Dinámico** (colores del fondo de pantalla) está a un toque ahí
-y en el primer paso de la bienvenida. Si instalaste Miko antes de este cambio y nunca elegiste
+y en el primer paso de la bienvenida (titulado **Tema**, bajo la marca torii de Miko). Si instalaste Miko antes de este cambio y nunca elegiste
 un esquema, sigues en **Dinámico**: no cambia nada sin que lo pidas.
 
 ## Qué significa cada color

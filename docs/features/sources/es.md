@@ -66,7 +66,12 @@ otro título para seleccionar el tramo".
 
 Desde la fase 4c los presets se llaman **grupos de fuentes** en pantalla (propuesta §3.11):
 "Grupos de fuentes", "Nuevo grupo", "Añadir al grupo…", "Grupo: …" (`MKMR.source_presets`,
-`source_preset_*`, `source_group_add_to`, plural `num_source_groups`). El botón de la pantalla de
+`source_preset_*`, `source_group_add_to`, plural `num_source_groups`). Los diálogos de crear y
+renombrar dicen "Ya hay un grupo con este nombre" (`source_preset_exists`, por `alreadyExistsError`,
+que `CategoryRenameDialog` también acepta desde F-32) y un nombre no válido muestra
+`source_preset_invalid_name`, así que "categoría" ya no aparece en la pantalla de grupos. El diálogo
+"Añadir a un grupo nuevo…" del menú de Fuentes (`SourcesTab.kt`) aún no pasa `alreadyExistsError`.
+El botón de la pantalla de
 grupos también dice "Nuevo grupo" (`CategoryFloatingActionButton(text = …)`; las categorías de la
 biblioteca siguen con "Añadir"), y las cabeceras de Fuentes cuentan con el plural
 `sources_header_count` ("1 fuente", "2 fuentes"). El código, las claves y la

@@ -195,4 +195,9 @@
         <item quantity="one">%1$d fuente</item>
         <item quantity="other">%1$d fuentes</item>
     </plurals>
+    <!-- fix/fidelity-settings: design fidelity batch B (F-26) -->
+    <plurals name="settings_root_tracking_accounts">
+        <item quantity="one">%1$d cuenta conectada</item>
+        <item quantity="other">%1$d cuentas conectadas</item>
+    </plurals>
 </resources>

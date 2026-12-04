@@ -13,10 +13,12 @@ chapter while retaining reading progress for hidden duplicates.
 Open **Settings › Image enhancement** (its row says the mode, and the server address when one is
 used). The sections keep their order; whatever a mode adds appears below the mode control:
 
-1. **Status**: the mode and, for a server, what the last test found ("On my server ·
-   connected"), with **Test** and **See progress**.
-2. **Mode**: Off, On this device or On my server, with what it costs underneath. Without Vulkan,
-   "On this device" is disabled and the screen says why (unless you already use it).
+1. **Status**: always shown. An icon, one word and a line: "Connected" with the model and the
+   response time, "No connection" or "Server error" with the reason, "No server", "Testing…",
+   "On the device", or "Enhancement off". The **History** link on the right opens the history;
+   while a chapter or a download is being enhanced the card adds its counts and **See progress**.
+2. **Mode**: Off, On the device or On a server, with what it costs underneath. Without Vulkan,
+   "On the device" is disabled and the screen says why (unless you already use it).
 3. **Server** (server mode): **Address** and **Port**, then **Save and test**. Nothing is saved
    while you type. An empty address, spaces, an invalid address or a port outside 1–65535 is
    explained under the field and not saved. Pasting `http://192.168.1.20:8282/` fills both
@@ -33,18 +35,23 @@ used). The sections keep their order; whatever a mode adds appears below the mod
    time or in batches).
 5. **On this device** (on-device mode): model, denoise, scale, GPU use (the one recommended for
    this device is marked) and maximum size.
-6. **While you read**: the progress indicator, the strip on the page slider, and the pages read
-   ahead (edited in Settings › Reader).
+6. **While you read**: the progress indicator (Off, Compact or Detailed as one connected
+   control; its corner as a list of four, next to a small preview of a page with the indicator in
+   that corner and at the chosen opacity; then the opacity), the **Enhancement strip on the page
+   slider**, and **Pages ahead** with its number (edited in Settings › Reader).
 7. **When downloading**: "Only enhance when downloading" and what it changes.
 8. **Storage**: cache size, its limit (a list) and **Clear cache**, which says how many files and
    megabytes go.
 9. **History** and **Diagnostics** (folded): the 30-day totals, the server's uptime, requests and
    model, and a test enhancement.
 
-The first time you tap the reader's enhancement button, a sheet explains the two modes, what
-this device can do (Vulkan, memory, heat, the recommended GPU use) and, for a server, shows the
-same address fields and test. Nothing turns on until you pick a mode and tap **Turn on**; **Not
-now** changes nothing. It appears once, and never to anyone who had already turned enhancement
+The first time you tap the reader's enhancement button, a sheet explains the two modes with
+their cost; the on-device line adds what this device suggests ("Recommended on this device:
+Balanced performance.", a low-memory or heat warning) or why it can't be used. An info line says
+"While pages are enhanced you'll see an indicator with the progress. The original page shows
+first." Nothing turns on until you pick a mode and tap **Set up**, which turns that mode on and
+opens Settings › Image enhancement over the reader (back returns to the page), where the server
+is entered and tested; **Not now** changes nothing. It appears once, and never to anyone who had already turned enhancement
 on or off.
 
 ## See enhancement progress while reading
@@ -592,7 +599,21 @@ references in `init()`, which already run inside `withIOContext`.
   in server mode it shows `UpscaleServerSection` with its own `UpscaleServerForm`, and picking
   "On this device" applies `UpscaleDeviceRules.applyFirstActivationDefaults` like the screen does.
   The cover's link to the screen shows `upscaleSettingsSummary()`; the screen's preload row opens
-  the "Loading and cache" subpage.
+  the "Loading and cache" subpage. The cover's rows carry an icon and a fixed line per page
+  (`ReaderSettingsPage.icon` / `summaryRes`, mockup 18; see [Settings](../settings/en.md)).
+- **Fidelity pass (F-11, F-12, F-13).** The screen's status card is `StatusCard` +
+  `statusHeadline` in `UpscalingHubScreen.kt` (always shown, DECIDED D-02); it reuses
+  `serverTestText` for failure details. The indicator options (`OverlaySettings` in
+  `UpscalingPage.kt`) use `ConnectedChoiceRow` for the style and `RadioItem`s for the corner;
+  `UpscaleIndicatorPreview.kt` draws the preview at thumbnail scale (text sized in dp so it is a
+  picture at any font scale, decorative for TalkBack). It copies the shape of `UpscaleIndicator`'s
+  pill and panel rather than calling them: those are private to the reader file; exposing a
+  `UpscaleIndicatorContent(state, style, opacity)` there would let the preview share them. The
+  first-run sheet (`UpscaleFirstRunSheet.kt`) no longer embeds the server form: **Set up** writes
+  the mode (with `applyFirstActivationDefaults` for on-device, as before) and starts
+  `ReaderSettingsActivity.newIntent(context, enhancement = true)`. The mode labels are the values
+  of `reader_enhancement_*` ("Desactivada / En el dispositivo / En un servidor"), so the reader
+  sheet, the cover dialog and the first-run sheet use them too.
 - **Merge check.** When upstream adds a reader option to `ReadingModePage`,
   `GeneralSettingsPage` or `ColorFilterPage`, it reaches Settings › Reader by itself (through
   the partition) but not the quick sheet; compare those three pages on every merge.
