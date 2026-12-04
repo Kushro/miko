@@ -22,6 +22,7 @@ import eu.kanade.tachiyomi.util.waifu2x.progress.SkipReason
 import eu.kanade.tachiyomi.util.waifu2x.progress.UpscaleFailureCapture
 import eu.kanade.tachiyomi.util.waifu2x.progress.UpscaleProgressStore
 import eu.kanade.tachiyomi.util.waifu2x.progress.UpscaleResult
+import eu.kanade.tachiyomi.util.waifu2x.progress.UpscaleTrafficTarget
 import eu.kanade.tachiyomi.util.waifu2x.progress.classifyUpscaleFailure
 import eu.kanade.tachiyomi.util.waifu2x.schedule.UpscaleProtection
 import eu.kanade.tachiyomi.util.waifu2x.schedule.UpscaleSchedule
@@ -525,6 +526,8 @@ object ImageEnhancer {
         // MIKO -->
         batch.forEach { req -> progressStore.onPageStarted(req.chapterId, req.pageIndex) }
         val capture = UpscaleFailureCapture()
+        // F-34: a batch's bytes count for its first page's chapter (a batch is one chapter's pages)
+        val traffic = UpscaleTrafficTarget(first.chapterId)
         // A page the server answered without an image: the cause the upscaler recorded, if any.
         fun failed(req: EnhanceRequest) = progressStore.onPageResult(
             req.chapterId,
@@ -570,7 +573,7 @@ object ImageEnhancer {
             if (urlReqs.isNotEmpty()) {
                 val fallbackByteReqs = mutableListOf<Pair<EnhanceRequest, ByteArray>>()
                 // MIKO --> withContext(capture): the upscaler records why a request failed
-                withContext(capture) {
+                withContext(capture + traffic) {
                     RemoteUpscaler.streamBatchUrl(urlReqs.map { it.data as String }, host, port, sourceHeaders) { i, image ->
                         val req = urlReqs[i]
                         if (image != null) {
@@ -590,7 +593,7 @@ object ImageEnhancer {
                 }
                 if (fallbackByteReqs.isNotEmpty()) {
                     logcat(LogPriority.WARN) { "ImageEnhancer: ${fallbackByteReqs.size} URL item(s) failed server-side download, retrying with bytes" }
-                    withContext(capture) {
+                    withContext(capture + traffic) {
                         RemoteUpscaler.streamBatch(fallbackByteReqs.map { it.second }, host, port) { i, image ->
                             if (image != null) onResult(fallbackByteReqs[i].first, image) else failed(fallbackByteReqs[i].first)
                         }
@@ -613,7 +616,7 @@ object ImageEnhancer {
                     }
                 }
                 if (sent.isNotEmpty()) {
-                    withContext(capture) {
+                    withContext(capture + traffic) {
                         RemoteUpscaler.streamBatch(sent.map { images[it] }, host, port) { i, image ->
                             val req = byteReqs[sent[i]]
                             if (image != null) onResult(req, image) else failed(req)

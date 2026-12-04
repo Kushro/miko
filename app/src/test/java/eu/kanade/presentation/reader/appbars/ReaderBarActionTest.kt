@@ -1,12 +1,15 @@
 package eu.kanade.presentation.reader.appbars
 
+import eu.kanade.tachiyomi.ui.reader.setting.MIKO_READER_BUTTONS_DEFAULTS
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderBottomButton
 import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * MIKO — §2.5.2: the bottom bar labels its buttons only when five or fewer are drawn.
+ * MIKO — §2.5.2 / batch K: the bottom bar labels its buttons whenever each one gets 64 dp.
  */
 class ReaderBarActionTest {
 
@@ -16,8 +19,11 @@ class ReaderBarActionTest {
         hasWebView: Boolean = true,
         dualPageSplit: Boolean = false,
         doublePages: Boolean = false,
+        enhance: Boolean = true,
     ) = readerBottomBarButtonCount(
-        enabledButtons = buttons.map { it.value }.toSet(),
+        // The enhancement button is shown by default (its own preference, F-15).
+        enabledButtons = buttons.map { it.value }.toSet() +
+            listOfNotNull(ReaderBottomButton.ImageEnhancement.value.takeIf { enhance }),
         hasWebView = hasWebView,
         hasBrowser = true,
         hasShare = true,
@@ -27,8 +33,13 @@ class ReaderBarActionTest {
     )
 
     @Test
-    fun `enhancement and settings are always there`() {
+    fun `enhancement and settings are there by default`() {
         assertEquals(2, count(emptySet()))
+    }
+
+    @Test
+    fun `the enhancement button can be removed, settings stays`() {
+        assertEquals(1, count(emptySet(), enhance = false))
     }
 
     @Test
@@ -58,5 +69,25 @@ class ReaderBarActionTest {
         assertEquals(3, count(buttons))
         assertEquals(2, count(buttons, dualPageSplit = true))
         assertEquals(4, count(buttons, doublePages = true))
+    }
+
+    @Test
+    fun `Miko defaults are the four buttons of the mockup in every mode`() {
+        val defaults = ReaderBottomButton.entries.filter { it.value in MIKO_READER_BUTTONS_DEFAULTS }.toSet()
+
+        // Chapters, Web, Enhance, Settings.
+        assertEquals(4, count(defaults))
+        assertEquals(4, count(defaults, mode = ReadingMode.WEBTOON))
+        assertEquals(4, count(defaults, mode = ReadingMode.CONTINUOUS_VERTICAL))
+    }
+
+    @Test
+    fun `labels show whenever every button gets 64 dp`() {
+        // A 360 dp phone: five fit (72 dp each), six do not (60 dp).
+        assertTrue(readerBarShowsLabels(5, 360f))
+        assertFalse(readerBarShowsLabels(6, 360f))
+        // A tablet always has room.
+        assertTrue(readerBarShowsLabels(8, 800f))
+        assertTrue(readerBarShowsLabels(0, 0f))
     }
 }

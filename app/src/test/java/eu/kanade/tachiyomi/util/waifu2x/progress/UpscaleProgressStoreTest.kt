@@ -6,6 +6,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 
@@ -89,5 +92,53 @@ class UpscaleProgressStoreTest {
         onDisk = setOf(1)
         store.onPageSettled(7L, 1)
         pages()[1] shouldBe PageState.DONE
+    }
+
+    @Test
+    fun `F-34 remote traffic adds up per chapter and reaches the history counts`() {
+        open()
+        store.onTraffic(7L, sent = 1_000L, received = 4_000L)
+        store.onTraffic(7L, sent = 500L, received = 2_000L)
+        // A chapter that is not open records nothing.
+        store.onTraffic(99L, sent = 1L, received = 1L)
+
+        val entry = store.snapshot.value.chapters.getValue(7L)
+        entry.historyCounts().bytesSent shouldBe 1_500L
+        entry.historyCounts().bytesReceived shouldBe 6_000L
+        entry.historyCounts().plusTraffic(sent = 10L, received = 20L).bytesSent shouldBe 1_510L
+        store.snapshot.value.chapters.containsKey(99L) shouldBe false
+    }
+
+    @Test
+    fun `batch F an offline server is asked again and recovers without a page`() = runTest {
+        val recovering = UpscaleProgressStore(
+            scope = backgroundScope,
+            clock = { 0L },
+            cacheProbe = probe,
+            serverProbe = { true },
+        )
+        recovering.onServerState(ServerState.Offline("192.168.1.43:8282", FailCause.TIMEOUT))
+
+        advanceTimeBy(15_001L)
+        runCurrent()
+
+        recovering.snapshot.value.server shouldBe ServerState.Ok
+    }
+
+    @Test
+    fun `batch F a server still down stays offline`() = runTest {
+        val down = UpscaleProgressStore(
+            scope = backgroundScope,
+            clock = { 0L },
+            cacheProbe = probe,
+            serverProbe = { false },
+        )
+        val offline = ServerState.Offline("192.168.1.43:8282", FailCause.TIMEOUT)
+        down.onServerState(offline)
+
+        advanceTimeBy(30_001L)
+        runCurrent()
+
+        down.snapshot.value.server shouldBe offline
     }
 }

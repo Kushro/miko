@@ -7,20 +7,27 @@ import android.graphics.Color
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Cloud
+import androidx.compose.material.icons.outlined.CloudDone
+import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.HideImage
+import androidx.compose.material.icons.outlined.PhoneAndroid
+import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -31,6 +38,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -38,9 +46,12 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
@@ -64,7 +75,10 @@ import eu.kanade.presentation.reader.settings.ServerTestState
 import eu.kanade.presentation.reader.settings.SettingsInfoText
 import eu.kanade.presentation.reader.settings.UpscaleServerForm
 import eu.kanade.presentation.reader.settings.UpscaleServerSection
+import eu.kanade.presentation.reader.settings.serverTestText
+import eu.kanade.presentation.util.LocalBackPress
 import eu.kanade.presentation.util.Screen
+import eu.kanade.presentation.util.formatFileSize
 import eu.kanade.presentation.util.ioCoroutineScope
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.util.waifu2x.EnhancementMode
@@ -76,9 +90,11 @@ import eu.kanade.tachiyomi.util.waifu2x.UpscaleDeviceCapabilities
 import eu.kanade.tachiyomi.util.waifu2x.UpscaleDeviceRules
 import eu.kanade.tachiyomi.util.waifu2x.progress.DownloadEnhanceActivity
 import eu.kanade.tachiyomi.util.waifu2x.progress.DownloadUpscaleProgress
+import eu.kanade.tachiyomi.util.waifu2x.progress.ServerState
 import eu.kanade.tachiyomi.util.waifu2x.progress.UpscaleChapterSummary
 import eu.kanade.tachiyomi.util.waifu2x.progress.UpscaleProgressStore
 import eu.kanade.tachiyomi.util.waifu2x.progress.activeSummary
+import eu.kanade.tachiyomi.util.waifu2x.progress.visibleHistoryRows
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -88,17 +104,18 @@ import tachiyomi.domain.upscale.model.UpscaleHistoryStats
 import tachiyomi.domain.upscale.repository.UpscaleHistoryRepository
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.miko.MKMR
-import tachiyomi.i18n.sy.SYMR
 import tachiyomi.presentation.core.components.CheckboxItem
 import tachiyomi.presentation.core.components.RadioItem
 import tachiyomi.presentation.core.components.SettingsItemsPaddings
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.theme.mikoColors
 import tachiyomi.presentation.core.util.collectAsState
 import tachiyomi.presentation.core.util.plus
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
+import java.time.ZoneId
 
 /**
  * "Image enhancement" (MIKO R2.6, proposal 2.4.5): the one home of the enhancement settings.
@@ -114,6 +131,7 @@ class UpscalingHubScreen(
     override fun Content() {
         val context = LocalContext.current
         val navigator = LocalNavigator.currentOrThrow
+        val backPress = LocalBackPress.current
         val screenModel = rememberScreenModel { HubScreenModel(context) }
         val preferences = screenModel.preferences
 
@@ -138,7 +156,11 @@ class UpscalingHubScreen(
         val historyStats by remember {
             Injekt.get<UpscaleHistoryRepository>()
                 .subscribeRecent(UpscaleHistoryConfig.MAX_ENTRIES)
-                .map { UpscaleHistoryStats.from(it) }
+                // Batch G: the same rows the History list shows, so "Chapters" agrees with it
+                .map { rows ->
+                    val visible = visibleHistoryRows(rows, System.currentTimeMillis(), ZoneId.systemDefault())
+                    UpscaleHistoryStats.from(visible)
+                }
         }.collectAsState(UpscaleHistoryStats.EMPTY)
         // MIKO <--
 
@@ -191,7 +213,8 @@ class UpscalingHubScreen(
             topBar = { scrollBehavior ->
                 AppBar(
                     title = stringResource(MKMR.strings.upscaling_hub_title),
-                    navigateUp = navigator::pop,
+                    // Batch F (B5): opened alone from the reader, the arrow closes it like Back
+                    navigateUp = { if (navigator.canPop) navigator.pop() else backPress?.invoke() },
                     scrollBehavior = scrollBehavior,
                 )
             },
@@ -206,10 +229,11 @@ class UpscalingHubScreen(
                     StatusCard(
                         mode = enhancementMode,
                         server = serverForm.test,
+                        hostPort = with(preferences) { "${remoteUpscalerHost().get()}:${remoteUpscalerPort().get()}" },
                         summary = progressSummary,
                         downloads = downloadActivity,
-                        onTest = screenModel.serverForm::test,
                         onViewProgress = { navigator.push(UpscaleProgressScreen()) },
+                        onOpenHistory = { navigator.push(UpscaleProgressScreen(UPSCALE_PROGRESS_TAB_HISTORY)) },
                     )
                 }
                 // 2. Mode
@@ -237,7 +261,8 @@ class UpscalingHubScreen(
                         },
                         modifier = Modifier.padding(horizontal = SettingsItemsPaddings.Horizontal, vertical = 4.dp),
                     )
-                    SettingsInfoText(modeConsequence(enhancementMode))
+                    // Batch K (mockup 11): with a server the Servidor section explains itself
+                    if (enhancementMode != EnhancementMode.REMOTE) SettingsInfoText(modeConsequence(enhancementMode))
                     if (!localAvailable) SettingsInfoText(MKMR.strings.upscale_setup_mode_local_unavailable)
                 }
                 when (enhancementMode) {
@@ -245,6 +270,7 @@ class UpscalingHubScreen(
                         // 3. Server
                         item(key = "server") {
                             SectionHeader(stringResource(MKMR.strings.upscale_setup_server))
+                            // Batch G (mockup 11): the result row is shown under the fields too
                             UpscaleServerSection(form = screenModel.serverForm, addressFocus = addressFocus)
                         }
                         // 4. How pages are sent
@@ -268,19 +294,21 @@ class UpscalingHubScreen(
                     // 6. While you read
                     item(key = "reading") {
                         SectionHeader(stringResource(MKMR.strings.upscale_setup_while_reading))
+                        // Batch K (mockup 11): "Pages ahead" heads the group, the indicator after it.
+                        // The preload has its one home in Settings › Reader; here it is only shown.
+                        val preload by preferences.preloadSize().collectAsState()
+                        // F-12: the mockup's value row, "Pages ahead" over its number.
+                        ValueRow(
+                            title = stringResource(MKMR.strings.upscale_setup_preload_title),
+                            subtitle = preload.toString(),
+                            onClick = { navigator.push(ReaderSettingsSubpageScreen(ReaderSettingsPage.LOADING)) },
+                        )
+                        SettingsInfoText(MKMR.strings.upscaling_follows_page_preload)
                         OverlaySettings(preferences)
                         CheckboxItem(
                             label = stringResource(MKMR.strings.pref_show_upscale_notch),
                             pref = preferences.showUpscaleNotch(),
                         )
-                        // The preload has its one home in Settings › Reader; here it is only shown.
-                        val preload by preferences.preloadSize().collectAsState()
-                        ValueRow(
-                            title = stringResource(MKMR.strings.upscale_setup_preload, preload),
-                            subtitle = stringResource(SYMR.strings.reader_preload_amount),
-                            onClick = { navigator.push(ReaderSettingsSubpageScreen(ReaderSettingsPage.LOADING)) },
-                        )
-                        SettingsInfoText(MKMR.strings.upscaling_follows_page_preload)
                     }
                     // 7. When downloading
                     item(key = "download") {
@@ -366,75 +394,166 @@ class UpscalingHubScreen(
         }
     }
 
+    // MIKO --> F-12 (mockup 11): an icon, a one-word headline, the detail line and a "History"
+    // link. Always shown (DECIDED D-02), so choosing a mode never moves the mode control.
     @Composable
     private fun StatusCard(
         mode: Int,
         server: ServerTestState,
+        hostPort: String,
         summary: UpscaleChapterSummary?,
         downloads: List<DownloadEnhanceActivity>,
-        onTest: () -> Unit,
         onViewProgress: () -> Unit,
+        onOpenHistory: () -> Unit,
     ) {
+        val working = summary != null || downloads.isNotEmpty()
+        val status = statusHeadline(mode, server, hostPort, working)
         Card(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 8.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
         ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+            Row(
+                modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text(
-                    text = stringResource(MKMR.strings.upscale_setup_status),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Text(
-                    text = statusLine(mode, server),
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-                if (mode != EnhancementMode.NONE) {
+                if (server is ServerTestState.Testing && mode == EnhancementMode.REMOTE) {
+                    CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+                } else {
+                    Icon(
+                        imageVector = status.icon,
+                        contentDescription = null,
+                        tint = status.tint,
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
+                // One TalkBack stop for the headline and its detail; the link is its own stop.
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+                ) {
+                    Text(text = status.title, style = MaterialTheme.typography.titleMedium)
+                    if (status.detail != null) {
+                        Text(
+                            text = status.detail,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                TextButton(onClick = onOpenHistory, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(MKMR.strings.upscale_progress_tab_history))
+                }
+            }
+            // Live work (the open chapter or a download) adds its lines and a way to the progress.
+            if (mode != EnhancementMode.NONE && working) {
+                Column(
+                    modifier = Modifier.padding(start = 52.dp, end = 16.dp, bottom = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
                     ProgressLines(summary = summary, downloads = downloads)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (mode == EnhancementMode.REMOTE) {
-                            OutlinedButton(
-                                onClick = onTest,
-                                enabled = server !is ServerTestState.Testing,
-                                modifier = Modifier.heightIn(min = 48.dp),
-                            ) {
-                                Text(stringResource(MKMR.strings.upscale_setup_test))
-                            }
-                        }
-                        OutlinedButton(onClick = onViewProgress, modifier = Modifier.heightIn(min = 48.dp)) {
-                            Text(stringResource(MKMR.strings.upscale_setup_view_progress))
-                        }
+                    TextButton(
+                        onClick = onViewProgress,
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) {
+                        Text(stringResource(MKMR.strings.upscale_setup_view_progress))
                     }
                 }
             }
         }
     }
 
-    /** "On my server · connected": the mode and, for a server, what the last test found. */
+    private class StatusHeadline(
+        val icon: ImageVector,
+        val tint: androidx.compose.ui.graphics.Color,
+        val title: String,
+        val detail: String?,
+    )
+
+    /** Headline and detail of the status card for the mode and, for a server, the last test. */
     @Composable
-    private fun statusLine(mode: Int, server: ServerTestState): String {
-        val modeLabel = stringResource(modeLabel(mode))
-        if (mode != EnhancementMode.REMOTE) return modeLabel
-        val serverLabel = when (server) {
-            ServerTestState.NotConfigured -> MKMR.strings.upscale_setup_state_no_server
-            ServerTestState.Untested -> null
-            is ServerTestState.Testing -> MKMR.strings.upscale_setup_state_testing
-            is ServerTestState.Done -> when (val result = server.result) {
-                is ServerTestResult.Connected -> MKMR.strings.upscale_setup_state_connected
-                is ServerTestResult.NotReady -> MKMR.strings.upscale_setup_state_not_ready
-                is ServerTestResult.Failed -> if (result.cause.isServerUnreachable) {
-                    MKMR.strings.upscale_setup_state_offline
-                } else {
-                    MKMR.strings.upscale_setup_state_error
+    private fun statusHeadline(mode: Int, server: ServerTestState, hostPort: String, working: Boolean): StatusHeadline {
+        val neutral = MaterialTheme.colorScheme.onSurfaceVariant
+        return when (mode) {
+            EnhancementMode.NONE -> StatusHeadline(
+                Icons.Outlined.HideImage,
+                neutral,
+                stringResource(MKMR.strings.upscale_status_off),
+                stringResource(MKMR.strings.upscale_status_off_hint),
+            )
+            EnhancementMode.LOCAL -> StatusHeadline(
+                Icons.Outlined.PhoneAndroid,
+                MaterialTheme.colorScheme.primary,
+                stringResource(MKMR.strings.reader_enhancement_live),
+                if (working) null else stringResource(MKMR.strings.upscaling_hub_idle),
+            )
+            else -> when (server) {
+                // Batch H (mockup 11): "Aún no hay servidor…" is said once, in the row under
+                // the fields; the card only names the state
+                ServerTestState.NotConfigured -> StatusHeadline(
+                    Icons.Outlined.CloudOff,
+                    neutral,
+                    stringResource(MKMR.strings.upscale_status_no_server),
+                    null,
+                )
+                ServerTestState.Untested -> StatusHeadline(
+                    Icons.Outlined.Cloud,
+                    neutral,
+                    stringResource(MKMR.strings.reader_enhancement_remote),
+                    hostPort,
+                )
+                is ServerTestState.Testing -> StatusHeadline(
+                    Icons.Outlined.Cloud,
+                    neutral,
+                    stringResource(MKMR.strings.upscale_status_testing),
+                    server.hostPort,
+                )
+                is ServerTestState.Done -> when (val result = server.result) {
+                    is ServerTestResult.Connected -> StatusHeadline(
+                        Icons.Outlined.CloudDone,
+                        MaterialTheme.mikoColors.success,
+                        stringResource(MKMR.strings.upscale_status_connected),
+                        if (result.model != null) {
+                            stringResource(
+                                MKMR.strings.upscale_status_connected_detail,
+                                result.model,
+                                result.latencyMs.toInt(),
+                            )
+                        } else {
+                            stringResource(
+                                MKMR.strings.upscale_status_connected_detail_no_model,
+                                result.latencyMs.toInt(),
+                            )
+                        },
+                    )
+                    is ServerTestResult.NotReady -> StatusHeadline(
+                        Icons.Outlined.WarningAmber,
+                        MaterialTheme.mikoColors.warning,
+                        stringResource(MKMR.strings.upscale_status_not_ready),
+                        serverTestText(server),
+                    )
+                    // Batch G (mockup 12): the cause is said once, in the error row under the
+                    // fields; the card says when the server was last tried
+                    is ServerTestResult.Failed -> StatusHeadline(
+                        Icons.Outlined.CloudOff,
+                        MaterialTheme.colorScheme.error,
+                        stringResource(
+                            if (result.cause.isServerUnreachable) {
+                                MKMR.strings.upscale_status_offline
+                            } else {
+                                MKMR.strings.upscale_status_error
+                            },
+                        ),
+                        stringResource(MKMR.strings.upscale_status_last_attempt_now),
+                    )
                 }
             }
-        } ?: return modeLabel
-        return stringResource(MKMR.strings.upscale_setup_state_line, modeLabel, stringResource(serverLabel))
+        }
     }
+    // MIKO <--
 
     @Composable
     private fun ProgressLines(summary: UpscaleChapterSummary?, downloads: List<DownloadEnhanceActivity>) {
@@ -461,11 +580,18 @@ class UpscalingHubScreen(
             }
             return
         }
+        val pending = summary.queued + summary.working
+        // Batch K: a finished chapter no longer reads "Mejorando · 19 de 19"
+        val finished = pending == 0 && summary.failed == 0 && summary.done + summary.skipped >= summary.total
         Text(
-            text = stringResource(MKMR.strings.upscale_indicator_processing_title, summary.done, summary.total),
+            text = if (finished) {
+                stringResource(MKMR.strings.upscale_indicator_done_title) + " · " +
+                    stringResource(MKMR.strings.upscale_indicator_done_detail, summary.done, summary.total)
+            } else {
+                stringResource(MKMR.strings.upscale_indicator_processing_title, summary.done, summary.total)
+            },
             style = MaterialTheme.typography.bodyMedium,
         )
-        val pending = summary.queued + summary.working
         if (pending > 0) {
             Text(
                 text = stringResource(MKMR.strings.upscaling_hub_queued, pending.toString()),
@@ -513,7 +639,6 @@ class UpscalingHubScreen(
             onSelect = { preferences.remoteUpscaleStrategy().set(RemoteStrategyChoice.strategy(it, batch)) },
             modifier = rowModifier,
         )
-        SettingsInfoText(MKMR.strings.upscale_setup_send_what_hint)
         SubLabel(stringResource(MKMR.strings.upscale_setup_send_how))
         ConnectedChoiceRow(
             options = listOf(
@@ -524,15 +649,17 @@ class UpscalingHubScreen(
             onSelect = { preferences.remoteUpscaleStrategy().set(RemoteStrategyChoice.strategy(sendLink, it)) },
             modifier = rowModifier,
         )
-        SettingsInfoText(MKMR.strings.upscale_setup_send_how_hint)
-        SettingsInfoText(MKMR.strings.upscale_setup_model_on_server)
+        // Batch K (mockup 11): one helper line under both questions instead of three
+        SettingsInfoText(MKMR.strings.upscale_setup_send_link_hint)
     }
 
     @Composable
     private fun SubLabel(text: String) {
+        // Batch K (mockup 11): a quiet label over each question
         Text(
             text = text,
-            style = MaterialTheme.typography.labelLarge,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(
                 start = SettingsItemsPaddings.Horizontal,
                 end = SettingsItemsPaddings.Horizontal,
@@ -918,12 +1045,8 @@ internal fun modeConsequence(mode: Int) = when (mode) {
     else -> MKMR.strings.upscale_setup_mode_off_hint
 }
 
-internal fun formatBytes(bytes: Long): String = when {
-    bytes >= 1_073_741_824L -> "%.1f GB".format(bytes / 1_073_741_824.0)
-    bytes >= 1_048_576L -> "%.1f MB".format(bytes / 1_048_576.0)
-    bytes >= 1_024L -> "%.1f KB".format(bytes / 1_024.0)
-    else -> "$bytes B"
-}
+// Batch G: in the app's language, "32,2 MB" in Spanish
+internal fun formatBytes(bytes: Long): String = formatFileSize(bytes)
 
 /**
  * Subtitle of the "Image enhancement" row in the root of Settings: the mode and, for a server,
@@ -935,12 +1058,26 @@ internal fun upscaleSettingsSummary(): String {
     val mode by preferences.enhancementMode().collectAsState()
     val host by preferences.remoteUpscalerHost().collectAsState()
     val port by preferences.remoteUpscalerPort().collectAsState()
+    // MIKO --> F-26: a server the reader last found unreachable says so instead of its address
+    val store = remember { Injekt.get<UpscaleProgressStore>() }
+    val server by remember(store) { store.snapshot.map { it.server } }.collectAsState(ServerState.Ok)
+    // MIKO <--
+    // Batch F (mockups 18/19): "En un servidor · conectado" when the server answers /status;
+    // asked once per address while the summary is on screen, the address until it answers.
+    val answers by produceState<Boolean?>(null, mode, host, port) {
+        value = if (mode == EnhancementMode.REMOTE && host.isNotBlank()) {
+            runCatching { RemoteUpscaler.checkStatus(host, port) != null }.getOrNull()
+        } else {
+            null
+        }
+    }
     val modeText = stringResource(modeLabel(mode))
     if (mode != EnhancementMode.REMOTE) return modeText
-    val serverText = if (host.isBlank()) {
-        stringResource(MKMR.strings.upscale_setup_state_no_server)
-    } else {
-        "$host:$port"
+    val serverText = when {
+        host.isBlank() -> stringResource(MKMR.strings.upscale_setup_state_no_server)
+        answers == true -> stringResource(MKMR.strings.upscale_setup_state_connected)
+        server is ServerState.Offline || answers == false -> stringResource(MKMR.strings.upscale_setup_state_offline)
+        else -> "$host:$port"
     }
     return stringResource(MKMR.strings.upscale_setup_state_line, modeText, serverText)
 }

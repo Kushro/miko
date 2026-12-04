@@ -1,5 +1,7 @@
 package eu.kanade.tachiyomi.util.waifu2x
 
+import eu.kanade.presentation.reader.settings.MapPreferenceStore
+import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
@@ -43,38 +45,50 @@ class UpscaleDeviceRulesTest {
     }
 
     @Test
-    fun `the first-run sheet shows once, and never to anyone who already chose`() {
-        UpscaleDeviceRules.shouldShowFirstRun(
-            firstRunShown = false,
-            modeIsSet = false,
-            lastModeIsSet = false,
-            currentMode = EnhancementMode.NONE,
-        ) shouldBe true
-        UpscaleDeviceRules.shouldShowFirstRun(
-            firstRunShown = true,
-            modeIsSet = false,
-            lastModeIsSet = false,
-            currentMode = EnhancementMode.NONE,
-        ) shouldBe false
-        // Turned on or off before, from the settings or the button.
-        UpscaleDeviceRules.shouldShowFirstRun(
-            firstRunShown = false,
-            modeIsSet = true,
-            lastModeIsSet = false,
-            currentMode = EnhancementMode.NONE,
-        ) shouldBe false
-        UpscaleDeviceRules.shouldShowFirstRun(
-            firstRunShown = false,
-            modeIsSet = false,
-            lastModeIsSet = true,
-            currentMode = EnhancementMode.NONE,
-        ) shouldBe false
+    fun `the first-run sheet shows while no mode was ever chosen`() {
+        UpscaleDeviceRules.shouldShowFirstRun(lastModeIsSet = false, currentMode = EnhancementMode.NONE) shouldBe true
+        // Turned off before by the button or the quick sheet: the button restores that mode.
+        UpscaleDeviceRules.shouldShowFirstRun(lastModeIsSet = true, currentMode = EnhancementMode.NONE) shouldBe false
         // Already on (the button turns it off, no sheet).
-        UpscaleDeviceRules.shouldShowFirstRun(
-            firstRunShown = false,
-            modeIsSet = false,
-            lastModeIsSet = false,
-            currentMode = EnhancementMode.LOCAL,
-        ) shouldBe false
+        UpscaleDeviceRules.shouldShowFirstRun(lastModeIsSet = false, currentMode = EnhancementMode.LOCAL) shouldBe false
+        UpscaleDeviceRules.shouldShowFirstRun(lastModeIsSet = false, currentMode = EnhancementMode.REMOTE) shouldBe
+            false
+    }
+
+    @Test
+    fun `after Not now the next tap opens the sheet again instead of starting on-device enhancement`() {
+        val store = MapPreferenceStore()
+        val preferences = ReaderPreferences(store)
+        // The sheet was shown once and dismissed with "Not now": nothing else was written.
+        preferences.upscaleFirstRunShown().set(true)
+        UpscaleDeviceRules.shouldShowFirstRun(preferences) shouldBe true
+        UpscaleDeviceRules.shouldShowFirstRun(preferences) shouldBe true
+        preferences.enhancementMode().get() shouldBe EnhancementMode.NONE
+    }
+
+    @Test
+    fun `a mode chosen and turned off from the quick sheet is remembered for the button`() {
+        val preferences = ReaderPreferences(MapPreferenceStore())
+        preferences.enhancementMode().set(EnhancementMode.REMOTE)
+        UpscaleDeviceRules.rememberModeBeforeOff(preferences, previous = EnhancementMode.REMOTE)
+        preferences.enhancementMode().set(EnhancementMode.NONE)
+
+        UpscaleDeviceRules.shouldShowFirstRun(preferences) shouldBe false
+        preferences.lastEnhancementMode().get() shouldBe EnhancementMode.REMOTE
+    }
+
+    @Test
+    fun `turning off from off remembers nothing`() {
+        val preferences = ReaderPreferences(MapPreferenceStore())
+        UpscaleDeviceRules.rememberModeBeforeOff(preferences, previous = EnhancementMode.NONE)
+        preferences.lastEnhancementMode().isSet() shouldBe false
+    }
+
+    @Test
+    fun `batch F server mode with no address waits for the setup`() {
+        UpscaleDeviceRules.remoteWaitsForSetup(EnhancementMode.REMOTE, "") shouldBe true
+        UpscaleDeviceRules.remoteWaitsForSetup(EnhancementMode.REMOTE, "  ") shouldBe true
+        UpscaleDeviceRules.remoteWaitsForSetup(EnhancementMode.REMOTE, "192.168.1.43") shouldBe false
+        UpscaleDeviceRules.remoteWaitsForSetup(EnhancementMode.LOCAL, "") shouldBe false
     }
 }

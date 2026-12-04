@@ -28,6 +28,7 @@ import eu.kanade.domain.selection.SelectionSurface
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.components.ChapterSelectionActionBar
+import eu.kanade.presentation.components.SelectionTopBar
 import eu.kanade.presentation.manga.components.ChapterDownloadAction
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.ui.updates.UpdatesItem
@@ -209,6 +210,19 @@ private fun UpdatesAppBar(
     scrollBehavior: TopAppBarScrollBehavior,
     modifier: Modifier = Modifier,
 ) {
+    // MIKO --> F-20 (proposal 2.3.3): the selection bar of every list, "15 selected" with "Select
+    // all" as the one icon and "Invert selection" as text in the menu
+    if (actionModeCounter > 0) {
+        SelectionTopBar(
+            selectedCount = actionModeCounter,
+            onClose = onCancelActionMode,
+            onSelectAll = onSelectAll,
+            onInvertSelection = onInvertSelection,
+            modifier = modifier,
+        )
+        return
+    }
+    // MIKO <--
     AppBar(
         modifier = modifier,
         // MIKO: R0.13, the title matches the tab label ("Novedades")

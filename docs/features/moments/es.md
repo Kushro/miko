@@ -47,6 +47,10 @@ Coil lee el blob guardado; sin captura, busca en caché, imagen descargada y fue
 La alternativa de imagen descargada no admite archivos CBZ.
 
 La tarjeta de almacenamiento permite recomprimir y generar capturas faltantes.
+"Comprimir capturas" pide confirmación con el ahorro estimado ("Ahorrarás unos 12 MB
+(30 MB → 18 MB)", F-30): hasta cinco capturas repartidas por el almacén se vuelven a
+codificar en memoria con el perfil real y su proporción se aplica al total
+(`MomentCompressEstimate.kt`); por debajo del 5 % o de 100 KB dice que apenas ahorraría.
 Sus contadores y acciones abarcan todas las páginas guardadas, no solo la lista
 filtrada por visibilidad. Solo aparece cuando la lista de Páginas no está vacía.
 
@@ -68,8 +72,9 @@ captura. Las capturas se incluyen solo al elegir la opción de copia `momentCapt
 - El diálogo de visibilidad de fuentes (el ojo) de Momentos lista solo las fuentes que tienen
   algún marcador de página o de capítulo, más las que están ocultas ahora para poder volver a
   mostrarlas (`visibilitySourceIds`); Historial conserva la lista completa.
-- No se hace aquí: el lector sigue confirmando una página guardada con un aviso; un snackbar con
-  **Añadir nota** necesita islas en `ReaderActivity`/`ReaderViewModel` y queda para otra tanda.
+- Guardar una página en el lector muestra el snackbar "Página guardada en Momentos" con **Añadir
+  nota**, que abre el diálogo de nota de esa página (ver docs/features/reader/es.md, "Fidelidad al
+  diseño, tanda A").
 
 ## Verificación y limitaciones
 

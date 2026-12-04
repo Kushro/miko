@@ -25,6 +25,7 @@ import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.tachiyomi.ui.bookmarks.PageBookmarksScreenModel
 import eu.kanade.tachiyomi.ui.favorites.BookmarkedChaptersScreenModel
+import eu.kanade.tachiyomi.util.bookmark.MomentCompressEstimate
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.launch
 import tachiyomi.domain.chapter.model.BookmarkedChapter
@@ -68,6 +69,8 @@ fun FavoritesScreen(
     hasHiddenSources: Boolean,
     onCompressAllMoments: () -> Unit,
     onBackfillMoments: () -> Unit,
+    // F-30
+    onEstimateCompressSavings: suspend () -> MomentCompressEstimate?,
     // MIKO <--
 ) {
     val scope = rememberCoroutineScope()
@@ -149,6 +152,7 @@ fun FavoritesScreen(
                         onOpenPreview = onOpenPageBookmarkPreview,
                         onCompressAllMoments = onCompressAllMoments,
                         onBackfillMoments = onBackfillMoments,
+                        onEstimateCompressSavings = onEstimateCompressSavings,
                     )
                     else -> BookmarkedChaptersContent(
                         state = chaptersState,

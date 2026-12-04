@@ -41,6 +41,12 @@ La acción existente de la barra sigue entrando en modo selección.
 - **Insignia de novedades.** La primera sincronización de un título (no tenía capítulos antes de
   la actualización) ya no suma todo su catálogo a la insignia de capítulos nuevos
   (`countsAsNewChapters` en `LibraryUpdateJob`). La lista de Novedades no cambia.
+- **Insignia = "Hoy" (F-31).** La insignia ya no muestra el total acumulado del trabajo de
+  actualización (`library_unseen_updates_count`, que se sigue escribiendo). `UpdatesBadgeCounter`
+  ejecuta la misma consulta y los mismos filtros de la lista y cuenta las filas de "Hoy" obtenidas
+  después de la última visita a Novedades (`miko_updates_last_seen_at`, al abrir y al cerrar la
+  pestaña). Antes de la primera visita del día la insignia y "Hoy" dicen lo mismo; los días
+  anteriores nunca cuentan.
 
 ## Tabletas (L19)
 

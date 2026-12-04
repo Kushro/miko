@@ -635,7 +635,9 @@ object SettingsReaderScreen : SearchableSettings {
                     subtitle = stringResource(SYMR.strings.auto_webtoon_mode_summary),
                 ),
                 Preference.PreferenceItem.MultiSelectListPreference(
-                    preference = readerPreferences.readerBottomButtons(),
+                    // MIKO --> F-15: the set includes the image-enhancement button
+                    preference = readerPreferences.readerBottomButtonsWithEnhance(),
+                    // MIKO <--
                     entries = ReaderBottomButton.entries
                         .associate { it.value to stringResource(it.stringRes) }
                         .toImmutableMap(),

@@ -9,10 +9,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import eu.kanade.presentation.components.SuggestionChip
-import eu.kanade.presentation.components.SuggestionChipDefaults
 import kotlinx.collections.immutable.ImmutableList
 import tachiyomi.domain.source.model.EXHSavedSearch
 import tachiyomi.presentation.core.components.SettingsItemsPaddings
@@ -49,22 +46,13 @@ fun SavedSearchItem(
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             savedSearches.forEach {
-                SuggestionChip(
+                // MIKO --> F-22: a visible "×" deletes the search (holding the chip still works)
+                SavedSearchChip(
+                    name = it.name,
                     onClick = { onSavedSearch(it) },
-                    onLongClick = { onSavedSearchPress(it) },
-                    label = {
-                        Text(
-                            text = it.name,
-                            style = MaterialTheme.typography.bodySmall,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    },
-                    colors = SuggestionChipDefaults.suggestionChipColors(
-                        containerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
-                        labelColor = MaterialTheme.colorScheme.onSurface,
-                    ),
+                    onDelete = { onSavedSearchPress(it) },
                 )
+                // MIKO <--
             }
         }
         // MIKO -->

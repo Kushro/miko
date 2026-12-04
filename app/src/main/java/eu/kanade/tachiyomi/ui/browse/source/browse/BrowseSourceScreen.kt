@@ -12,7 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Favorite
 import androidx.compose.material.icons.outlined.FilterList
-import androidx.compose.material.icons.outlined.NewReleases
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -286,7 +286,8 @@ data class BrowseSourceScreen(
                                 },
                                 leadingIcon = {
                                     Icon(
-                                        imageVector = Icons.Outlined.NewReleases,
+                                        // MIKO: batch K (mockup 01) the clock of "Recientes"
+                                        imageVector = Icons.Outlined.Schedule,
                                         contentDescription = null,
                                         modifier = Modifier
                                             .size(FilterChipDefaults.IconSize),
@@ -447,9 +448,9 @@ data class BrowseSourceScreen(
                     },
                     onSavedSearchPress = screenModel::onSavedSearchPress,
                     // KMK -->
-                    // MIKO --> R4.2: the heading is only a heading; the hold hint sits under the chips (C1-39)
+                    // MIKO --> R4.2: the heading is only a heading (C1-39). F-22: each chip has its own
+                    // "×", so the "hold to delete" hint is gone.
                     onSavedSearchPressDesc = stringResource(SYMR.strings.saved_searches),
-                    savedSearchHint = stringResource(MKMR.strings.saved_searches_hold_to_delete),
                     // MIKO <--
                     // KMK <--
                     openMangaDexRandom = if (screenModel.source.isMdBasedSource()) {

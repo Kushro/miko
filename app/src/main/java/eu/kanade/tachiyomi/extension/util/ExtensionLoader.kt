@@ -21,6 +21,7 @@ import kotlinx.coroutines.runBlocking
 import logcat.LogPriority
 import mihon.domain.extension.interactor.GetExtensionStores
 import mihon.domain.extension.model.ExtensionStore
+import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.core.common.util.system.logcat
 import uy.kohesive.injekt.injectLazy
 import java.io.File
@@ -194,12 +195,14 @@ internal object ExtensionLoader {
      * contains the required feature flag before trying to load it.
      */
     suspend fun loadExtensionFromPkgName(context: Context, pkgName: String): LoadResult {
-        val extensionPackage = getExtensionInfoFromPkgName(context, pkgName)
+        // MIKO --> Batch K: callers such as ExtensionManager.trust run on the main dispatcher
+        val extensionPackage = withIOContext { getExtensionInfoFromPkgName(context, pkgName) }
+        // MIKO <--
         if (extensionPackage == null) {
             logcat(LogPriority.ERROR) { "Extension package is not found ($pkgName)" }
             return LoadResult.Error
         }
-        return loadExtension(context, extensionPackage)
+        return withIOContext { loadExtension(context, extensionPackage) } // MIKO
     }
 
     fun getExtensionPackageInfoFromPkgName(context: Context, pkgName: String): PackageInfo? {

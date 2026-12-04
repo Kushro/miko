@@ -65,7 +65,6 @@ object UpscalingHubSections {
      * mode control and the title of its section) is not repeated here.
      */
     val searchLabels: List<Pair<StringResource, UpscalingHubSection>> = listOf(
-        MKMR.strings.upscale_setup_test to UpscalingHubSection.STATUS,
         MKMR.strings.upscale_setup_view_progress to UpscalingHubSection.STATUS,
         MKMR.strings.reader_enhancement_none to UpscalingHubSection.MODE,
         MKMR.strings.reader_enhancement_remote to UpscalingHubSection.MODE,

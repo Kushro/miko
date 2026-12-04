@@ -28,6 +28,9 @@ object UpscaleEvents {
     /** R2.4: the result of [page] was shrunk to fit the device; [scale] is what it really got. */
     fun limited(chapterId: Long, page: Int, scale: Float) = store.onEffectiveScale(chapterId, page, scale)
 
+    /** F-34: bytes a remote request for [chapterId] sent and received ([reportUpscaleTraffic]). */
+    fun traffic(chapterId: Long, sent: Long, received: Long) = store.onTraffic(chapterId, sent, received)
+
     fun failed(chapterId: Long, page: Int, cause: FailCause = FailCause.DECODE, detail: String? = null) =
         store.onPageResult(chapterId, page, UpscaleResult.Failed(cause, detail))
 
@@ -39,7 +42,8 @@ object UpscaleEvents {
     suspend fun <T : Any> trackRemote(chapterId: Long, page: Int, block: suspend () -> T?): T? {
         started(chapterId, page)
         val (value, failure) = try {
-            captureUpscaleFailure(block)
+            // F-34: the bytes of the request count for this chapter's history row
+            captureUpscaleFailure { withUpscaleTraffic(chapterId, block) }
         } catch (e: CancellationException) {
             store.onPageSettled(chapterId, page)
             throw e

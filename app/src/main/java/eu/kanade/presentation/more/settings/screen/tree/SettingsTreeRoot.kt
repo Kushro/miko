@@ -2,15 +2,15 @@ package eu.kanade.presentation.more.settings.screen.tree
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ChromeReaderMode
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.Code
+import androidx.compose.material.icons.outlined.Backup
+import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.CollectionsBookmark
+import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Explore
-import androidx.compose.material.icons.outlined.GetApp
+import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Palette
-import androidx.compose.material.icons.outlined.Security
-import androidx.compose.material.icons.outlined.Storage
+import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -35,27 +35,30 @@ data class SettingsRootEntry(
     val screen: VoyagerScreen,
 )
 
-/** The eleven root rows, in [SettingsTree.ROOTS] order (proposal §3.11). */
+/**
+ * The eleven root rows, in [SettingsTree.ROOTS] order (proposal §3.11). F-26 (mockup 19): rows
+ * with a state show it in the summary ([appearanceSummary] and the rest in SettingsRootSummaries).
+ */
 val settingsRootEntries: List<SettingsRootEntry> = SettingsTree.ROOTS.map { root ->
     when (root) {
         SettingsRoot.APPEARANCE -> SettingsRootEntry(
             root = root,
             titleRes = root.titleRes,
-            formatSubtitle = { stringResource(MR.strings.pref_appearance_summary) },
+            formatSubtitle = { appearanceSummary() },
             icon = Icons.Outlined.Palette,
             screen = SettingsAppearanceTreeScreen,
         )
         SettingsRoot.LIBRARY -> SettingsRootEntry(
             root = root,
             titleRes = root.titleRes,
-            formatSubtitle = { stringResource(MR.strings.pref_library_summary) },
+            formatSubtitle = { stringResource(MKMR.strings.settings_root_library_summary) },
             icon = Icons.Outlined.CollectionsBookmark,
             screen = SettingsLibraryScreen,
         )
         SettingsRoot.READER -> SettingsRootEntry(
             root = root,
             titleRes = root.titleRes,
-            formatSubtitle = { stringResource(MR.strings.pref_reader_summary) },
+            formatSubtitle = { readerSummary() },
             icon = Icons.AutoMirrored.Outlined.ChromeReaderMode,
             screen = ReaderSettingsCoverScreen,
         )
@@ -63,14 +66,14 @@ val settingsRootEntries: List<SettingsRootEntry> = SettingsTree.ROOTS.map { root
             root = root,
             titleRes = root.titleRes,
             formatSubtitle = { upscaleSettingsSummary() },
-            icon = Icons.Outlined.AutoAwesome,
+            icon = Icons.Outlined.Image,
             screen = UpscalingHubScreen(),
         )
         SettingsRoot.DOWNLOADS -> SettingsRootEntry(
             root = root,
             titleRes = root.titleRes,
             formatSubtitle = { stringResource(MKMR.strings.settings_root_downloads_summary) },
-            icon = Icons.Outlined.GetApp,
+            icon = Icons.Outlined.Download,
             screen = SettingsDownloadsTreeScreen,
         )
         SettingsRoot.BROWSE -> SettingsRootEntry(
@@ -83,29 +86,29 @@ val settingsRootEntries: List<SettingsRootEntry> = SettingsTree.ROOTS.map { root
         SettingsRoot.TRACKING -> SettingsRootEntry(
             root = root,
             titleRes = root.titleRes,
-            formatSubtitle = { stringResource(MKMR.strings.settings_root_tracking_summary) },
+            formatSubtitle = { trackingSummary() },
             icon = Icons.Outlined.Sync,
             screen = SettingsTrackingTreeScreen,
         )
         SettingsRoot.DATA -> SettingsRootEntry(
             root = root,
             titleRes = root.titleRes,
-            formatSubtitle = { stringResource(MKMR.strings.settings_root_data_summary) },
-            icon = Icons.Outlined.Storage,
+            formatSubtitle = { dataSummary() },
+            icon = Icons.Outlined.Backup,
             screen = SettingsDataTreeScreen,
         )
         SettingsRoot.SECURITY -> SettingsRootEntry(
             root = root,
             titleRes = root.titleRes,
-            formatSubtitle = { stringResource(MR.strings.pref_security_summary) },
-            icon = Icons.Outlined.Security,
+            formatSubtitle = { securitySummary() },
+            icon = Icons.Outlined.Shield,
             screen = SettingsSecurityScreen,
         )
         SettingsRoot.ADVANCED -> SettingsRootEntry(
             root = root,
             titleRes = root.titleRes,
-            formatSubtitle = { stringResource(MR.strings.pref_advanced_summary) },
-            icon = Icons.Outlined.Code,
+            formatSubtitle = { stringResource(MKMR.strings.settings_root_advanced_summary) },
+            icon = Icons.Outlined.Build,
             screen = SettingsAdvancedTreeScreen,
         )
         SettingsRoot.ABOUT -> SettingsRootEntry(

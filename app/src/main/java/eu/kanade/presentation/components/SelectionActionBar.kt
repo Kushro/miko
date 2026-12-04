@@ -141,13 +141,17 @@ fun SelectionActionBar(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(CellSpacing),
                 ) {
+                    // Batch K (mockup 03): beside a FAB the cells pack at the start instead of
+                    // spreading over the whole bar (a tablet put "Más" in the middle)
+                    val packed = fab != null
                     inBar.forEach { action ->
-                        BarAction(action = action, enabled = enabled && action.enabled)
+                        BarAction(action = action, enabled = enabled && action.enabled, packed = packed)
                     }
                     if (plan.overflow.isNotEmpty()) {
-                        MoreAction(overflow = plan.overflow, enabled = enabled)
+                        MoreAction(overflow = plan.overflow, enabled = enabled, packed = packed)
                     }
                     if (fab != null) {
+                        Spacer(modifier = Modifier.weight(1f))
                         PrimaryFab(
                             action = fab,
                             enabled = enabled && fab.enabled,
@@ -174,6 +178,9 @@ private fun PrimaryFab(
 ) {
     ExtendedFloatingActionButton(
         onClick = { if (enabled) action.onClick() },
+        // Batch K (mockup 03): filled primary, not the tonal default
+        containerColor = MaterialTheme.colorScheme.primary,
+        contentColor = MaterialTheme.colorScheme.onPrimary,
         modifier = modifier
             .alpha(if (enabled) 1f else DISABLED_ALPHA)
             .semantics {
@@ -211,11 +218,12 @@ private fun PrimaryFab(
 }
 
 @Composable
-private fun RowScope.BarAction(action: SelectionAction, enabled: Boolean) {
+private fun RowScope.BarAction(action: SelectionAction, enabled: Boolean, packed: Boolean = false) {
     var menuExpanded by remember { mutableStateOf(false) }
     Box(
         modifier = Modifier
-            .weight(1f)
+            // Batch K: a share of the bar, or beside the catalog FAB a cell of its own width
+            .then(if (packed) Modifier.widthIn(min = MinCellWidth, max = PackedCellMaxWidth) else Modifier.weight(1f))
             .sizeIn(minWidth = 64.dp, minHeight = 48.dp)
             .fillMaxHeight(),
         contentAlignment = Alignment.Center,
@@ -233,13 +241,14 @@ private fun RowScope.BarAction(action: SelectionAction, enabled: Boolean) {
 }
 
 @Composable
-private fun RowScope.MoreAction(overflow: List<SelectionAction>, enabled: Boolean) {
+private fun RowScope.MoreAction(overflow: List<SelectionAction>, enabled: Boolean, packed: Boolean = false) {
     var expanded by remember { mutableStateOf(false) }
     // An overflow action with its own menu opens it anchored here, once "More" is closed.
     var openedMenu by remember { mutableStateOf<SelectionActionId?>(null) }
     Box(
         modifier = Modifier
-            .weight(1f)
+            // Batch K: a share of the bar, or beside the catalog FAB a cell of its own width
+            .then(if (packed) Modifier.widthIn(min = MinCellWidth, max = PackedCellMaxWidth) else Modifier.weight(1f))
             .sizeIn(minWidth = 64.dp, minHeight = 48.dp)
             .fillMaxHeight(),
         contentAlignment = Alignment.Center,
@@ -271,6 +280,8 @@ private fun RowScope.MoreAction(overflow: List<SelectionAction>, enabled: Boolea
         }
     }
 }
+
+private val PackedCellMaxWidth = 112.dp
 
 @Composable
 private fun ActionCell(

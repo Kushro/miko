@@ -40,8 +40,8 @@ Los parsers integrados marcados como +18 no aparecen en Fuentes, la búsqueda gl
 el diálogo para añadir fuentes al feed, el selector de fuentes de la migración ni el
 filtro de fuentes. Si anclaste una fuente, la añadiste a un preset o la guardaste como
 destino de migración, sigue visible. Para ver el resto, activa **Ajustes → Explorar y fuentes → Contenido +18 →
-Mostrar fuentes integradas para adultos**. El botón +18 de Fuentes (solo NSFW) también
-las muestra mientras está activo. Desactivar **Mostrar en la lista de fuentes y
+Mostrar fuentes integradas para adultos**. La casilla «Solo fuentes +18» de Fuentes (solo NSFW, en el
+menú de la barra) también las muestra mientras está activa. Desactivar **Mostrar en la lista de fuentes y
 extensiones** también las oculta. El nuevo interruptor no afecta a las extensiones
 para adultos: las instalaste tú.
 
@@ -62,11 +62,16 @@ empiezan en **Seleccionar**. Al actualizar se queda en **Añadir rápido** si nu
 ajuste (`CatalogLongPressLegacyDefaultMigration`, versión 4, clave `pref_catalog_long_press`).
 Lo mismo vale para la pestaña Portada, los títulos relacionados, las recomendaciones y los
 seguidos de MangaDex. La primera selección muestra una vez, bajo el contador, "Mantén pulsado
-otro título para seleccionar el tramo".
+otro título para seleccionar todo el tramo. Puedes volver a «Añadir rápido» en Ajustes.".
 
 Desde la fase 4c los presets se llaman **grupos de fuentes** en pantalla (propuesta §3.11):
 "Grupos de fuentes", "Nuevo grupo", "Añadir al grupo…", "Grupo: …" (`MKMR.source_presets`,
-`source_preset_*`, `source_group_add_to`, plural `num_source_groups`). El botón de la pantalla de
+`source_preset_*`, `source_group_add_to`, plural `num_source_groups`). Los diálogos de crear y
+renombrar dicen "Ya hay un grupo con este nombre" (`source_preset_exists`, por `alreadyExistsError`,
+que `CategoryRenameDialog` también acepta desde F-32) y un nombre no válido muestra
+`source_preset_invalid_name`, así que "categoría" ya no aparece en la pantalla de grupos. El diálogo
+"Añadir a un grupo nuevo…" del menú de Fuentes (`SourcesTab.kt`) también lo pasa.
+El botón de la pantalla de
 grupos también dice "Nuevo grupo" (`CategoryFloatingActionButton(text = …)`; las categorías de la
 biblioteca siguen con "Añadir"), y las cabeceras de Fuentes cuentan con el plural
 `sources_header_count` ("1 fuente", "2 fuentes"). El código, las claves y la
@@ -92,6 +97,36 @@ Las capacidades describen operaciones como búsqueda, etiquetas, inicio de sesi�
 dominios alternativos y comentarios. Se detectan mediante interfaces, metadatos y
 filtros, sin probar el sitio. La clasificación prioriza los identificadores locales
 y propios, las fuentes ausentes y los parsers integrados antes que las extensiones.
+
+En las listas una fuente muestra como mucho tres glifos de capacidad y «+n» para el resto (F-23,
+`SourceFeatureIcons`, `splitInlineFeatures`). Los glifos son un solo objetivo; en una fila de
+fuente es un hueco al final de al menos 48 × 48 dp, tan alto como el contenido de la fila, con los
+glifos centrados (lote J: lo que sobresalía de la fila quedaba recortado). Abre la leyenda
+(`SourceFeatureLegendDialog`: cada
+glifo con su nombre; los que la fuente no tiene, atenuados y marcados «no disponible»). TalkBack lo
+lee como un botón que nombra todas las capacidades. Un toque y no un tooltip: el tooltip se abre
+manteniendo pulsado, y mantener pulsada una fila de fuente ya abre su menú. El encabezado de la
+lista también la abre (§3.2 punto 7): un chip «Iconos» al final de los chips de tipo muestra la misma
+leyenda con todos los glifos (lote E); la fila aparece siempre que los iconos de capacidad estén
+activos, aunque haya un solo tipo.
+
+## Barra de Explorar (F-07)
+
+La pestaña Fuentes muestra dos acciones con nombre, **Búsqueda global** y **Filtrar**; «Solo
+fuentes +18» (una casilla), «Grupos de fuentes» (con el nombre del grupo activo si lo hay; abre ahí
+mismo el menú de grupos) y «Vista de fuentes» van como texto en el menú «⋮» (`SourcesOverflowMenu`).
+Las pestañas de Explorar se desplazan cuando una etiqueta no cabe entera en una parte igual del
+ancho (`MikoScreenTabRow`, `scrollableTabs` opcional de `TabbedScreen`, medido con la escala de
+fuente actual); si caben, como en tableta, siguen siendo la fila fija.
+
+## Posibles duplicados (F-24)
+
+Al añadir un título se busca en la biblioteca como antes (el mismo nombre contenido, o la misma
+entrada de un tracker) y además por parecido del título: `GetDuplicateLibraryManga` añade hasta
+cinco títulos de la biblioteca cuyo título normalizado llega al 80 % de similitud de Dice
+(`PossibleDuplicates`, la medida de `RuijiTitleClusterer`; la agrupación «Títulos parecidos» de la
+biblioteca usa el 60 %, demasiado laxo para interrumpir un añadido). El diálogo de duplicados los
+marca con la etiqueta «Posible duplicado» sobre la portada.
 
 ## Mejoras por sitio y confianza de extensiones
 
@@ -189,9 +224,41 @@ En una tableta horizontal, la vista de lista de Fuentes, Extensiones y Migrar de
 en 840 dp, centradas: `ReadableFastScrollLazyColumn` (presentation-core) es `FastScrollLazyColumn`
 con un margen lateral (`readableSideGutter`) en el relleno del contenido, así que la lista sigue
 ocupando la pantalla para desplazarse, tirar para actualizar y el control de desplazamiento
-rápido. Los cuadros de búsqueda flotantes y la cabecera de Migrar toman el mismo ancho. La vista
-de cuadrícula de Fuentes y la pestaña Portada no cambian: la cuadrícula añade columnas y los
-carruseles de la portada aprovechan el ancho.
+rápido. Los cuadros de búsqueda flotantes y la cabecera de Migrar toman el mismo ancho.
+
+F-33 lo completa: la vista de cuadrícula de Fuentes se detiene en los mismos 840 dp (el margen va
+al relleno de la cuadrícula, que añade columnas hasta ese ancho y deja el control de desplazamiento
+en el borde), cada fila de Portada se centra a ese ancho (`readableContentWidth`) y la fila de chips
+de tipo de fuente ya no se corta a media palabra en el borde de la columna ("Por…"): empieza
+alineada con las filas, se extiende sobre el margen (`bleedHorizontally`) y se desplaza hasta el
+borde de la pantalla.
+
+### Variantes de un mismo sitio (F-25)
+
+En la lista y en la cuadrícula, las variantes de un sitio (mismo nombre y mismo `SourceKind`, por ejemplo
+cinco "MangaDex") comparten una fila dentro de cada grupo (`mergeSourceVariants`,
+`SourceVariants.kt`). La fila abre la variante en el idioma del dispositivo, después "all" y
+después inglés (`pickSourceVariant`; un código exacto gana a uno regional), y un botón "+4" con el
+icono de traducir muestra todos los idiomas y abre el elegido. Las cabeceras de grupo siguen
+contando todas las fuentes. Las fuentes con el mismo nombre y el mismo idioma no se agrupan y las
+agrupaciones por idioma no cambian (cada variante está en su grupo).
+
+Lote E (propuesta §3.2 (1)):
+- **Primer uso.** Al abrir por primera vez un sitio agrupado se pregunta su idioma
+  (`SourceVariantLanguageDialog`, «Abrir»); la respuesta se guarda en `source_variant_choices`
+  («clave del sitio=id de fuente», `parseVariantChoices`/`withVariantChoice`) y desde entonces la
+  fila abre ese. Abrir otro idioma desde «+4» pasa a ser la elección. No se reescribe nada: un sitio
+  sin entrada solo pregunta una vez.
+- **Todos los idiomas.** Fijar, desactivar, ahorro de datos, «Añadir al grupo…» y «Añadir a un grupo
+  nuevo…» actúan sobre todos los idiomas del sitio; el menú de pulsación larga lo dice («…se aplican
+  a sus 4 idiomas») y tiene «Idioma: Español» para cambiar la elección.
+- **Cuadrícula.** También agrupa; la casilla dice «EN · +4» y el menú de pulsación larga cambia el
+  idioma.
+- **Búsqueda global**: pregunta a cada sitio una vez, en el idioma que abre su fila
+  (`collapseVariantsBy`); una búsqueda dentro de una extensión sigue preguntando todos sus idiomas.
+- **Selector de migración.** Una fila por sitio con el mismo selector «+4», que cambia el idioma de
+  la fila y conserva su selección; un idioma ya seleccionado conserva su propia fila
+  (`keepSelectedVariants`).
 
 ## Limitaciones
 
@@ -200,6 +267,5 @@ incluye el solucionador automático de Cloudflare de Kotatsu. Los iconos son com
 y falta medir en dispositivos el rendimiento de listas grandes. La pertenencia a un
 preset se actualiza al buscar, no continuamente en una búsqueda abierta. Los cambios
 de API de un sitio pueden romper sus mejoras independientemente de la extensión.
-Las variantes de un mismo sitio (varias filas "MangaDex" o "Asura") aún no se agrupan
-en una sola fila. Solo empieza plegada la sección de integradas de la agrupación por
+Instalar una extensión multilingüe no se acota más allá de los idiomas activos. Solo empieza plegada la sección de integradas de la agrupación por
 tipo, no sus grupos por idioma.

@@ -67,12 +67,14 @@ import eu.kanade.presentation.more.settings.LocalPreferenceMinHeight
 import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.model.SManga
+import tachiyomi.domain.library.service.PossibleDuplicates
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.MangaWithChapterCount
 import tachiyomi.domain.source.model.StubSource
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
+import tachiyomi.i18n.miko.MKMR
 import tachiyomi.presentation.core.components.Badge
 import tachiyomi.presentation.core.components.BadgeGroup
 import tachiyomi.presentation.core.components.material.padding
@@ -162,6 +164,9 @@ fun DuplicateMangaDialog(
                         getSource = { sourceManager.getOrStub(it.manga.source) },
                         onMigrate = { onMigrate(it.manga) },
                         onOpenManga = { onOpenManga(it.manga) },
+                        // MIKO --> F-24
+                        possibleDuplicate = PossibleDuplicates.isSimilarOnly(targetManga.title, it.manga.title),
+                        // MIKO <--
                     )
 
                     // KMK -->
@@ -292,6 +297,9 @@ private fun DuplicateMangaListItem(
     getSource: () -> Source,
     onOpenManga: () -> Unit,
     onMigrate: () -> Unit,
+    // MIKO --> F-24: found by title similarity only, labelled "Possible duplicate" on the cover
+    possibleDuplicate: Boolean = false,
+    // MIKO <--
 ) {
     // KMK -->
     val usePanoramaCover by Injekt.get<UiPreferences>().usePanoramaCoverAlways().collectAsState()
@@ -361,6 +369,21 @@ private fun DuplicateMangaListItem(
                     ),
                 )
             }
+            // MIKO -->
+            if (possibleDuplicate) {
+                BadgeGroup(
+                    modifier = Modifier
+                        .padding(4.dp)
+                        .align(Alignment.BottomStart),
+                ) {
+                    Badge(
+                        color = MaterialTheme.colorScheme.tertiaryContainer,
+                        textColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                        text = stringResource(MKMR.strings.possible_duplicate_label),
+                    )
+                }
+            }
+            // MIKO <--
         }
         // KMK <--
 

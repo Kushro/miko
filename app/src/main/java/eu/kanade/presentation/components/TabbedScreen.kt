@@ -32,6 +32,7 @@ import eu.kanade.tachiyomi.ui.browse.feed.FeedScreenModel
 import eu.kanade.tachiyomi.ui.browse.feed.feedMangas
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.launch
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.TabText
@@ -48,6 +49,9 @@ fun TabbedScreen(
     feedScreenModel: FeedScreenModel,
     bulkFavoriteScreenModel: BulkFavoriteScreenModel,
     // KMK <--
+    // MIKO --> F-07: opt-in, the row scrolls when the labels don't fit (see MikoScreenTabRow)
+    scrollableTabs: Boolean = false,
+    // MIKO <--
 ) {
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -96,19 +100,32 @@ fun TabbedScreen(
                 end = contentPadding.calculateEndPadding(LocalLayoutDirection.current),
             ),
         ) {
-            PrimaryTabRow(
-                selectedTabIndex = state.currentPage,
-                modifier = Modifier.zIndex(1f),
-            ) {
-                tabs.forEachIndexed { index, tab ->
-                    Tab(
-                        selected = state.currentPage == index,
-                        onClick = { scope.launch { state.animateScrollToPage(index) } },
-                        text = { TabText(text = stringResource(tab.titleRes), badgeCount = tab.badgeNumber) },
-                        unselectedContentColor = MaterialTheme.colorScheme.onSurface,
-                    )
+            // MIKO -->
+            if (scrollableTabs) {
+                MikoScreenTabRow(
+                    titles = tabs.map { stringResource(it.titleRes) }.toImmutableList(),
+                    badges = tabs.map { it.badgeNumber }.toImmutableList(),
+                    selectedIndex = state.currentPage,
+                    onSelect = { index -> scope.launch { state.animateScrollToPage(index) } },
+                )
+            } else {
+                // MIKO <--
+                PrimaryTabRow(
+                    selectedTabIndex = state.currentPage,
+                    modifier = Modifier.zIndex(1f),
+                ) {
+                    tabs.forEachIndexed { index, tab ->
+                        Tab(
+                            selected = state.currentPage == index,
+                            onClick = { scope.launch { state.animateScrollToPage(index) } },
+                            text = { TabText(text = stringResource(tab.titleRes), badgeCount = tab.badgeNumber) },
+                            unselectedContentColor = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
                 }
+                // MIKO -->
             }
+            // MIKO <--
 
             HorizontalPager(
                 modifier = Modifier.fillMaxSize(),

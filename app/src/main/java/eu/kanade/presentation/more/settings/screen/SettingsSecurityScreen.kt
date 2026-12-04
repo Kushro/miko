@@ -230,7 +230,8 @@ object SettingsSecurityScreen : SearchableSettings {
                         subtitle = when (selection and SecureActivityDelegate.LOCK_ALL_DAYS) {
                             SecureActivityDelegate.LOCK_ALL_DAYS -> stringResource(MKMR.strings.lock_days_all)
                             0 -> stringResource(MKMR.strings.lock_days_none)
-                            else -> (DayOption.entries.drop(1) + DayOption.Sunday)
+                            // F-28: in the locale's week order
+                            else -> lockDaysInLocaleOrder()
                                 .filter { it.day and selection == it.day }
                                 .map { stringResource(it.stringRes) }
                                 .joinToString()
@@ -297,8 +298,11 @@ object SettingsSecurityScreen : SearchableSettings {
             title = { Text(text = stringResource(MKMR.strings.lock_days)) },
             // MIKO <--
             text = {
+                // MIKO --> F-28: the week starts on the locale's first day
+                val days = lockDaysInLocaleOrder()
+                // MIKO <--
                 LazyColumn {
-                    DayOption.entries.forEach { day ->
+                    days.forEach { day ->
                         item {
                             val isSelected = selected.contains(day)
                             val onSelectionChanged = {

@@ -8,6 +8,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import cafe.adriel.voyager.navigator.LocalNavigator
+import eu.kanade.tachiyomi.ui.activity.ActivityScreen
 import kotlinx.coroutines.flow.collectLatest
 import tachiyomi.core.common.i18n.pluralStringResource
 import tachiyomi.core.common.i18n.stringResource
@@ -40,6 +42,7 @@ import uy.kohesive.injekt.api.get
 fun ActionSnackbarEffect(snackbarHostState: SnackbarHostState) {
     val context = LocalContext.current
     val journal = remember { Injekt.get<ActionJournal>() }
+    val navigator = LocalNavigator.current
     LaunchedEffect(snackbarHostState, journal) {
         journal.receipts.collectLatest { receipt ->
             val message = context.receiptMessage(receipt) ?: return@collectLatest
@@ -51,7 +54,15 @@ fun ActionSnackbarEffect(snackbarHostState: SnackbarHostState) {
             )
             if (result == SnackbarResult.ActionPerformed) {
                 val outcome = journal.revert(receipt.actionId)
-                snackbarHostState.showSnackbar(context.revertMessage(outcome))
+                // Batch K (mockup 04): a partial undo offers "View", the action's row in Activity
+                val view = outcome is RevertResult.Partial && navigator != null &&
+                    navigator.lastItem !is ActivityScreen
+                val revertResult = snackbarHostState.showSnackbar(
+                    message = context.revertMessage(outcome),
+                    actionLabel = if (view) context.stringResource(MKMR.strings.journal_undo_partial_view) else null,
+                    duration = if (view) SnackbarDuration.Long else SnackbarDuration.Short,
+                )
+                if (view && revertResult == SnackbarResult.ActionPerformed) navigator?.push(ActivityScreen())
             }
         }
     }

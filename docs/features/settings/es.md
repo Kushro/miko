@@ -32,6 +32,18 @@ De dónde viene cada cosa:
 
 No se ha renombrado ni restablecido ningún ajuste: cada interruptor conserva su valor y su clave.
 
+El resumen de cada fila dice su estado cuando lo tiene: **Apariencia** el tema y claro/oscuro
+("Tema Original · claro"), **Lector** el modo de lectura predeterminado ("Tira vertical por
+defecto"), **Mejora de imagen** el modo y, con servidor, su dirección o "sin conexión" si el lector
+lo encontró caído, **Seguimiento y servicios** las cuentas conectadas ("Sin cuentas conectadas",
+"2 cuentas conectadas"), **Datos y copias** la copia más reciente, manual o automática ("Última
+copia: hoy, 22:28") y **Seguridad** si el bloqueo está activado. Las demás filas dicen qué hay
+dentro. **Ajustes › Lector** lleva un icono en cada fila, una línea con lo que guarda cada página
+y separadores alrededor de las seis páginas.
+
+En **Seguridad › Días de bloqueo**, la semana empieza en el primer día de la semana de tu región
+(lunes en España, domingo en EE. UU.), en la lista y en el resumen de la fila.
+
 En la pestaña Más, **Ajustes** es el primer enlace bajo los dos interruptores y el encabezado es
 más bajo, así que se ve sin desplazar. "Datos y almacenamiento" y "Acerca de" se abren desde Ajustes.
 
@@ -124,5 +136,26 @@ Toca la lupa en Ajustes y escribe parte de una palabra.
   opción (C3-42). Límites de descarga: ver [Descargas](../downloads/es.md#velocidad-y-almacenamiento)
   (C3-43). Las categorías de fuentes se llaman "Grupos de fuentes" (ver [Fuentes](../sources/es.md)).
 - **Límites.** La página Descargas construye entera la pantalla heredada de Datos para tomar su
-  primera fila, lo que cuesta una consulta de favoritos al abrirla. El diálogo de renombrar un
-  grupo de fuentes sigue usando el título del diálogo compartido de categorías.
+  primera fila, lo que cuesta una consulta de favoritos al abrirla.
+- **Resúmenes de la raíz (F-26).** `SettingsRootSummaries.kt` (`tree/`) tiene los composables que
+  llama la tabla de la raíz (`appearanceSummary`, `readerSummary`, `trackingSummary`,
+  `dataSummary`, `securitySummary`); `BackupAge` (puro, `BackupAgeTest`) decide hoy / ayer /
+  fecha. Solo leen preferencias que ya existían (`appTheme`, `themeMode`, `defaultReadingMode`,
+  `lastAutoBackupTimestamp` + `MikoAppStatePreferences.lastManualBackupTimestamp`,
+  `use_biometric_lock`) y `TrackerManager.loggedInTrackersFlow()`. La fila de mejora nunca dice
+  "conectado": desde la raíz nadie prueba el servidor, así que muestra la dirección salvo que el
+  almacén de progreso tenga `ServerState.Offline`. Las filas de la portada del Lector son
+  `CustomPreference` que dibujan `TextPreferenceWidget` con icono y flecha (`TextPreference` no
+  admite icono); el título sigue en el ítem, así que la búsqueda las indexa. Los separadores son
+  `CustomPreference` sin título, que la búsqueda omite. Línea e icono por página:
+  `ReaderSettingsPage.summaryRes` e `.icon`; "Otros ajustes" sigue listando sus primeras filas.
+- **Días de bloqueo (F-28).** `LockDayOrder.kt`: `lockDaysInWeekOrder(firstDayOfWeek)` rota el
+  enum heredado `DayOption` (domingo primero) hasta `WeekFields.of(locale).firstDayOfWeek`; el
+  diálogo y el resumen de `SettingsSecurityScreen` lo llaman dentro de islas `// MIKO`. La máscara
+  de bits guardada no cambia.
+
+### Lote K (auditoría visual 2)
+
+La raíz de Ajustes y la portada de Ajustes › Lector dibujan sus filas con `SettingsHubRow`: icono
+neutro (`onSurfaceVariant`), título de 16 sp, resumen de 14 sp y unos 66 dp por fila (maquetas 18,
+19). Las pantallas heredadas siguen con `TextPreferenceWidget`.

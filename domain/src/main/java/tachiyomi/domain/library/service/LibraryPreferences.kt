@@ -218,7 +218,10 @@ class LibraryPreferences(
     fun categoryDropdown() = preferenceStore.getBoolean("display_category_dropdown", false)
     // MIKO <--
 
-    fun categoryNumberOfItems() = preferenceStore.getBoolean("display_number_of_items", false)
+    // MIKO --> batch H (mockups 05/06): category tabs show their counts ("Leyendo 21") unless the
+    // user turned them off; a saved choice is kept
+    fun categoryNumberOfItems() = preferenceStore.getBoolean("display_number_of_items", true)
+    // MIKO <--
 
     fun categorizedDisplaySettings() = preferenceStore.getBoolean("categorized_display", false)
 

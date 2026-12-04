@@ -14,7 +14,6 @@ import cafe.adriel.voyager.core.lifecycle.DisposableEffectIgnoringConfiguration
 import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.navigator.Navigator
 import eu.kanade.presentation.util.ScreenTransition
-import eu.kanade.presentation.util.isTabletUi
 import tachiyomi.presentation.core.components.AdaptiveSheet as AdaptiveSheetImpl
 
 @OptIn(InternalVoyagerApi::class)
@@ -72,7 +71,11 @@ fun AdaptiveSheet(
     enableSwipeDismiss: Boolean = true,
     content: @Composable () -> Unit,
 ) {
-    val isTabletUi = isTabletUi()
+    // MIKO --> Batch J: a bottom sheet on tablets too (the artifact's mockups 04, 06, 09, 14–17), not
+    // the centred dialog: the phone layout is already anchored to the bottom, centred and 460 dp
+    // wide at most, with drag-down / scrim-tap dismiss and the 350 ms slide.
+    val isTabletUi = false
+    // MIKO <--
 
     Dialog(
         onDismissRequest = onDismissRequest,
@@ -91,5 +94,8 @@ fun AdaptiveSheet(
 
 private val dialogProperties = DialogProperties(
     usePlatformDefaultWidth = false,
-    decorFitsSystemWindows = true,
+    // MIKO --> Batch J: edge to edge, so the sheet reaches the bottom edge and pads the navigation
+    // bar and the keyboard itself (presentation-core AdaptiveSheet)
+    decorFitsSystemWindows = false,
+    // MIKO <--
 )

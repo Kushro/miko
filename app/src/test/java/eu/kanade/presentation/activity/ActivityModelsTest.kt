@@ -13,7 +13,9 @@ import tachiyomi.domain.journal.model.ActionState
 import tachiyomi.domain.journal.model.CategoryRef
 import tachiyomi.domain.journal.model.ChapterActionLabel
 import tachiyomi.domain.journal.model.ChapterSnapshot
+import tachiyomi.domain.journal.model.JournalCodec
 import tachiyomi.domain.journal.model.MangaSnapshot
+import tachiyomi.domain.journal.model.MigrationLabel
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -110,7 +112,8 @@ class ActivityModelsTest {
                 record(1, state = ActionState.PARTIALLY_REVERTED, reason = "DOWNLOADS", revertedBy = 2),
             ),
         )
-        entries[1].status shouldBe
+        // Batch K: the undo itself is not listed, only the entry it undid.
+        entries.single().status shouldBe
             ActivityStatus.PartlyUndone(changedSince = 2, lost = setOf(ActionEffect.DOWNLOADS))
         // The undo entry was pruned: only the lost effects are known.
         record(1, state = ActionState.PARTIALLY_REVERTED, reason = "DOWNLOADS", revertedBy = 9)
@@ -143,6 +146,94 @@ class ActivityModelsTest {
         )
         val revert = listOf(item(10, "/a", snapshot(false), snapshot(true)))
         buildDetailLines(items, revert).map { it.leftAlone } shouldContainExactly listOf(false, true)
+    }
+
+    // --- F-19: migration entries ---------------------------------------------------------------
+
+    @Test
+    fun `a migration reads as migrated to its target and can't be undone`() {
+        val label = JournalCodec.encodeMigration(MigrationLabel(to = "MangaDex", from = "Asura Scans"))
+        val entry = buildActivityEntries(
+            listOf(
+                record(1, kind = ActionKind.MIGRATE, itemCount = 1, label = label, state = ActionState.NOT_REVERSIBLE),
+            ),
+        ).single()
+
+        entry.title shouldBe ActivityTitle.Migrated(count = 1, to = "MangaDex", from = "Asura Scans")
+        entry.status shouldBe ActivityStatus.NotUndoable(null)
+    }
+
+    @Test
+    fun `a migration with an unreadable label falls back to the generic title`() {
+        val entry = buildActivityEntries(listOf(record(1, kind = ActionKind.MIGRATE, label = "not json"))).single()
+
+        entry.title shouldBe ActivityTitle.Changed(10)
+    }
+
+    @Test
+    fun `a migration's detail reads source to source`() {
+        val lines = buildDetailLines(
+            items = listOf(item(1, "/a", snapshot(true), snapshot(true))),
+            revertItems = null,
+            migration = MigrationLabel(to = "MangaDex", from = null),
+        )
+
+        lines.single().before shouldBe LibrarySide.Source(null)
+        lines.single().after shouldBe LibrarySide.Source("MangaDex")
+    }
+
+    // --- batch G: what the supporting line names (mockup 02) ---------------------------------
+
+    @Test
+    fun `one title is named by its title`() {
+        val items = listOf(item(1, "/a", snapshot(false), snapshot(true, CategoryRef(3, "Action"))))
+        activitySubject(record(1, kind = ActionKind.ADD_TO_LIBRARY, itemCount = 1), items) shouldBe
+            ActivitySubject.Title("Title 1")
+    }
+
+    @Test
+    fun `titles moved out of one category name it`() {
+        val reading = CategoryRef(1, "Reading")
+        val action = CategoryRef(3, "Action")
+        val items = listOf(
+            item(1, "/a", snapshot(true, reading), snapshot(true, action)),
+            item(2, "/b", snapshot(true, reading), snapshot(true, action)),
+        )
+        activitySubject(record(1, kind = ActionKind.MOVE_CATEGORIES), items) shouldBe
+            ActivitySubject.FromCategory("Reading")
+    }
+
+    @Test
+    fun `batch H one moved title names the category it left, the default one included`() {
+        val items = listOf(
+            item(1, "/a", snapshot(true, CategoryRef(1, "Reading")), snapshot(true, CategoryRef(3, "QA"))),
+        )
+        activitySubject(record(1, kind = ActionKind.MOVE_CATEGORIES, itemCount = 1), items) shouldBe
+            ActivitySubject.FromCategory("Reading")
+        val fromDefault = listOf(item(1, "/a", snapshot(true), snapshot(true, CategoryRef(3, "QA"))))
+        activitySubject(record(1, kind = ActionKind.MOVE_CATEGORIES, itemCount = 1), fromDefault) shouldBe
+            ActivitySubject.FromCategory(null)
+    }
+
+    @Test
+    fun `titles from mixed categories fall back to the screen`() {
+        val items = listOf(
+            item(1, "/a", snapshot(true, CategoryRef(1, "Reading")), snapshot(true)),
+            item(2, "/b", snapshot(true, CategoryRef(2, "Later")), snapshot(true)),
+        )
+        activitySubject(record(1, kind = ActionKind.SET_CATEGORIES), items) shouldBe ActivitySubject.None
+    }
+
+    @Test
+    fun `titles added from one catalogue name the source`() {
+        val items = listOf(
+            item(1, "/a", snapshot(false), snapshot(true)),
+            item(2, "/b", snapshot(false), snapshot(true)),
+        )
+        val added = record(1, kind = ActionKind.ADD_TO_LIBRARY, itemCount = 2, label = null)
+            .copy(origin = ActionOrigin.CATALOG)
+        activitySubject(added, items) shouldBe ActivitySubject.FromSource(1L)
+        activitySubject(added.copy(origin = ActionOrigin.LIBRARY), items) shouldBe ActivitySubject.None
     }
 
     private fun chapter(id: Long, url: String, read: Boolean, bookmark: Boolean = false) = ChapterSnapshot(

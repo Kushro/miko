@@ -16,7 +16,8 @@ import kotlinx.coroutines.flow.map
 sealed interface IndicatorState {
     data object Hidden : IndicatorState
     data object NotConfigured : IndicatorState
-    data class Queued(val total: Int) : IndicatorState
+    /** MIKO batch K: [remote] says "waiting for the server" (mockups V10/V17). */
+    data class Queued(val total: Int, val remote: Boolean = false) : IndicatorState
 
     /** [failed] > 0 is "enhancing with errors": the count stays, a badge adds the failures. */
     data class Processing(
@@ -73,7 +74,9 @@ fun ChapterUpscaleProgress?.toIndicatorState(server: ServerState): IndicatorStat
     if (failed > 0 && !workLeft) return IndicatorState.Error(failed, total, progress.dominantCause())
     if (progress.stalled) return IndicatorState.Stalled(progress.lastEventAt, done, total)
     val working = progress.count(PageState.WORKING)
-    if (done + skipped + failed == 0 && working == 0) return IndicatorState.Queued(total)
+    if (done + skipped + failed == 0 && working == 0) {
+        return IndicatorState.Queued(total, remote = progress.mode == EnhancementMode.REMOTE)
+    }
 
     // Nothing queued or running: the pages left are not loaded yet, so there is no time left to
     // tell and nothing is working.
@@ -139,6 +142,22 @@ fun UpscaleProgressStore.indicator(chapterId: Long): Flow<IndicatorState> =
 /** The indicator of the chapter the reader shows now. */
 fun UpscaleProgressStore.activeIndicator(): Flow<IndicatorState> =
     snapshot.map { s -> s.activeChapterId?.let { s.chapters[it] }.toIndicatorState(s.server) }.distinctUntilChanged()
+
+/** Batch K: the name of the chapter the reader shows now (the detailed indicator's "Cap. 333"). */
+fun UpscaleProgressStore.activeChapterName(): Flow<String?> =
+    snapshot.map { s -> s.activeChapterId?.let { s.chapters[it] }?.chapterName }.distinctUntilChanged()
+
+/**
+ * Batch K (mockup V18): "Chapter 333", "Ch. 333", "Capítulo 333" → "333", so the indicator can say
+ * "Cap. 333"; null when the name does not start with a chapter word and a number.
+ */
+fun shortChapterNumber(chapterName: String): String? =
+    CHAPTER_PREFIX.find(chapterName.trim())?.groupValues?.get(1)
+
+private val CHAPTER_PREFIX = Regex(
+    """^(?:chapter|ch\.?|cap(?:[íi]tulo)?\.?|episode|ep\.?)\s*(\d+(?:[.,]\d+)?)""",
+    RegexOption.IGNORE_CASE,
+)
 
 fun UpscaleProgressStore.activeSummary(): Flow<UpscaleChapterSummary?> =
     snapshot.map { s -> s.activeChapterId?.let { s.chapters[it] }?.toSummary() }.distinctUntilChanged()

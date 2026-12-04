@@ -19,6 +19,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -38,9 +39,11 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.util.waifu2x.HostProblem
 import eu.kanade.tachiyomi.util.waifu2x.PortProblem
@@ -61,6 +64,7 @@ import kotlinx.coroutines.launch
 import tachiyomi.i18n.miko.MKMR
 import tachiyomi.presentation.core.components.SettingsItemsPaddings
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.theme.mikoColors
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 
@@ -114,6 +118,7 @@ class UpscaleServerForm(
         // a complete paste is split here, the rest when the field loses focus or on save.
         val update = ServerAddress.applyHostEdit(current.host, text, current.port, commit = false)
         current.copy(host = update.host, port = update.port, split = update.split)
+            .withoutStaleResult(changed = update.host != current.host || update.port != current.port)
     }
 
     /** The address field lost focus: split what typing left in it (`host:port`, a URL). */
@@ -122,7 +127,17 @@ class UpscaleServerForm(
         current.copy(host = update.host, port = update.port, split = update.split || current.split)
     }
 
-    fun onPortChange(text: String) = _state.update { it.copy(port = text.filter(Char::isDigit).take(5)) }
+    fun onPortChange(text: String) = _state.update { current ->
+        val port = text.filter(Char::isDigit).take(5)
+        current.copy(port = port).withoutStaleResult(changed = port != current.port)
+    }
+
+    /**
+     * Batch I/J: a finished test ("Nadie responde en …" or "Conectado · 192.168.1.43:8282") says
+     * nothing about an address being edited, so its row goes away until the next test.
+     */
+    private fun State.withoutStaleResult(changed: Boolean): State =
+        if (changed && test is ServerTestState.Done) copy(test = ServerTestState.Untested) else this
 
     /** Writes the preferences when the fields are valid and tests the server. False when invalid. */
     fun saveAndTest(): Boolean {
@@ -161,6 +176,9 @@ internal fun UpscaleServerSection(
     form: UpscaleServerForm,
     modifier: Modifier = Modifier,
     addressFocus: FocusRequester = remember { FocusRequester() },
+    // Batch F: where a status card above already says "Connected", the line under the button
+    // would repeat it; problems still show here, next to the fields they concern.
+    showSuccess: Boolean = true,
 ) {
     val state by form.state.collectAsState()
     val check = state.check
@@ -172,71 +190,88 @@ internal fun UpscaleServerSection(
         modifier = modifier.padding(horizontal = SettingsItemsPaddings.Horizontal, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        // Stacked, not side by side: at 1.3x font a port error under a third-width field wrapped
-        // to five lines.
-        OutlinedTextField(
-            modifier = Modifier
-                .fillMaxWidth()
-                .focusRequester(addressFocus)
-                .onFocusChanged { focus ->
-                    if (addressFocused && !focus.isFocused) form.onHostCommit()
-                    addressFocused = focus.isFocused
-                },
-            value = state.host,
-            onValueChange = form::onHostChange,
-            label = { Text(stringResource(MKMR.strings.upscale_setup_address)) },
-            placeholder = { Text("192.168.1.20") },
-            singleLine = true,
-            isError = hostError != null,
-            trailingIcon = if (hostError != null) {
-                { Icon(Icons.Outlined.Error, contentDescription = null) }
-            } else {
-                null
-            },
-            supportingText = if (hostError != null || state.split) {
-                {
-                    Text(
-                        if (hostError != null) {
-                            hostProblemText(hostError)
-                        } else {
-                            stringResource(MKMR.strings.upscale_setup_address_split)
-                        },
-                    )
-                }
-            } else {
-                null
-            },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
-        )
-        OutlinedTextField(
+        // Batch G (mockups 11/12): "Dirección" and "Puerto" side by side; the helper, or the
+        // problem of either field, is one line under both (at 1.3x font a port error under the
+        // narrow field used to wrap to five lines, so neither field carries its own).
+        Row(
             modifier = Modifier.fillMaxWidth(),
-            value = state.port,
-            onValueChange = form::onPortChange,
-            label = { Text(stringResource(MKMR.strings.upscale_setup_port)) },
-            placeholder = { Text(ServerAddress.DEFAULT_PORT.toString()) },
-            singleLine = true,
-            isError = portError != null,
-            trailingIcon = if (portError != null) {
-                { Icon(Icons.Outlined.Error, contentDescription = null) }
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            OutlinedTextField(
+                modifier = Modifier
+                    .weight(ADDRESS_WEIGHT)
+                    .focusRequester(addressFocus)
+                    .onFocusChanged { focus ->
+                        if (addressFocused && !focus.isFocused) form.onHostCommit()
+                        addressFocused = focus.isFocused
+                    },
+                value = state.host,
+                onValueChange = form::onHostChange,
+                // Batch K (mockup 11): 16 sp values even where a host remaps bodyLarge (reader)
+                textStyle = FieldTextStyle,
+                label = { Text(stringResource(MKMR.strings.upscale_setup_address)) },
+                placeholder = { Text("192.168.1.20") },
+                singleLine = true,
+                isError = hostError != null,
+                trailingIcon = if (hostError != null) {
+                    { Icon(Icons.Outlined.Error, contentDescription = null) }
+                } else {
+                    null
+                },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
+            )
+            OutlinedTextField(
+                modifier = Modifier.weight(1f),
+                value = state.port,
+                onValueChange = form::onPortChange,
+                textStyle = FieldTextStyle,
+                label = { Text(stringResource(MKMR.strings.upscale_setup_port)) },
+                placeholder = { Text(ServerAddress.DEFAULT_PORT.toString()) },
+                singleLine = true,
+                isError = portError != null,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { form.saveAndTest() }),
+            )
+        }
+        val fieldProblem = when {
+            hostError != null -> hostProblemText(hostError)
+            portError != null -> portProblemText(portError)
+            else -> null
+        }
+        Text(
+            text = fieldProblem
+                ?: if (state.split) {
+                    stringResource(MKMR.strings.upscale_setup_address_split)
+                } else {
+                    stringResource(MKMR.strings.upscale_setup_address_helper)
+                },
+            style = MaterialTheme.typography.bodySmall,
+            color = if (fieldProblem != null) {
+                MaterialTheme.colorScheme.error
             } else {
-                null
+                MaterialTheme.colorScheme.onSurfaceVariant
             },
-            supportingText = if (portError != null) {
-                { Text(portProblemText(portError)) }
-            } else {
-                null
-            },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { form.saveAndTest() }),
         )
+        // Batch G (mockup 12): after a failed test the button says "Volver a probar"
+        // Batch H: only while the fields still hold the address that failed; editing them makes
+        // it "Guardar y probar" again
+        val lastDone = state.test as? ServerTestState.Done
+        val lastFailed = lastDone != null &&
+            (lastDone.result is ServerTestResult.Failed || lastDone.result is ServerTestResult.NotReady) &&
+            lastDone.hostPort == "${state.host.trim()}:${state.port.trim()}"
         Button(
             onClick = { form.saveAndTest() },
             enabled = state.test !is ServerTestState.Testing,
             modifier = Modifier.heightIn(min = 48.dp),
         ) {
-            Text(stringResource(MKMR.strings.upscale_setup_save_test))
+            Text(
+                stringResource(
+                    if (lastFailed) MKMR.strings.upscale_setup_test_again else MKMR.strings.upscale_setup_save_test,
+                ),
+            )
         }
-        ServerTestResultRow(state.test)
+        val connected = (state.test as? ServerTestState.Done)?.result is ServerTestResult.Connected
+        if (showSuccess || !connected) ServerTestResultRow(state.test)
     }
 }
 
@@ -296,49 +331,100 @@ internal fun serverTestText(test: ServerTestState): String? = when (test) {
     }
 }
 
-/** Icon and text, in a fixed row under the fields, announced when it changes. */
+/**
+ * Icon and text, in a fixed row under the fields, announced when it changes. Batch G (mockups
+ * 11/12): a success sits in the success container with the address under it, a failure in the
+ * error container; the status card above says only "Conectado" or "Sin conexión".
+ */
 @Composable
 private fun ServerTestResultRow(test: ServerTestState) {
     val text = serverTestText(test) ?: return
     var showDetails by rememberSaveable { mutableStateOf(false) }
-    val failed = (test as? ServerTestState.Done)?.result as? ServerTestResult.Failed
-    Column {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            if (test is ServerTestState.Testing) {
-                CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-            } else {
-                val (icon, tint) = resultIcon(test)
-                Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
+    val result = (test as? ServerTestState.Done)?.result
+    val failed = result as? ServerTestResult.Failed
+    val problem = result is ServerTestResult.NotReady ||
+        (failed != null && failed.cause != FailCause.NOT_CONFIGURED)
+    val (container, content) = when {
+        result is ServerTestResult.Connected ->
+            MaterialTheme.mikoColors.successContainer to MaterialTheme.mikoColors.onSuccessContainer
+        problem -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
+        else -> MaterialTheme.colorScheme.surfaceContainerHighest to MaterialTheme.colorScheme.onSurface
+    }
+    Surface(
+        shape = MaterialTheme.shapes.medium,
+        color = container,
+        contentColor = content,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                if (test is ServerTestState.Testing) {
+                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                } else {
+                    val (icon, tint) = resultIcon(test)
+                    Icon(
+                        icon,
+                        contentDescription = null,
+                        tint = if (result is ServerTestResult.Connected || problem) content else tint,
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    // Batch K (mockup 12): a problem reads as a bold title (its first sentence)
+                    // over a smaller body with what to check
+                    val (title, body) = if (problem) splitResultSentence(text) else text to null
+                    Text(
+                        text = title,
+                        style = if (problem) {
+                            MaterialTheme.typography.titleSmall
+                        } else {
+                            MaterialTheme.typography.bodyMedium
+                        },
+                    )
+                    if (body != null) Text(text = body, style = MaterialTheme.typography.bodyMedium)
+                    val done = test as? ServerTestState.Done
+                    if (result is ServerTestResult.Connected && done != null) {
+                        Text(text = done.hostPort, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
             }
-            Text(
-                text = text,
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.weight(1f),
-            )
-        }
-        // The technical message never replaces the sentence; it is only there on request.
-        val details = failed?.let {
-            listOfNotNull(it.cause.name, it.httpCode?.toString(), it.detail).joinToString(" · ")
-        }
-        if (details != null) {
-            TextButton(onClick = { showDetails = !showDetails }) {
-                Text(stringResource(MKMR.strings.upscale_setup_details))
+            // The technical message never replaces the sentence; it is only there on request.
+            val details = failed?.let {
+                listOfNotNull(it.cause.name, it.httpCode?.toString(), it.detail).joinToString(" · ")
             }
-            if (showDetails) {
-                Text(
-                    text = details,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            if (details != null) {
+                TextButton(onClick = { showDetails = !showDetails }) {
+                    Text(stringResource(MKMR.strings.upscale_setup_details), color = content)
+                }
+                if (showDetails) {
+                    Text(text = details, style = MaterialTheme.typography.bodySmall)
+                }
             }
         }
     }
+}
+
+private const val ADDRESS_WEIGHT = 2.4f
+
+/** Batch K: the M3 `bodyLarge` metrics of a text field's value, fixed. */
+private val FieldTextStyle = TextStyle(fontSize = 16.sp, lineHeight = 24.sp, letterSpacing = 0.5.sp)
+
+/**
+ * Batch K: "Nadie responde en 192.168.1.20:8283. Comprueba el puerto…" → the first sentence and
+ * the rest, or the whole text and null when it is one sentence. Dots inside an address are not
+ * followed by a space, so they never split it.
+ */
+internal fun splitResultSentence(text: String): Pair<String, String?> {
+    val end = text.indexOf(". ")
+    if (end < 0) return text to null
+    val rest = text.substring(end + 2).trim()
+    return text.substring(0, end + 1) to rest.ifEmpty { null }
 }
 
 @Composable

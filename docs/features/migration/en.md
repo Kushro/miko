@@ -38,5 +38,6 @@ off, you choose from every result.
 
 ## Limitations
 
-Several variants of the same site ("MangaDex" in five languages) still appear as
-separate rows in the picker.
+Variants of the same site ("MangaDex" in five languages) share one row in the picker, with a "+4"
+selector that swaps the row's language (F-25, batch E); a language already selected keeps its own
+row, and "Select all" selects the languages shown.

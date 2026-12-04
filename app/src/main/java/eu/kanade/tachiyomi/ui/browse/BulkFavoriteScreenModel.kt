@@ -546,6 +546,24 @@ class BulkFavoriteScreenModel(
         screenModelScope.launchIO {
             val mangas = state.value.selection.toList()
             if (mangas.isEmpty()) return@launchIO
+            // Batch G (mockups 03/04): with new titles in the selection, "Category…" opens the same
+            // "Add N titles to…" sheet as "Add…"; a selection of saved titles only still edits them.
+            if (mangas.any { !it.favorite }) {
+                val categories = getCategories()
+                val common = getCommonCategories(mangas)
+                val mix = getMixCategories(mangas)
+                val preselected = categories
+                    .map {
+                        when (it) {
+                            in common -> CheckboxState.State.Checked(it)
+                            in mix -> CheckboxState.TriState.Exclude(it)
+                            else -> CheckboxState.State.None(it)
+                        }
+                    }
+                    .toImmutableList()
+                setDialog(Dialog.ChangeMangasCategory(mangas, preselected))
+                return@launchIO
+            }
             val perTitle = mangas.map { manga ->
                 if (manga.favorite) getCategories.await(manga.id).map { it.id } else emptyList()
             }

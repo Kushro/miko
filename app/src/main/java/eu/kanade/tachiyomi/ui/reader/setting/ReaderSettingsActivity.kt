@@ -26,8 +26,9 @@ class ReaderSettingsActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val openEnhancement = intent.getBooleanExtra(EXTRA_ENHANCEMENT, false)
+        // Batch F (B5): from the reader's "Set up", Back returns to the page, not to Settings › Reader
         val screens = if (openEnhancement) {
-            listOf(ReaderSettingsCoverScreen, UpscalingHubScreen())
+            listOf(UpscalingHubScreen())
         } else {
             listOf(ReaderSettingsCoverScreen)
         }
@@ -45,7 +46,7 @@ class ReaderSettingsActivity : BaseActivity() {
     companion object {
         private const val EXTRA_ENHANCEMENT = "miko.reader_settings.enhancement"
 
-        /** [enhancement] opens the image-enhancement screen, with Settings › Reader behind it. */
+        /** [enhancement] opens the image-enhancement screen alone: Back returns to the reader. */
         fun newIntent(context: Context, enhancement: Boolean = false): Intent =
             Intent(context, ReaderSettingsActivity::class.java)
                 .putExtra(EXTRA_ENHANCEMENT, enhancement)

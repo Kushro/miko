@@ -99,8 +99,8 @@
         <item quantity="other">Categories of %1$d titles</item>
     </plurals>
     <plurals name="category_sheet_saved_note">
-        <item quantity="one">%1$d is already in your library and won\'t change</item>
-        <item quantity="other">%1$d are already in your library and won\'t change</item>
+        <item quantity="one">The one already in your library doesn\'t change.</item>
+        <item quantity="other">The %1$d already in your library don\'t change.</item>
     </plurals>
     <plurals name="move_sheet_title_from">
         <item quantity="one">Move %1$d title from %2$s to…</item>
@@ -194,5 +194,101 @@
     <plurals name="sources_header_count">
         <item quantity="one">%1$d source</item>
         <item quantity="other">%1$d sources</item>
+    </plurals>
+    <!-- fix/fidelity-settings: design fidelity batch B (F-26) -->
+    <plurals name="settings_root_tracking_accounts">
+        <item quantity="one">%1$d account connected</item>
+        <item quantity="other">%1$d accounts connected</item>
+    </plurals>
+    <!-- fix/fidelity-reader (batch A): reader chrome and enhancement progress -->
+    <plurals name="reader_sheet_enhance_again_server">
+        <item quantity="one">Repeats the %1$d page on the server</item>
+        <item quantity="other">Repeats the %1$d pages on the server</item>
+    </plurals>
+    <plurals name="reader_sheet_enhance_again_device">
+        <item quantity="one">Repeats the %1$d page on this device</item>
+        <item quantity="other">Repeats the %1$d pages on this device</item>
+    </plurals>
+    <plurals name="reader_sheet_enhance_again_confirm_pages">
+        <item quantity="one">The %1$d page of this chapter will be enhanced again. It takes time and uses the server or the battery again.</item>
+        <item quantity="other">The %1$d pages of this chapter will be enhanced again. It takes time and uses the server or the battery again.</item>
+    </plurals>
+    <plurals name="upscale_history_summary_pages_server">
+        <item quantity="one">%1$d page enhanced on a server</item>
+        <item quantity="other">%1$d pages enhanced on a server</item>
+    </plurals>
+    <plurals name="upscale_history_summary_pages_device">
+        <item quantity="one">%1$d page enhanced on the device</item>
+        <item quantity="other">%1$d pages enhanced on the device</item>
+    </plurals>
+    <plurals name="upscale_history_skipped">
+        <item quantity="one">%1$d skipped</item>
+        <item quantity="other">%1$d skipped</item>
+    </plurals>
+    <!-- fix/fidelity-lists: design fidelity batch D (F-25) -->
+    <plurals name="source_variants_other_languages">
+        <item quantity="one">%1$d more language</item>
+        <item quantity="other">%1$d more languages</item>
+    </plurals>
+    <!-- fix/fidelity-activity (batch C): Actividad, selection and Explore -->
+    <plurals name="activity_job_titles_progress">
+        <item quantity="one">%1$d of %2$d title</item>
+        <item quantity="other">%1$d of %2$d titles</item>
+    </plurals>
+    <plurals name="activity_job_chapters_progress">
+        <item quantity="one">%1$d of %2$d chapter</item>
+        <item quantity="other">%1$d of %2$d chapters</item>
+    </plurals>
+    <plurals name="activity_job_pages_progress">
+        <item quantity="one">%1$d of %2$d page</item>
+        <item quantity="other">%1$d of %2$d pages</item>
+    </plurals>
+    <plurals name="activity_migrated_n">
+        <item quantity="one">%1$d title migrated to %2$s</item>
+        <item quantity="other">%1$d titles migrated to %2$s</item>
+    </plurals>
+    <plurals name="activity_more_running_n">
+        <item quantity="one">%1$d job in progress</item>
+        <item quantity="other">%1$d jobs in progress</item>
+    </plurals>
+    <!-- fix/fidelity-activity (batch E): source variants, legend, job notification -->
+    <plurals name="source_variant_actions_apply">
+        <item quantity="one">Pin, disable and groups apply to its %1$d language.</item>
+        <item quantity="other">Pin, disable and groups apply to its %1$d languages.</item>
+    </plurals>
+    <!-- fix/fidelity-activity (batch F): tablet check of batches A+B -->
+    <plurals name="upscale_progress_retry_failed_n">
+        <item quantity="one">Retry %1$d failed</item>
+        <item quantity="other">Retry %1$d failed</item>
+    </plurals>
+    <!-- fix/fidelity-activity (batch G): tablet review against the artifact -->
+    <plurals name="activity_titles_added_to">
+        <item quantity="one">%1$d title added to %2$s</item>
+        <item quantity="other">%1$d titles added to %2$s</item>
+    </plurals>
+    <plurals name="activity_titles_added_to_library">
+        <item quantity="one">%1$d title added to the library</item>
+        <item quantity="other">%1$d titles added to the library</item>
+    </plurals>
+    <plurals name="activity_titles_moved_to">
+        <item quantity="one">%1$d title moved to %2$s</item>
+        <item quantity="other">%1$d titles moved to %2$s</item>
+    </plurals>
+    <plurals name="activity_titles_removed">
+        <item quantity="one">%1$d title removed from the library</item>
+        <item quantity="other">%1$d titles removed from the library</item>
+    </plurals>
+    <!-- fix/fidelity-activity (batch K): visual audit 2 -->
+    <plurals name="upscale_indicator_pages_failed">
+        <item quantity="one">%1$d page was not enhanced</item>
+        <item quantity="other">%1$d pages were not enhanced</item>
+    </plurals>
+    <plurals name="move_sheet_tap_hint_n">
+        <item quantity="one">Tap a category to move it. You can undo it.</item>
+        <item quantity="other">Tap a category to move them. You can undo it.</item>
+    </plurals>
+    <plurals name="selection_all_saved">
+        <item quantity="one">Already in your library: nothing to add</item>
+        <item quantity="other">All %1$d already in your library: nothing to add</item>
     </plurals>
 </resources>

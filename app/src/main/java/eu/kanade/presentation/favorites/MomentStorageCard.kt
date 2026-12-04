@@ -16,12 +16,17 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import eu.kanade.tachiyomi.ui.bookmarks.PageBookmarksScreenModel
+import eu.kanade.tachiyomi.util.bookmark.MomentCompressEstimate
 import tachiyomi.domain.manga.model.PageBookmarkPreviewStats
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.miko.MKMR
@@ -43,6 +48,8 @@ fun MomentStorageCard(
     onCompressAll: () -> Unit,
     onBackfill: () -> Unit,
     modifier: Modifier = Modifier,
+    // F-30: the confirmation states the estimated savings (§3.8)
+    estimateCompressSavings: suspend () -> MomentCompressEstimate? = { null },
 ) {
     val context = LocalContext.current
     var confirmingCompress by remember { mutableStateOf(false) }
@@ -110,9 +117,16 @@ fun MomentStorageCard(
     }
 
     if (confirmingCompress) {
+        // F-30: estimated while the dialog is open; a failed estimate falls back to the plain question
+        val estimate by produceState<CompressEstimateState>(CompressEstimateState.Loading) {
+            value = runCatching { estimateCompressSavings() }.getOrNull()
+                ?.let(CompressEstimateState::Ready)
+                ?: CompressEstimateState.Unavailable
+        }
         AlertDialog(
             onDismissRequest = { confirmingCompress = false },
-            text = { Text(text = stringResource(MKMR.strings.compress_moments_confirm)) },
+            title = { Text(text = stringResource(MKMR.strings.compress_moments_confirm_title)) },
+            text = { CompressEstimateText(estimate) },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -120,7 +134,7 @@ fun MomentStorageCard(
                         onCompressAll()
                     },
                 ) {
-                    Text(text = stringResource(MR.strings.action_ok))
+                    Text(text = stringResource(MKMR.strings.compress_moments_confirm_action))
                 }
             },
             dismissButton = {
@@ -128,6 +142,52 @@ fun MomentStorageCard(
                     Text(text = stringResource(MR.strings.action_cancel))
                 }
             },
+        )
+    }
+}
+
+/** F-30: what the compress confirmation knows about the savings. */
+private sealed interface CompressEstimateState {
+    data object Loading : CompressEstimateState
+    data class Ready(val estimate: MomentCompressEstimate) : CompressEstimateState
+    data object Unavailable : CompressEstimateState
+}
+
+/** "You'll save about 12 MB (30 MB → 18 MB)." over the irreversibility note, as one text block. */
+@Composable
+private fun CompressEstimateText(state: CompressEstimateState) {
+    val context = LocalContext.current
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        when (state) {
+            CompressEstimateState.Loading -> Text(
+                text = stringResource(MKMR.strings.compress_moments_estimating),
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+            is CompressEstimateState.Ready -> Text(
+                text = if (state.estimate.isNegligible) {
+                    stringResource(MKMR.strings.compress_moments_estimate_none)
+                } else {
+                    stringResource(
+                        MKMR.strings.compress_moments_estimate,
+                        Formatter.formatFileSize(context, state.estimate.savedBytes),
+                        Formatter.formatFileSize(context, state.estimate.beforeBytes),
+                        Formatter.formatFileSize(context, state.estimate.afterBytes),
+                    )
+                },
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+            CompressEstimateState.Unavailable -> Unit
+        }
+        Text(
+            text = stringResource(
+                if (state is CompressEstimateState.Unavailable) {
+                    MKMR.strings.compress_moments_confirm
+                } else {
+                    MKMR.strings.compress_moments_confirm_detail
+                },
+            ),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }

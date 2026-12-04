@@ -50,8 +50,7 @@ class DownloadHolder(private val view: View, val adapter: DownloadAdapter) :
             binding.downloadProgress.progress = 0
             binding.downloadProgress.max = 1
             // MIKO --> R4.4: "Waiting" / "Paused" instead of an empty label next to a 0 % bar
-            binding.downloadProgressText.text = rowStatus().label(view.context)
-            binding.downloadProgressText.contentDescription = null
+            showStatus(rowStatus().label(view.context), description = null)
             // MIKO <--
         } else {
             binding.downloadProgress.max = pages.size * 100
@@ -81,18 +80,26 @@ class DownloadHolder(private val view: View, val adapter: DownloadAdapter) :
         val pages = download.pages ?: return
         // MIKO --> R2.5: a download enhanced while downloading says which phase it is in
         val phase = DownloadUpscaleProgress.phase(download.chapter.id)
-        binding.downloadProgressText.contentDescription = phase?.description(view.context)
         if (phase != null) {
-            binding.downloadProgressText.text = phase.label(view.context)
+            showStatus(phase.label(view.context), phase.description(view.context))
             return
         }
         // MIKO <--
-        // MIKO --> R4.4: the row's state in words ("Paused · 3 of 16", "Downloading 9 of 16 pages")
-        binding.downloadProgressText.text = rowStatus().label(view.context)
+        // MIKO --> R4.4: the row's state in words ("Paused · 3 of 16", "Downloading 9 of 16")
+        showStatus(rowStatus().label(view.context), description = null)
         // MIKO <--
     }
 
     // MIKO -->
+    /**
+     * Batch K (mockup 13): the state follows the chapter name on the second line,
+     * "Cap. 329 · Mejorando 4 de 16"; [description] is the spelled-out phase for TalkBack.
+     */
+    private fun showStatus(status: String, description: String?) {
+        binding.chapterTitle.text = downloadRowSubtitle(download.chapter.name, status)
+        binding.chapterTitle.contentDescription = description?.let { "${download.chapter.name}. $it" }
+    }
+
     private fun rowStatus(): DownloadRowStatus = downloadRowStatus(
         state = download.status,
         isQueueRunning = adapter.isQueueRunning,

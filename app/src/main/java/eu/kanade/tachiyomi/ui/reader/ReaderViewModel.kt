@@ -57,6 +57,7 @@ import eu.kanade.tachiyomi.util.storage.cacheImageDir
 import eu.kanade.tachiyomi.util.waifu2x.EnhancementMode
 import eu.kanade.tachiyomi.util.waifu2x.ImageEnhancementCache
 import eu.kanade.tachiyomi.util.waifu2x.ImageEnhancer
+import eu.kanade.tachiyomi.util.waifu2x.UpscaleDeviceRules
 import eu.kanade.tachiyomi.util.waifu2x.progress.PageState
 import eu.kanade.tachiyomi.util.waifu2x.progress.ReaderUpscaleProgress
 import eu.kanade.tachiyomi.util.waifu2x.progress.UpscaleProgressStore
@@ -966,6 +967,9 @@ class ReaderViewModel @JvmOverloads constructor(
 
         val mode = readerPreferences.enhancementMode().get()
         if (mode == EnhancementMode.NONE || readerPreferences.enhanceOnDownload().get()) return
+        // MIKO --> batch F: server mode with no address waits for the setup (no pages that only fail)
+        if (UpscaleDeviceRules.remoteWaitsForSetup(mode, readerPreferences.remoteUpscalerHost().get())) return
+        // MIKO <--
 
         val currentIndex = pages.indexOf(currentPage)
         if (currentIndex == -1) return
@@ -1432,7 +1436,9 @@ class ReaderViewModel @JvmOverloads constructor(
                     focusFraction = focusFraction,
                     previewWebp = preview,
                 )
-                eventChannel.send(Event.PageBookmarkToggled(added))
+                // MIKO --> F-08
+                eventChannel.send(Event.PageBookmarkToggled(added, chapterId, page.index))
+                // MIKO <--
             }
         }
     }
@@ -1447,6 +1453,15 @@ class ReaderViewModel @JvmOverloads constructor(
     private var pendingScrollFraction: Float? = null
 
     fun consumePendingScrollFraction(): Float? = pendingScrollFraction.also { pendingScrollFraction = null }
+    // MIKO <--
+
+    // MIKO --> F-08
+    /** The note typed after "Add note" on the "Page saved" snackbar; blank clears it. */
+    fun setPageBookmarkNote(chapterId: Long, pageIndex: Int, note: String?) {
+        viewModelScope.launchNonCancellable {
+            togglePageBookmark.updateNote(chapterId, pageIndex, note)
+        }
+    }
     // MIKO <--
 
     /** Same as [togglePageBookmark] for the page currently on screen (reader top bar button). */
@@ -2128,8 +2143,13 @@ class ReaderViewModel @JvmOverloads constructor(
         ) : Event
         data class CopyImage(val uri: Uri) : Event
 
-        // MIKO --> [added] true when the page ended up bookmarked, false when it was removed
-        data class PageBookmarkToggled(val added: Boolean) : Event
+        // MIKO --> [added] true when the page ended up bookmarked, false when it was removed;
+        // F-08: which page, so the snackbar's "Add note" writes that bookmark's note
+        data class PageBookmarkToggled(
+            val added: Boolean,
+            val chapterId: Long = -1L,
+            val pageIndex: Int = -1,
+        ) : Event
         // MIKO <--
 
         // MIKO --> R0.5: a chapter picked from the buttons or the dialog could not be loaded

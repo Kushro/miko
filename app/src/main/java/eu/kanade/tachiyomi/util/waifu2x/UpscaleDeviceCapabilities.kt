@@ -57,6 +57,13 @@ object UpscaleDeviceRules {
 
     fun localAvailable(caps: UpscaleDeviceCapabilities): Boolean = caps.hasVulkan
 
+    /**
+     * Batch F: server mode chosen but no address yet (first-run "Set up" before the server form is
+     * filled). The reader waits for the setup instead of queueing pages that can only fail.
+     */
+    fun remoteWaitsForSetup(mode: Int, host: String): Boolean =
+        mode == EnhancementMode.REMOTE && host.isBlank()
+
     fun isLowMemory(caps: UpscaleDeviceCapabilities): Boolean =
         caps.isLowRamDevice || (caps.memoryClassMb in 1 until LOW_MEMORY_CLASS_MB)
 
@@ -90,21 +97,28 @@ object UpscaleDeviceRules {
 
     /**
      * Whether the reader's enhancement button opens the first-run sheet instead of toggling.
-     * Anyone who has ever turned enhancement on or off already made the choice (the mode or the
-     * remembered last mode was written), so they never see it; neither does anyone who saw it.
+     *
+     * The button turns enhancement back on with the remembered last mode, whose default is
+     * on-device: with no mode remembered, a toggle would start the GPU without a choice (F-01,
+     * acceptance 2.4.5 (6)). So while enhancement is off and no mode was ever remembered, the
+     * button keeps opening the sheet, also after "Not now". Whether the sheet was shown before
+     * no longer matters; choosing a mode on the sheet, the quick sheet or the screen ends it,
+     * because turning it off from there or from the button remembers that mode.
      */
-    fun shouldShowFirstRun(
-        firstRunShown: Boolean,
-        modeIsSet: Boolean,
-        lastModeIsSet: Boolean,
-        currentMode: Int,
-    ): Boolean = !firstRunShown && !modeIsSet && !lastModeIsSet && currentMode == EnhancementMode.NONE
+    fun shouldShowFirstRun(lastModeIsSet: Boolean, currentMode: Int): Boolean =
+        !lastModeIsSet && currentMode == EnhancementMode.NONE
 
     fun shouldShowFirstRun(preferences: ReaderPreferences): Boolean = shouldShowFirstRun(
-        firstRunShown = preferences.upscaleFirstRunShown().get(),
-        modeIsSet = preferences.enhancementMode().isSet(),
         lastModeIsSet = preferences.lastEnhancementMode().isSet(),
         currentMode = preferences.enhancementMode().get(),
     )
+
+    /**
+     * Turns enhancement off from a mode control (the quick sheet's connected buttons) and
+     * remembers [previous], as the bar button does, so the next tap on the button restores it.
+     */
+    fun rememberModeBeforeOff(preferences: ReaderPreferences, previous: Int) {
+        if (previous != EnhancementMode.NONE) preferences.lastEnhancementMode().set(previous)
+    }
 }
 // MIKO <--

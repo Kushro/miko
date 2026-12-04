@@ -45,7 +45,11 @@ is currently visible. Captures and bookmarks are inserted atomically. Coil's pre
 fetcher reads the stored blob; without one, preview resolution falls back through
 cache, downloaded image and source. CBZ downloads are not handled by that download fallback.
 
-The storage card supports recompression and generating missing captures. Its counts
+The storage card supports recompression and generating missing captures. "Compress
+captures" asks first and states the estimated savings ("You'll save about 12 MB (30 MB →
+18 MB)", F-30): up to five captures spread over the store are re-encoded in memory with the
+real run's profile and their ratio is applied to the total (`MomentCompressEstimate.kt`);
+under 5 % or 100 KB it says compressing would save almost nothing. Its counts
 and maintenance actions use all saved pages, not only the visibility-filtered list.
 It appears only when the Pages list is nonempty.
 
@@ -67,8 +71,8 @@ Captures are included only when the `momentCaptures` backup option is selected.
 - The source-visibility (eye) dialog of Moments lists only the sources that own a page or chapter
   bookmark, plus the ones hidden now so they can be shown again (`visibilitySourceIds`); History
   keeps the full list.
-- Not done here: the reader still confirms a saved page with a toast; a snackbar with **Add note**
-  needs islands in `ReaderActivity`/`ReaderViewModel` and is left for a later batch.
+- Saving a page in the reader shows the snackbar "Page saved in Moments" with **Add note**, which
+  opens the note dialog for that page (see docs/features/reader/en.md, "Design fidelity, batch A").
 
 ## Verification and limitations
 

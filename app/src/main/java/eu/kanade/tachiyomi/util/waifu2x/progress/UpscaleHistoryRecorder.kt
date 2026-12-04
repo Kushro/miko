@@ -34,7 +34,18 @@ fun ChapterUpscaleProgress.historyCounts(): UpscaleHistoryCounts = UpscaleHistor
     done = count(PageState.DONE),
     failed = count(PageState.FAILED),
     skipped = count(PageState.SKIPPED),
+    // F-34: real traffic of the remote requests
+    bytesSent = bytesSent,
+    bytesReceived = bytesReceived,
 )
+
+/** F-34: a continued row keeps the traffic it had and adds the new entry's on top. */
+fun UpscaleHistoryCounts.plusTraffic(sent: Long, received: Long): UpscaleHistoryCounts =
+    if (sent == 0L && received == 0L) {
+        this
+    } else {
+        copy(bytesSent = bytesSent + sent, bytesReceived = bytesReceived + received)
+    }
 
 /**
  * A session starts with the first page event: something queued, running or failed. A chapter the
@@ -126,6 +137,9 @@ class UpscaleHistoryRecorder(
         var settledAt: Long,
         /** See [HistoryActiveTime]; the session's duration. */
         var active: HistoryActiveTime,
+        /** F-34: traffic a continued row already had. */
+        val sentBefore: Long = 0L,
+        val receivedBefore: Long = 0L,
     )
 
     private val sessions = mutableMapOf<Long, Session>()
@@ -174,7 +188,7 @@ class UpscaleHistoryRecorder(
                 if (entry.hasWorkEvidence()) start(entry, now)?.let { sessions[entry.chapterId] = it }
                 return@forEach
             }
-            val counts = entry.historyCounts()
+            val counts = entry.historyCounts().plusTraffic(session.sentBefore, session.receivedBefore)
             session.active = session.active.advance(entry.hasActiveWork, now)
             session.settledAt = historySettledAt(session.seen, counts, session.settledAt, now)
             session.seen = counts
@@ -199,10 +213,12 @@ class UpscaleHistoryRecorder(
     private suspend fun start(entry: ChapterUpscaleProgress, now: Long): Session? = safely("start") {
         val origin = entry.origin.toHistoryOrigin()
         val model = modelLabel(entry.mode)
-        val counts = entry.historyCounts()
         val error = entry.historyError()
         val previous = repository.getLatest(entry.chapterId, origin)
         val continued = shouldContinueSession(previous, entry.chapterId, origin, entry.mode, model, now)
+        val sentBefore = if (continued) previous?.counts?.bytesSent ?: 0L else 0L
+        val receivedBefore = if (continued) previous?.counts?.bytesReceived ?: 0L else 0L
+        val counts = entry.historyCounts().plusTraffic(sentBefore, receivedBefore)
         val rowId = if (continued) {
             // Continue the earlier row: reopen it with what the chapter has now.
             repository.update(
@@ -243,6 +259,8 @@ class UpscaleHistoryRecorder(
             writtenAt = now,
             settledAt = settledAt,
             active = active,
+            sentBefore = sentBefore,
+            receivedBefore = receivedBefore,
         )
     }
 

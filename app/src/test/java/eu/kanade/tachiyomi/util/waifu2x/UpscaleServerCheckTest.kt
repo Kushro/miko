@@ -112,7 +112,10 @@ class UpscaleServerCheckTest {
     @Test
     fun `an upscaler status answer connects with its model and latency`() {
         val status = mapOf("model_display_name" to "Real-ESRGAN Anime", "model" to "realesrgan-anime", "scale" to 2)
-        ServerTestRules.classify(200, status, 935) shouldBe ServerTestResult.Connected("Real-ESRGAN Anime", 935)
+        // Batch K (mockup 11): the scale follows the name
+        ServerTestRules.classify(200, status, 935) shouldBe ServerTestResult.Connected("Real-ESRGAN Anime ×2", 935)
+        ServerTestRules.modelName(mapOf("model" to "anime-x4", "scale" to 4)) shouldBe "anime-x4"
+        ServerTestRules.modelName(mapOf("model" to "plain", "scale" to 1)) shouldBe "plain"
         ServerTestRules.classify(200, mapOf("model" to "realesrgan-anime"), 10) shouldBe
             ServerTestResult.Connected("realesrgan-anime", 10)
         ServerTestRules.classify(200, mapOf("uptime_seconds" to 5), 10) shouldBe ServerTestResult.Connected(null, 10)

@@ -22,6 +22,7 @@ import eu.kanade.tachiyomi.core.security.SecurityPreferences
 import eu.kanade.tachiyomi.data.BackupRestoreStatus
 import eu.kanade.tachiyomi.data.LibraryUpdateStatus
 import eu.kanade.tachiyomi.data.SyncStatus
+import eu.kanade.tachiyomi.data.activity.RunningJobs
 import eu.kanade.tachiyomi.data.cache.ChapterCache
 import eu.kanade.tachiyomi.data.cache.CoverCache
 import eu.kanade.tachiyomi.data.cache.PagePreviewCache
@@ -238,6 +239,10 @@ class AppModule(val app: Application) : InjektModule {
         addSingletonFactory { UpscaleHistoryRecorder(get(), get()) }
         // R2.4: whoever first needs the store (reader or downloads) also starts its history.
         addSingletonFactory { UpscaleProgressStore().also { get<UpscaleHistoryRecorder>().attach(it) } }
+        // MIKO <--
+
+        // MIKO --> F-04: Activity's "In progress" rows and the dot on More
+        addSingletonFactory { RunningJobs(app) }
         // MIKO <--
 
         addSingletonFactory { TrackerManager() }

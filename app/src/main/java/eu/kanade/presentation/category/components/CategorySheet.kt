@@ -16,7 +16,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -53,6 +55,7 @@ import eu.kanade.domain.selection.lastUsedFrom
 import eu.kanade.domain.selection.sheetAssignment
 import eu.kanade.domain.selection.toggleCategoryRow
 import eu.kanade.presentation.components.AdaptiveSheet
+import eu.kanade.presentation.components.MikoSheetHandle
 import kotlinx.coroutines.launch
 import tachiyomi.core.common.preference.CheckboxState
 import tachiyomi.domain.category.interactor.CreateCategoryWithName
@@ -135,10 +138,12 @@ fun CategorySheet(
 
     AdaptiveSheet(onDismissRequest = onDismissRequest) {
         Column(modifier = Modifier.heightIn(max = sheetMaxHeight())) {
+            // Batch K (mockup 04): the same handle as the reader sheet
+            MikoSheetHandle(onDismiss = onDismissRequest)
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 24.dp),
+                modifier = Modifier.padding(start = 24.dp, end = 24.dp),
             )
             if (supportingText != null) {
                 Text(
@@ -197,6 +202,8 @@ fun CategorySheet(
                 }
             }
             if (candidate != null && candidateName != null) {
+                // Batch I (mockup 04): a divider sets the choice apart from the categories
+                HorizontalDivider()
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -206,11 +213,18 @@ fun CategorySheet(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Checkbox(checked = alwaysUse, onCheckedChange = null)
-                    Text(
-                        text = stringResource(MKMR.strings.category_sheet_always_use, candidateName),
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(start = 16.dp),
-                    )
+                    // Batch H (mockup 04): "No volver a preguntar" over "Usar siempre «Leyendo» al añadir"
+                    Column(modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 8.dp)) {
+                        Text(
+                            text = stringResource(MKMR.strings.category_sheet_always_title),
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                        Text(
+                            text = stringResource(MKMR.strings.category_sheet_always_summary, candidateName),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
             Row(
@@ -222,7 +236,8 @@ fun CategorySheet(
                 TextButton(onClick = onDismissRequest) {
                     Text(stringResource(MR.strings.action_cancel))
                 }
-                TextButton(
+                // Batch G (mockups 04/06): the confirm action is the filled primary button
+                Button(
                     onClick = {
                         libraryPreferences.lastUsedCategories().set(lastUsedFrom(visibleStates))
                         if (alwaysUse && candidate != null) {
@@ -297,10 +312,12 @@ internal fun NewCategoryRow(
                 .padding(horizontal = 24.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Icons.Outlined.Add, contentDescription = null)
+            // Batch H (mockup 04): the new-category action in the primary colour
+            Icon(Icons.Outlined.Add, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
             Text(
                 text = label,
                 style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(start = 16.dp),
             )
         }

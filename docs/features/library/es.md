@@ -114,10 +114,11 @@ no entra en el diario.
 
 **Pantalla Actividad (R1.3).** Más › Actividad (la fila justo después de «Cola de descargas»)
 y el menú de la biblioteca abren `ActivityScreen` (`ui/activity/`), la lista del diario
-agrupada por día («Hoy», «Ayer» y luego la fecha). Cada fila de 72 dp muestra el icono de la
+agrupada por día («Hoy», «Ayer» y luego la fecha; el día es el encabezado de sección, como en el
+mockup 02). Cada fila de 72 dp muestra el icono de la
 acción, el mismo texto que el snackbar («10 movidos a Acción», compartido con
 `receiptCopyText`), «Desde Biblioteca · 22:24» y un botón de texto «Deshacer». Los demás
-estados se dicen con texto y no solo con color: «Deshecho» (atenuado, sin botón), «Deshecho en
+estados se dicen con texto y no solo con color: «Deshecho» (atenuado, con una etiqueta pequeña en lugar del botón), «Deshecho en
 parte» con el motivo («2 cambiaron después», contado a partir de la entrada `REVERT`, o «las
 descargas borradas no se recuperan») y «No se puede deshacer» con el motivo (restauración o
 sincronización). Al tocar una fila se abre una hoja con cada título y su antes → después
@@ -126,10 +127,42 @@ de deshacer, comparados por (fuente, url), se marcan como no deshechos. Deshacer
 `ActionJournal.revert` que el snackbar y muestra el resultado en el snackbar de la pantalla.
 Con TalkBack cada fila es un solo nodo («10 movidos a Acción, hoy 22:24, Se puede deshacer»)
 con «Deshacer» como acción personalizada. Las partes puras (`ActivityModels.kt`: agrupación por
-día, título y estado de la fila, líneas del detalle) las cubre `ActivityModelsTest`. Todavía no
-hay sección «En curso»: la actualización de la biblioteca no publica su progreso en WorkManager
-(solo en su notificación), así que una fila determinada «12 de 40» necesita antes `setProgress`
-en `LibraryUpdateJob`.
+día, título y estado de la fila, líneas del detalle) las cubre `ActivityModelsTest`. La lista
+termina con la línea de retención «Se guardan las últimas 100 acciones durante 14 días.»
+(de `ActionJournalConfig`, F-18).
+
+**Texto de las filas (lote G, mockup 02).** Las filas dicen «10 títulos movidos a Acción» / «1
+título añadido a Acción» (`activity_titles_*`) y la línea de apoyo nombra de qué trata la entrada
+(`ActivitySubject`, a partir de sus títulos, leídos una vez por entrada): el nombre de un título,
+«Desde Leyendo» si todos salieron de una categoría, «Catálogo de Asura Scans» si se añadieron desde
+un catálogo, y si no, la pantalla. El snackbar conserva su texto corto.
+
+**En curso (F-04, §2.2.5 b–c).** Mientras corre un trabajo largo, Actividad empieza con la
+sección «En curso»: icono, título, «1 de 2 títulos · K - Return of Kings», barra lineal y botones
+con texto («Pausar»/«Reanudar», «Cancelar»), y después un divisor y el diario. `RunningJobs`
+(`data/activity/`, singleton de Injekt) lee los trabajos que ya existen y no ejecuta ninguno: la
+búsqueda de recomendaciones de la biblioteca (`RecommendationSearchHelper`, que `LibraryTab`
+engancha; «Pausar» la detiene entre títulos), la actualización de la biblioteca
+(`LibraryUpdateStatus` más el recuento que da su notificador; solo «Cancelar»), la cola de
+descargas (recuento de la tanda actual, `DownloadRunCounter`; «Cancelar» pregunta antes) y la
+mejora de capítulos descargados (sin botones: sigue a su descarga). Una búsqueda terminada se
+queda como «Recomendaciones listas» con «Ver». El modal de recomendaciones desaparece: al empezar
+una búsqueda sale un snackbar con «Ver» que abre Actividad; solo un error sigue siendo diálogo.
+Mientras corre un trabajo, el icono de Más lleva un punto de estado de 6 dp
+(`rememberStatusDotPainter` envuelve el icono de la pestaña, así que `HomeScreen` no cambia) y la
+fila Actividad dice «1 trabajo en curso». Cada fila es un solo nodo de TalkBack con los botones
+como acciones personalizadas. La búsqueda de recomendaciones tiene además notificación (lote E,
+§2.2.5 d, `RunningJobsNotifier` en el canal de progreso de la biblioteca): título, «1 de 2 títulos ·
+K - Return of Kings», barra y «Pausar»/«Reanudar» y «Cancelar» (`RunningJobsReceiver`, no
+exportado); al tocarla abre Actividad (`ACTION_OPEN_ACTIVITY` en `MainActivity`) y, con resultados,
+dice «Recomendaciones listas». La actualización y las descargas conservan su notificación. Falta:
+los trabajos de metadatos por lotes y de migración de §2.2.1, que no existen como trabajos.
+
+**Migraciones (F-19, §3.3 punto 5).** `MigrateMangaUseCase` registra cada migración terminada con
+`ActionJournal.recordMigration`: una entrada `MIGRATE`, origen `MIGRATION`, que nace «No se puede
+deshacer» y cuyo `label_arg` es un JSON `MigrationLabel` (nombres de destino y origen). La fila
+dice «1 título migrado a MangaDex», «Desde Asura Scans · 21:58 · No se puede deshacer»; su
+detalle, «Asura Scans → MangaDex». Un fallo del diario nunca hace fallar la migración.
 
 ### Capítulos: leído, no leído y marcador
 
@@ -162,8 +195,11 @@ al final. Todo elemento seleccionado expone `selected = true`.
 
 Mientras seleccionas, la barra superior muestra "✕", "15 seleccionados" (y "12 nuevos · 3 ya en
 tu biblioteca" en selecciones mixtas del catálogo), el icono "Seleccionar todo" e "Invertir
-selección" en su menú; la biblioteca usa el mismo `SelectionTopBar`. La pista única del tramo en
-la primera selección del catálogo es una línea que se ajusta bajo la barra, no el subtítulo.
+selección" en su menú; la biblioteca, la lista de capítulos de detalles y Novedades usan el mismo
+`SelectionTopBar` (F-20; antes detalles y Novedades mostraban solo el número e "Invertir" como
+icono). La pista única del tramo en la primera selección del catálogo es una línea que se ajusta
+bajo la barra, no el subtítulo, y dice cómo volver: "…seleccionar todo el tramo. Puedes volver a
+«Añadir rápido» en Ajustes." (F-21).
 Atrás cierra primero la selección. La barra inferior es
 `SelectionActionBar` (`presentation/components/SelectionActionBar.kt`): cada acción lleva icono
 y etiqueta, se ven como mucho cuatro (tres si la escala de fuente pasa de 1,15 en una barra de
@@ -188,7 +224,8 @@ abre la pantalla de relacionados con ese título seleccionado.
 "Categoría…" añade los nuevos y recategoriza los guardados (dos entradas en el diario).
 
 La **hoja de categorías** (`CategorySheet.kt`) sustituye al diálogo "Asignar categorías" en el
-catálogo, el añadido masivo, la búsqueda global, los detalles y la biblioteca. El título nombra
+catálogo, el añadido masivo, la búsqueda global, los detalles, la biblioteca, el Historial y los
+seguidos de MangaDex (lote J). El título nombra
 el sujeto, "Predeterminada" es la primera fila, las filas son tri-estado en selecciones mixtas
 (una sola fila conmutable con `Role.Checkbox`), aparece un buscador con más de 8 categorías,
 "+ Nueva categoría" crea una en línea (al tocarla enfoca el campo y abre el teclado) y la deja
@@ -239,7 +276,9 @@ pantallas vacías antiguas cambian también.
   indeterminada hasta que la página pasa del 10 %, así que se mueve desde el primer momento.
 - **Búsquedas guardadas**: una búsqueda recién guardada se desplaza a la vista en la fila de chips
   del catálogo (`ScrollToNewSavedSearch`); el encabezado de la hoja de filtros es solo "Búsquedas
-  guardadas", con "Mantén pulsada una búsqueda para borrarla" bajo los chips; el diálogo de borrado
+  guardadas"; cada chip tiene una "×" visible con su propio objetivo de 48 dp y nombre ("Borrar
+  «Nombre»", `SavedSearchChip`, F-22), mantener pulsado el chip sigue funcionando y la línea
+  "Mantén pulsada una búsqueda para borrarla" desaparece; el diálogo de borrado
   pregunta por una búsqueda, con **Borrar** en color de error en el lado de confirmar.
 - **Bloqueo de la app** (`LockedScreen`): cancelar el aviso del sistema deja una pantalla de
   bloqueo con **Desbloquear** y **Cerrar** (Atrás también cierra) en vez de volver a mostrar el
@@ -342,8 +381,8 @@ el aspecto heredado porque el parámetro vale null por defecto.
   / `tristate_off` como id de recurso (`triStateRowTag`, `testTagsAsResourceId`), que uiautomator
   imprime y TalkBack ignora. La fila del filtro de
   categorías también es un `SettingRow`.
-- **Recuentos.** "Mostrar el número de elementos" está activo por defecto con más de cinco
-  categorías, solo mientras la preferencia no se haya tocado nunca
+- **Recuentos.** "Mostrar el número de elementos" está activo por defecto, sea cual sea el número
+  de categorías (lote I, mockup 05), solo mientras la preferencia no se haya tocado nunca
   (`LibrarySheetRules.effectiveShowItemCount`, que usan la hoja y `LibraryScreenModel`). Un valor
   guardado no se reescribe nunca.
 - **Insignias.** En cada página de la biblioteca se quitan la insignia de fuente y la de tipo
@@ -381,3 +420,27 @@ del diario desde la raíz del repositorio:
 ```bash
 python3 scripts/checks/action-journal.py data/src/main/sqldelight/tachiyomi/migrations/55.sqm data/src/main/sqldelight/tachiyomi/data/action_journal.sq
 ```
+
+### Segunda revisión en tableta (lote H)
+
+- Las pestañas de categoría muestran su recuento («Leyendo 21») por defecto
+  (`display_number_of_items` pasa a activado por defecto; una elección guardada se respeta), como
+  los mockups 05/06.
+- La línea de un movimiento nombra la categoría de la que salieron los títulos, también para un
+  solo título y para la predeterminada («Desde Predeterminada»).
+- La hoja de añadir dice «Los 3 que ya están en tu biblioteca no cambian.» y «No volver a
+  preguntar» sobre «Usar siempre «Leyendo» al añadir»; «Nueva categoría» va en el color primario.
+- El diálogo de borrar de Momentos confirma con «Borrar» en rojo.
+
+### Lote K (auditoría visual 2)
+
+Actividad ya no muestra los deshacer (`ActionKind.REVERT`) como filas propias; la entrada que
+deshicieron lleva una píldora neutra "Deshecho". El estado vacío empieza con el icono `history`. El
+snackbar de un deshacer parcial ofrece "Ver", que abre Actividad. La pista de "Mover…" es un plural
+("moverlo" para un título). El FAB de la selección del catálogo es primary relleno y dice "Añadir a
+Leyendo", sin comillas; el chip "Recientes" usa el reloj.
+
+Lote K, resto: los títulos ya guardados se atenúan a 0,8 en los catálogos (0,34 los dejaba
+blanquecinos), las celdas de la barra de selección del catálogo se agrupan al inicio junto al FAB, y
+una selección solo de títulos guardados lo dice bajo el recuento ("Los 3 ya están en tu biblioteca:
+no hay nada que añadir").

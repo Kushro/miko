@@ -32,6 +32,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import eu.kanade.domain.selection.DEFAULT_CATEGORY_ROW
 import eu.kanade.presentation.components.AdaptiveSheet
+import eu.kanade.presentation.components.MikoSheetHandle
 import kotlinx.coroutines.launch
 import tachiyomi.domain.category.interactor.CreateCategoryWithName
 import tachiyomi.domain.category.interactor.GetCategories
@@ -80,6 +81,8 @@ fun MoveToCategorySheet(
 
     AdaptiveSheet(onDismissRequest = onDismissRequest) {
         Column(modifier = Modifier.heightIn(max = sheetMaxHeight())) {
+            // Batch K (mockup 06): the same handle as the reader sheet
+            MikoSheetHandle(onDismiss = onDismissRequest)
             Text(
                 text = if (sourceName != null) {
                     pluralStringResource(MKMR.plurals.move_sheet_title_from, count, count, sourceName)
@@ -87,8 +90,17 @@ fun MoveToCategorySheet(
                     pluralStringResource(MKMR.plurals.move_sheet_title, count, count)
                 },
                 style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 24.dp),
+                modifier = Modifier.padding(start = 24.dp, end = 24.dp),
             )
+            // MIKO --> batch G (mockup 06): what a tap does, and that it can be undone
+            Text(
+                // Batch K: "moverlo" for one title
+                text = pluralStringResource(MKMR.plurals.move_sheet_tap_hint_n, count),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 4.dp),
+            )
+            // MIKO <--
             if (sourceCategoryId == null) {
                 Text(
                     text = stringResource(MKMR.strings.move_sheet_replaces),

@@ -98,7 +98,12 @@ later download of the chapter starts clean.
 - **FAB clearance.** The list ends 88 dp lower, so the FAB never covers the last row's icons.
 - **Empty queue.** The shared empty state (R4.2) with **Download all unread chapters in library**.
 
-Not done yet: a folded "Completed today" section (finished rows still leave the list).
+- **Completed today (F-29).** Chapters the downloader finishes leave the queue as before, but a
+  folded "Completed today (n)" section above it keeps them (`CompletedDownloads`, fed by one line
+  in `Downloader`; pure rules in `recordCompletedDownload` / `completedToday`). Each row reads
+  "Chapter · Completed · 22:41" under the title and opens the title. The record lives in memory
+  for the app's process, starts again each day and keeps at most 300 chapters; it also shows on
+  the empty queue.
 
 ## Technical reference
 
@@ -140,3 +145,9 @@ pages with `groupByPage`, so it counts the same pages as the download (it used t
 pages at download, "0 of 40" after). `readEnhancedConfigHash`
 now reads the marker inside a CBZ. Pure rules (phase, record, marker, notice) are in
 `DownloadUpscaleRules` and tested by `DownloadUpscaleRulesTest`.
+
+### Batch K (visual audit 2)
+
+A queue row has the title on its first line and the chapter with its state on the second,
+"Cap. 329 · Enhancing 4 of 16" (`downloadRowSubtitle`); the right-aligned status view of
+`download_item.xml` is gone and the counts no longer say "pages".

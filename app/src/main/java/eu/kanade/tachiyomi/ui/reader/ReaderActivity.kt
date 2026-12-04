@@ -35,7 +35,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -79,6 +78,7 @@ import eu.kanade.domain.manga.model.readingMode
 import eu.kanade.domain.manga.model.toSManga
 import eu.kanade.domain.source.enhancement.SourceEnhancementRegistry
 import eu.kanade.domain.ui.UiPreferences
+import eu.kanade.presentation.favorites.PageBookmarkNoteDialog
 import eu.kanade.presentation.manga.components.ChapterBookmarkTypeDialog
 import eu.kanade.presentation.manga.components.labelRes
 import eu.kanade.presentation.reader.ChapterCommentsDialog
@@ -89,12 +89,16 @@ import eu.kanade.presentation.reader.LocalReaderSheetOpen
 import eu.kanade.presentation.reader.LocalUpscaleProgressOpener
 import eu.kanade.presentation.reader.OrientationSelectDialog
 import eu.kanade.presentation.reader.ReaderContentOverlay
+import eu.kanade.presentation.reader.ReaderNoticeHost
+import eu.kanade.presentation.reader.ReaderNotices
 import eu.kanade.presentation.reader.ReaderPageActionsDialog
 import eu.kanade.presentation.reader.ReaderPageIndicator
 import eu.kanade.presentation.reader.ReadingModeSelectDialog
 import eu.kanade.presentation.reader.UpscaleIndicator
 import eu.kanade.presentation.reader.appbars.NavBarType
 import eu.kanade.presentation.reader.appbars.ReaderAppBars
+import eu.kanade.presentation.reader.pageIndicatorInsets
+import eu.kanade.presentation.reader.resumeUpscaleUserPause
 import eu.kanade.presentation.reader.settings.MikoReaderSheet
 import eu.kanade.presentation.reader.settings.READER_SETTINGS_UPSCALE_PROGRESS_TAB
 import eu.kanade.presentation.reader.settings.READER_SETTINGS_UPSCALING_TAB
@@ -135,6 +139,7 @@ import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.view.setComposeContent
 import eu.kanade.tachiyomi.util.waifu2x.EnhancementMode
 import eu.kanade.tachiyomi.util.waifu2x.progress.IndicatorState
+import eu.kanade.tachiyomi.util.waifu2x.progress.PauseReason
 import eu.kanade.tachiyomi.util.waifu2x.schedule.UpscaleFrameMonitor
 import exh.source.isEhBasedSource
 import exh.util.defaultReaderType
@@ -233,6 +238,11 @@ class ReaderActivity : BaseActivity() {
 
     private var menuToggleToast: Toast? = null
     private var readingModeToast: Toast? = null
+
+    // MIKO --> F-08, F-14: reader notices are snackbars; the page whose note "Add note" edits
+    private val notices by lazy { ReaderNotices(lifecycleScope) }
+    private var pageNoteTarget by mutableStateOf<ReaderViewModel.Event.PageBookmarkToggled?>(null)
+    // MIKO <--
     private val displayRefreshHost = DisplayRefreshHost()
 
     private val windowInsetsController by lazy { WindowInsetsControllerCompat(window, window.decorView) }
@@ -383,14 +393,16 @@ class ReaderActivity : BaseActivity() {
                     }
                     // MIKO <--
                     is ReaderViewModel.Event.PageBookmarkToggled -> {
-                        menuToggleToast?.cancel()
-                        menuToggleToast = toast(
-                            if (event.added) {
-                                MKMR.strings.page_bookmark_added
-                            } else {
-                                MKMR.strings.page_bookmark_removed
-                            },
-                        )
+                        // F-08: "Page saved in Moments" with "Add note" (proposal §3.8)
+                        if (event.added) {
+                            notices.show(
+                                message = stringResource(MKMR.strings.reader_page_saved_moments),
+                                actionLabel = stringResource(MKMR.strings.reader_page_saved_add_note),
+                                onAction = { pageNoteTarget = event },
+                            )
+                        } else {
+                            notices.show(stringResource(MKMR.strings.page_bookmark_removed))
+                        }
                     }
                     // MIKO <--
                 }
@@ -405,6 +417,9 @@ class ReaderActivity : BaseActivity() {
             typography = MaterialTheme.typography.copy(
                 bodyLarge = MaterialTheme.typography.bodySmall,
             ),
+            // MIKO --> batch K: bars, sheets, indicator and strip are dark in every mockup
+            forceDark = true,
+            // MIKO <--
         ) {
             val context = LocalContext.current
             // KMK <--
@@ -430,7 +445,10 @@ class ReaderActivity : BaseActivity() {
                         totalPages = state.totalPages,
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
-                            .navigationBarsPadding(),
+                            // MIKO --> batch F (mockup 08): clear of the navigation bar even while
+                            // it is hidden (it slides in over the page), on the indicator's line
+                            .pageIndicatorInsets(),
+                        // MIKO <--
                     )
                 }
 
@@ -457,6 +475,9 @@ class ReaderActivity : BaseActivity() {
                     onClick = { tapped ->
                         if (tapped == IndicatorState.NotConfigured) {
                             viewModel.openUpscaleDialog(READER_SETTINGS_UPSCALING_TAB)
+                        } else if (tapped is IndicatorState.Paused && tapped.reason == PauseReason.USER) {
+                            // F-03: the paused indicator says "Tap to resume"
+                            resumeUpscaleUserPause()
                         } else {
                             viewModel.openUpscaleDialog(READER_SETTINGS_UPSCALE_PROGRESS_TAB)
                         }
@@ -470,6 +491,18 @@ class ReaderActivity : BaseActivity() {
                     // L18
                     menuVisible = state.menuVisible || readerDialogOpen,
                 )
+                // MIKO <--
+                // MIKO --> F-08, F-14: the reader's snackbars, above the bottom bar
+                ReaderNoticeHost(notices = notices, menuVisible = state.menuVisible)
+                pageNoteTarget?.let { target ->
+                    PageBookmarkNoteDialog(
+                        initialNote = null,
+                        onDismissRequest = { pageNoteTarget = null },
+                        onConfirm = { note ->
+                            viewModel.setPageBookmarkNote(target.chapterId, target.pageIndex, note)
+                        },
+                    )
+                }
                 // MIKO <--
             }
 
@@ -527,10 +560,11 @@ class ReaderActivity : BaseActivity() {
                         onDismissRequest = onDismissRequest,
                         screenModel = settingsScreenModel,
                         onChange = { stringRes ->
-                            menuToggleToast?.cancel()
+                            // MIKO --> F-14
                             if (!readerPreferences.showReadingMode().get()) {
-                                menuToggleToast = toast(stringRes)
+                                notices.show(stringResource(stringRes))
                             }
+                            // MIKO <--
                         },
                     )
                 }
@@ -540,8 +574,9 @@ class ReaderActivity : BaseActivity() {
                         onDismissRequest = onDismissRequest,
                         screenModel = settingsScreenModel,
                         onChange = { stringRes ->
-                            menuToggleToast?.cancel()
-                            menuToggleToast = toast(stringRes)
+                            // MIKO --> F-14
+                            notices.show(stringResource(stringRes))
+                            // MIKO <--
                         },
                     )
                 }
@@ -686,8 +721,8 @@ class ReaderActivity : BaseActivity() {
                         onDismissRequest = onDismissRequest,
                         onSelect = { type ->
                             viewModel.setCurrentChapterBookmarkType(type)
-                            menuToggleToast?.cancel()
-                            menuToggleToast = toast(
+                            // F-14
+                            notices.show(
                                 stringResource(MKMR.strings.chapter_bookmark_type_set, stringResource(type.labelRes)),
                             )
                         },
@@ -878,7 +913,10 @@ class ReaderActivity : BaseActivity() {
         } else {
             cropBorderContinuousVertical
         }
-        val readerBottomButtons by readerPreferences.readerBottomButtons().changes().map { it.toImmutableSet() }
+        // MIKO --> F-15: with the image-enhancement button's own visibility
+        val readerBottomButtons by readerPreferences.readerBottomButtonsWithEnhance().changes()
+            .map { it.toImmutableSet() }
+            // MIKO <--
             .collectAsState(persistentSetOf())
         val dualPageSplitPaged by readerPreferences.dualPageSplitPaged().collectAsState()
 
@@ -890,8 +928,11 @@ class ReaderActivity : BaseActivity() {
             configuration.orientation == Configuration.ORIENTATION_LANDSCAPE && landscapeVerticalSeekbar
         val verticalSeekbarHorizontal = configuration.orientation == Configuration.ORIENTATION_PORTRAIT
         val viewerIsVertical = (state.viewer is WebtoonViewer || state.viewer is VerticalPagerViewer)
-        val showVerticalSeekbar =
-            !forceHorizontalSeekbar && (verticalSeekbarLandscape || verticalSeekbarHorizontal) && viewerIsVertical
+        // MIKO --> batch F (A10): "Show vertical seekbar in landscape" also applies to the paged
+        // readers, as its summary says; it used to do nothing unless the reader scrolled vertically
+        val showVerticalSeekbar = !forceHorizontalSeekbar &&
+            (verticalSeekbarLandscape || (verticalSeekbarHorizontal && viewerIsVertical))
+        // MIKO <--
         val navBarType = when {
             !showVerticalSeekbar -> NavBarType.Bottom
             leftHandedVerticalSeekbar -> NavBarType.VerticalLeft
@@ -939,20 +980,25 @@ class ReaderActivity : BaseActivity() {
             cropEnabled = cropEnabled,
             onClickCropBorder = {
                 val enabled = viewModel.toggleCropBorders()
-                menuToggleToast?.cancel()
-                menuToggleToast = toast(if (enabled) MR.strings.on else MR.strings.off)
+                // MIKO --> F-14: a snackbar that names what changed, not a bare "Yes" / "No"
+                notices.show(
+                    stringResource(
+                        if (enabled) MKMR.strings.reader_notice_crop_on else MKMR.strings.reader_notice_crop_off,
+                    ),
+                )
+                // MIKO <--
             },
             // KMK -->
             imageEnhancementEnabled = imageEnhancementEnabled,
             onClickImageEnhancement = {
                 val enabled = viewModel.toggleImageEnhancement()
-                menuToggleToast?.cancel()
-                menuToggleToast = toast(
+                // MIKO --> F-14: "Image enhancement on" as a snackbar (proposal §2.4.5)
+                notices.show(
                     stringResource(
-                        MKMR.strings.reader_image_enhancement_toast,
-                        stringResource(if (enabled) MR.strings.on else MR.strings.off),
+                        if (enabled) MKMR.strings.reader_notice_enhance_on else MKMR.strings.reader_notice_enhance_off,
                     ),
                 )
+                // MIKO <--
             },
             // KMK <--
             onClickSettings = viewModel::openSettingsDialog,
@@ -996,7 +1042,12 @@ class ReaderActivity : BaseActivity() {
             bookmarkType = state.currentChapterBookmarkType,
             onChangeBookmarkType = viewModel::openChapterBookmarkTypeDialog,
             onOpenComments = viewModel::openChapterCommentsDialog.takeIf { state.commentsAvailable },
-            onBarBoundsChanged = { visibleBarBounds = it },
+            onBarBoundsChanged = {
+                visibleBarBounds = it
+                // MIKO --> F-14
+                notices.barBounds = it
+                // MIKO <--
+            },
             // MIKO <--
         )
     }
@@ -1225,8 +1276,9 @@ class ReaderActivity : BaseActivity() {
             defaultReaderType != null &&
             defaultReaderType == ReadingMode.WEBTOON.flagValue
         ) {
-            readingModeToast?.cancel()
-            readingModeToast = toast(SYMR.strings.eh_auto_webtoon_snack)
+            // MIKO --> F-14: "Webtoon-style reading" is a snackbar (proposal §3.6)
+            notices.show(stringResource(SYMR.strings.eh_auto_webtoon_snack))
+            // MIKO <--
         } else if (readerPreferences.showReadingMode().get()) {
             // SY <--
             showReadingModeToast(viewModel.getMangaReadingMode())
@@ -1279,8 +1331,9 @@ class ReaderActivity : BaseActivity() {
 
     private fun showReadingModeToast(mode: Int) {
         try {
-            readingModeToast?.cancel()
-            readingModeToast = toast(ReadingMode.fromPreference(mode).stringRes)
+            // MIKO --> F-14
+            notices.show(stringResource(ReadingMode.fromPreference(mode).stringRes))
+            // MIKO <--
         } catch (_: ArrayIndexOutOfBoundsException) {
             logcat(LogPriority.ERROR) { "Unknown reading mode: $mode" }
         }
@@ -1523,7 +1576,9 @@ class ReaderActivity : BaseActivity() {
     private fun onSaveImageResult(result: ReaderViewModel.SaveImageResult) {
         when (result) {
             is ReaderViewModel.SaveImageResult.Success -> {
-                toast(MR.strings.picture_saved)
+                // MIKO --> F-14
+                notices.show(stringResource(MR.strings.picture_saved))
+                // MIKO <--
             }
             is ReaderViewModel.SaveImageResult.Error -> {
                 logcat(LogPriority.ERROR, result.error)
@@ -1536,13 +1591,17 @@ class ReaderActivity : BaseActivity() {
      * depending on the [result].
      */
     private fun onSetAsCoverResult(result: ReaderViewModel.SetAsCoverResult) {
-        toast(
-            when (result) {
-                Success -> MR.strings.cover_updated
-                AddToLibraryFirst -> MR.strings.notification_first_add_to_library
-                Error -> MR.strings.notification_cover_update_failed
-            },
+        // MIKO --> F-14: a snackbar, like the other reader notices
+        notices.show(
+            stringResource(
+                when (result) {
+                    Success -> MR.strings.cover_updated
+                    AddToLibraryFirst -> MR.strings.notification_first_add_to_library
+                    Error -> MR.strings.notification_cover_update_failed
+                },
+            ),
         )
+        // MIKO <--
     }
 
     /**

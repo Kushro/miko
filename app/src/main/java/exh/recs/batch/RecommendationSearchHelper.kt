@@ -27,6 +27,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import mihon.domain.manga.model.toDomainManga
 import tachiyomi.data.source.NoResultsException
@@ -59,6 +60,10 @@ class RecommendationSearchHelper(val context: Context) {
 
     val status: MutableStateFlow<SearchStatus> = MutableStateFlow(SearchStatus.Idle)
 
+    // MIKO --> F-04: "Pause" in Activity holds the search between two titles
+    val paused: MutableStateFlow<Boolean> = MutableStateFlow(false)
+    // MIKO <--
+
     @Synchronized
     fun runSearch(scope: CoroutineScope, mangaList: List<Manga>): Job? {
         if (status.value !is SearchStatus.Idle) {
@@ -66,6 +71,9 @@ class RecommendationSearchHelper(val context: Context) {
         }
 
         status.value = SearchStatus.Initializing
+        // MIKO -->
+        paused.value = false
+        // MIKO <--
 
         return scope.launch(Dispatchers.IO) { beginSearch(mangaList) }
     }
@@ -98,6 +106,9 @@ class RecommendationSearchHelper(val context: Context) {
             mangaList.forEachIndexed { index, sourceManga ->
                 // Check if the job has been cancelled
                 currentCoroutineContext().ensureActive()
+                // MIKO -->
+                paused.first { !it }
+                // MIKO <--
 
                 status.value = SearchStatus.Processing(sourceManga.toSManga(), index + 1, mangaList.size)
 
@@ -173,6 +184,10 @@ class RecommendationSearchHelper(val context: Context) {
                 else -> SearchStatus.Finished.WithoutResults
             }
         } catch (_: CancellationException) {
+            // MIKO --> F-04: a cancel from Activity never leaves a stale "Processing" behind
+            status.value = SearchStatus.Idle
+            paused.value = false
+            // MIKO <--
         } catch (e: Exception) {
             status.value = SearchStatus.Error(e.message.orEmpty())
             logger()?.e("Error during recommendation search", e)

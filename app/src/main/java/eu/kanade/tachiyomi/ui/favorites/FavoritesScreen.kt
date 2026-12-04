@@ -4,7 +4,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import cafe.adriel.voyager.core.model.rememberScreenModel
 import cafe.adriel.voyager.navigator.LocalNavigator
@@ -62,6 +64,16 @@ internal fun cafe.adriel.voyager.core.screen.Screen.FavoritesScreenContent(
     val sourceHidePresets by sourcePreferences.sourceHidePresets().collectAsState()
     // MIKO <--
 
+    // MIKO --> batch G: the row's trash asks first, like the preview's delete
+    var pendingRowDelete by remember { mutableStateOf<Long?>(null) }
+    pendingRowDelete?.let { id ->
+        PageBookmarkDeleteDialog(
+            onDismissRequest = { pendingRowDelete = null },
+            onDelete = { pagesScreenModel.delete(id) },
+        )
+    }
+    // MIKO <--
+
     FavoritesScreen(
         pagesState = pagesState,
         chaptersState = chaptersState,
@@ -80,7 +92,7 @@ internal fun cafe.adriel.voyager.core.screen.Screen.FavoritesScreenContent(
             )
         },
         onOpenPageBookmarkPreview = pagesScreenModel::showPreview,
-        onDeletePageBookmark = { pagesScreenModel.delete(it.bookmark.id) },
+        onDeletePageBookmark = { pendingRowDelete = it.bookmark.id },
         onEditPageBookmarkNote = pagesScreenModel::showEditNoteDialog,
         onClickDeleteAllPageBookmarks = pagesScreenModel::showDeleteAllDialog,
         onClickChapter = { chapter ->
@@ -98,6 +110,7 @@ internal fun cafe.adriel.voyager.core.screen.Screen.FavoritesScreenContent(
         hasHiddenSources = pagesState.hiddenSourceIds.isNotEmpty(),
         onCompressAllMoments = { pagesScreenModel.compressAllMoments(context) },
         onBackfillMoments = { pagesScreenModel.backfillMoments(context) },
+        onEstimateCompressSavings = { pagesScreenModel.estimateCompressSavings(context) },
         // MIKO <--
     )
 

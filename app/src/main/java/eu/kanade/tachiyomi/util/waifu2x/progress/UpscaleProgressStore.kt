@@ -2,7 +2,10 @@ package eu.kanade.tachiyomi.util.waifu2x.progress
 
 import android.app.Application
 import android.os.SystemClock
+import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
+import eu.kanade.tachiyomi.util.waifu2x.EnhancementMode
 import eu.kanade.tachiyomi.util.waifu2x.ImageEnhancementCache
+import eu.kanade.tachiyomi.util.waifu2x.RemoteUpscaler
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.collections.immutable.toPersistentMap
@@ -70,6 +73,12 @@ class UpscaleProgressStore(
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
     private val clock: () -> Long = SystemClock::elapsedRealtime,
     private val cacheProbe: UpscaleCacheProbe = ImageEnhancementCacheProbe,
+    /**
+     * Batch F: asks the server's `/status`; true when it answers. While the state says
+     * "Offline" it is asked every [OFFLINE_RECHECK_MS], so the header and the indicator leave
+     * "Sin conexión" once the server is back even if no page is sent meanwhile.
+     */
+    private val serverProbe: suspend () -> Boolean = ::probeConfiguredServer,
 ) {
     private val state = MutableStateFlow(UpscaleProgressSnapshot())
     val snapshot: StateFlow<UpscaleProgressSnapshot> = state.asStateFlow()
@@ -88,6 +97,19 @@ class UpscaleProgressStore(
 
     init {
         cacheProbe.watchInvalidation(::onCacheInvalidated)
+        // Batch F: recover from "Offline" on the next answer of /status
+        scope.launch {
+            state.map { it.server is ServerState.Offline }
+                .distinctUntilChanged()
+                .collectLatest { offline ->
+                    while (offline && isActive) {
+                        delay(OFFLINE_RECHECK_MS)
+                        if (runCatching { serverProbe() }.getOrDefault(false)) {
+                            onServerRecovered()
+                        }
+                    }
+                }
+        }
         // The one timer behind "Stalled": runs only while some entry has pending, unpaused work.
         scope.launch {
             state.map { s -> s.chapters.values.any { it.hasActiveWork && it.paused == null } }
@@ -197,6 +219,11 @@ class UpscaleProgressStore(
     fun onEffectiveScale(chapterId: Long, page: Int, scale: Float) =
         updateChapter(chapterId) { UpscaleProgressReducer.limited(it, page, scale) }
 
+    /** F-34: what a remote request for the chapter sent and received, for its history row. */
+    fun onTraffic(chapterId: Long, sent: Long, received: Long) = updateChapter(chapterId) {
+        it.copy(bytesSent = it.bytesSent + sent, bytesReceived = it.bytesReceived + received)
+    }
+
     /** The remote strategy changed: only the reader's pacing moves (see [UpscaleProgressReducer.paced]). */
     fun onPacingChanged(pacing: UpscalePacing) =
         updateChapters { if (it.origin == UpscaleOrigin.READER) UpscaleProgressReducer.paced(it, pacing) else it }
@@ -209,6 +236,20 @@ class UpscaleProgressStore(
 
     /** Server state from outside the page flow: settings changed, or a check answered (R2.6). */
     fun onServerState(server: ServerState) = state.update { it.copy(server = server) }
+
+    /**
+     * Batch F: the server answers again. The state goes back to Ok and the reader's chapters are
+     * queued again from the reading position (their failed pages keep "Retry").
+     */
+    fun onServerRecovered() {
+        var readerChapters: List<Long> = emptyList()
+        state.update { s ->
+            if (s.server !is ServerState.Offline) return@update s
+            readerChapters = s.chapters.values.filter { it.origin == UpscaleOrigin.READER }.map { it.chapterId }
+            s.copy(server = ServerState.Ok)
+        }
+        readerChapters.forEach { requeue.tryEmit(it) }
+    }
 
     /** Hook for the "Pause" action (R2.4) and the input-blocking protection (R2.8). */
     fun setPaused(chapterId: Long, reason: PauseReason?) =
@@ -302,5 +343,16 @@ class UpscaleProgressStore(
     private companion object {
         const val STALL_TICK_MS = 5_000L
     }
+}
+/** Batch F: how often an offline server is asked again. */
+private const val OFFLINE_RECHECK_MS = 15_000L
+
+/** The configured server answers `/status` (remote mode with an address only). */
+private suspend fun probeConfiguredServer(): Boolean {
+    val preferences = Injekt.get<ReaderPreferences>()
+    if (preferences.enhancementMode().get() != EnhancementMode.REMOTE) return false
+    val host = preferences.remoteUpscalerHost().get()
+    if (host.isBlank()) return false
+    return RemoteUpscaler.checkStatus(host, preferences.remoteUpscalerPort().get()) != null
 }
 // MIKO <--

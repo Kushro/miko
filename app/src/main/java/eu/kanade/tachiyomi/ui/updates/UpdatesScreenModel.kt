@@ -520,6 +520,9 @@ class UpdatesScreenModel(
 
     fun resetNewUpdatesCount() {
         libraryPreferences.newUpdatesCount().set(0)
+        // MIKO --> F-31: the badge counts what arrived after this visit
+        mikoAppState.updatesLastSeenAt().set(System.currentTimeMillis())
+        // MIKO <--
     }
 
     // KMK -->

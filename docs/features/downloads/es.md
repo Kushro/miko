@@ -106,7 +106,12 @@ olvida cómo fue su mejora, así que una descarga posterior del capítulo empiez
 - **Cola vacía.** El estado vacío común (R4.2) con **Descargar todos los capítulos no leídos de la
   biblioteca**.
 
-Pendiente: una sección plegada "Completadas hoy" (las filas terminadas siguen saliendo de la lista).
+- **Completadas hoy (F-29).** Los capítulos que termina el descargador salen de la cola como
+  antes, pero una sección plegada "Completadas hoy (n)" encima de ella los conserva
+  (`CompletedDownloads`, alimentado por una línea en `Downloader`; reglas puras en
+  `recordCompletedDownload` / `completedToday`). Cada fila dice "Capítulo · Completada · 22:41"
+  bajo el título y abre el título. El registro vive en memoria mientras dura el proceso de la app,
+  empieza de nuevo cada día y guarda como mucho 300 capítulos; también aparece con la cola vacía.
 
 ## Referencia técnica
 
@@ -148,3 +153,9 @@ Agrupa los archivos en páginas con `groupByPage`, así que cuenta las mismas p�
 descarga (antes contaba archivos: 16 páginas al descargar, "0 de 40" después).
 `readEnhancedConfigHash` ahora lee la marca dentro de un CBZ. Las reglas puras (fase, registro,
 marca, aviso) están en `DownloadUpscaleRules` y las prueba `DownloadUpscaleRulesTest`.
+
+### Lote K (auditoría visual 2)
+
+Una fila de la cola lleva el título en la primera línea y el capítulo con su estado en la segunda,
+"Cap. 329 · Mejorando 4 de 16" (`downloadRowSubtitle`); la vista de estado alineada a la derecha de
+`download_item.xml` desaparece y los recuentos ya no dicen "páginas".

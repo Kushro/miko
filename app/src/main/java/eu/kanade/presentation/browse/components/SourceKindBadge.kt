@@ -2,10 +2,17 @@ package eu.kanade.presentation.browse.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.CalendarMonth
@@ -26,19 +33,32 @@ import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.Warning
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import eu.kanade.domain.source.model.SourceFeature
 import eu.kanade.domain.source.model.SourceKind
+import tachiyomi.i18n.MR
+import tachiyomi.i18n.miko.MKMR
 import tachiyomi.presentation.core.components.Badge
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.theme.mikoColors
@@ -172,30 +192,142 @@ fun SourceKindCoverBadge(kind: SourceKind) {
 
 /**
  * Row of small feature icons for lists. `null` features = not detected yet (renders nothing);
- * only [SourceFeature.inlineFeatures] are shown, at most [max].
+ * only [SourceFeature.inlineFeatures] are shown.
+ *
+ * F-23 (DESIGN-target "Chips de tipo de fuente y glifos de capacidad"): at most [max] glyphs, then
+ * "+n" for the rest. The glyphs are one target (48 dp in the list, batch J) that
+ * opens the legend ([SourceFeatureLegendDialog]); TalkBack reads it as one button naming every
+ * feature. A tap, not a long-press: holding a source row already opens its menu.
  */
 @Composable
 fun SourceFeatureIcons(
     features: Set<SourceFeature>?,
     modifier: Modifier = Modifier,
-    max: Int = 6,
+    max: Int = MAX_INLINE_FEATURES,
     tint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
 ) {
     if (features.isNullOrEmpty()) return
-    val shown = SourceFeature.inlineFeatures.filter { it in features }.take(max)
-    if (shown.isEmpty()) return
-    Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    val all = SourceFeature.inlineFeatures.filter { it in features }
+    if (all.isEmpty()) return
+    val (shown, hidden) = splitInlineFeatures(all, max)
+    var legendOpen by remember { mutableStateOf(false) }
+    val names = all.map { stringResource(it.titleRes) }
+    val description = stringResource(MKMR.strings.source_features_a11y, names.joinToString(", "))
+    val openLabel = stringResource(MKMR.strings.source_features_legend_open)
+    // Batch J: the target is this Box. Pointer input past a parent's bounds is clipped, so the row
+    // gives it the room: in the source list it is a trailing slot as tall as the row's content
+    // (48 dp) and at least 48 dp wide, with the glyphs centred in it.
+    Box(
+        modifier = modifier
+            .clickable(onClickLabel = openLabel, role = Role.Button) { legendOpen = true }
+            .clearAndSetSemantics {
+                contentDescription = description
+                role = Role.Button
+                onClick(label = openLabel) {
+                    legendOpen = true
+                    true
+                }
+            },
+        contentAlignment = Alignment.Center,
     ) {
-        shown.forEach { feature ->
-            Icon(
-                imageVector = feature.icon,
-                contentDescription = stringResource(feature.titleRes),
-                tint = tint,
-                modifier = Modifier.size(14.dp),
-            )
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            shown.forEach { feature ->
+                Icon(
+                    imageVector = feature.icon,
+                    contentDescription = null,
+                    tint = tint,
+                    modifier = Modifier.size(14.dp),
+                )
+            }
+            if (hidden > 0) {
+                Text(
+                    text = stringResource(MKMR.strings.source_features_more, hidden),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = tint,
+                    maxLines = 1,
+                )
+            }
         }
     }
+    if (legendOpen) {
+        SourceFeatureLegendDialog(features = features, onDismissRequest = { legendOpen = false })
+    }
 }
+
+/** The glyphs a list shows and how many go into "+n". */
+internal fun splitInlineFeatures(features: List<SourceFeature>, max: Int): Pair<List<SourceFeature>, Int> {
+    val shown = features.take(max.coerceAtLeast(0))
+    return shown to (features.size - shown.size)
+}
+
+/**
+ * Every inline glyph and its name; the ones this source lacks are dimmed and say so. With null
+ * [features] (the list header's legend, batch E) every glyph is listed plainly.
+ */
+@Composable
+fun SourceFeatureLegendDialog(
+    features: Set<SourceFeature>?,
+    onDismissRequest: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismissRequest,
+        confirmButton = {
+            TextButton(onClick = onDismissRequest) {
+                Text(stringResource(MR.strings.action_close))
+            }
+        },
+        title = { Text(stringResource(MKMR.strings.source_features)) },
+        text = {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                SourceFeature.inlineFeatures.forEach { feature ->
+                    val has = features == null || feature in features
+                    val name = stringResource(feature.titleRes)
+                    val state = when {
+                        features == null -> null
+                        has -> stringResource(MKMR.strings.source_features_legend_has)
+                        else -> stringResource(MKMR.strings.source_features_legend_lacks)
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 40.dp)
+                            .clearAndSetSemantics {
+                                contentDescription = listOfNotNull(name, state).joinToString(", ")
+                            },
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        val color = if (has) {
+                            MaterialTheme.colorScheme.onSurface
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = LACKING_ALPHA)
+                        }
+                        Icon(
+                            imageVector = feature.icon,
+                            contentDescription = null,
+                            tint = color,
+                            modifier = Modifier.size(20.dp),
+                        )
+                        Text(
+                            text = if (has || state == null) {
+                                name
+                            } else {
+                                stringResource(MKMR.strings.source_features_legend_line, name, state)
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = color,
+                        )
+                    }
+                }
+            }
+        },
+    )
+}
+
+/** The glyph group's minimum touch target, given by the row that hosts it. */
+val SOURCE_FEATURE_TOUCH_TARGET = 48.dp
+private const val MAX_INLINE_FEATURES = 3
+private const val LACKING_ALPHA = 0.6f

@@ -428,8 +428,8 @@
     <string name="reader_image_enhancement_toast">Image enhancement: %1$s</string>
     <string name="reader_enhancement_mode">Enhance images</string>
     <string name="reader_enhancement_none">Off</string>
-    <string name="reader_enhancement_live">On this device</string>
-    <string name="reader_enhancement_remote">On my server</string>
+    <string name="reader_enhancement_live">On the device</string>
+    <string name="reader_enhancement_remote">On a server</string>
     <string name="reader_model">Model</string>
     <string name="reader_denoise_level">Noise reduction</string>
     <string name="reader_none">None</string>
@@ -547,7 +547,7 @@
     <string name="upscale_page_skipped">Skipped (too large)</string>
     <string name="upscale_page_not_requested">Not requested: it comes before where you started reading</string>
     <string name="pref_show_download_notch">Download marker on the page slider</string>
-    <string name="pref_show_upscale_notch">Enhancement marker on the page slider</string>
+    <string name="pref_show_upscale_notch">Enhancement strip on the page slider</string>
     <string name="upscaling_chapter_progress">Chapter progress</string>
     <string name="upscaling_page_number">Page %1$d</string>
     <string name="upscaling_page_number_variant">Page %1$d (%2$s)</string>
@@ -563,7 +563,6 @@
     <string name="upscale_progress_tab_current">In progress</string>
     <string name="upscale_progress_tab_history">History</string>
     <string name="upscale_progress_chapter">%1$s · %2$s</string>
-    <string name="upscale_progress_retry_failed">Retry %1$d failed</string>
     <string name="upscale_progress_retry">Retry</string>
     <string name="upscale_progress_reenhance">Enhance chapter again</string>
     <string name="upscale_progress_reenhance_confirm">All %1$d pages of %2$s will be enhanced again.</string>
@@ -615,14 +614,14 @@
     <string name="debug_confirm_generic">Changes your data directly and cannot be undone. Run it only if you know what it does.</string>
     <!-- R0.8 onboarding -->
     <string name="onboarding_step_progress">Step %1$d of %2$d</string>
-    <string name="onboarding_step_storage_title">Choose a folder</string>
+    <string name="onboarding_step_storage_title">Folder</string>
     <string name="onboarding_step_storage_hint">Tip: create a folder called %1$s inside Documents and choose it.</string>
     <string name="onboarding_storage_required">Choose a folder to continue</string>
     <string name="onboarding_storage_internal">Internal storage</string>
     <string name="onboarding_step_permissions_title">Permissions</string>
     <string name="onboarding_step_permissions_description">All of these are optional. You can grant them now or later in Settings.</string>
     <string name="onboarding_permission_granted">Granted</string>
-    <string name="onboarding_step_guides_title">All set</string>
+    <string name="onboarding_step_guides_title">Done</string>
     <string name="onboarding_step_guides_description">You\'re ready to start reading.</string>
     <!-- R0.9 local copy -->
     <string name="discord_token_privacy_info">This Discord service works by signing in with your account token. Use it at your own risk. Your token is stored only on this device and %1$s doesn\'t share it with anyone.</string>
@@ -698,7 +697,6 @@
 
     <!-- R1.3: Activity screen (journal list, detail and undo) -->
     <string name="activity_title">Activity</string>
-    <string name="activity_section_recent">Recent</string>
     <string name="activity_today">Today</string>
     <string name="activity_yesterday">Yesterday</string>
     <string name="activity_origin_catalog">From a catalog</string>
@@ -737,8 +735,8 @@
     <string name="selection_close">Close selection</string>
     <string name="selection_invert">Invert selection</string>
     <string name="selection_select">Select</string>
-    <string name="selection_range_hint">Long-press another title to select the range</string>
-    <string name="selection_add_to">Add to “%1$s”</string>
+    <string name="selection_range_hint">Long-press another title to select the whole range. You can switch back to “Quick add” in Settings.</string>
+    <string name="selection_add_to">Add to %1$s</string>
     <string name="selection_add_ask">Add…</string>
     <string name="selection_category_catalog">Category…</string>
     <string name="selection_set_categories">Categories</string>
@@ -757,7 +755,6 @@
     <string name="category_sheet_search">Search category</string>
     <string name="category_sheet_new">New category</string>
     <string name="category_sheet_new_hint">Category name</string>
-    <string name="category_sheet_always_use">Don\'t ask again; always use «%1$s»</string>
     <string name="category_sheet_mixed">Some titles</string>
     <string name="move_sheet_replaces">Replaces all their categories</string>
     <string name="move_sheet_move_to">Move to %1$s</string>
@@ -782,9 +779,9 @@
     <string name="library_remove_delete_downloads_confirm">Remove and delete</string>
 
     <!-- MIKO: R2.5 enhancement while downloading, made visible (design 2.4.6) -->
-    <string name="download_enhance_phase_downloading">Downloading %1$d of %2$d pages</string>
-    <string name="download_enhance_phase_enhancing">Enhancing %1$d of %2$d pages</string>
-    <string name="download_enhance_phase_enhancing_failed">Enhancing %1$d of %2$d pages · %3$d failed</string>
+    <string name="download_enhance_phase_downloading">Downloading %1$d of %2$d</string>
+    <string name="download_enhance_phase_enhancing">Enhancing %1$d of %2$d</string>
+    <string name="download_enhance_phase_enhancing_failed">Enhancing %1$d of %2$d · %3$d failed</string>
     <string name="download_enhance_phase_downloading_a11y">Downloading pages: %1$d of %2$d. Images will be enhanced next.</string>
     <string name="download_enhance_phase_enhancing_a11y">Enhancing images: %1$d of %2$d pages processed, %3$d failed.</string>
     <string name="chapter_enhanced_at_download">Enhanced when downloaded</string>
@@ -836,7 +833,7 @@
     <string name="upscale_setup_send_image">The image</string>
     <string name="upscale_setup_send_link">The link</string>
     <string name="upscale_setup_send_what_hint">Sending the link saves this device\'s data. If the server can\'t download the page, the image is sent.</string>
-    <string name="upscale_setup_send_how">How</string>
+    <string name="upscale_setup_send_how">How many at a time</string>
     <string name="upscale_setup_send_single">One at a time</string>
     <string name="upscale_setup_send_batch">In batches</string>
     <string name="upscale_setup_send_how_hint">In batches groups the preloaded pages into a single request.</string>
@@ -854,7 +851,7 @@
     <string name="upscale_setup_collapsed">Collapsed</string>
     <string name="upscale_setup_test_upscale_ok">Test image enhanced in %1$d ms (%2$d × %3$d)</string>
     <string name="upscale_first_run_title">Turn on image enhancement</string>
-    <string name="upscale_first_run_intro">Choose where pages are enhanced. You can change it later in Settings › Image enhancement.</string>
+    <string name="upscale_first_run_intro">Choose where pages are processed. You can change it later in Settings.</string>
     <string name="upscale_first_run_device">This device</string>
     <string name="upscale_first_run_vulkan_yes">GPU enhancement (Vulkan): available</string>
     <string name="upscale_first_run_vulkan_no">GPU enhancement (Vulkan): not available</string>
@@ -922,12 +919,12 @@
     <string name="reader_pref_webtoon_smart_scale_gaps">Also apply smart scale to the vertical strip with gaps</string>
     <!-- R3.3: Settings tree, 11 root entries -->
     <string name="settings_root_browse">Explore and sources</string>
-    <string name="settings_root_browse_summary">Sources, extensions, suggestions and adult content</string>
+    <string name="settings_root_browse_summary">Sources, extensions, suggestions, adult content</string>
     <string name="settings_root_tracking">Tracking and services</string>
     <string name="settings_root_tracking_summary">Trackers and Discord</string>
     <string name="settings_root_data">Data and backups</string>
     <string name="settings_root_data_summary">Backup, restore, sync and storage usage</string>
-    <string name="settings_root_downloads_summary">Location, automatic downloads, schedule and quota</string>
+    <string name="settings_root_downloads_summary">Location, quota, limits and schedule</string>
     <string name="settings_browse_sources">Sources and extensions</string>
     <string name="settings_browse_sources_summary">Source groups, catalog and extension repositories</string>
     <string name="settings_browse_enhancements">Source enhancements</string>
@@ -952,7 +949,6 @@
     <string name="sort_tags_empty_hint">You don\'t have sort tags yet. Tap Add to create one and sort your library by tags.</string>
     <string name="biometric_times_empty_hint">You don\'t have lock times yet. Tap Add to choose when the app locks.</string>
     <string name="source_presets_empty_hint">You don\'t have source groups yet. A group gathers sources so the Sources tab and global search show only those. Tap Add to create one.</string>
-    <string name="saved_searches_hold_to_delete">Hold a search to delete it.</string>
     <string name="saved_search_delete_title">Delete this saved search?</string>
     <string name="locked_title">%1$s is locked</string>
     <string name="locked_body">Unlock to keep reading.</string>
@@ -1005,7 +1001,7 @@
     <string name="a11y_state_collapsed">Collapsed</string>
     <!-- R4.4: downloads, Moments, history and statistics -->
     <string name="download_row_paused">Paused</string>
-    <string name="download_row_paused_progress">Paused · %1$d of %2$d pages</string>
+    <string name="download_row_paused_progress">Paused · %1$d of %2$d</string>
     <string name="download_row_waiting">Waiting</string>
     <string name="download_row_starting">Starting…</string>
     <string name="download_row_failed">Failed</string>
@@ -1047,4 +1043,134 @@
     <string name="sync_webdav_folder">WebDAV folder</string>
     <string name="sync_webdav_folder_summary">Sync data is kept in this folder on the server</string>
     <string name="history_filter_outside_library">Not in library</string>
+    <!-- fix/fidelity-settings: design fidelity batch B (F-11, F-12, F-13, F-26, F-27, F-28, F-32) -->
+    <string name="upscale_status_off">Enhancement off</string>
+    <string name="upscale_status_off_hint">Choose a mode to enhance pages while you read.</string>
+    <string name="upscale_status_no_server">No server</string>
+    <string name="upscale_status_testing">Testing…</string>
+    <string name="upscale_status_connected">Connected</string>
+    <string name="upscale_status_connected_detail">%1$s · responds in %2$d ms</string>
+    <string name="upscale_status_connected_detail_no_model">Responds in %1$d ms</string>
+    <string name="upscale_status_not_ready">Not ready</string>
+    <string name="upscale_status_offline">No connection</string>
+    <string name="upscale_status_error">Server error</string>
+    <string name="upscale_setup_preload_title">Pages ahead</string>
+    <string name="upscale_first_run_info">While pages are enhanced you\'ll see an indicator with the progress. The original page shows first.</string>
+    <string name="upscale_first_run_configure">Set up</string>
+    <string name="upscale_first_run_recommended_line">Recommended on this device: %1$s performance.</string>
+    <string name="settings_root_appearance_state">Theme %1$s · %2$s</string>
+    <string name="settings_root_library_summary">Categories, updates and gestures</string>
+    <string name="settings_root_reader_state">%1$s by default</string>
+    <string name="settings_root_tracking_none">No accounts connected</string>
+    <string name="settings_root_backup_last">Last backup: %1$s</string>
+    <string name="settings_root_backup_today">today, %1$s</string>
+    <string name="settings_root_backup_yesterday">yesterday, %1$s</string>
+    <string name="settings_root_security_lock_on">Lock on</string>
+    <string name="settings_root_security_lock_off">Lock off</string>
+    <string name="settings_root_advanced_summary">Network, maintenance, danger zone</string>
+    <string name="reader_settings_page_mode_summary">Starting rotation, skip read or filtered chapters</string>
+    <string name="reader_settings_page_paged_summary">Scale, zoom, double page, tap zones</string>
+    <string name="reader_settings_page_webtoon_summary">Margin, cropping, zoom, gaps</string>
+    <string name="reader_settings_page_controls_summary">Page slider, volume keys, menu buttons</string>
+    <string name="reader_settings_page_display_summary">Background, fullscreen, page number, e-ink</string>
+    <string name="reader_settings_page_loading_summary">Pages ahead, threads, cache size</string>
+    <string name="onboarding_step_theme_title">Theme</string>
+    <string name="onboarding_step_theme_description">Choose how %1$s looks. You can change it later in Settings › Appearance.</string>
+    <string name="source_preset_exists">A group with this name already exists</string>
+    <string name="source_preset_invalid_name">That group name is not valid</string>
+    <!-- fix/fidelity-reader (batch A): reader chrome and enhancement progress -->
+    <string name="reader_sheet_enhance_mode_off">Off</string>
+    <string name="reader_sheet_enhance_mode_device">Device</string>
+    <string name="reader_sheet_enhance_mode_server">Server</string>
+    <string name="reader_sheet_enhance_scope">Applies to all series.</string>
+    <string name="reader_sheet_enhance_no_server">There is no server yet. Add its address in Image enhancement.</string>
+    <string name="reader_sheet_enhance_configure_summary">Server, indicator, cache and diagnostics</string>
+    <string name="upscale_progress_configure">Configure</string>
+    <string name="reader_sheet_mode_rotation">Mode and rotation</string>
+    <string name="reader_sheet_group_strip">Vertical strip</string>
+    <string name="reader_sheet_default_line_auto">Automatic: %1$s.</string>
+    <string name="reader_sheet_default_line">Default: %1$s.</string>
+    <string name="upscale_progress_needs_attention">Needs attention</string>
+    <string name="upscale_progress_seconds_per_page">%1$s s per page</string>
+    <string name="upscale_history_summary">Summary</string>
+    <string name="upscale_history_summary_average">%1$s s per page on average</string>
+    <string name="upscale_history_count">%1$d of %2$d</string>
+    <string name="upscale_history_in_reader">In the reader</string>
+    <string name="upscale_history_traffic">Data: %1$s sent · %2$s received</string>
+    <string name="upscale_history_retention">The last %1$d chapters are kept for %2$d days.</string>
+    <string name="reader_page_saved_moments">Page saved in Moments</string>
+    <string name="reader_page_saved_add_note">Add note</string>
+    <string name="reader_notice_crop_on">Crop borders on</string>
+    <string name="reader_notice_crop_off">Crop borders off</string>
+    <string name="reader_notice_enhance_on">Image enhancement on</string>
+    <string name="reader_notice_enhance_off">Image enhancement off</string>
+    <string name="reader_tap_zones_hint">Tap the centre to see the menu.</string>
+    <!-- fix/fidelity-lists: design fidelity batch D (F-29, F-30, F-25) -->
+    <string name="download_completed_today_header">Completed today (%1$d)</string>
+    <string name="download_completed_today_row">%1$s · Completed · %2$s</string>
+    <string name="compress_moments_confirm_title">Compress captures</string>
+    <string name="compress_moments_confirm_action">Compress</string>
+    <string name="compress_moments_estimating">Working out how much space you\'ll save…</string>
+    <string name="compress_moments_estimate">You\'ll save about %1$s (%2$s → %3$s).</string>
+    <string name="compress_moments_estimate_none">Your captures are already compact; compressing would save almost nothing.</string>
+    <string name="compress_moments_confirm_detail">Each capture is re-encoded at lower quality. This can\'t be undone.</string>
+    <!-- fix/fidelity-activity (batch C): Actividad, selection and Explore -->
+    <string name="sources_menu_nsfw_only">Only 18+ sources</string>
+    <string name="sources_menu_presets_active">Source groups: %1$s</string>
+    <string name="activity_section_running">In progress</string>
+    <string name="activity_job_recommendations">Looking for recommendations</string>
+    <string name="activity_job_recommendations_ready">Recommendations ready</string>
+    <string name="activity_job_recommendations_ready_body">Tap “View” to open them</string>
+    <string name="activity_job_recommendations_started">Looking for recommendations. You can follow it in Activity.</string>
+    <string name="activity_job_library_update">Updating the library</string>
+    <string name="activity_job_downloads">Downloading chapters</string>
+    <string name="activity_job_downloads_paused">Downloads paused</string>
+    <string name="activity_job_enhancement">Enhancing downloaded chapters</string>
+    <string name="activity_job_preparing">Getting ready…</string>
+    <string name="activity_job_paused">Paused</string>
+    <string name="activity_job_view">View</string>
+    <string name="activity_job_cancel_downloads_title">Cancel the downloads?</string>
+    <string name="activity_job_cancel_downloads_body">The chapters still in the queue won’t be downloaded. The ones already downloaded stay.</string>
+    <string name="activity_job_cancel_downloads_confirm">Cancel downloads</string>
+    <string name="activity_job_keep_downloading">Keep downloading</string>
+    <string name="activity_retention">The last %1$d actions are kept for %2$d days.</string>
+    <string name="activity_origin_migration">From Migration</string>
+    <string name="activity_origin_migration_from">From %1$s</string>
+    <string name="saved_search_delete_named">Delete “%1$s”</string>
+    <string name="source_features_a11y">Features: %1$s</string>
+    <string name="source_features_legend_open">See what the icons mean</string>
+    <string name="source_features_more">+%1$d</string>
+    <string name="source_features_legend_has">available</string>
+    <string name="source_features_legend_lacks">not available</string>
+    <string name="source_features_legend_line">%1$s · %2$s</string>
+    <string name="possible_duplicate_label">Possible duplicate</string>
+    <!-- fix/fidelity-activity (batch E): source variants, legend, job notification -->
+    <string name="source_features_legend_chip">Icons</string>
+    <string name="source_variant_language_title">Language for %1$s</string>
+    <string name="source_variant_language_body">It opens in this language from now on. To change it, hold the source.</string>
+    <string name="source_variant_language_open">Open</string>
+    <string name="source_variant_language_item">Language: %1$s</string>
+    <!-- fix/fidelity-activity (batch F): tablet check of batches A+B -->
+    <string name="reader_sheet_rotation">Rotation</string>
+    <string name="reader_sheet_rotation_default">Default</string>
+    <string name="reader_sheet_tap_zones_default">Default</string>
+    <string name="settings_reader_title">Reader</string>
+    <string name="reader_settings_default_mode">Default reading mode</string>
+    <!-- fix/fidelity-activity (batch G): tablet review against the artifact -->
+    <string name="activity_support_catalog_of">%1$s catalogue</string>
+    <string name="move_sheet_tap_hint">Tap a category to move them. You can undo it.</string>
+    <string name="upscale_setup_address_helper">The IP or name of the computer the enhancement server runs on.</string>
+    <string name="upscale_setup_test_again">Test again</string>
+    <string name="upscale_status_last_attempt_now">Last attempt: just now</string>
+    <string name="reader_sheet_custom_brightness">Custom brightness</string>
+    <string name="reader_sheet_color_filter">Color filter</string>
+    <string name="upscale_indicator_eta_min_only">about %1$d min left</string>
+    <!-- fix/fidelity-activity (batch H): second tablet review -->
+    <string name="category_sheet_always_title">Don\'t ask again</string>
+    <string name="category_sheet_always_summary">Always use “%1$s” when adding</string>
+    <!-- fix/fidelity-activity (batch K): visual audit 2 -->
+    <string name="journal_undo_partial_view">View</string>
+    <string name="upscale_indicator_queued_server">Waiting for the server</string>
+    <string name="upscale_indicator_check">Check</string>
+    <string name="upscale_setup_send_link_hint">With “The link”, the server downloads the page; if it can\'t, Miko sends it the image.</string>
 </resources>

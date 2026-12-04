@@ -51,4 +51,10 @@ class DownloadQueueRulesTest {
             cancelled = listOf("b"),
         ) shouldContainExactly listOf("b", "c", "x")
     }
+
+    @Test
+    fun `the chapter line carries the state after the chapter name`() {
+        downloadRowSubtitle("Cap. 329", "Mejorando 4 de 16") shouldBe "Cap. 329 · Mejorando 4 de 16"
+        downloadRowSubtitle("Cap. 331", "") shouldBe "Cap. 331"
+    }
 }

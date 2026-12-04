@@ -53,6 +53,10 @@ private class SourceGroup(
  * @param features detected capabilities per source id; a missing entry means "not detected yet".
  * @param collapsedKeys keys of the groups the user collapsed: their header is kept and their items
  * are dropped.
+ * @param mergeVariants F-25: same-site variants of a group share one row ([mergeSourceVariants]);
+ * the header still counts every source.
+ * @param preferredLangs languages a merged row opens first, most wanted first.
+ * @param chosenVariants the language the user chose per site ([sourceVariantKey] to source id).
  */
 fun groupAndSortSources(
     sources: List<Pair<Source, SourceKind>>,
@@ -61,6 +65,9 @@ fun groupAndSortSources(
     sortMode: SourcesSortMode,
     descending: Boolean,
     collapsedKeys: Set<String>,
+    mergeVariants: Boolean = false,
+    preferredLangs: List<String> = emptyList(),
+    chosenVariants: Map<String, Long> = emptyMap(),
 ): List<SourceUiModel> {
     val comparator = sourceComparator(sortMode, descending, features)
 
@@ -98,8 +105,22 @@ fun groupAndSortSources(
                 )
             }
             if (collapsed) return@forEach
-            group.sources.sortedWith(comparator).forEach { (source, kind) ->
-                add(SourceUiModel.Item(source = source, kind = kind, features = features[source.id]))
+            val sorted = group.sources.sortedWith(comparator)
+            if (mergeVariants) {
+                mergeSourceVariants(sorted, preferredLangs, chosenVariants).forEach { row ->
+                    add(
+                        SourceUiModel.Item(
+                            source = row.source,
+                            kind = row.kind,
+                            features = features[row.source.id],
+                            variants = row.variants,
+                        ),
+                    )
+                }
+            } else {
+                sorted.forEach { (source, kind) ->
+                    add(SourceUiModel.Item(source = source, kind = kind, features = features[source.id]))
+                }
             }
         }
     }

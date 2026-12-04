@@ -18,10 +18,10 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.HourglassEmpty
 import androidx.compose.material.icons.outlined.CloudOff
-import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material.icons.outlined.Pause
+import androidx.compose.material.icons.outlined.PauseCircle
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.Badge
@@ -58,9 +58,12 @@ import eu.kanade.tachiyomi.util.waifu2x.progress.FailCause
 import eu.kanade.tachiyomi.util.waifu2x.progress.IndicatorState
 import eu.kanade.tachiyomi.util.waifu2x.progress.PauseReason
 import eu.kanade.tachiyomi.util.waifu2x.progress.UpscaleProgressStore
+import eu.kanade.tachiyomi.util.waifu2x.progress.activeChapterName
 import eu.kanade.tachiyomi.util.waifu2x.progress.activeIndicator
+import eu.kanade.tachiyomi.util.waifu2x.progress.shortChapterNumber
 import kotlinx.coroutines.delay
 import tachiyomi.i18n.miko.MKMR
+import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.theme.mikoColors
 import tachiyomi.presentation.core.util.collectAsState
@@ -74,7 +77,8 @@ private const val DONE_HIDE_MS = 4_000L
 private val COMPACT_HEIGHT = 32.dp
 private val COMPACT_MAX_WIDTH = 132.dp
 private val DETAILED_HEIGHT = 64.dp
-private val DETAILED_MAX_WIDTH = 260.dp
+// Batch K: 300 dp, so the waiting line is not cut at font scale 1.0
+private val DETAILED_MAX_WIDTH = 300.dp
 private val TOUCH_TARGET = 48.dp
 
 /**
@@ -97,6 +101,11 @@ fun UpscaleIndicator(
     val opacityPct by preferences.enhancementOverlayOpacity().collectAsState()
     val indicatorFlow = remember(store) { store.activeIndicator() }
     val state by indicatorFlow.collectAsState(IndicatorState.Hidden)
+    // Batch K (mockup V18): the detailed panel names the chapter, "Cap. 333 · …"
+    val chapterNameFlow = remember(store) { store.activeChapterName() }
+    val chapterName by chapterNameFlow.collectAsState(null)
+    val chapterLabel = chapterName?.let(::shortChapterNumber)
+        ?.let { stringResource(MKMR.strings.activity_chapter_number, it) }
 
     // "Done" hides after the accessibility-recommended time; a new chapter's "Done" shows again.
     var dismissedDone by remember { mutableStateOf<IndicatorState?>(null) }
@@ -159,11 +168,28 @@ fun UpscaleIndicator(
         ) {
             val containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = opacityPct.coerceIn(10, 100) / 100f)
             if (detailed) {
-                DetailedPanel(current, text, containerColor)
+                DetailedPanel(current, text, containerColor, chapterLabel)
             } else {
                 CompactPill(current, text, containerColor)
             }
         }
+    }
+}
+
+/**
+ * The indicator's look for [state] alone, with no position, tap or live region: what the
+ * "Image enhancement" screen's preview draws, so it always matches the reader.
+ */
+@Composable
+fun UpscaleIndicatorContent(state: IndicatorState, style: Int, opacityPct: Int) {
+    if (state == IndicatorState.Hidden || style == UpscaleIndicatorStyle.OFF) return
+    val text = indicatorText(state)
+    val alpha = opacityPct.coerceIn(10, 100) / 100f
+    val containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = alpha)
+    if (style == UpscaleIndicatorStyle.DETAILED) {
+        DetailedPanel(state, text, containerColor)
+    } else {
+        CompactPill(state, text, containerColor)
     }
 }
 
@@ -195,7 +221,9 @@ private fun CompactPill(state: IndicatorState, text: IndicatorText, containerCol
                     containerColor = MaterialTheme.colorScheme.error,
                     contentColor = MaterialTheme.colorScheme.onError,
                 ) {
-                    Text(state.failed.toString())
+                    // Batch K (mockup V19): "! 2", the mark and the count
+                    Icon(Icons.Filled.Error, contentDescription = null, modifier = Modifier.size(12.dp))
+                    Text(state.failed.toString(), modifier = Modifier.padding(start = 2.dp))
                 }
             }
         }
@@ -203,7 +231,12 @@ private fun CompactPill(state: IndicatorState, text: IndicatorText, containerCol
 }
 
 @Composable
-private fun DetailedPanel(state: IndicatorState, text: IndicatorText, containerColor: Color) {
+private fun DetailedPanel(
+    state: IndicatorState,
+    text: IndicatorText,
+    containerColor: Color,
+    chapterLabel: String? = null,
+) {
     Surface(
         shape = RoundedCornerShape(12.dp),
         color = containerColor,
@@ -229,7 +262,7 @@ private fun DetailedPanel(state: IndicatorState, text: IndicatorText, containerC
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        text = text.detail,
+                        text = detailedLine(state, text.detail, chapterLabel),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -255,9 +288,23 @@ private fun DetailedPanel(state: IndicatorState, text: IndicatorText, containerC
     }
 }
 
-/** The icon of each state; the ring carries the progress itself. Never color alone. */
+/**
+ * Batch K (mockups V18, V19): while enhancing without failures the second line starts with the
+ * chapter ("Cap. 333 · falta 1 min 30 s aprox."); with failures their count leads instead.
+ */
+internal fun detailedLine(state: IndicatorState, detail: String, chapterLabel: String?): String =
+    if (chapterLabel != null && state is IndicatorState.Processing && state.failed == 0) {
+        "$chapterLabel · $detail"
+    } else {
+        detail
+    }
+
+/**
+ * The icon of each state; the ring carries the progress itself. Never color alone. Also the
+ * leading glyph of the reader sheet's status card (F-02).
+ */
 @Composable
-private fun StateGlyph(state: IndicatorState) {
+internal fun StateGlyph(state: IndicatorState) {
     val fraction = state.fraction()
     if (state is IndicatorState.Processing && fraction != null) {
         CircularProgressIndicator(
@@ -272,9 +319,10 @@ private fun StateGlyph(state: IndicatorState) {
         IndicatorState.NotConfigured -> Icons.Outlined.Settings to MaterialTheme.colorScheme.onSurface
         is IndicatorState.Queued -> Icons.Filled.HourglassEmpty to MaterialTheme.colorScheme.onSurface
         is IndicatorState.Done -> Icons.Filled.CheckCircle to MaterialTheme.mikoColors.success
-        is IndicatorState.Error -> Icons.Outlined.ErrorOutline to MaterialTheme.colorScheme.error
+        // Batch K (mockups V13-V15, V21-V23): filled error mark, amber pause circle
+        is IndicatorState.Error -> Icons.Filled.Error to MaterialTheme.colorScheme.error
         is IndicatorState.ServerOffline -> Icons.Outlined.CloudOff to MaterialTheme.colorScheme.error
-        is IndicatorState.Paused -> Icons.Outlined.Pause to MaterialTheme.colorScheme.onSurface
+        is IndicatorState.Paused -> Icons.Outlined.PauseCircle to MaterialTheme.mikoColors.warning
         is IndicatorState.Stalled -> Icons.Outlined.Warning to MaterialTheme.mikoColors.warning
         else -> null to Color.Unspecified
     }
@@ -295,8 +343,8 @@ private fun IndicatorState.fraction(): Float? = when (this) {
     else -> null
 }
 
-/** Every string the indicator shows or says for one state. */
-private data class IndicatorText(
+/** Every string the indicator shows or says for one state; the sheet's status card reads it too. */
+internal data class IndicatorText(
     val short: String,
     val title: String,
     val detail: String,
@@ -305,12 +353,14 @@ private data class IndicatorText(
     /** What the live region says: the state, never the page count. */
     val announce: String = short,
 ) {
+    // Batch K (mockups V13, V14, V22): the glyph carries the problem's colour; the title stays
+    // onSurface so it reads on the dark chrome
     @Composable
-    fun color(): Color = if (isProblem) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
+    fun color(): Color = MaterialTheme.colorScheme.onSurface
 }
 
 @Composable
-private fun indicatorText(state: IndicatorState): IndicatorText {
+internal fun indicatorText(state: IndicatorState): IndicatorText {
     val text = when (state) {
         IndicatorState.Hidden -> IndicatorText("", "", "", "", false)
         IndicatorState.NotConfigured -> {
@@ -320,7 +370,11 @@ private fun indicatorText(state: IndicatorState): IndicatorText {
         is IndicatorState.Queued -> IndicatorText(
             short = stringResource(MKMR.strings.upscale_indicator_queued),
             title = stringResource(MKMR.strings.upscale_indicator_queued_title, state.total),
-            detail = stringResource(MKMR.strings.upscale_indicator_queued_hint),
+            detail = if (state.remote) {
+                stringResource(MKMR.strings.upscale_indicator_queued_server)
+            } else {
+                stringResource(MKMR.strings.upscale_indicator_queued_hint)
+            },
             full = stringResource(MKMR.strings.upscale_indicator_queued_title, state.total),
             isProblem = false,
         )
@@ -367,8 +421,9 @@ private fun indicatorText(state: IndicatorState): IndicatorText {
             IndicatorText(stringResource(MKMR.strings.upscale_indicator_done), title, detail, "$title. $detail", false)
         }
         is IndicatorState.Error -> {
-            val title = stringResource(MKMR.strings.upscale_indicator_error_title, state.failed)
-            val detail = "${causeText(state.cause)} · ${stringResource(MKMR.strings.upscale_indicator_tap_details)}"
+            // Batch K (mockup V13): "2 páginas no se mejoraron" / "Error del servidor · Reintentar"
+            val title = pluralStringResource(MKMR.plurals.upscale_indicator_pages_failed, state.failed, state.failed)
+            val detail = "${causeText(state.cause)} · ${stringResource(MKMR.strings.upscale_progress_retry)}"
             IndicatorText(
                 short = stringResource(MKMR.strings.upscale_indicator_failed_short, state.failed),
                 title = title,
@@ -380,7 +435,9 @@ private fun indicatorText(state: IndicatorState): IndicatorText {
         is IndicatorState.ServerOffline -> {
             val title = stringResource(MKMR.strings.upscale_indicator_offline_title)
             val detail = if (state.host.isNotBlank()) {
-                stringResource(MKMR.strings.upscale_indicator_offline_detail, state.host)
+                // Batch K (mockup V14): "192.168.1.20:8283 no responde · Revisar"
+                stringResource(MKMR.strings.upscale_indicator_offline_detail, state.host) + " · " +
+                    stringResource(MKMR.strings.upscale_indicator_check)
             } else {
                 causeText(FailCause.CONNECTION_REFUSED)
             }
@@ -413,17 +470,9 @@ private fun indicatorText(state: IndicatorState): IndicatorText {
 private fun secondsSince(elapsedRealtime: Long): Int =
     ((SystemClock.elapsedRealtime() - elapsedRealtime) / 1000L).toInt().coerceAtLeast(0)
 
+/** Batch H: the strip's wording, so whole minutes read "falta 1 min aprox." here too. */
 @Composable
-private fun etaText(etaMs: Long): String {
-    val totalSeconds = (etaMs / 1000L).toInt()
-    val minutes = totalSeconds / 60
-    val seconds = totalSeconds % 60
-    return if (minutes > 0) {
-        stringResource(MKMR.strings.upscale_indicator_eta_min, minutes, seconds)
-    } else {
-        stringResource(MKMR.strings.upscale_indicator_eta_sec, seconds)
-    }
-}
+private fun etaText(etaMs: Long): String = etaLine(etaMs)
 
 /** Short reason of a failure; also used by the reader sheet's page rows. */
 @Composable
@@ -437,4 +486,10 @@ fun causeText(cause: FailCause): String = stringResource(
         FailCause.DECODE -> MKMR.strings.upscale_cause_decode
     },
 )
+/** F-03: "Tap to resume" on the indicator ends the user's pause of the chapter on screen. */
+fun resumeUpscaleUserPause() {
+    val store = Injekt.get<UpscaleProgressStore>()
+    val chapterId = store.snapshot.value.activeChapterId ?: return
+    store.setPaused(chapterId, null)
+}
 // MIKO <--

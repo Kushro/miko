@@ -109,8 +109,8 @@
     <string name="source_features">Capacidades</string>
     <string name="source_feature_latest">Últimas actualizaciones</string>
     <string name="source_feature_search">Búsqueda por texto</string>
-    <string name="source_feature_tags">Filtro por tags / géneros</string>
-    <string name="source_feature_tag_exclusion">Exclusión de tags</string>
+    <string name="source_feature_tags">Filtro por etiquetas / géneros</string>
+    <string name="source_feature_tag_exclusion">Exclusión de etiquetas</string>
     <string name="source_feature_year">Filtro por año</string>
     <string name="source_feature_author_search">Búsqueda por autor</string>
     <string name="source_feature_multi_language">Varios idiomas</string>
@@ -140,12 +140,12 @@
     <string name="sources_sort_kind">Tipo de fuente</string>
     <string name="sources_sort_features">Cantidad de capacidades</string>
     <string name="sources_display_list">Lista</string>
-    <string name="sources_display_grid">Grilla</string>
+    <string name="sources_display_grid">Cuadrícula</string>
     <string name="sources_group_boxes">Cajas de grupo</string>
     <string name="sources_collapsible_groups">Grupos colapsables</string>
     <string name="sources_show_feature_chips">Mostrar iconos de capacidades</string>
-    <string name="sources_show_kind_badge">Mostrar badge de tipo de fuente</string>
-    <string name="action_display_source_kind_badge">Badge de tipo de fuente</string>
+    <string name="sources_show_kind_badge">Mostrar la insignia del tipo de fuente</string>
+    <string name="action_display_source_kind_badge">Insignia del tipo de fuente</string>
 
     <!-- Orden/ocultar leídos en historial, tags locales, rating local, marcadores de página (C9) -->
     <string name="history_sort_last_read">Última lectura</string>
@@ -163,10 +163,10 @@
     <string name="add_tag_namespace_hint">Namespace (opcional)</string>
     <string name="remove_tag">Quitar tag</string>
     <string name="rename_tag">Renombrar tag</string>
-    <string name="tag_added">Tag agregado</string>
+    <string name="tag_added">Tag añadido</string>
     <string name="tag_removed">Tag quitado</string>
     <string name="tag_already_exists">Esta entrada ya tiene ese tag</string>
-    <string name="tag_copy_from_source">Agregar a mis tags</string>
+    <string name="tag_copy_from_source">Añadir a mis tags</string>
     <string name="local_tags_empty">Todavía no hay etiquetas. Añade una</string>
     <string name="filter_local_tag">Tag</string>
     <string name="my_rating">Mi puntuación</string>
@@ -216,7 +216,7 @@
     <string name="favorites_chapters_empty_hint">Marca un capítulo desde la lista de capítulos o desde el lector</string>
     <string name="favorites_filter_all">Todos</string>
     <string name="favorites_open_chapter">Abrir capítulo</string>
-    <string name="page_bookmark_add_note">Agregar nota</string>
+    <string name="page_bookmark_add_note">Añadir nota</string>
     <string name="page_bookmark_edit_note">Editar nota</string>
     <string name="page_bookmark_note_hint">Escribe algo sobre esta página</string>
     <string name="page_bookmark_note_saved">Nota guardada</string>
@@ -427,9 +427,9 @@
     <string name="reader_image_enhancement">Mejora de imagen</string>
     <string name="reader_image_enhancement_toast">Mejora de imagen: %1$s</string>
     <string name="reader_enhancement_mode">Mejorar imágenes</string>
-    <string name="reader_enhancement_none">No mejorar</string>
-    <string name="reader_enhancement_live">En este dispositivo</string>
-    <string name="reader_enhancement_remote">En mi servidor</string>
+    <string name="reader_enhancement_none">Desactivada</string>
+    <string name="reader_enhancement_live">En el dispositivo</string>
+    <string name="reader_enhancement_remote">En un servidor</string>
     <string name="reader_model">Modelo</string>
     <string name="reader_denoise_level">Reducción de ruido</string>
     <string name="reader_none">Ninguna</string>
@@ -547,7 +547,7 @@
     <string name="upscale_page_skipped">Omitida (demasiado grande)</string>
     <string name="upscale_page_not_requested">Sin pedir: está antes de donde empezaste a leer</string>
     <string name="pref_show_download_notch">Marcador de descarga en la barra de páginas</string>
-    <string name="pref_show_upscale_notch">Marca de mejora en la barra de páginas</string>
+    <string name="pref_show_upscale_notch">Franja de mejora en la barra de páginas</string>
     <string name="upscaling_chapter_progress">Progreso del capítulo</string>
     <string name="upscaling_page_number">Página %1$d</string>
     <string name="upscaling_page_number_variant">Página %1$d (%2$s)</string>
@@ -563,7 +563,6 @@
     <string name="upscale_progress_tab_current">En curso</string>
     <string name="upscale_progress_tab_history">Historial</string>
     <string name="upscale_progress_chapter">%1$s · %2$s</string>
-    <string name="upscale_progress_retry_failed">Reintentar %1$d fallidas</string>
     <string name="upscale_progress_retry">Reintentar</string>
     <string name="upscale_progress_reenhance">Volver a mejorar el capítulo</string>
     <string name="upscale_progress_reenhance_confirm">Se volverán a mejorar las %1$d páginas de %2$s.</string>
@@ -615,14 +614,14 @@
     <string name="debug_confirm_generic">Cambia tus datos directamente y no se puede deshacer. Ejecútalo solo si sabes qué hace.</string>
     <!-- R0.8 onboarding -->
     <string name="onboarding_step_progress">Paso %1$d de %2$d</string>
-    <string name="onboarding_step_storage_title">Elige una carpeta</string>
+    <string name="onboarding_step_storage_title">Carpeta</string>
     <string name="onboarding_step_storage_hint">Consejo: crea una carpeta llamada %1$s dentro de «Documents» y elígela.</string>
     <string name="onboarding_storage_required">Elige una carpeta para continuar</string>
     <string name="onboarding_storage_internal">Almacenamiento interno</string>
     <string name="onboarding_step_permissions_title">Permisos</string>
     <string name="onboarding_step_permissions_description">Todos son opcionales. Puedes concederlos ahora o más tarde en Ajustes.</string>
     <string name="onboarding_permission_granted">Concedido</string>
-    <string name="onboarding_step_guides_title">Todo listo</string>
+    <string name="onboarding_step_guides_title">Listo</string>
     <string name="onboarding_step_guides_description">Ya puedes empezar a leer.</string>
     <!-- R0.9 local copy -->
     <string name="discord_token_privacy_info">Este servicio de Discord funciona iniciando sesión con el token de tu cuenta. Úsalo bajo tu propia responsabilidad. El token se guarda solo en este dispositivo y %1$s no lo comparte con nadie.</string>
@@ -698,7 +697,6 @@
 
     <!-- R1.3: Activity screen (journal list, detail and undo) -->
     <string name="activity_title">Actividad</string>
-    <string name="activity_section_recent">Reciente</string>
     <string name="activity_today">Hoy</string>
     <string name="activity_yesterday">Ayer</string>
     <string name="activity_origin_catalog">Desde un catálogo</string>
@@ -737,8 +735,8 @@
     <string name="selection_close">Cerrar selección</string>
     <string name="selection_invert">Invertir selección</string>
     <string name="selection_select">Seleccionar</string>
-    <string name="selection_range_hint">Mantén pulsado otro título para seleccionar el tramo</string>
-    <string name="selection_add_to">Añadir a «%1$s»</string>
+    <string name="selection_range_hint">Mantén pulsado otro título para seleccionar todo el tramo. Puedes volver a «Añadir rápido» en Ajustes.</string>
+    <string name="selection_add_to">Añadir a %1$s</string>
     <string name="selection_add_ask">Añadir…</string>
     <string name="selection_category_catalog">Categoría…</string>
     <string name="selection_set_categories">Categorías</string>
@@ -757,7 +755,6 @@
     <string name="category_sheet_search">Buscar categoría</string>
     <string name="category_sheet_new">Nueva categoría</string>
     <string name="category_sheet_new_hint">Nombre de la categoría</string>
-    <string name="category_sheet_always_use">No volver a preguntar; usar siempre «%1$s»</string>
     <string name="category_sheet_mixed">Algunos títulos</string>
     <string name="move_sheet_replaces">Sustituye todas sus categorías</string>
     <string name="move_sheet_move_to">Mover a %1$s</string>
@@ -782,9 +779,9 @@
     <string name="library_remove_delete_downloads_confirm">Quitar y borrar</string>
 
     <!-- MIKO: R2.5 la mejora al descargar deja de ser invisible (diseño 2.4.6) -->
-    <string name="download_enhance_phase_downloading">Descargando %1$d de %2$d páginas</string>
-    <string name="download_enhance_phase_enhancing">Mejorando %1$d de %2$d páginas</string>
-    <string name="download_enhance_phase_enhancing_failed">Mejorando %1$d de %2$d páginas · %3$d fallaron</string>
+    <string name="download_enhance_phase_downloading">Descargando %1$d de %2$d</string>
+    <string name="download_enhance_phase_enhancing">Mejorando %1$d de %2$d</string>
+    <string name="download_enhance_phase_enhancing_failed">Mejorando %1$d de %2$d · %3$d fallaron</string>
     <string name="download_enhance_phase_downloading_a11y">Descargando páginas: %1$d de %2$d. Después se mejorarán las imágenes.</string>
     <string name="download_enhance_phase_enhancing_a11y">Mejorando imágenes: %1$d de %2$d páginas procesadas, %3$d fallaron.</string>
     <string name="chapter_enhanced_at_download">Mejorado al descargar</string>
@@ -836,7 +833,7 @@
     <string name="upscale_setup_send_image">La imagen</string>
     <string name="upscale_setup_send_link">El enlace</string>
     <string name="upscale_setup_send_what_hint">Enviar el enlace ahorra datos de este dispositivo. Si el servidor no puede descargar la página, se envía la imagen.</string>
-    <string name="upscale_setup_send_how">Cómo</string>
+    <string name="upscale_setup_send_how">Cuántas a la vez</string>
     <string name="upscale_setup_send_single">Una a una</string>
     <string name="upscale_setup_send_batch">En lotes</string>
     <string name="upscale_setup_send_how_hint">En lotes agrupa las páginas precargadas en una sola petición.</string>
@@ -854,7 +851,7 @@
     <string name="upscale_setup_collapsed">Plegado</string>
     <string name="upscale_setup_test_upscale_ok">Imagen de prueba mejorada en %1$d ms (%2$d × %3$d)</string>
     <string name="upscale_first_run_title">Activar mejora de imagen</string>
-    <string name="upscale_first_run_intro">Elige dónde se mejoran las páginas. Puedes cambiarlo después en Ajustes › Mejora de imagen.</string>
+    <string name="upscale_first_run_intro">Elige dónde se procesan las páginas. Puedes cambiarlo después en Ajustes.</string>
     <string name="upscale_first_run_device">Este dispositivo</string>
     <string name="upscale_first_run_vulkan_yes">Mejora con la GPU (Vulkan): disponible</string>
     <string name="upscale_first_run_vulkan_no">Mejora con la GPU (Vulkan): no disponible</string>
@@ -922,12 +919,12 @@
     <string name="reader_pref_webtoon_smart_scale_gaps">Aplicar también el ajuste inteligente a la tira vertical discontinua</string>
     <!-- R3.3: Settings tree, 11 root entries -->
     <string name="settings_root_browse">Explorar y fuentes</string>
-    <string name="settings_root_browse_summary">Fuentes, extensiones, sugerencias y contenido +18</string>
+    <string name="settings_root_browse_summary">Fuentes, extensiones, sugerencias, contenido +18</string>
     <string name="settings_root_tracking">Seguimiento y servicios</string>
     <string name="settings_root_tracking_summary">Rastreadores y Discord</string>
     <string name="settings_root_data">Datos y copias</string>
     <string name="settings_root_data_summary">Copia de seguridad, restauración, sincronización y espacio usado</string>
-    <string name="settings_root_downloads_summary">Ubicación, descargas automáticas, horario y cuota</string>
+    <string name="settings_root_downloads_summary">Ubicación, cuota, límites y horario</string>
     <string name="settings_browse_sources">Fuentes y extensiones</string>
     <string name="settings_browse_sources_summary">Grupos de fuentes, catálogo y repositorios de extensiones</string>
     <string name="settings_browse_enhancements">Mejoras de fuentes</string>
@@ -952,7 +949,6 @@
     <string name="sort_tags_empty_hint">Aún no tienes etiquetas de orden. Toca Añadir para crear una y ordenar tu biblioteca por etiquetas.</string>
     <string name="biometric_times_empty_hint">Aún no tienes horarios de bloqueo. Toca Añadir para elegir cuándo se bloquea la app.</string>
     <string name="source_presets_empty_hint">Aún no tienes grupos de fuentes. Un grupo reúne fuentes para que la pestaña Fuentes y la búsqueda global muestren solo esas. Toca Añadir para crear uno.</string>
-    <string name="saved_searches_hold_to_delete">Mantén pulsada una búsqueda para borrarla.</string>
     <string name="saved_search_delete_title">¿Borrar esta búsqueda guardada?</string>
     <string name="locked_title">%1$s está bloqueada</string>
     <string name="locked_body">Desbloquéala para seguir leyendo.</string>
@@ -1005,7 +1001,7 @@
     <string name="a11y_state_collapsed">Plegado</string>
     <!-- R4.4: downloads, Moments, history and statistics -->
     <string name="download_row_paused">En pausa</string>
-    <string name="download_row_paused_progress">En pausa · %1$d de %2$d páginas</string>
+    <string name="download_row_paused_progress">En pausa · %1$d de %2$d</string>
     <string name="download_row_waiting">En espera</string>
     <string name="download_row_starting">Empezando…</string>
     <string name="download_row_failed">Falló</string>
@@ -1047,4 +1043,134 @@
     <string name="sync_webdav_folder">Carpeta WebDAV</string>
     <string name="sync_webdav_folder_summary">Los datos de sincronización se guardan en esta carpeta del servidor</string>
     <string name="history_filter_outside_library">Fuera de la biblioteca</string>
+    <!-- fix/fidelity-settings: design fidelity batch B (F-11, F-12, F-13, F-26, F-27, F-28, F-32) -->
+    <string name="upscale_status_off">Mejora desactivada</string>
+    <string name="upscale_status_off_hint">Elige un modo para mejorar las páginas mientras lees.</string>
+    <string name="upscale_status_no_server">Sin servidor</string>
+    <string name="upscale_status_testing">Probando…</string>
+    <string name="upscale_status_connected">Conectado</string>
+    <string name="upscale_status_connected_detail">%1$s · responde en %2$d ms</string>
+    <string name="upscale_status_connected_detail_no_model">Responde en %1$d ms</string>
+    <string name="upscale_status_not_ready">No está listo</string>
+    <string name="upscale_status_offline">Sin conexión</string>
+    <string name="upscale_status_error">Error del servidor</string>
+    <string name="upscale_setup_preload_title">Páginas por adelantado</string>
+    <string name="upscale_first_run_info">Mientras se mejora verás un indicador con el progreso. La página original se muestra primero.</string>
+    <string name="upscale_first_run_configure">Configurar</string>
+    <string name="upscale_first_run_recommended_line">Recomendado en este dispositivo: rendimiento %1$s.</string>
+    <string name="settings_root_appearance_state">Tema %1$s · %2$s</string>
+    <string name="settings_root_library_summary">Categorías, actualización y gestos</string>
+    <string name="settings_root_reader_state">%1$s por defecto</string>
+    <string name="settings_root_tracking_none">Sin cuentas conectadas</string>
+    <string name="settings_root_backup_last">Última copia: %1$s</string>
+    <string name="settings_root_backup_today">hoy, %1$s</string>
+    <string name="settings_root_backup_yesterday">ayer, %1$s</string>
+    <string name="settings_root_security_lock_on">Bloqueo activado</string>
+    <string name="settings_root_security_lock_off">Bloqueo desactivado</string>
+    <string name="settings_root_advanced_summary">Red, mantenimiento, zona de riesgo</string>
+    <string name="reader_settings_page_mode_summary">Rotación inicial, saltar capítulos leídos o filtrados</string>
+    <string name="reader_settings_page_paged_summary">Escala, zoom, página doble, zonas de toque</string>
+    <string name="reader_settings_page_webtoon_summary">Margen, recorte, zoom, separación</string>
+    <string name="reader_settings_page_controls_summary">Barra de páginas, teclas de volumen, botones del menú</string>
+    <string name="reader_settings_page_display_summary">Fondo, pantalla completa, número de página, tinta electrónica</string>
+    <string name="reader_settings_page_loading_summary">Páginas por adelantado, hilos, tamaño de caché</string>
+    <string name="onboarding_step_theme_title">Tema</string>
+    <string name="onboarding_step_theme_description">Elige cómo se ve %1$s. Puedes cambiarlo más tarde en Ajustes › Apariencia.</string>
+    <string name="source_preset_exists">Ya hay un grupo con este nombre</string>
+    <string name="source_preset_invalid_name">Ese nombre de grupo no es válido</string>
+    <!-- fix/fidelity-reader (batch A): reader chrome and enhancement progress -->
+    <string name="reader_sheet_enhance_mode_off">Desactivada</string>
+    <string name="reader_sheet_enhance_mode_device">Dispositivo</string>
+    <string name="reader_sheet_enhance_mode_server">Servidor</string>
+    <string name="reader_sheet_enhance_scope">Se aplica a todas las series.</string>
+    <string name="reader_sheet_enhance_no_server">Aún no hay servidor. Escribe su dirección en Mejora de imagen.</string>
+    <string name="reader_sheet_enhance_configure_summary">Servidor, indicador, caché y diagnóstico</string>
+    <string name="upscale_progress_configure">Configurar</string>
+    <string name="reader_sheet_mode_rotation">Modo y rotación</string>
+    <string name="reader_sheet_group_strip">Tira vertical</string>
+    <string name="reader_sheet_default_line_auto">Automático: %1$s.</string>
+    <string name="reader_sheet_default_line">Predeterminado: %1$s.</string>
+    <string name="upscale_progress_needs_attention">Necesitan atención</string>
+    <string name="upscale_progress_seconds_per_page">%1$s s por página</string>
+    <string name="upscale_history_summary">Resumen</string>
+    <string name="upscale_history_summary_average">%1$s s por página de media</string>
+    <string name="upscale_history_count">%1$d de %2$d</string>
+    <string name="upscale_history_in_reader">En el lector</string>
+    <string name="upscale_history_traffic">Datos: %1$s enviados · %2$s recibidos</string>
+    <string name="upscale_history_retention">Se guardan los últimos %1$d capítulos durante %2$d días.</string>
+    <string name="reader_page_saved_moments">Página guardada en Momentos</string>
+    <string name="reader_page_saved_add_note">Añadir nota</string>
+    <string name="reader_notice_crop_on">Recortar bordes activado</string>
+    <string name="reader_notice_crop_off">Recortar bordes desactivado</string>
+    <string name="reader_notice_enhance_on">Mejora de imagen activada</string>
+    <string name="reader_notice_enhance_off">Mejora de imagen desactivada</string>
+    <string name="reader_tap_zones_hint">Toca en el centro para ver el menú.</string>
+    <!-- fix/fidelity-lists: design fidelity batch D (F-29, F-30, F-25) -->
+    <string name="download_completed_today_header">Completadas hoy (%1$d)</string>
+    <string name="download_completed_today_row">%1$s · Completada · %2$s</string>
+    <string name="compress_moments_confirm_title">Comprimir capturas</string>
+    <string name="compress_moments_confirm_action">Comprimir</string>
+    <string name="compress_moments_estimating">Calculando cuánto espacio ahorrarás…</string>
+    <string name="compress_moments_estimate">Ahorrarás unos %1$s (%2$s → %3$s).</string>
+    <string name="compress_moments_estimate_none">Tus capturas ya son compactas; comprimirlas apenas ahorraría espacio.</string>
+    <string name="compress_moments_confirm_detail">Cada captura se vuelve a codificar con menos calidad. No se puede deshacer.</string>
+    <!-- fix/fidelity-activity (batch C): Actividad, selection and Explore -->
+    <string name="sources_menu_nsfw_only">Solo fuentes +18</string>
+    <string name="sources_menu_presets_active">Grupos de fuentes: %1$s</string>
+    <string name="activity_section_running">En curso</string>
+    <string name="activity_job_recommendations">Buscando recomendaciones</string>
+    <string name="activity_job_recommendations_ready">Recomendaciones listas</string>
+    <string name="activity_job_recommendations_ready_body">Toca «Ver» para abrirlas</string>
+    <string name="activity_job_recommendations_started">Buscando recomendaciones. Puedes seguirlo en Actividad.</string>
+    <string name="activity_job_library_update">Actualizando la biblioteca</string>
+    <string name="activity_job_downloads">Descargando capítulos</string>
+    <string name="activity_job_downloads_paused">Descargas en pausa</string>
+    <string name="activity_job_enhancement">Mejorando capítulos descargados</string>
+    <string name="activity_job_preparing">Preparando…</string>
+    <string name="activity_job_paused">En pausa</string>
+    <string name="activity_job_view">Ver</string>
+    <string name="activity_job_cancel_downloads_title">¿Cancelar las descargas?</string>
+    <string name="activity_job_cancel_downloads_body">Los capítulos que siguen en la cola no se descargarán. Los que ya están descargados se quedan.</string>
+    <string name="activity_job_cancel_downloads_confirm">Cancelar descargas</string>
+    <string name="activity_job_keep_downloading">Seguir descargando</string>
+    <string name="activity_retention">Se guardan las últimas %1$d acciones durante %2$d días.</string>
+    <string name="activity_origin_migration">Desde Migración</string>
+    <string name="activity_origin_migration_from">Desde %1$s</string>
+    <string name="saved_search_delete_named">Borrar «%1$s»</string>
+    <string name="source_features_a11y">Capacidades: %1$s</string>
+    <string name="source_features_legend_open">Ver qué significan los iconos</string>
+    <string name="source_features_more">+%1$d</string>
+    <string name="source_features_legend_has">disponible</string>
+    <string name="source_features_legend_lacks">no disponible</string>
+    <string name="source_features_legend_line">%1$s · %2$s</string>
+    <string name="possible_duplicate_label">Posible duplicado</string>
+    <!-- fix/fidelity-activity (batch E): source variants, legend, job notification -->
+    <string name="source_features_legend_chip">Iconos</string>
+    <string name="source_variant_language_title">Idioma de %1$s</string>
+    <string name="source_variant_language_body">A partir de ahora se abre en este idioma. Para cambiarlo, mantén pulsada la fuente.</string>
+    <string name="source_variant_language_open">Abrir</string>
+    <string name="source_variant_language_item">Idioma: %1$s</string>
+    <!-- fix/fidelity-activity (batch F): tablet check of batches A+B -->
+    <string name="reader_sheet_rotation">Rotación</string>
+    <string name="reader_sheet_rotation_default">Predeterminada</string>
+    <string name="reader_sheet_tap_zones_default">Predeterminadas</string>
+    <string name="settings_reader_title">Lector</string>
+    <string name="reader_settings_default_mode">Modo de lectura predeterminado</string>
+    <!-- fix/fidelity-activity (batch G): tablet review against the artifact -->
+    <string name="activity_support_catalog_of">Catálogo de %1$s</string>
+    <string name="move_sheet_tap_hint">Toca una categoría para moverlos. Podrás deshacerlo.</string>
+    <string name="upscale_setup_address_helper">La IP o el nombre del equipo donde corre el servidor de mejora.</string>
+    <string name="upscale_setup_test_again">Volver a probar</string>
+    <string name="upscale_status_last_attempt_now">Último intento: hace un momento</string>
+    <string name="reader_sheet_custom_brightness">Brillo personalizado</string>
+    <string name="reader_sheet_color_filter">Filtro de color</string>
+    <string name="upscale_indicator_eta_min_only">falta %1$d min aprox.</string>
+    <!-- fix/fidelity-activity (batch H): second tablet review -->
+    <string name="category_sheet_always_title">No volver a preguntar</string>
+    <string name="category_sheet_always_summary">Usar siempre «%1$s» al añadir</string>
+    <!-- fix/fidelity-activity (batch K): visual audit 2 -->
+    <string name="journal_undo_partial_view">Ver</string>
+    <string name="upscale_indicator_queued_server">Esperando al servidor</string>
+    <string name="upscale_indicator_check">Revisar</string>
+    <string name="upscale_setup_send_link_hint">Con «El enlace», el servidor descarga la página; si no puede, Miko le envía la imagen.</string>
 </resources>

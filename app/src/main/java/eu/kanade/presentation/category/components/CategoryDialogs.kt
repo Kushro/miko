@@ -206,6 +206,8 @@ fun CategoryRenameDialog(
     category: String,
     // MIKO --> screens that rename something other than a library category name it
     title: String = stringResource(MR.strings.action_rename_category),
+    // F-32: and its own "already exists" line, like the create dialog
+    alreadyExistsError: StringResource = MR.strings.error_category_exists,
     // MIKO <--
 ) {
     var name by remember { mutableStateOf(category) }
@@ -267,7 +269,7 @@ fun CategoryRenameDialog(
                 // MIKO --> no supporting text until there is an error to show
                 supportingText = when (message) {
                     NameFieldMessage.AlreadyExists -> {
-                        { Text(text = stringResource(MR.strings.error_category_exists)) }
+                        { Text(text = stringResource(alreadyExistsError)) }
                     }
                     NameFieldMessage.Required -> {
                         { Text(text = stringResource(MKMR.strings.category_name_required)) }

@@ -101,6 +101,8 @@ object DownloadQueueScreen : Screen() {
 
         // MIKO --> R4.4: the queue state drives the rows' text and the paused banner; cancels can be undone
         val isQueueRunning by screenModel.isDownloaderRunning.collectAsState()
+        // F-29: the folded "Completed today" section
+        val completedToday by screenModel.completedTodayState.collectAsState()
         val snackbarHostState = remember { SnackbarHostState() }
         val context = LocalContext.current
         LaunchedEffect(Unit) {
@@ -294,15 +296,24 @@ object DownloadQueueScreen : Screen() {
         ) { contentPadding ->
             if (downloadList.isEmpty()) {
                 // MIKO --> R4.4: the shared empty state (R4.2), with the one useful next step
-                EmptyState(
-                    message = stringResource(MR.strings.information_no_downloads),
-                    modifier = Modifier.padding(contentPadding),
-                    primaryAction = EmptyStateAction(
-                        label = stringResource(MKMR.strings.action_download_library_unread),
-                        icon = Icons.Outlined.Download,
-                        onClick = screenModel::showLibraryUnreadDialog,
-                    ),
-                )
+                // F-29: what finished today stays reachable once the queue is empty
+                Column(modifier = Modifier.padding(contentPadding)) {
+                    if (completedToday.isNotEmpty()) {
+                        DownloadCompletedTodaySection(
+                            entries = completedToday,
+                            onClickEntry = { screenModel.showManga(it.mangaId) },
+                        )
+                    }
+                    EmptyState(
+                        message = stringResource(MR.strings.information_no_downloads),
+                        modifier = Modifier.weight(1f),
+                        primaryAction = EmptyStateAction(
+                            label = stringResource(MKMR.strings.action_download_library_unread),
+                            icon = Icons.Outlined.Download,
+                            onClick = screenModel::showLibraryUnreadDialog,
+                        ),
+                    )
+                }
                 // MIKO <--
                 return@Scaffold
             }
@@ -328,6 +339,16 @@ object DownloadQueueScreen : Screen() {
                     DownloadsPausedBanner(
                         onResume = screenModel::startDownloads,
                         modifier = Modifier.padding(top = contentPadding.calculateTopPadding()),
+                    )
+                }
+                // F-29: finished chapters stay in a folded section above the queue
+                if (completedToday.isNotEmpty()) {
+                    DownloadCompletedTodaySection(
+                        entries = completedToday,
+                        onClickEntry = { screenModel.showManga(it.mangaId) },
+                        modifier = Modifier.padding(
+                            top = if (isQueueRunning) contentPadding.calculateTopPadding() else 0.dp,
+                        ),
                     )
                 }
                 // MIKO <--
@@ -362,8 +383,8 @@ object DownloadQueueScreen : Screen() {
                         screenModel.controllerBinding.root
                             .updatePadding(
                                 left = left,
-                                // MIKO --> the banner already sits below the app bar
-                                top = if (isQueueRunning) top else 0,
+                                // MIKO --> the banner (or the completed section) already sits below the app bar
+                                top = if (isQueueRunning && completedToday.isEmpty()) top else 0,
                                 // MIKO <--
                                 right = right,
                                 bottom = bottom,

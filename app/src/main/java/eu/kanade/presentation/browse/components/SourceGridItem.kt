@@ -12,11 +12,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import eu.kanade.domain.source.model.SourceFeature
 import eu.kanade.domain.source.model.SourceKind
+import eu.kanade.tachiyomi.util.system.LocaleHelper
 import tachiyomi.domain.source.model.Source
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.icons.FlagEmoji
@@ -37,6 +39,8 @@ fun SourceGridItem(
     onClickItem: () -> Unit,
     onLongClickItem: () -> Unit,
     modifier: Modifier = Modifier,
+    /** F-25 (batch E): other languages of a merged site, said as "+3" after the language. */
+    otherLanguages: Int = 0,
 ) {
     Column(
         modifier = modifier
@@ -68,13 +72,17 @@ fun SourceGridItem(
         )
         if (source.lang.isNotEmpty()) {
             Text(
-                text = FlagEmoji.getEmojiLangFlag(source.lang) + " " + source.lang.uppercase(),
+                // Batch G: the language's name ("Otro", "Español"), never the raw code "OTHER"
+                text = FlagEmoji.getEmojiLangFlag(source.lang) + " " +
+                    LocaleHelper.getSourceDisplayName(source.lang, LocalContext.current) +
+                    if (otherLanguages > 0) " · +$otherLanguages" else "",
                 style = MaterialTheme.typography.labelSmall,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.secondaryItemAlpha(),
             )
         }
-        SourceFeatureIcons(features = features, max = 4)
+        // Batch G: three glyphs and "+n", as in the list
+        SourceFeatureIcons(features = features)
     }
 }

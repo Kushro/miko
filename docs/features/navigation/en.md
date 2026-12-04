@@ -5,6 +5,12 @@
 Choose a tab layout in **Settings → Appearance → Navigation bar**. The same preset
 controls the bottom bar on phones and the navigation rail on tablets.
 
+**Bar or rail (F-33).** Besides the tablet layout, any window at least 600 dp wide (a phone or
+a split tablet in landscape) shows the rail when "Tablet UI" is Automatic, provided every
+destination fits its height at the current font size (`useNavigationRail`, `NavRailRule.kt`).
+"Never" keeps the bar. Only the navigation follows this rule; two-pane layouts and sheets still
+use `isTabletUi()`.
+
 | Preset | Shown as | Order |
 |---|---|---|
 | `STANDARD` (default on fresh installs) | Standard | Library, Updates, History, Browse, More |

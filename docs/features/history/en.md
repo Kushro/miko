@@ -40,6 +40,11 @@ option. The existing clear-history toolbar action still enters selection mode.
 - **Updates badge.** A title's first sync (it had no chapters before the run) no longer adds its
   whole back catalogue to the "new chapters" badge (`countsAsNewChapters` in `LibraryUpdateJob`).
   The Updates list itself is unchanged.
+- **Badge = "Today" (F-31).** The badge no longer shows the running total the update job keeps
+  (`library_unseen_updates_count`, still written). `UpdatesBadgeCounter` runs the list's own query
+  and filters and counts the "Today" rows fetched after the last visit to Updates
+  (`miko_updates_last_seen_at`, set when the tab opens and closes). Before the first visit of the
+  day the badge and "Today" show the same number; earlier days never count.
 
 ## Tablets (L19)
 

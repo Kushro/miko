@@ -105,10 +105,11 @@ entry becomes "can't undo". Marking chapters read in Updates and History is not 
 
 **Activity screen (R1.3).** More › Activity (the row right after "Download queue") and the
 library overflow menu open `ActivityScreen` (`ui/activity/`), a list of the journal grouped
-by day ("Today", "Yesterday", then the date). Each 72 dp row shows the action icon, the same
+by day ("Today", "Yesterday", then the date; the day is the section heading, as in mockup 02).
+Each 72 dp row shows the action icon, the same
 copy as the snackbar ("10 moved to Action", shared through `receiptCopyText`), "From
 Library · 22:24" and an "Undo" text button. The other states are said in text, not only with
-color: "Undone" (dimmed, no button), "Partly undone" with the reason ("2 changed afterwards",
+color: "Undone" (dimmed, a small label where the button was), "Partly undone" with the reason ("2 changed afterwards",
 counted from the `REVERT` entry, or "deleted downloads don't come back") and "Can't be undone"
 with the reason (restore or sync). Tapping a row opens a sheet with every title and its
 before → after ("Reading → Action"); in a partly undone entry the titles missing from the
@@ -116,9 +117,40 @@ undo entry, matched by (source, url), are marked as not undone. Undo calls the s
 `ActionJournal.revert` as the snackbar and shows the result in the screen's snackbar. For
 TalkBack each row is one node ("10 moved to Action, today 22:24, Can be undone") with "Undo"
 as a custom action. The pure parts (`ActivityModels.kt`: day grouping, row title and state,
-detail lines) are covered by `ActivityModelsTest`. No "In progress" section yet: the library
-update job does not publish its progress to WorkManager (only to its notification), so a
-determinate "12 of 40" row first needs `setProgress` in `LibraryUpdateJob`.
+detail lines) are covered by `ActivityModelsTest`. The list ends with the retention line "The
+last 100 actions are kept for 14 days." (from `ActionJournalConfig`, F-18).
+
+**Row wording (batch G, mockup 02).** Rows say "10 titles moved to Action" / "1 title added to
+Action" (`activity_titles_*`), and the supporting line names what the entry is about
+(`ActivitySubject`, from its items, read once per entry): one title's name, "From Reading" when
+every title left one category, "Asura Scans catalogue" for adds from one catalogue, else the
+screen. The snackbar keeps its short copy.
+
+**In progress (F-04, §2.2.5 b–c).** While a long job runs, Activity opens with an "In progress"
+section: icon, title, "1 of 2 titles · K - Return of Kings", a linear bar and labelled buttons
+("Pause"/"Resume", "Cancel"), then a divider and the journal. `RunningJobs`
+(`data/activity/`, an Injekt singleton) reads the jobs that already exist and runs none itself:
+the library's recommendation search (`RecommendationSearchHelper`, attached by `LibraryTab`;
+"Pause" holds it between titles), the library update (`LibraryUpdateStatus` plus the count its
+notifier reports; "Cancel" only), the download queue (count of the current run,
+`DownloadRunCounter`; "Cancel" asks first) and the enhancement of downloaded chapters (no
+buttons: it follows its download). A finished search stays as "Recommendations ready" with
+"View". The recommendations modal is gone: starting a search shows a snackbar with "View" that
+opens Activity; only an error is still a dialog. While a job runs, More's icon carries a 6 dp
+status dot (`rememberStatusDotPainter` wraps the tab's own icon, so `HomeScreen` is untouched) and
+the Activity row says "1 job in progress". Each row is one TalkBack node with the buttons as
+custom actions. The recommendation search also gets a notification (batch E, §2.2.5 d,
+`RunningJobsNotifier` on the library progress channel): title, "1 of 2 titles · K - Return of
+Kings", a bar and "Pause"/"Resume" and "Cancel" (`RunningJobsReceiver`, not exported); tapping it
+opens Activity (`ACTION_OPEN_ACTIVITY` in `MainActivity`), and when results are ready it says
+"Recommendations ready". The library update and downloads keep their own notifications. Not done:
+the batch metadata and migration jobs of §2.2.1, which don't exist as jobs.
+
+**Migrations (F-19, §3.3 item 5).** `MigrateMangaUseCase` records each finished migration with
+`ActionJournal.recordMigration`: a `MIGRATE` entry, origin `MIGRATION`, born "Can't be undone",
+whose `label_arg` is a `MigrationLabel` JSON (target and source names). The row reads "1 title
+migrated to MangaDex", "From Asura Scans · 21:58 · Can't be undone"; its detail reads "Asura
+Scans → MangaDex". A journal failure never fails the migration.
 
 ### Chapters: read, unread and bookmark
 
@@ -148,8 +180,10 @@ veil; rows show the badge at their end. Every selected item exposes `selected = 
 
 While selecting, the top bar shows "✕", "15 selected" (plus "12 new · 3 already in your
 library" for mixed catalog selections), the "Select all" icon and "Invert selection" in its menu;
-the library uses the same `SelectionTopBar`. The one-time range hint of a first catalog selection
-is a wrapping line under the bar, not the subtitle.
+the library, the details chapter list and Updates use the same `SelectionTopBar` (F-20; before,
+details and Updates showed a bare number and "Invert" as an icon). The one-time range hint of a
+first catalog selection is a wrapping line under the bar, not the subtitle, and names the way
+back: "…select the whole range. You can switch back to “Quick add” in Settings." (F-21).
 System back closes the selection first. The bottom bar is `SelectionActionBar`
 (`presentation/components/SelectionActionBar.kt`): every action has an icon and a label, at
 most four are visible (three when the font scale is above 1.15 on a bar narrower than
@@ -173,7 +207,7 @@ catalogs" too: "Select" opens the related-titles screen with that title selected
 the saved ones (two journal entries).
 
 The **category sheet** (`CategorySheet.kt`) replaces the "Set categories" dialog in the
-catalog, bulk add, global search, details and library. Its title names the subject, "Default"
+catalog, bulk add, global search, details, library, History and MangaDex follows (batch J). Its title names the subject, "Default"
 is the first row, rows are tri-state for mixed selections (one toggleable with
 `Role.Checkbox`), a search field appears above 8 categories, "+ New category" creates one inline
 (tapping it focuses the field and opens the keyboard) and leaves it checked, and "Don't ask again; always use «X»" writes `defaultCategory`.
@@ -219,8 +253,9 @@ signature and only takes its face from `emptyStateFace`, so every older empty sc
 - **WebView and Discord login** (`WebLoadingBar`): the bar under the top bar is indeterminate
   until the page passes 10 %, so it moves from the first moment.
 - **Saved searches**: a newly saved search scrolls into view in the catalog chip row
-  (`ScrollToNewSavedSearch`); the filter sheet heading is only "Saved searches", with "Hold a
-  search to delete it" under the chips; the delete dialog asks about one search, with **Delete**
+  (`ScrollToNewSavedSearch`); the filter sheet heading is only "Saved searches"; each chip has a
+  visible "×" with its own 48 dp target and name ("Delete “Name”", `SavedSearchChip`, F-22),
+  holding the chip still works, and the old "Hold a search to delete it" line is gone; the delete dialog asks about one search, with **Delete**
   in the error colour on the confirm side.
 - **App lock** (`LockedScreen`): cancelling the system prompt leaves a locked screen with
   **Unlock** and **Close** (Back closes too) instead of showing the prompt again at once.
@@ -313,8 +348,8 @@ inherited look because the parameter defaults to null.
   row also exposes `tristate_included` / `tristate_excluded` / `tristate_off` as its resource id
   (`triStateRowTag`, `testTagsAsResourceId`), which uiautomator prints and TalkBack ignores. The categories filter row is a
   `SettingRow` too.
-- **Item counts.** "Show the number of items" is on by default with more than five categories,
-  only while the preference was never set (`LibrarySheetRules.effectiveShowItemCount`, used by the
+- **Item counts.** "Show the number of items" is on by default, whatever the number of
+  categories (batch I, mockup 05), only while the preference was never set (`LibrarySheetRules.effectiveShowItemCount`, used by the
   sheet and by `LibraryScreenModel`). A stored value is never rewritten.
 - **Badges.** On each library page the source and kind badges are dropped when every cover comes
   from one source, and the language badge when they share one language
@@ -350,3 +385,25 @@ conflicts and retention. Run the journal SQL check from the repository root:
 ```bash
 python3 scripts/checks/action-journal.py data/src/main/sqldelight/tachiyomi/migrations/55.sqm data/src/main/sqldelight/tachiyomi/data/action_journal.sq
 ```
+
+### Second tablet review (batch H)
+
+- Category tabs show their counts ("Reading 21") by default (`display_number_of_items` now
+  defaults to on; a saved choice is kept), as mockups 05/06.
+- A moved entry's line names the category the titles left, also for one title and for the default
+  category ("From Default").
+- The add sheet says "The 3 already in your library don't change." and "Don't ask again" over
+  "Always use “Reading” when adding"; "New category" is in the primary colour.
+- Moments' delete dialog confirms with a red "Delete".
+
+### Batch K (visual audit 2)
+
+Activity no longer lists undo entries (`ActionKind.REVERT`) as rows of their own; the entry they
+undid shows a neutral "Undone" pill. The empty state leads with the `history` icon. A partial undo's
+snackbar offers "View", which opens Activity. The "Move…" sheet's hint is a plural ("move it" for
+one title). The catalog's selection FAB is filled primary and reads "Add to Reading", without
+quotes; the "Latest" chip uses the clock icon.
+
+Batch K, rest: titles already in the library are dimmed to 0.8 in catalogs (0.34 washed them out),
+the cells of the catalog selection bar pack at the start beside the FAB, and a selection of only
+saved titles says so under the count ("All 3 already in your library: nothing to add").

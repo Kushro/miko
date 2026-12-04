@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.util.AttributeSet
+import android.util.TypedValue
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewPropertyAnimator
@@ -14,6 +15,7 @@ import androidx.core.view.isVisible
 import eu.kanade.tachiyomi.ui.reader.viewer.ViewerNavigation
 import eu.kanade.tachiyomi.ui.reader.viewer.navigation.DisabledNavigation
 import tachiyomi.core.common.i18n.stringResource
+import tachiyomi.i18n.miko.MKMR
 import kotlin.math.abs
 
 class ReaderNavigationOverlayView(context: Context, attributeSet: AttributeSet) : View(context, attributeSet) {
@@ -84,7 +86,54 @@ class ReaderNavigationOverlayView(context: Context, attributeSet: AttributeSet) 
                 drawText(context.stringResource(region.type.nameRes), x, y, textPaint)
             }
         }
+
+        // MIKO --> F-06 (proposal §3.6): one line that says where the menu is
+        drawHint(canvas)
+        // MIKO <--
     }
+
+    // MIKO --> F-06
+    private val density = context.resources.displayMetrics.density
+
+    private val hintPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        textAlign = Paint.Align.CENTER
+        color = Color.WHITE
+        textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 16f, context.resources.displayMetrics)
+    }
+
+    private val hintBackgroundPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.argb(204, 0, 0, 0)
+    }
+
+    /**
+     * A pill with "Tap the centre to see the menu.". Batch F: just below the middle of the
+     * screen, where neither the page slider nor the bottom bar (shown with the menu) can cover it.
+     */
+    private fun drawHint(canvas: Canvas) {
+        val hint = context.stringResource(MKMR.strings.reader_tap_zones_hint)
+        val padH = 16f * density
+        val padV = 10f * density
+        val textWidth = hintPaint.measureText(hint).coerceAtMost(width - 4 * padH)
+        val metrics = hintPaint.fontMetrics
+        val textHeight = metrics.descent - metrics.ascent
+        val top = height * HINT_TOP_FRACTION
+        val bottom = top + textHeight + 2 * padV
+        val cx = width / 2f
+        canvas.drawRoundRect(
+            cx - textWidth / 2f - padH,
+            top,
+            cx + textWidth / 2f + padH,
+            bottom,
+            (bottom - top) / 2f,
+            (bottom - top) / 2f,
+            hintBackgroundPaint,
+        )
+        canvas.drawText(hint, cx, top + padV - metrics.ascent, hintPaint)
+    }
+
+    /** True from the touch that started while the overlay showed until that gesture ends. */
+    private var consumingGesture = false
+    // MIKO <--
 
     override fun performClick(): Boolean {
         super.performClick()
@@ -104,6 +153,17 @@ class ReaderNavigationOverlayView(context: Context, attributeSet: AttributeSet) 
     }
 
     override fun onTouchEvent(event: MotionEvent?): Boolean {
+        // MIKO --> F-06: the overlay's own tap only dismisses it (acceptance 3.6 (2)): the whole
+        // gesture that starts on it is consumed, so it neither opens the menu nor turns a page.
+        if (event?.actionMasked == MotionEvent.ACTION_DOWN) consumingGesture = isVisible && alpha > 0f
+        if (consumingGesture) {
+            if (event?.actionMasked == MotionEvent.ACTION_UP || event?.actionMasked == MotionEvent.ACTION_CANCEL) {
+                consumingGesture = false
+                performClick()
+            }
+            return true
+        }
+        // MIKO <--
         // Hide overlay if user start tapping or swiping
         performClick()
         return super.onTouchEvent(event)
@@ -111,3 +171,7 @@ class ReaderNavigationOverlayView(context: Context, attributeSet: AttributeSet) 
 }
 
 private const val FADE_DURATION = 1000L
+
+// MIKO --> batch F: the tap-zone hint's top, as a fraction of the overlay's height
+private const val HINT_TOP_FRACTION = 0.58f
+// MIKO <--

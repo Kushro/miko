@@ -52,6 +52,7 @@ import tachiyomi.presentation.core.components.ScrollbarLazyColumn
 import tachiyomi.presentation.core.components.material.PullRefresh
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.components.material.topSmallPaddingValues
+import tachiyomi.presentation.core.components.readableContentWidth
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.screens.LoadingScreen
@@ -134,7 +135,11 @@ fun FeedScreen(
                                     onClickSource(item.source)
                                 }
                             },
-                            modifier = Modifier.animateItem(),
+                            modifier = Modifier
+                                .animateItem()
+                                // MIKO --> F-33: centred at the readable width on a landscape tablet
+                                .readableContentWidth(),
+                            // MIKO <--
                         ) {
                             FeedItem(
                                 item = item,

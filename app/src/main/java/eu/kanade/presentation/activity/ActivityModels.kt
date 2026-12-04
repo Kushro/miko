@@ -5,9 +5,12 @@ import eu.kanade.presentation.journal.ReceiptCopy
 import tachiyomi.domain.journal.model.ActionEffect
 import tachiyomi.domain.journal.model.ActionItem
 import tachiyomi.domain.journal.model.ActionKind
+import tachiyomi.domain.journal.model.ActionOrigin
 import tachiyomi.domain.journal.model.ActionRecord
 import tachiyomi.domain.journal.model.ActionState
+import tachiyomi.domain.journal.model.JournalCodec
 import tachiyomi.domain.journal.model.MangaSnapshot
+import tachiyomi.domain.journal.model.MigrationLabel
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -32,7 +35,49 @@ data class ActivityEntry(
     val record: ActionRecord,
     val title: ActivityTitle,
     val status: ActivityStatus,
+    /** Batch G: what the supporting line names (mockup 02); [ActivitySubject.None] until loaded. */
+    val subject: ActivitySubject = ActivitySubject.None,
 )
+
+/**
+ * Batch G (mockup 02): what the row's supporting line names instead of the screen it came from:
+ * "Overgeared · 22:07" for one title, "Desde Leyendo · 22:24" for titles moved out of one
+ * category, "Catálogo de Asura Scans · 22:14" for titles added from one catalogue.
+ */
+sealed interface ActivitySubject {
+    /** One title (or chapters of one title). */
+    data class Title(val name: String) : ActivitySubject
+
+    /** Every title sat in this one category before the change; null is the default category. */
+    data class FromCategory(val name: String?) : ActivitySubject
+
+    /** Every title was added from this source's catalogue or feed. */
+    data class FromSource(val sourceId: Long) : ActivitySubject
+
+    /** Nothing in common: the line names the screen ([ActionRecord.origin]). */
+    data object None : ActivitySubject
+}
+
+/** Batch G: the [ActivitySubject] of an entry from its items (pure; see [ActivitySubject]). */
+fun activitySubject(record: ActionRecord, items: List<ActionItem>): ActivitySubject {
+    if (record.kind == ActionKind.MIGRATE || items.isEmpty()) return ActivitySubject.None
+    val titles = items.distinctBy { it.source to it.url }
+    // Batch H (mockup 02): a move names where the titles came from ("Desde Leyendo"), also for
+    // one title and for the default category, before falling back to the title's name.
+    if (record.kind == ActionKind.SET_CATEGORIES || record.kind == ActionKind.MOVE_CATEGORIES) {
+        val before = titles.map { it.before?.normalized()?.categories.orEmpty() }.distinct().singleOrNull()
+        if (before != null && before.size <= 1) return ActivitySubject.FromCategory(before.singleOrNull()?.name)
+    }
+    if (titles.size == 1) return ActivitySubject.Title(titles.first().title)
+    return when (record.kind) {
+        ActionKind.ADD_TO_LIBRARY -> {
+            val fromCatalog = record.origin == ActionOrigin.CATALOG || record.origin == ActionOrigin.SOURCE_FEED
+            val source = titles.map { it.source }.distinct().singleOrNull()
+            if (fromCatalog && source != null) ActivitySubject.FromSource(source) else ActivitySubject.None
+        }
+        else -> ActivitySubject.None
+    }
+}
 
 /** Row title. Library actions reuse the snackbar copy ("10 moved to Action"). */
 sealed interface ActivityTitle {
@@ -43,6 +88,9 @@ sealed interface ActivityTitle {
 
     /** Kinds the journal reserves for later items (read state, migration...). */
     data class Changed(val count: Int) : ActivityTitle
+
+    /** MIKO F-19: "1 title migrated to MangaDex"; [from] names the source it left, when known. */
+    data class Migrated(val count: Int, val to: String, val from: String?) : ActivityTitle
 }
 
 /** Row state. Always said in text, never only with color. */
@@ -66,10 +114,13 @@ sealed interface ActivityStatus {
 /** Effects that describe something lost, as opposed to the reasons an entry was invalidated. */
 private val LOST_EFFECTS = setOf(ActionEffect.DOWNLOADS, ActionEffect.COVERS, ActionEffect.TRACKER)
 
-/** Newest first, as [tachiyomi.domain.journal.ActionJournal.subscribeRecent] emits them. */
+/**
+ * Newest first, as [tachiyomi.domain.journal.ActionJournal.subscribeRecent] emits them. Batch K
+ * (mockup 02): an undo is not a row of its own; the entry it undid says "Undone".
+ */
 fun buildActivityEntries(records: List<ActionRecord>): List<ActivityEntry> {
     val byId = records.associateBy { it.id }
-    return records.map { record ->
+    return records.filterNot { it.kind == ActionKind.REVERT }.map { record ->
         ActivityEntry(
             record = record,
             title = record.activityTitle(),
@@ -98,6 +149,10 @@ fun ActionRecord.activityTitle(): ActivityTitle {
         } else {
             ActivityTitle.Changed(itemCount)
         }
+        // MIKO: F-19 migration entries
+        ActionKind.MIGRATE -> JournalCodec.decodeMigration(label)
+            ?.let { ActivityTitle.Migrated(itemCount, it.to, it.from) }
+            ?: ActivityTitle.Changed(itemCount)
         else -> ActivityTitle.Changed(itemCount)
     }
 }
@@ -161,6 +216,9 @@ sealed interface LibrarySide {
 
     /** A chapter item of a bookmark entry: "no bookmark → bookmark". */
     data class ChapterBookmark(val bookmarked: Boolean) : LibrarySide
+
+    /** MIKO F-19: a migration item, "Asura Scans → MangaDex"; null when the source is unknown. */
+    data class Source(val name: String?) : LibrarySide
 }
 
 /** Which chapter a chapter item is about: "Ch. 12", or its name when it has no number. */
@@ -190,13 +248,26 @@ fun MangaSnapshot?.toLibrarySide(): LibrarySide = when {
  *
  * @param revertItems items of the undo entry ([ActionRecord.revertedBy]) for a partly undone
  *   entry, null otherwise. A title missing from them, matched by (source, url), was left alone.
+ * @param migration the label of a migration entry (F-19): its titles read "Asura Scans → MangaDex".
  */
-fun buildDetailLines(items: List<ActionItem>, revertItems: List<ActionItem>?): List<ActivityDetailLine> {
+fun buildDetailLines(
+    items: List<ActionItem>,
+    revertItems: List<ActionItem>?,
+    migration: MigrationLabel? = null,
+): List<ActivityDetailLine> {
     // A chapter is matched by (source, url, chapter url); a title by (source, url).
     val restored = revertItems?.map { Triple(it.source, it.url, it.chapterUrl) }?.toSet()
     return items.map { item ->
         val leftAlone = restored != null && Triple(item.source, item.url, item.chapterUrl) !in restored
-        if (item.isChapter) {
+        if (migration != null) {
+            ActivityDetailLine(
+                itemId = item.id,
+                title = item.title,
+                before = LibrarySide.Source(migration.from),
+                after = LibrarySide.Source(migration.to),
+                leftAlone = false,
+            )
+        } else if (item.isChapter) {
             item.toChapterDetailLine(leftAlone)
         } else {
             ActivityDetailLine(

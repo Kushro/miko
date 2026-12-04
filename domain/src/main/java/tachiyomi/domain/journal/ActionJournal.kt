@@ -11,11 +11,15 @@ import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.journal.model.ActionEffect
 import tachiyomi.domain.journal.model.ActionItem
 import tachiyomi.domain.journal.model.ActionKind
+import tachiyomi.domain.journal.model.ActionOrigin
 import tachiyomi.domain.journal.model.ActionReceipt
 import tachiyomi.domain.journal.model.ActionRecord
 import tachiyomi.domain.journal.model.ActionState
 import tachiyomi.domain.journal.model.ChapterLibraryState
+import tachiyomi.domain.journal.model.JournalCodec
 import tachiyomi.domain.journal.model.MangaLibraryState
+import tachiyomi.domain.journal.model.MigrationEntry
+import tachiyomi.domain.journal.model.MigrationLabel
 import tachiyomi.domain.journal.model.NewAction
 import tachiyomi.domain.journal.model.NewActionItem
 import tachiyomi.domain.journal.model.NewChapterItem
@@ -46,6 +50,13 @@ interface ActionJournal {
 
     /** Keeps at most [ActionJournalConfig.MAX_ENTRIES] entries and none older than 14 days. */
     suspend fun prune(now: Long)
+
+    /**
+     * F-19: records a finished migration as an entry that can't be undone (proposal §2.2.4: it
+     * moves chapters, tracking and downloads between sources). Never throws: a journal failure
+     * must not fail the migration.
+     */
+    suspend fun recordMigration(entry: MigrationEntry)
 }
 
 class ActionJournalImpl(
@@ -79,6 +90,50 @@ class ActionJournalImpl(
             minCreatedAt = now - ActionJournalConfig.MAX_AGE_MILLIS,
             keep = ActionJournalConfig.MAX_ENTRIES,
         )
+    }
+
+    override suspend fun recordMigration(entry: MigrationEntry) {
+        try {
+            val recorded = withNonCancellableContext {
+                repository.inTransaction {
+                    val states = readStates(listOf(entry.fromMangaId, entry.toMangaId)).associateBy { it.mangaId }
+                    val target = states[entry.toMangaId] ?: return@inTransaction false
+                    // The old title's categories stay in place after a migration; its favorite and
+                    // date are the values from before the migration ran.
+                    val before = states[entry.fromMangaId]?.snapshot()
+                        ?.copy(favorite = entry.wasFavorite, dateAdded = entry.dateAdded)
+                        ?: target.snapshot()
+                    val actionId = insertAction(
+                        NewAction(
+                            kind = ActionKind.MIGRATE,
+                            origin = ActionOrigin.MIGRATION,
+                            createdAt = clock(),
+                            itemCount = 1,
+                            labelArg = JournalCodec.encodeMigration(MigrationLabel(entry.toSource, entry.fromSource)),
+                            state = ActionState.NOT_REVERSIBLE,
+                            stateReason = null,
+                        ),
+                    )
+                    insertItems(
+                        actionId,
+                        listOf(
+                            NewActionItem(
+                                mangaId = target.mangaId,
+                                source = target.source,
+                                url = target.url,
+                                title = target.title,
+                                before = before,
+                                after = target.snapshot(),
+                            ),
+                        ),
+                    )
+                    true
+                }
+            }
+            if (recorded) pruneQuietly()
+        } catch (e: Exception) {
+            logcat(LogPriority.WARN, e) { "Could not record the migration in the action journal" }
+        }
     }
 
     /** Called by [tachiyomi.domain.journal.interactor.LibraryMutations] after its transaction committed. */

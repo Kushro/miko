@@ -16,6 +16,7 @@ import eu.kanade.presentation.util.formatChapterNumber
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.core.security.SecurityPreferences
 import eu.kanade.tachiyomi.data.LibraryUpdateStatus
+import eu.kanade.tachiyomi.data.activity.RunningJobs
 import eu.kanade.tachiyomi.data.download.Downloader
 import eu.kanade.tachiyomi.data.notification.NotificationHandler
 import eu.kanade.tachiyomi.data.notification.NotificationReceiver
@@ -106,6 +107,9 @@ class LibraryUpdateNotifier(
         // KMK -->
         libraryUpdateStatus.updateProgress(current.toFloat() / total)
         // KMK <--
+        // MIKO --> F-04: "12 of 40" in Activity's "In progress"
+        Injekt.get<RunningJobs>().onLibraryUpdateProgress(current, total)
+        // MIKO <--
 
         if (!securityPreferences.hideNotificationContent().get()) {
             val updatingText = manga.joinToString("\n") { it.title.chop(40) }

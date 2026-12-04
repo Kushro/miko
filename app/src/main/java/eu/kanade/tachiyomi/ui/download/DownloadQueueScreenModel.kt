@@ -8,18 +8,24 @@ import cafe.adriel.voyager.core.model.screenModelScope
 import cafe.adriel.voyager.navigator.Navigator
 import eu.kanade.domain.download.interactor.DownloadLibraryUnreadChapters
 import eu.kanade.tachiyomi.R
+import eu.kanade.tachiyomi.data.download.CompletedDownload
+import eu.kanade.tachiyomi.data.download.CompletedDownloads
 import eu.kanade.tachiyomi.data.download.DownloadManager
+import eu.kanade.tachiyomi.data.download.completedToday
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.databinding.DownloadListBinding
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.ui.manga.MangaScreen
 import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.waifu2x.progress.DownloadUpscaleProgress
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -36,6 +42,7 @@ import tachiyomi.core.common.util.lang.withUIContext
 import tachiyomi.i18n.miko.MKMR
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
+import java.time.ZoneId
 
 class DownloadQueueScreenModel(
     private val downloadManager: DownloadManager = Injekt.get(),
@@ -68,6 +75,18 @@ class DownloadQueueScreenModel(
 
     private val _cancelled = MutableSharedFlow<CancelledBatch>(extraBufferCapacity = 1)
     val cancelled = _cancelled.asSharedFlow()
+
+    /** F-29 (§3.7): chapters the downloader finished today, newest first. */
+    val completedTodayState: StateFlow<ImmutableList<CompletedDownload>> = CompletedDownloads.entries
+        .map(::completedTodayNow)
+        .stateIn(
+            screenModelScope,
+            SharingStarted.WhileSubscribed(5000),
+            completedTodayNow(CompletedDownloads.entries.value),
+        )
+
+    private fun completedTodayNow(entries: List<CompletedDownload>): ImmutableList<CompletedDownload> =
+        completedToday(entries, System.currentTimeMillis(), ZoneId.systemDefault()).toImmutableList()
     // MIKO <--
 
     lateinit var controllerBinding: DownloadListBinding

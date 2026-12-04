@@ -5,11 +5,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -20,6 +17,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -45,6 +45,10 @@ private val SegmentGap = 2.dp
 private val SegmentPadding = 8.dp
 private val CheckSize = 18.dp
 
+// Batch K: the M3 SegmentedButton's content padding and the gap after its check.
+private val SegmentedPadding = 12.dp
+private val CheckSpacing = 8.dp
+
 @Composable
 internal fun <T> ConnectedChoiceRow(
     options: List<ChoiceOption<T>>,
@@ -60,32 +64,35 @@ internal fun <T> ConnectedChoiceRow(
         val count = options.size.coerceAtLeast(1)
         val available = maxWidth
         val sideBySide = remember(labels, available, style, density) {
-            val segment = (available - SegmentGap * (count - 1)) / count
-            // Room for the check is kept on every segment, so selecting one never re-wraps it.
-            val textWidth = with(density) { (segment - SegmentPadding * 2 - CheckSize).roundToPx() }
+            // Batch K: joined M3 segments, no gap; the button's own padding and check are kept on
+            // every segment, so selecting one never re-wraps it.
+            val segment = available / count
+            val textWidth = with(density) {
+                (segment - SegmentedPadding * 2 - CheckSize - CheckSpacing).roundToPx()
+            }
             ChoiceRowFit.fits(labels, textWidth, maxLines = 2) { text ->
                 measurer.measure(text, style, softWrap = false, maxLines = 1).size.width
             }
         }
         if (sideBySide) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(IntrinsicSize.Min)
-                    .selectableGroup(),
-                horizontalArrangement = Arrangement.spacedBy(SegmentGap),
-            ) {
+            // Batch K (mockups 11, 15, 16): one segmented style everywhere, the M3 SegmentedButton
+            // look the reader sheet's scope control uses (joined, shared borders, check when chosen)
+            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                 options.forEachIndexed { index, option ->
-                    ChoiceSegment(
-                        option = option,
-                        isSelected = option.value == selected,
-                        shape = segmentShape(index, options.lastIndex, stacked = false),
-                        onSelect = onSelect,
-                        maxLines = 2,
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight(),
-                    )
+                    SegmentedButton(
+                        selected = option.value == selected,
+                        onClick = { onSelect(option.value) },
+                        shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
+                        enabled = option.enabled,
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) {
+                        Text(
+                            text = option.label,
+                            style = MaterialTheme.typography.labelLarge,
+                            textAlign = TextAlign.Center,
+                            maxLines = 2,
+                        )
+                    }
                 }
             }
         } else {

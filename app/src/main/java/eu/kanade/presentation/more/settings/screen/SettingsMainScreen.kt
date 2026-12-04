@@ -47,7 +47,7 @@ import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.more.settings.screen.about.AboutScreen
 import eu.kanade.presentation.more.settings.screen.reader.ReaderSettingsCoverScreen
 import eu.kanade.presentation.more.settings.screen.tree.settingsRootEntries
-import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
+import eu.kanade.presentation.more.settings.widget.SettingsHubRow
 import eu.kanade.presentation.util.LocalBackPress
 import eu.kanade.presentation.util.Screen
 import exh.assets.EhAssets
@@ -125,6 +125,10 @@ object SettingsMainScreen : Screen() {
                     items.indexOfFirst { it.screen::class == navigator.items.first()::class }
                         .also {
                             LaunchedEffect(Unit) {
+                                // MIKO --> batch F: the first screen can be one with no root entry
+                                // (Settings search after a font-scale change): -1 crashed here
+                                if (it < 0) return@LaunchedEffect
+                                // MIKO <--
                                 state.animateScrollToItem(it)
                                 if (it > 0) {
                                     // Lift scroll
@@ -163,13 +167,15 @@ object SettingsMainScreen : Screen() {
                             }
                         }
                         CompositionLocalProvider(LocalContentColor provides contentColor) {
-                            TextPreferenceWidget(
+                            // MIKO --> batch K (mockup 19): neutral icons, 14 sp summaries, ~66 dp rows
+                            SettingsHubRow(
                                 modifier = modifier,
                                 title = stringResource(item.titleRes),
                                 subtitle = item.formatSubtitle(),
                                 icon = item.icon,
-                                onPreferenceClick = { navigator.navigate(item.screen, twoPane) },
+                                onClick = { navigator.navigate(item.screen, twoPane) },
                             )
+                            // MIKO <--
                         }
                     }
                 }

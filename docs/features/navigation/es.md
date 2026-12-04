@@ -5,6 +5,12 @@
 Elige un diseño en **Ajustes → Apariencia → Barra de navegación**. El mismo preset
 controla la barra inferior del teléfono y la barra lateral de tablets.
 
+**Barra o riel (F-33).** Además del diseño de tableta, toda ventana de al menos 600 dp de ancho
+(un teléfono o una tableta dividida en horizontal) muestra el riel cuando "Interfaz de tableta"
+está en Automático, siempre que todos los destinos quepan en su altura con el tamaño de letra
+actual (`useNavigationRail`, `NavRailRule.kt`). "Nunca" conserva la barra. Solo la navegación sigue
+esta regla; los diseños de dos paneles y las hojas siguen usando `isTabletUi()`.
+
 | Preset | Nombre visible | Orden |
 |---|---|---|
 | `STANDARD` (predeterminado en instalaciones nuevas) | Estándar | Biblioteca, Novedades, Historial, Explorar, Más |

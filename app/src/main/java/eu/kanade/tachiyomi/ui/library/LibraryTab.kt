@@ -5,6 +5,7 @@ import androidx.compose.animation.graphics.res.animatedVectorResource
 import androidx.compose.animation.graphics.res.rememberAnimatedVectorPainter
 import androidx.compose.animation.graphics.vector.AnimatedImageVector
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
@@ -44,11 +45,13 @@ import eu.kanade.presentation.library.components.SyncFavoritesProgressDialog
 import eu.kanade.presentation.library.components.SyncFavoritesWarningDialog
 import eu.kanade.presentation.util.Tab
 import eu.kanade.tachiyomi.R
+import eu.kanade.tachiyomi.data.activity.RunningJobs
 import eu.kanade.tachiyomi.data.connections.discord.DiscordRPCService
 import eu.kanade.tachiyomi.data.connections.discord.DiscordScreen
 import eu.kanade.tachiyomi.data.download.DownloadCache
 import eu.kanade.tachiyomi.data.library.LibraryUpdateJob
 import eu.kanade.tachiyomi.data.sync.SyncDataJob
+import eu.kanade.tachiyomi.ui.activity.ActivityScreen
 import eu.kanade.tachiyomi.ui.browse.source.SourcesScreen
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.GlobalSearchScreen
 import eu.kanade.tachiyomi.ui.home.HomeScreen
@@ -486,6 +489,17 @@ data object LibraryTab : Tab {
                         onDismissRequest()
                         screenModel.clearSelection()
                         screenModel.runRecommendationSearch(dialog.manga)
+                        // MIKO --> F-04: no modal; the search goes on in Activity's "In progress"
+                        scope.launch {
+                            snackbarHostState.currentSnackbarData?.dismiss()
+                            val result = snackbarHostState.showSnackbar(
+                                message = context.stringResource(MKMR.strings.activity_job_recommendations_started),
+                                actionLabel = context.stringResource(MKMR.strings.activity_job_view),
+                                duration = SnackbarDuration.Long,
+                            )
+                            if (result == SnackbarResult.ActionPerformed) navigator.push(ActivityScreen())
+                        }
+                        // MIKO <--
                     },
                 )
             }
@@ -501,7 +515,10 @@ data object LibraryTab : Tab {
         )
 
         RecommendationSearchProgressDialog(
-            status = screenModel.recommendationSearch.status.collectAsState().value,
+            status = screenModel.recommendationSearch.status.collectAsState().value
+                // MIKO --> F-04: only the error is a dialog; the progress lives in Activity
+                .let { if (it is SearchStatus.Error) it else SearchStatus.Idle },
+            // MIKO <--
             setStatusIdle = { screenModel.recommendationSearch.status.value = SearchStatus.Idle },
             setStatusCancelling = { screenModel.recommendationSearch.status.value = SearchStatus.Cancelling },
         )
@@ -529,6 +546,15 @@ data object LibraryTab : Tab {
                 // <-- AM (DISCORD)
             }
         }
+
+        // MIKO --> F-04: Activity's "In progress" reads, pauses and cancels this search
+        LaunchedEffect(screenModel) {
+            Injekt.get<RunningJobs>().attachRecommendations(
+                helper = screenModel.recommendationSearch,
+                cancel = screenModel::cancelRecommendationSearch,
+            )
+        }
+        // MIKO <--
 
         // SY -->
         val recSearchState by screenModel.recommendationSearch.status.collectAsState()

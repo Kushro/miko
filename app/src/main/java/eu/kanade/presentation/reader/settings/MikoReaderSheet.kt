@@ -1,5 +1,6 @@
 package eu.kanade.presentation.reader.settings
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.draggable
@@ -8,31 +9,35 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ChromeReaderMode
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.outlined.Brightness6
+import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LeadingIconTab
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Tab
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -41,61 +46,60 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.graphics.alpha
+import androidx.core.graphics.blue
+import androidx.core.graphics.green
+import androidx.core.graphics.red
 import eu.kanade.domain.manga.model.readerOrientation
 import eu.kanade.domain.manga.model.readingMode
 import eu.kanade.presentation.components.AdaptiveSheet
 import eu.kanade.presentation.reader.UpscaleProgressSheet
-import eu.kanade.presentation.reader.statusLine
-import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderOrientation
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderSettingsActivity
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderSettingsScreenModel
 import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
 import eu.kanade.tachiyomi.ui.reader.viewer.webtoon.WebtoonViewer
-import eu.kanade.tachiyomi.util.waifu2x.EnhancementMode
-import eu.kanade.tachiyomi.util.waifu2x.UpscaleDeviceCapabilities
-import eu.kanade.tachiyomi.util.waifu2x.UpscaleDeviceRules
-import eu.kanade.tachiyomi.util.waifu2x.progress.IndicatorState
-import eu.kanade.tachiyomi.util.waifu2x.progress.UpscaleProgressStore
-import eu.kanade.tachiyomi.util.waifu2x.progress.activeIndicator
+import tachiyomi.core.common.preference.Preference
+import tachiyomi.core.common.preference.getAndSet
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.miko.MKMR
 import tachiyomi.i18n.sy.SYMR
-import tachiyomi.presentation.core.components.CheckboxItem
 import tachiyomi.presentation.core.components.HeadingItem
 import tachiyomi.presentation.core.components.RadioItem
 import tachiyomi.presentation.core.components.SettingRow
 import tachiyomi.presentation.core.components.SettingRowControl
 import tachiyomi.presentation.core.components.SettingRowDefaults
+import tachiyomi.presentation.core.components.SettingsChipRow
 import tachiyomi.presentation.core.components.SettingsItemsPaddings
-import tachiyomi.presentation.core.components.SliderItem
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
-import uy.kohesive.injekt.Injekt
-import uy.kohesive.injekt.api.get
 import java.text.NumberFormat
+import java.util.Locale
 import java.util.WeakHashMap
+import kotlin.math.roundToInt
 
 /**
  * MIKO — R3.1: the reader's quick sheet (proposal §2.5.1). It replaces `ReaderSettingsDialog`:
@@ -113,6 +117,26 @@ fun MikoReaderSheet(
     onHideMenus: () -> Unit,
     screenModel: ReaderSettingsScreenModel,
     legacyPage: Int? = null,
+) {
+    // Batch G (mockups 15-17): the reader's overlay theme maps `bodyLarge` to `bodySmall` (KMK,
+    // for its own captions), which made every row label smaller than its value. The sheet gets
+    // the standard `bodyLarge` back.
+    MaterialTheme(
+        colorScheme = MaterialTheme.colorScheme,
+        shapes = MaterialTheme.shapes,
+        typography = MaterialTheme.typography.copy(bodyLarge = Typography().bodyLarge),
+    ) {
+        MikoReaderSheetContent(onDismissRequest, onShowMenus, onHideMenus, screenModel, legacyPage)
+    }
+}
+
+@Composable
+private fun MikoReaderSheetContent(
+    onDismissRequest: () -> Unit,
+    onShowMenus: () -> Unit,
+    onHideMenus: () -> Unit,
+    screenModel: ReaderSettingsScreenModel,
+    legacyPage: Int?,
 ) {
     val entry = remember(legacyPage) { legacyPage?.let(::readerSheetEntryFor) }
     // L18: saveable, so a rotation reopens the same sheet on the same tab
@@ -139,7 +163,9 @@ fun MikoReaderSheet(
         dismiss()
         context.startActivity(ReaderSettingsActivity.newIntent(context, enhancement))
     }
-    val heightDp = readerSheetHeightDp(LocalConfiguration.current.screenHeightDp)
+    // Batch K: 60 % of the whole window (screenHeightDp leaves the system bars out: 54.7 %)
+    val windowHeightPx = LocalWindowInfo.current.containerSize.height
+    val heightDp = readerSheetHeightDp(with(LocalDensity.current) { windowHeightPx.toDp() }.value.toInt())
 
     AdaptiveSheet(
         onDismissRequest = dismiss,
@@ -253,7 +279,8 @@ private fun SheetTabs(selected: MikoReaderSheetTab, onSelect: (MikoReaderSheetTa
         divider = {},
     ) {
         MikoReaderSheetTab.entries.forEach { tab ->
-            Tab(
+            // Batch G (mockups 15-17): icon and label side by side
+            LeadingIconTab(
                 selected = tab == selected,
                 onClick = { onSelect(tab) },
                 text = {
@@ -269,11 +296,12 @@ private fun SheetTabs(selected: MikoReaderSheetTab, onSelect: (MikoReaderSheetTa
                         overflow = TextOverflow.Ellipsis,
                     )
                 },
+                // F-17: the mockup's menu_book / brightness_6 / image
                 icon = {
                     when (tab) {
-                        MikoReaderSheetTab.READING -> Icon(Icons.AutoMirrored.Outlined.ChromeReaderMode, null)
-                        MikoReaderSheetTab.DISPLAY -> Icon(Icons.Outlined.Palette, null)
-                        MikoReaderSheetTab.ENHANCE -> Icon(painterResource(R.drawable.ic_photo_24dp), null)
+                        MikoReaderSheetTab.READING -> Icon(Icons.AutoMirrored.Outlined.MenuBook, null)
+                        MikoReaderSheetTab.DISPLAY -> Icon(Icons.Outlined.Brightness6, null)
+                        MikoReaderSheetTab.ENHANCE -> Icon(Icons.Outlined.Image, null)
                     }
                 },
                 unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -310,6 +338,9 @@ private fun ReadingTab(screenModel: ReaderSettingsScreenModel, onOpenAllSettings
     }
     val choice = ReadingModeChoice.of(shownMode) ?: ReadingModeChoice(ReaderSheetType.PAGES)
 
+    // F-17: mockup 15 heads the scope with "Mode and rotation"; the type row needs no label of
+    // its own (its two buttons say "Pages" and "Strip").
+    SheetSectionHeading(stringResource(MKMR.strings.reader_sheet_mode_rotation))
     SheetSegmentedRow(
         options = listOf(
             ReaderSheetScope.SERIES to stringResource(MKMR.strings.reader_sheet_scope_series),
@@ -319,7 +350,6 @@ private fun ReadingTab(screenModel: ReaderSettingsScreenModel, onOpenAllSettings
         onSelect = { scope = it },
     )
 
-    SheetLabel(stringResource(MKMR.strings.reader_sheet_type))
     SheetSegmentedRow(
         options = listOf(
             ReaderSheetType.PAGES to stringResource(MKMR.strings.reader_sheet_type_pages),
@@ -342,37 +372,21 @@ private fun ReadingTab(screenModel: ReaderSettingsScreenModel, onOpenAllSettings
             glyphs = DIRECTION_GLYPHS,
         )
     } else {
-        CheckboxItem(
+        SheetSwitchRow(
             label = stringResource(MKMR.strings.reader_sheet_gaps),
             checked = choice.gaps,
-            onClick = { writer.setReadingMode(scope, choice.copy(gaps = !choice.gaps).toReadingMode()) },
+            onToggle = { writer.setReadingMode(scope, choice.copy(gaps = !choice.gaps).toReadingMode()) },
         )
     }
 
     if (scope == ReaderSheetScope.SERIES) {
-        val defaultName = stringResource(resolvedDefault.stringRes)
-        FlowRow(
-            modifier = Modifier.padding(horizontal = SettingsItemsPaddings.Horizontal),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.Center,
-        ) {
-            FilterChip(
-                selected = seriesMode == ReadingMode.DEFAULT,
-                onClick = { writer.setReadingMode(ReaderSheetScope.SERIES, ReadingMode.DEFAULT) },
-                label = { Text(stringResource(MKMR.strings.reader_sheet_use_default)) },
-            )
-            Text(
-                text = stringResource(
-                    MKMR.strings.reader_sheet_default_is,
-                    if (automatic) stringResource(MKMR.strings.reader_sheet_default_auto, defaultName) else defaultName,
-                ),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier
-                    .align(Alignment.CenterVertically)
-                    .padding(vertical = 8.dp),
-            )
-        }
+        // F-17: one line that says what the default is, and the way back to it.
+        DefaultModeLine(
+            modeName = stringResource(resolvedDefault.stringRes),
+            automatic = automatic,
+            inUse = seriesMode == ReadingMode.DEFAULT,
+            onUseDefault = { writer.setReadingMode(ReaderSheetScope.SERIES, ReadingMode.DEFAULT) },
+        )
     }
 
     val orientation = when (scope) {
@@ -384,28 +398,116 @@ private fun ReadingTab(screenModel: ReaderSettingsScreenModel, onOpenAllSettings
         ReaderSheetScope.ALL -> ReaderOrientation.entries - ReaderOrientation.DEFAULT
     }
     SheetChoiceRow(
-        title = stringResource(MR.strings.rotation_type),
-        options = orientationOptions.map { it to stringResource(it.stringRes) },
+        // Batch F (mockup 15): "Rotación" and "Predeterminada", not the upstream "Original"
+        title = stringResource(MKMR.strings.reader_sheet_rotation),
+        options = orientationOptions.map {
+            it to if (it == ReaderOrientation.DEFAULT) {
+                stringResource(MKMR.strings.reader_sheet_rotation_default)
+            } else {
+                stringResource(it.stringRes)
+            }
+        },
         selected = orientation,
         onSelect = { writer.setOrientation(scope, it) },
     )
 
-    // Only the active mode's group, five rows at most; the rest is in Settings › Reader.
-    HeadingItem(stringResource(MKMR.strings.reader_sheet_scope_all_group))
-    if (viewerIsWebtoon == true) {
+    // Only the active mode's group, five rows at most; the rest is in Settings › Reader. F-17:
+    // headed by the mode, with its scope on the right.
+    val strip = viewerIsWebtoon == true
+    SheetSectionHeading(
+        text = stringResource(
+            if (strip) MKMR.strings.reader_sheet_group_strip else MKMR.strings.reader_sheet_type_pages,
+        ),
+        scope = stringResource(MKMR.strings.reader_sheet_scope_all),
+    )
+    if (strip) {
         StripRows(preferences, continuousVertical = effectiveSeriesMode == ReadingMode.CONTINUOUS_VERTICAL)
     } else {
         PagedRows(preferences)
     }
 
+    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+    val primary = MaterialTheme.colorScheme.primary
+    val linkStyle = readingRowStyle()
     SettingRow(
         title = stringResource(MKMR.strings.reader_sheet_all_settings),
         control = SettingRowControl.Navigation,
         onClick = onOpenAllSettings,
-        style = SettingRowDefaults.sheetStyle(),
-        leading = { Spacer(modifier = Modifier.size(24.dp)) },
-        trailing = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null) },
+        style = linkStyle.copy(titleStyle = linkStyle.titleStyle.copy(color = primary)),
+        trailing = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = primary) },
     )
+}
+
+/**
+ * "Automatic: vertical strip." and the way back to it, as one line (mockup 15). While the series
+ * already uses the default, the action shows a check and is announced as selected.
+ */
+@Composable
+private fun DefaultModeLine(modeName: String, automatic: Boolean, inUse: Boolean, onUseDefault: () -> Unit) {
+    val locale = remember { Locale.getDefault() }
+    val name = modeName.replaceFirstChar { it.lowercase(locale) }
+    FlowRow(
+        modifier = Modifier.padding(horizontal = SettingsItemsPaddings.Horizontal),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(
+            text = stringResource(
+                if (automatic) MKMR.strings.reader_sheet_default_line_auto else MKMR.strings.reader_sheet_default_line,
+                name,
+            ),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.align(Alignment.CenterVertically),
+        )
+        // Batch K (mockup 15): an inline link in the line's own size, not a chip; once the series
+        // follows the default it is dimmed and announced as selected
+        Box(
+            contentAlignment = Alignment.CenterStart,
+            modifier = Modifier
+                .heightIn(min = 48.dp)
+                .clickable(role = Role.Button, onClick = onUseDefault)
+                .semantics { selected = inUse },
+        ) {
+            Text(
+                text = stringResource(MKMR.strings.reader_sheet_use_default),
+                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+                color = if (inUse) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
+            )
+        }
+    }
+}
+
+/** A switch row of the Reading tab (mockup 15 draws them as switches). */
+@Composable
+private fun SheetSwitchRow(label: String, checked: Boolean, onToggle: () -> Unit) {
+    SettingRow(
+        title = label,
+        control = SettingRowControl.Switch(checked),
+        onClick = onToggle,
+        style = readingRowStyle(),
+        trailing = { Switch(checked = checked, onCheckedChange = null) },
+    )
+}
+
+@Composable
+private fun SheetSwitchRow(label: String, pref: Preference<Boolean>) {
+    val checked by pref.collectAsState()
+    SheetSwitchRow(label = label, checked = checked, onToggle = { pref.set(!checked) })
+}
+
+/** The sheet's list rows: flush with the headings, `bodyLarge` title, summary under it. */
+@Composable
+private fun readingRowStyle() = SettingRowDefaults.sheetStyle().copy(
+    titleStyle = MaterialTheme.typography.bodyLarge,
+    summaryStyle = MaterialTheme.typography.bodyMedium,
+    summaryColor = MaterialTheme.colorScheme.onSurfaceVariant,
+)
+
+/** Batch F (mockup 15): the first tap-zone choice reads "Predeterminadas", not "Original". */
+@Composable
+private fun tapZoneOptions(): List<Pair<Int, String>> = ReaderPreferences.TapZones.mapIndexed { index, res ->
+    index to if (index == 0) stringResource(MKMR.strings.reader_sheet_tap_zones_default) else stringResource(res)
 }
 
 @Composable
@@ -413,7 +515,7 @@ private fun PagedRows(preferences: ReaderPreferences) {
     val navigationMode by preferences.navigationModePager().collectAsState()
     SheetChoiceRow(
         title = stringResource(MR.strings.pref_viewer_nav),
-        options = ReaderPreferences.TapZones.mapIndexed { index, res -> index to stringResource(res) },
+        options = tapZoneOptions(),
         selected = navigationMode,
         onSelect = preferences.navigationModePager()::set,
     )
@@ -426,7 +528,7 @@ private fun PagedRows(preferences: ReaderPreferences) {
         onSelect = preferences.imageScaleType()::set,
     )
 
-    CheckboxItem(
+    SheetSwitchRow(
         label = stringResource(MR.strings.pref_crop_borders),
         pref = preferences.cropBorders(),
     )
@@ -440,7 +542,7 @@ private fun PagedRows(preferences: ReaderPreferences) {
     )
 
     if (imageScaleType in ReaderPreferences.zoomWideImagesAllowedList) {
-        CheckboxItem(
+        SheetSwitchRow(
             label = stringResource(MR.strings.pref_landscape_zoom),
             pref = preferences.landscapeZoom(),
         )
@@ -452,23 +554,22 @@ private fun StripRows(preferences: ReaderPreferences, continuousVertical: Boolea
     val navigationMode by preferences.navigationModeWebtoon().collectAsState()
     SheetChoiceRow(
         title = stringResource(MR.strings.pref_viewer_nav),
-        options = ReaderPreferences.TapZones.mapIndexed { index, res -> index to stringResource(res) },
+        options = tapZoneOptions(),
         selected = navigationMode,
         onSelect = preferences.navigationModeWebtoon()::set,
     )
 
     val numberFormat = remember { NumberFormat.getPercentInstance() }
     val sidePadding by preferences.webtoonSidePadding().collectAsState()
-    SliderItem(
+    SheetSliderRow(
         value = sidePadding,
         valueRange = ReaderPreferences.WEBTOON_PADDING_MIN..ReaderPreferences.WEBTOON_PADDING_MAX,
         label = stringResource(MR.strings.pref_webtoon_side_padding),
         valueString = numberFormat.format(sidePadding / 100f),
         onChange = preferences.webtoonSidePadding()::set,
-        pillColor = MaterialTheme.colorScheme.surfaceContainerHighest,
     )
 
-    CheckboxItem(
+    SheetSwitchRow(
         label = stringResource(MR.strings.pref_crop_borders),
         pref = if (continuousVertical) {
             preferences.cropBordersContinuousVertical()
@@ -477,7 +578,7 @@ private fun StripRows(preferences: ReaderPreferences, continuousVertical: Boolea
         },
     )
 
-    CheckboxItem(
+    SheetSwitchRow(
         label = stringResource(MR.strings.pref_double_tap_zoom),
         pref = preferences.webtoonDoubleTapZoomEnabled(),
     )
@@ -516,133 +617,150 @@ private fun DisplayTab(screenModel: ReaderSettingsScreenModel) {
     )
 
     // Brightness, colour filter (its sliders open inside the fixed height), grayscale, invert.
-    ColorFilterPage(screenModel)
+    // Batch G (mockup 17): trailing switches and the mockup's short labels; the upstream
+    // ColorFilterPage stays as it is for the classic dialog.
+    DisplayFilterRows(preferences)
 
-    CheckboxItem(
+    SheetSwitchRow(
         label = stringResource(MR.strings.pref_keep_screen_on),
         pref = preferences.keepScreenOn(),
     )
-    CheckboxItem(
+    SheetSwitchRow(
         label = stringResource(MR.strings.pref_show_page_number),
         pref = preferences.showPageNumber(),
     )
 }
 
-// endregion
-
-// region Enhance
-
+/** Batch G (mockup 17): "Brillo personalizado", "Filtro de color" with its sliders, grayscale, invert. */
 @Composable
-private fun EnhanceTab(
-    screenModel: ReaderSettingsScreenModel,
-    onOpenProgress: () -> Unit,
-    onOpenEnhancementSettings: () -> Unit,
-) {
-    val preferences = screenModel.preferences
-    val store = remember { Injekt.get<UpscaleProgressStore>() }
-    val indicatorFlow = remember(store) { store.activeIndicator() }
-    val indicator by indicatorFlow.collectAsState(IndicatorState.Hidden)
-    val mode by preferences.enhancementMode().collectAsState()
-    val context = LocalContext.current
-
-    Text(
-        text = when {
-            mode == EnhancementMode.NONE -> stringResource(MKMR.strings.reader_sheet_enhance_off)
-            indicator == IndicatorState.Hidden -> stringResource(MKMR.strings.reader_sheet_enhance_idle)
-            else -> statusLine(indicator)
-        },
-        style = MaterialTheme.typography.bodyMedium,
-        modifier = Modifier.padding(horizontal = SettingsItemsPaddings.Horizontal, vertical = 8.dp),
+private fun DisplayFilterRows(preferences: ReaderPreferences) {
+    val customBrightness by preferences.customBrightness().collectAsState()
+    SheetSwitchRow(
+        label = stringResource(MKMR.strings.reader_sheet_custom_brightness),
+        pref = preferences.customBrightness(),
     )
-
-    // The Image enhancement screen's connected row: its labels wrap (or stack) instead of the
-    // segmented buttons' one ellipsized line ("En este dispos…" at 1.0x).
-    ConnectedChoiceRow(
-        options = listOf(
-            ChoiceOption(EnhancementMode.NONE, stringResource(MKMR.strings.reader_enhancement_none)),
-            ChoiceOption(EnhancementMode.LOCAL, stringResource(MKMR.strings.reader_enhancement_live)),
-            ChoiceOption(EnhancementMode.REMOTE, stringResource(MKMR.strings.reader_enhancement_remote)),
-        ),
-        selected = mode,
-        onSelect = { newMode ->
-            if (newMode != mode) {
-                // As on the Image enhancement screen: a first on-device activation starts at the
-                // device's recommended performance (read before the mode marks it activated).
-                if (newMode == EnhancementMode.LOCAL) {
-                    UpscaleDeviceRules.applyFirstActivationDefaults(
-                        preferences,
-                        UpscaleDeviceCapabilities.read(context.applicationContext),
-                    )
-                }
-                preferences.enhancementMode().set(newMode)
-            }
-        },
-        modifier = Modifier.padding(horizontal = SettingsItemsPaddings.Horizontal, vertical = 8.dp),
-    )
-
-    if (mode == EnhancementMode.REMOTE) {
-        // The same validated address fields and "Save and test" as the Image enhancement screen.
-        val formScope = rememberCoroutineScope()
-        val serverForm = remember(preferences) { UpscaleServerForm(preferences, formScope) }
-        UpscaleServerSection(serverForm)
+    // Range [-75, 100]: below 0 a black veil, above 0 that brightness, 0 the system's.
+    if (customBrightness) {
+        val brightness by preferences.customBrightnessValue().collectAsState()
+        SheetSliderRow(
+            value = brightness,
+            valueRange = -75..100,
+            label = stringResource(MKMR.strings.reader_sheet_custom_brightness),
+            onChange = { preferences.customBrightnessValue().set(it) },
+        )
     }
 
-    if (mode != EnhancementMode.NONE) {
-        SettingRow(
-            title = stringResource(MKMR.strings.reader_sheet_enhance_progress),
-            control = SettingRowControl.Navigation,
-            onClick = onOpenProgress,
-            style = SettingRowDefaults.sheetStyle(),
-            leading = { Spacer(modifier = Modifier.size(24.dp)) },
-            trailing = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null) },
+    val colorFilter by preferences.colorFilter().collectAsState()
+    SheetSwitchRow(
+        label = stringResource(MKMR.strings.reader_sheet_color_filter),
+        pref = preferences.colorFilter(),
+    )
+    if (colorFilter) {
+        val value by preferences.colorFilterValue().collectAsState()
+        val channels = listOf(
+            Triple(MR.strings.color_filter_r_value, value.red, 16),
+            Triple(MR.strings.color_filter_g_value, value.green, 8),
+            Triple(MR.strings.color_filter_b_value, value.blue, 0),
+            Triple(MR.strings.color_filter_a_value, value.alpha, 24),
         )
-
-        var confirmAgain by remember { mutableStateOf(false) }
-        SettingRow(
-            title = stringResource(MKMR.strings.reader_sheet_enhance_again),
-            control = SettingRowControl.Action,
-            onClick = { confirmAgain = true },
-            style = SettingRowDefaults.sheetStyle(),
-            leading = { Spacer(modifier = Modifier.size(24.dp)) },
-        )
-        if (confirmAgain) {
-            AlertDialog(
-                onDismissRequest = { confirmAgain = false },
-                title = { Text(stringResource(MKMR.strings.reader_sheet_enhance_again)) },
-                text = { Text(stringResource(MKMR.strings.reader_sheet_enhance_again_confirm)) },
-                confirmButton = {
-                    TextButton(
-                        onClick = {
-                            confirmAgain = false
-                            screenModel.forceReupscale()
-                        },
-                    ) {
-                        Text(stringResource(MKMR.strings.reader_sheet_enhance_again))
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = { confirmAgain = false }) {
-                        Text(stringResource(MR.strings.action_cancel))
-                    }
+        channels.forEach { (label, current, shift) ->
+            SheetSliderRow(
+                value = current,
+                valueRange = 0..255,
+                label = stringResource(label),
+                onChange = { new ->
+                    preferences.colorFilterValue().getAndSet { withChannel(it, new, shift) }
                 },
             )
         }
-
-        // The indicator, the slider strip and the preload live in "Image enhancement › While you
-        // read" (R2.6); this tab only links there.
+        val mode by preferences.colorFilterMode().collectAsState()
+        SettingsChipRow(MR.strings.pref_color_filter_mode) {
+            ReaderPreferences.ColorFilterMode.mapIndexed { index, it ->
+                FilterChip(
+                    selected = mode == index,
+                    onClick = { preferences.colorFilterMode().set(index) },
+                    label = { Text(stringResource(it.first)) },
+                )
+            }
+        }
     }
 
-    SettingRow(
-        title = stringResource(MKMR.strings.reader_sheet_enhance_configure),
-        control = SettingRowControl.Navigation,
-        onClick = onOpenEnhancementSettings,
-        style = SettingRowDefaults.sheetStyle(),
-        leading = { Spacer(modifier = Modifier.size(24.dp)) },
-        trailing = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null) },
-    )
+    SheetSwitchRow(label = stringResource(MR.strings.pref_grayscale), pref = preferences.grayscale())
+    SheetSwitchRow(label = stringResource(MR.strings.pref_inverted_colors), pref = preferences.invertedColors())
 }
 
+/**
+ * Batch K (mockup 17): label and value on one line, the slider right under it, about 58 dp per
+ * row (the settings slider with its value pill took 93 dp). One focus stop: the slider, named by
+ * the label and read with the value. Its touch area is the full width and 48 dp tall (R4.8): it
+ * overlaps the lower part of the label line, which takes no input, so the pitch stays 58 dp.
+ */
+@Composable
+private fun SheetSliderRow(
+    value: Int,
+    valueRange: IntRange,
+    label: String,
+    onChange: (Int) -> Unit,
+    valueString: String = value.toString(),
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(SHEET_SLIDER_ROW_HEIGHT)
+            .padding(horizontal = SettingsItemsPaddings.Horizontal),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .align(Alignment.TopStart)
+                .padding(top = 2.dp)
+                .clearAndSetSemantics {},
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(text = label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+            Text(
+                text = valueString,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        // The 48 dp target, track centred in it, drawn over the label line's lower edge.
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(SHEET_SLIDER_TARGET)
+                .align(Alignment.BottomStart),
+            contentAlignment = Alignment.Center,
+        ) {
+            Slider(
+                value = value.toFloat(),
+                onValueChange = { onChange(it.roundToInt()) },
+                valueRange = valueRange.first.toFloat()..valueRange.last.toFloat(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(SHEET_SLIDER_TARGET)
+                    .semantics {
+                        contentDescription = label
+                        stateDescription = valueString
+                    },
+            )
+        }
+    }
+}
+
+/** The row's pitch in the mockup, and the slider's touch target inside it. */
+private val SHEET_SLIDER_ROW_HEIGHT = 58.dp
+private val SHEET_SLIDER_TARGET = 48.dp
+
+/** [color] with its 8-bit channel at [shift] (16 red, 8 green, 0 blue, 24 alpha) set to [value]. */
+internal fun withChannel(color: Int, value: Int, shift: Int): Int =
+    ((value and CHANNEL_MASK) shl shift) or (color and (CHANNEL_MASK shl shift).inv())
+
+private const val CHANNEL_MASK = 0xFF
+
 // endregion
+
+// region Enhance: ReaderSheetEnhanceTab.kt (F-02)
 
 // region Shared rows
 
@@ -710,8 +828,9 @@ private fun <T> SheetChoiceRow(
         summary = options.firstOrNull { it.first == selected }?.second,
         control = SettingRowControl.Navigation,
         onClick = { open = true },
-        style = SettingRowDefaults.sheetStyle(),
-        leading = { Spacer(modifier = Modifier.size(24.dp)) },
+        // F-17: flush with the headings, a chevron says it opens the list (mockup 15)
+        style = readingRowStyle(),
+        trailing = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null) },
     )
     if (open) {
         AlertDialog(

@@ -9,8 +9,8 @@ import tachiyomi.domain.library.model.LibraryGroupType
 class LibrarySheetRulesTest {
 
     @Test
-    fun `a never-set item count follows the number of categories`() {
-        LibrarySheetRules.effectiveShowItemCount(isSet = false, stored = false, categoryCount = 5) shouldBe false
+    fun `a never-set item count is on whatever the number of categories`() {
+        LibrarySheetRules.effectiveShowItemCount(isSet = false, stored = false, categoryCount = 2) shouldBe true
         LibrarySheetRules.effectiveShowItemCount(isSet = false, stored = false, categoryCount = 6) shouldBe true
     }
 

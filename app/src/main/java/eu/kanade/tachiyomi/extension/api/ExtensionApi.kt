@@ -71,7 +71,10 @@ internal class ExtensionApi {
         val blacklistEnabled = sourcePreferences.enableSourceBlacklist().get()
         // SY <--
 
-        val installedExtensions = ExtensionLoader.loadExtensions(context)
+        // MIKO --> Batch K: MainActivity calls this on the main thread; loading every extension's
+        // classes there froze the first cold launch (ANR in ExtensionLoader.loadExtensions)
+        val installedExtensions = withIOContext { ExtensionLoader.loadExtensions(context) }
+            // MIKO <--
             .filterIsInstance<LoadResult.Success>()
             .map { it.extension }
             // SY -->

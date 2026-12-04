@@ -8,10 +8,12 @@ import android.util.JsonReader
 import android.util.JsonToken
 import android.util.Log
 import dev.icerock.moko.resources.StringResource
+import eu.kanade.tachiyomi.util.waifu2x.progress.CountingSource
 import eu.kanade.tachiyomi.util.waifu2x.progress.FailCause
 import eu.kanade.tachiyomi.util.waifu2x.progress.classifyUpscaleFailure
 import eu.kanade.tachiyomi.util.waifu2x.progress.failCauseForHttpStatus
 import eu.kanade.tachiyomi.util.waifu2x.progress.reportUpscaleFailure
+import eu.kanade.tachiyomi.util.waifu2x.progress.reportUpscaleTraffic
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -32,6 +34,7 @@ import okhttp3.Response
 import okio.Buffer
 import okio.BufferedSink
 import okio.BufferedSource
+import okio.buffer
 import org.json.JSONArray
 import org.json.JSONObject
 import tachiyomi.core.common.i18n.stringResource
@@ -245,7 +248,11 @@ object RemoteUpscaler {
                 onStatus(status(MKMR.strings.remote_status_downloading))
 
                 // Read straight from the socket — a bitmap decode keeps no byte[] copy of the image
-                val result = read(response.body.source())
+                // MIKO --> F-34: counted on the way, for the chapter's history row
+                val counted = CountingSource(response.body.source())
+                val result = read(counted.buffer())
+                reportUpscaleTraffic(sent = size, received = counted.bytesRead)
+                // MIKO <--
                 if (result != null) onStatus(status(MKMR.strings.remote_status_done))
                 result
             }
@@ -334,9 +341,12 @@ object RemoteUpscaler {
             val payload = JSONObject().put("url", imageUrl).also { obj ->
                 if (sourceHeaders.isNotEmpty()) obj.put("headers", JSONObject(sourceHeaders))
             }.toString()
+            // MIKO --> F-34: the request body's size is what this route sends
+            val payloadBody = payload.toRequestBody(jsonMediaType)
+            // MIKO <--
             val request = Request.Builder()
                 .url("http://$host:$port/upscale/url")
-                .post(payload.toRequestBody(jsonMediaType))
+                .post(payloadBody)
                 .build()
 
             // MIKO --> R2.8: cancellable, like upload()
@@ -352,7 +362,11 @@ object RemoteUpscaler {
                 }
 
                 onStatus(status(MKMR.strings.remote_status_downloading))
-                val result = read(response.body.source())
+                // MIKO --> F-34
+                val counted = CountingSource(response.body.source())
+                val result = read(counted.buffer())
+                reportUpscaleTraffic(sent = payloadBody.contentLength(), received = counted.bytesRead)
+                // MIKO <--
                 if (result != null) onStatus(status(MKMR.strings.remote_status_done))
                 result
             }
@@ -531,7 +545,14 @@ object RemoteUpscaler {
                         if (streamed) MKMR.strings.remote_status_receiving_batch else MKMR.strings.remote_status_received_batch,
                     ),
                 )
-                readBatchResults(response.body.source(), deliver)
+                // MIKO --> F-34: counted on the way, for the chapter's history row
+                val counted = CountingSource(response.body.source())
+                try {
+                    readBatchResults(counted.buffer(), deliver)
+                } finally {
+                    reportUpscaleTraffic(sent = body.contentLength(), received = counted.bytesRead)
+                }
+                // MIKO <--
             }
         } catch (e: CancellationException) {
             throw e
