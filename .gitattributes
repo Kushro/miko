@@ -27,3 +27,11 @@
 *.a binary
 *.so binary
 *.dylib binary
+
+# MIKO --> NCNN model weights and SQLite files. `* text eol=lf` above turned every CRLF byte
+# pair inside the upscaler .bin weights into LF on commit; the damaged weights produce NaN,
+# which the native clamp wrote as solid white (blank covers and pages). Never let git touch
+# their bytes. app/src/test/.../LocalModelAssetsTest.kt pins the bundled weights' SHA-256.
+*.bin binary
+*.db binary
+# MIKO <--

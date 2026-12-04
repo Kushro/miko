@@ -87,6 +87,30 @@ object UpscaleModels {
     )
 
     fun displayName(index: Int): String = names.getOrElse(index) { names[REAL_CUGAN_SE] }
+
+    // MIKO -->
+    /**
+     * The scales whose model files ship for [model]. Nose and both Waifu2x variants only have
+     * 2x networks; Real-CUGAN Pro has no 4x.
+     */
+    fun supportedScales(model: Int): List<Int> = when (model) {
+        REAL_CUGAN_NOSE, WAIFU2X, WAIFU2X_FAST -> listOf(2)
+        REAL_CUGAN_PRO -> listOf(2, 3)
+        else -> listOf(2, 3, 4)
+    }
+
+    /**
+     * The scale to run [model] at when the stored preference says [requested]. The preference
+     * is shared by every model and keeps the last chip picked, so switching from Real-CUGAN 4x
+     * to Waifu2x left 4 stored: the native side then loaded the 2x network into a 4x output
+     * buffer (Waifu2x), or looked for an `up4x` file that doesn't exist (Pro). Every on-device
+     * caller goes through this instead.
+     */
+    fun effectiveScale(model: Int, requested: Int): Int {
+        val supported = supportedScales(model)
+        return requested.coerceIn(supported.first(), supported.last())
+    }
+    // MIKO <--
 }
 
 /**

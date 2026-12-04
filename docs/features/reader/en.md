@@ -202,6 +202,46 @@ output pixel's alpha as `alpha * 255`, but the bicubic alpha plane is already 0�
 narrowed to a byte and wrapped to 1, so every enhanced pixel was almost fully transparent. A JPEG
 encode of that came out solid white. The alpha is now clamped like RGB. The bug was there since the
 first commit; it is shared by every on-device path (reader pages, downloads, covers).
+
+**Blank on-device output: damaged model files (fixed after the final retest).** The alpha fix
+above was real but not enough: every bundled NCNN weight file (`app/src/main/assets/*/*.bin`) had
+been damaged by git. `.gitattributes` says `* text eol=lf`, so the initial commit rewrote each
+CRLF byte pair inside the weights as LF (each file lost 1–8 bytes; none of them contained a single
+CRLF any more). The damaged networks load without error and return NaN for every pixel, and
+`std::min(255.f, NaN)` is 255, so the native clamp turned that into solid white. Since the first
+commit, on-device enhancement has never produced a real image on any model.
+
+- The weights are restored from the official releases (nihui/realcugan-ncnn-vulkan 20220728,
+  nihui/waifu2x-ncnn-vulkan 20250915, xinntao/Real-ESRGAN v0.2.5.0); each damaged file equals
+  its official one with CRLF → LF applied. `*.bin` and `*.db` are now `binary` in
+  `.gitattributes`, and `LocalModelAssetsTest` pins the SHA-256 of every bundled weight.
+  `realesrgan-models/v3-general/x4.bin` has no known source and no caller; it is left as is.
+- `Waifu2x.extractModelsToCache` used to keep any cached file that existed, so a phone would keep
+  the damaged copies after an update. It now extracts again whenever the installed APK changes
+  (`.extracted-from-apk` stamp: version code + `lastUpdateTime`) and writes through a temp file.
+- The native pass rejects an image whose tile output holds NaN/Inf, a tile that failed, or an
+  output smaller than the tile content, instead of writing white or leaving a transparent hole.
+  `Waifu2x.processBitmapHelper` treats "native returned its input" as a failure (it used to be
+  cached as the enhanced page).
+- Tile geometry lives in `cpp/tile_geometry.h` and is tested on the host by
+  `app/src/test/cpp/tile_geometry_test.cpp` (not run by Gradle; the command is in the file).
+  Measured with the official models: Real-CUGAN SE/Pro/Nose and waifu2x upconv7 return
+  content × scale (padding already cropped, offset 0); Real-ESRGAN returns the padded tile ×
+  scale (offset prepadding × scale); waifu2x cunet needs an even tile content for 2x (odd edge
+  tiles lost 2 px) and a multiple of 4 with a 28 px border for its noise-only model. Real-CUGAN
+  and Nose return the right size for any tile but garbage pixels unless the content is a multiple
+  of 2 (2x, 4x) or 4 (3x), which hit the edge column of most images (an 883 px cover leaves
+  115 px). These tiles are now rounded up (`tile_align`). Real-CUGAN 4x returns a residual and
+  was dark and noisy; the input, upsampled nearest-neighbour, is now added
+  (`add_nearest_input`), as upstream realcugan-ncnn-vulkan does.
+- `UpscaleModels.effectiveScale` is the one rule for the scale a model runs at. The scale
+  preference is shared, so a 4 stored for Real-CUGAN made Waifu2x load its 2x network into a 4x
+  buffer and Pro look for an `up4x` file that doesn't exist.
+- Reader, on-device: a page already larger than **Final size** (default 1600 × 1600) is left
+  unenhanced (`LocalUpscaleSizing`, unit-tested). That skips every long-strip page, which is the
+  final retest's "0 of 16"; the decoder now logs the skip with the sizes, and logs a model that
+  fails to load or a native failure, instead of saying nothing. The download path does not apply
+  this rule (it upscales and caps the output); whether the box should apply to strips is open.
 Large images may be sampled to limit memory. These paths still need device checks.
 
 ### Enhancement progress store (R2.1)

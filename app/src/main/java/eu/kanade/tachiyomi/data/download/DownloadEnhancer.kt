@@ -12,6 +12,7 @@ import eu.kanade.tachiyomi.util.system.GLUtil
 import eu.kanade.tachiyomi.util.waifu2x.EnhancementMode
 import eu.kanade.tachiyomi.util.waifu2x.ImageEnhancementCache
 import eu.kanade.tachiyomi.util.waifu2x.RemoteUpscaler
+import eu.kanade.tachiyomi.util.waifu2x.UpscaleModels
 import eu.kanade.tachiyomi.util.waifu2x.Waifu2x
 import eu.kanade.tachiyomi.util.waifu2x.progress.DownloadUpscaleProgress
 import eu.kanade.tachiyomi.util.waifu2x.progress.DownloadUpscaleRules
@@ -150,11 +151,9 @@ object DownloadEnhancer {
             var bitmap = originalBitmap
 
             // Determine effective scale based on model
-            val effectiveScale = when (model) {
-                3 -> 2 // Nose: fixed 2x
-                5 -> 2 // Waifu2x Upconv7: only supports 2x
-                else -> scale
-            }
+            // MIKO --> Nose and both Waifu2x models only do 2x, Pro tops out at 3x.
+            val effectiveScale = UpscaleModels.effectiveScale(model, scale)
+            // MIKO <--
 
             // Check target resolution
             val targetWidth = if (maxWidth > 0) maxWidth else Int.MAX_VALUE

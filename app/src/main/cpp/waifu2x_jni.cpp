@@ -62,6 +62,17 @@ Java_eu_kanade_tachiyomi_util_waifu2x_Waifu2x_nativeInit(JNIEnv *env,
   g_waifu2x->disable_grayscale_check = true;
   g_waifu2x->noise = noise_level;
   g_waifu2x->scale = scale_level;
+  // MIKO --> cunet drops pixels on tiles of the wrong size: the 2x models need an even
+  // content size, the noise-only (1x) model a multiple of 4 and a 28 px border, as in
+  // upstream waifu2x-ncnn-vulkan. Measured on the bundled models; see tile_geometry.h.
+  if (scale_level == 1 && noise_level != -1) {
+    g_waifu2x->prepadding = 28;
+    g_waifu2x->tile_align = 4;
+  } else {
+    g_waifu2x->prepadding = 18;
+    g_waifu2x->tile_align = 2;
+  }
+  // MIKO <--
   g_waifu2x->progress_ptr = &g_progress;
   g_waifu2x->ui_busy_ptr = &g_ui_busy;
   g_waifu2x->should_abort_ptr = &g_abort_processing;
@@ -435,6 +446,12 @@ Java_eu_kanade_tachiyomi_util_waifu2x_Waifu2x_nativeInitRealCugan(
     g_waifu2x->prepadding = 14;
   else if (scale_level == 4)
     g_waifu2x->prepadding = 19;
+  // MIKO --> Measured on the bundled SE and Pro models (see tile_geometry.h): a tile whose
+  // content isn't a multiple of 2 (2x, 4x) or 4 (3x) comes back as garbage, which hit the edge
+  // tiles of most images (an 883 px cover leaves a 115 px column). 4x also returns a residual.
+  g_waifu2x->tile_align = scale_level == 3 ? 4 : 2;
+  g_waifu2x->add_nearest_input = scale_level == 4;
+  // MIKO <--
 
   int ret = g_waifu2x->load(param_file, bin_file);
 
@@ -525,6 +542,9 @@ Java_eu_kanade_tachiyomi_util_waifu2x_Waifu2x_nativeInitNose(
   g_waifu2x->noise = 0;
   g_waifu2x->scale = 2;       // Fixed 2x
   g_waifu2x->prepadding = 18; // Assumed 18 for CUGAN 2x
+  // MIKO --> like Real-CUGAN 2x: odd tile content comes back as garbage
+  g_waifu2x->tile_align = 2;
+  // MIKO <--
   g_waifu2x->progress_ptr = &g_progress;
   g_waifu2x->ui_busy_ptr = &g_ui_busy;
   g_waifu2x->should_abort_ptr = &g_abort_processing;

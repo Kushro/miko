@@ -18,7 +18,9 @@ import eu.kanade.tachiyomi.util.image.ImageFilter
 import eu.kanade.tachiyomi.util.system.GLUtil
 import eu.kanade.tachiyomi.util.waifu2x.EnhancementMode
 import eu.kanade.tachiyomi.util.waifu2x.ImageEnhancementCache
+import eu.kanade.tachiyomi.util.waifu2x.LocalUpscaleSizing
 import eu.kanade.tachiyomi.util.waifu2x.RemoteUpscaler
+import eu.kanade.tachiyomi.util.waifu2x.UpscaleModels
 import eu.kanade.tachiyomi.util.waifu2x.UpscaleStats
 import eu.kanade.tachiyomi.util.waifu2x.Waifu2x
 import eu.kanade.tachiyomi.util.waifu2x.progress.UpscaleEvents
@@ -39,7 +41,6 @@ import uy.kohesive.injekt.api.get
 import java.io.BufferedInputStream
 import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.roundToInt
 
 /**
  * A [Decoder] that uses built-in [ImageDecoder] to decode images that is not supported by the system.
@@ -267,34 +268,33 @@ class TachiyomiImageDecoder(private val resources: ImageSource, private val opti
                             } else if (skipped) {
                                 // MIKO -->
                                 UpscaleEvents.skipped(chapterId, pageIndex)
+                                logcat(LogPriority.INFO) {
+                                    "On-device enhancement: page $pageIndex of chapter $chapterId was skipped before " +
+                                        "(larger than the final size); not retried"
+                                }
                                 // MIKO <--
                             } else if (!skipped) {
                                 try {
                                     val model = preferences.realCuganModel().get()
                                     val noise = preferences.realCuganNoiseLevel().get()
-                                    var scale = preferences.realCuganScale().get()
-
-                                    // Target Resolution Check / Prescale
+                                    // MIKO --> one rule for the scale each model really has, and
+                                    // for the "Final size" box (LocalUpscaleSizing, unit-tested).
+                                    // Both "skip" branches here were identical and silent: the
+                                    // final retest saw 0 of 16 pages enhanced with nothing logged.
+                                    val effectiveScale = UpscaleModels.effectiveScale(model, preferences.realCuganScale().get())
                                     val maxWidth = preferences.realCuganMaxSizeWidth().get()
                                     val maxHeight = preferences.realCuganMaxSizeHeight().get()
-                                    val shouldResize = preferences.realCuganResizeLargeImage().get()
-                                    var shouldSkipEnhancement = false
-
-                                    val targetWidth = if (maxWidth > 0) maxWidth else Int.MAX_VALUE
-                                    val targetHeight = if (maxHeight > 0) maxHeight else Int.MAX_VALUE
-                                    val hasTargetResolution = maxWidth > 0 || maxHeight > 0
-                                    val exceedsLimit = hasTargetResolution &&
-                                        (bitmap.width > targetWidth || bitmap.height > targetHeight)
-
-                                    if (exceedsLimit && !shouldResize) {
+                                    val sizing = LocalUpscaleSizing.plan(bitmap.width, bitmap.height, effectiveScale, maxWidth, maxHeight)
+                                    val shouldSkipEnhancement = sizing == LocalUpscaleSizing.Plan.TooLarge
+                                    if (shouldSkipEnhancement) {
                                         ImageEnhancementCache.saveSkippedToCache(mangaId, chapterId, pageIndex, configHash, pageVariant)
-                                        shouldSkipEnhancement = true
-                                    } else if (exceedsLimit) {
-                                        ImageEnhancementCache.saveSkippedToCache(mangaId, chapterId, pageIndex, configHash, pageVariant)
-                                        shouldSkipEnhancement = true
+                                        UpscaleEvents.skipped(chapterId, pageIndex)
+                                        logcat(LogPriority.WARN) {
+                                            "On-device enhancement skipped page $pageIndex of chapter $chapterId: " +
+                                                "${bitmap.width}x${bitmap.height} is larger than the final size " +
+                                                "${maxWidth}x$maxHeight (0 = no limit)"
+                                        }
                                     }
-                                    // MIKO -->
-                                    if (shouldSkipEnhancement) UpscaleEvents.skipped(chapterId, pageIndex)
                                     // MIKO <--
 
                                     // Performance Mode
@@ -309,31 +309,15 @@ class TachiyomiImageDecoder(private val resources: ImageSource, private val opti
                                         else -> 128
                                     }
 
-                                    // Validate scale based on model capabilities
-                                    val effectiveScale = when (model) {
-                                        3 -> 2 // Nose: fixed 2x
-                                        5 -> 2 // Waifu2x Upconv7: only supports 2x
-                                        else -> scale
-                                    }
-
-                                    if (!shouldSkipEnhancement && hasTargetResolution) {
-                                        val finalWidthAtScale = bitmap.width * effectiveScale.toFloat()
-                                        val finalHeightAtScale = bitmap.height * effectiveScale.toFloat()
-                                        val ratio = min(
-                                            targetWidth / finalWidthAtScale,
-                                            targetHeight / finalHeightAtScale,
-                                        )
-
-                                        if (ratio in 0f..<1f) {
-                                            val newWidth = max(1, (bitmap.width * ratio).roundToInt())
-                                            val newHeight = max(1, (bitmap.height * ratio).roundToInt())
-                                            val scaledBitmap = nativeScaleBitmap(bitmap, newWidth, newHeight)
-                                            if (scaledBitmap != bitmap) {
-                                                bitmap.recycle()
-                                                bitmap = scaledBitmap
-                                            }
+                                    // MIKO -->
+                                    if (sizing is LocalUpscaleSizing.Plan.Prescale) {
+                                        val scaledBitmap = nativeScaleBitmap(bitmap, sizing.width, sizing.height)
+                                        if (scaledBitmap != bitmap) {
+                                            bitmap.recycle()
+                                            bitmap = scaledBitmap
                                         }
                                     }
+                                    // MIKO <--
 
                                     if (!shouldSkipEnhancement) {
                                         // KMK -->
@@ -397,12 +381,20 @@ class TachiyomiImageDecoder(private val resources: ImageSource, private val opti
                                                 // MIKO <--
                                             } else {
                                                 // MIKO -->
-                                                UpscaleEvents.failed(chapterId, pageIndex)
+                                                logcat(LogPriority.ERROR) {
+                                                    "On-device enhancement of page $pageIndex of chapter $chapterId failed " +
+                                                        "(${UpscaleModels.displayName(model)} ${effectiveScale}x); original kept"
+                                                }
+                                                UpscaleEvents.failed(chapterId, pageIndex, detail = "native")
                                                 // MIKO <--
                                             }
                                         } else {
                                             // MIKO -->
-                                            UpscaleEvents.failed(chapterId, pageIndex)
+                                            logcat(LogPriority.ERROR) {
+                                                "On-device model ${UpscaleModels.displayName(model)} ${effectiveScale}x " +
+                                                    "(noise $noise) failed to load; page $pageIndex of chapter $chapterId kept as is"
+                                            }
+                                            UpscaleEvents.failed(chapterId, pageIndex, detail = "model init")
                                             // MIKO <--
                                         }
                                     }

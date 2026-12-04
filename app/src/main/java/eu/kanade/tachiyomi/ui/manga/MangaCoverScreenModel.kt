@@ -32,6 +32,7 @@ import eu.kanade.tachiyomi.util.waifu2x.EnhancedImageCheck
 import eu.kanade.tachiyomi.util.waifu2x.EnhancementMode
 import eu.kanade.tachiyomi.util.waifu2x.ImageEnhancementCache
 import eu.kanade.tachiyomi.util.waifu2x.RemoteUpscaler
+import eu.kanade.tachiyomi.util.waifu2x.UpscaleModels
 import eu.kanade.tachiyomi.util.waifu2x.Waifu2x
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -432,8 +433,9 @@ class MangaCoverScreenModel(
             2 -> 64
             else -> 128
         }
-        // Nose and Waifu2x Upconv7 only do 2x.
-        val effectiveScale = if (model == 3 || model == 5) 2 else scale
+        // MIKO --> Nose and both Waifu2x models only do 2x, Pro tops out at 3x.
+        val effectiveScale = UpscaleModels.effectiveScale(model, scale)
+        // MIKO <--
 
         val initialized = when (model) {
             0 -> Waifu2x.initRealCugan(context, noise, effectiveScale, isPro = false, tileSleepMs = tileSleepMs, tileSize = tileSize)
