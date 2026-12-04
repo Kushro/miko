@@ -59,7 +59,8 @@ object CommonMangaItemDefaults {
 
     @Suppress("ConstPropertyName")
     // MIKO: batch K/L (mockups 01, 03) titles already in the library are clearly but not fully
-    // dimmed (the bookmark badge says it); 0.34 washed them out to white, 0.8 barely showed
+    // dimmed (the bookmark badge says it). MangaCover turns this into a dark veil (30 %), as the
+    // mockups draw it; 0.34 used to wash them out to white
     const val BrowseFavoriteCoverAlpha = 0.6f
 }
 

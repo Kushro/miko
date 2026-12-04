@@ -125,6 +125,11 @@ fun ReaderAppBars(
     onChangeBookmarkType: (() -> Unit)? = null,
     onOpenComments: (() -> Unit)? = null,
     onBarBoundsChanged: (List<AndroidRect>) -> Unit = {},
+    /**
+     * Batch L (mockup 07): the SY/EXH tools strip (auto-scroll, retry all, boost page) under the top
+     * bar is always there only for E-Hentai-based titles; elsewhere it shows once opened from "⋮".
+     */
+    exhToolsAlwaysShown: Boolean = true,
     // MIKO <--
 ) {
     val isRtl = viewer is R2LPagerViewer
@@ -189,10 +194,15 @@ fun ReaderAppBars(
                     bookmarkType = bookmarkType,
                     onChangeBookmarkType = onChangeBookmarkType,
                     onOpenComments = onOpenComments,
+                    onOpenReaderTools = if (exhToolsAlwaysShown || isExhToolsVisible) {
+                        null
+                    } else {
+                        { onSetExhUtilsVisibility(true) }
+                    },
                     // MIKO <--
                 )
                 // SY -->
-                ExhUtils(
+                if (exhToolsAlwaysShown || isExhToolsVisible) ExhUtils(
                     isVisible = isExhToolsVisible,
                     onSetExhUtilsVisibility = onSetExhUtilsVisibility,
                     backgroundColor = backgroundColor,

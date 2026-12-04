@@ -1173,4 +1173,7 @@
     <string name="upscale_indicator_queued_server">Esperando al servidor</string>
     <string name="upscale_indicator_check">Revisar</string>
     <string name="upscale_setup_send_link_hint">Con «El enlace», el servidor descarga la página; si no puede, Miko le envía la imagen.</string>
+    <!-- fix/design-fidelity-2 (batch L): reader top bar like mockup 07 -->
+    <string name="reader_menu_bookmark_chapter">Marcar capítulo</string>
+    <string name="reader_menu_auto_scroll">Desplazamiento automático</string>
 </resources>

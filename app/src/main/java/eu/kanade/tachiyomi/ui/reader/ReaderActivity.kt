@@ -142,6 +142,7 @@ import eu.kanade.tachiyomi.util.waifu2x.EnhancementMode
 import eu.kanade.tachiyomi.util.waifu2x.progress.IndicatorState
 import eu.kanade.tachiyomi.util.waifu2x.progress.PauseReason
 import eu.kanade.tachiyomi.util.waifu2x.schedule.UpscaleFrameMonitor
+import exh.source.isEhBasedManga
 import exh.source.isEhBasedSource
 import exh.util.defaultReaderType
 import exh.util.mangaType
@@ -1012,6 +1013,8 @@ class ReaderActivity : BaseActivity() {
             // SY -->
             isExhToolsVisible = state.ehUtilsVisible,
             onSetExhUtilsVisibility = viewModel::showEhUtils,
+            // MIKO: batch L, the tools strip stays for E-Hentai-based titles; elsewhere it is in "⋮"
+            exhToolsAlwaysShown = state.manga?.isEhBasedManga() == true,
             isAutoScroll = state.autoScroll,
             isAutoScrollEnabled = state.isAutoScrollEnabled,
             onToggleAutoscroll = viewModel::toggleAutoScroll,
