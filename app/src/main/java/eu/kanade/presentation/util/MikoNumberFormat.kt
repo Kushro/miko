@@ -11,12 +11,19 @@ import java.util.Locale
  */
 fun appLocale(): Locale = AppCompatDelegate.getApplicationLocales().get(0) ?: Locale.getDefault()
 
+/**
+ * Batch H: the locale numbers are written in. Miko's texts exist per language ("es", not
+ * "es-US"), so numbers follow the language of the texts: a device set to Spanish (United States)
+ * read "3.5 s" inside Spanish sentences that the mockups write "3,5 s".
+ */
+fun numberLocale(locale: Locale = appLocale()): Locale = Locale.forLanguageTag(locale.language)
+
 /** [value] with [digits] decimals in [locale]: "3,5" in Spanish. */
-fun formatDecimal(value: Double, digits: Int = 1, locale: Locale = appLocale()): String =
+fun formatDecimal(value: Double, digits: Int = 1, locale: Locale = numberLocale()): String =
     String.format(locale, "%.${digits}f", value)
 
 /** "32,2 MB": KB, MB or GB with one decimal in [locale], bytes below 1 KB. */
-fun formatFileSize(bytes: Long, locale: Locale = appLocale()): String = when {
+fun formatFileSize(bytes: Long, locale: Locale = numberLocale()): String = when {
     bytes >= GB -> "${formatDecimal(bytes / GB.toDouble(), locale = locale)} GB"
     bytes >= MB -> "${formatDecimal(bytes / MB.toDouble(), locale = locale)} MB"
     bytes >= KB -> "${formatDecimal(bytes / KB.toDouble(), locale = locale)} KB"

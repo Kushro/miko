@@ -229,7 +229,8 @@ class SourcesScreenModel(
                     groupMode = prefs.effectiveGroupMode(kindFilter),
                     sortMode = prefs.sortMode,
                     descending = prefs.sortDescending,
-                    collapsedKeys = prefs.effectiveCollapsedGroups,
+                    // Batch H: a search shows its results, never inside a folded group
+                    collapsedKeys = if (searchQuery.isNullOrBlank()) prefs.effectiveCollapsedGroups else emptySet(),
                     mergeVariants = prefs.mergeVariants,
                     preferredLangs = preferredVariantLanguages(),
                     chosenVariants = variantChoices(),
@@ -365,7 +366,11 @@ class SourcesScreenModel(
                     groupMode = prefs.effectiveGroupMode(state.kindFilter),
                     sortMode = prefs.sortMode,
                     descending = prefs.sortDescending,
-                    collapsedKeys = prefs.effectiveCollapsedGroups,
+                    collapsedKeys = if (state.searchQuery.isNullOrBlank()) {
+                        prefs.effectiveCollapsedGroups
+                    } else {
+                        emptySet()
+                    },
                     mergeVariants = prefs.mergeVariants,
                     preferredLangs = preferredVariantLanguages(),
                     chosenVariants = variantChoices(),

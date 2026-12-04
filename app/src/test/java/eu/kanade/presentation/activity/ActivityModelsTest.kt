@@ -203,6 +203,18 @@ class ActivityModelsTest {
     }
 
     @Test
+    fun `batch H one moved title names the category it left, the default one included`() {
+        val items = listOf(
+            item(1, "/a", snapshot(true, CategoryRef(1, "Reading")), snapshot(true, CategoryRef(3, "QA"))),
+        )
+        activitySubject(record(1, kind = ActionKind.MOVE_CATEGORIES, itemCount = 1), items) shouldBe
+            ActivitySubject.FromCategory("Reading")
+        val fromDefault = listOf(item(1, "/a", snapshot(true), snapshot(true, CategoryRef(3, "QA"))))
+        activitySubject(record(1, kind = ActionKind.MOVE_CATEGORIES, itemCount = 1), fromDefault) shouldBe
+            ActivitySubject.FromCategory(null)
+    }
+
+    @Test
     fun `titles from mixed categories fall back to the screen`() {
         val items = listOf(
             item(1, "/a", snapshot(true, CategoryRef(1, "Reading")), snapshot(true)),

@@ -614,14 +614,14 @@
     <string name="debug_confirm_generic">Changes your data directly and cannot be undone. Run it only if you know what it does.</string>
     <!-- R0.8 onboarding -->
     <string name="onboarding_step_progress">Step %1$d of %2$d</string>
-    <string name="onboarding_step_storage_title">Choose a folder</string>
+    <string name="onboarding_step_storage_title">Folder</string>
     <string name="onboarding_step_storage_hint">Tip: create a folder called %1$s inside Documents and choose it.</string>
     <string name="onboarding_storage_required">Choose a folder to continue</string>
     <string name="onboarding_storage_internal">Internal storage</string>
     <string name="onboarding_step_permissions_title">Permissions</string>
     <string name="onboarding_step_permissions_description">All of these are optional. You can grant them now or later in Settings.</string>
     <string name="onboarding_permission_granted">Granted</string>
-    <string name="onboarding_step_guides_title">All set</string>
+    <string name="onboarding_step_guides_title">Done</string>
     <string name="onboarding_step_guides_description">You\'re ready to start reading.</string>
     <!-- R0.9 local copy -->
     <string name="discord_token_privacy_info">This Discord service works by signing in with your account token. Use it at your own risk. Your token is stored only on this device and %1$s doesn\'t share it with anyone.</string>
@@ -755,7 +755,6 @@
     <string name="category_sheet_search">Search category</string>
     <string name="category_sheet_new">New category</string>
     <string name="category_sheet_new_hint">Category name</string>
-    <string name="category_sheet_always_use">Don\'t ask again; always use «%1$s»</string>
     <string name="category_sheet_mixed">Some titles</string>
     <string name="move_sheet_replaces">Replaces all their categories</string>
     <string name="move_sheet_move_to">Move to %1$s</string>
@@ -1166,4 +1165,7 @@
     <string name="reader_sheet_custom_brightness">Custom brightness</string>
     <string name="reader_sheet_color_filter">Color filter</string>
     <string name="upscale_indicator_eta_min_only">about %1$d min left</string>
+    <!-- fix/fidelity-activity (batch H): second tablet review -->
+    <string name="category_sheet_always_title">Don\'t ask again</string>
+    <string name="category_sheet_always_summary">Always use “%1$s” when adding</string>
 </resources>

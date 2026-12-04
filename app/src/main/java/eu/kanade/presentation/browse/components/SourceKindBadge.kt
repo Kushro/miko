@@ -37,7 +37,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,6 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -216,8 +216,8 @@ fun SourceFeatureIcons(
     val openLabel = stringResource(MKMR.strings.source_features_legend_open)
     Row(
         modifier = modifier
-            // Batch G: a real 48 dp target (the measured one was clipped to 46 dp by its row)
-            .minimumInteractiveComponentSize()
+            // Batch H: a 48 dp target that does not make the row taller (batch G grew rows 96 → 126 px)
+            .tallTouchTarget()
             .clickable(onClickLabel = openLabel, role = Role.Button) { legendOpen = true }
             .clearAndSetSemantics {
                 contentDescription = description
@@ -322,5 +322,25 @@ fun SourceFeatureLegendDialog(
     )
 }
 
+/**
+ * Batch H: lays the target out [TOUCH_TARGET] tall, centred on its content, but reports only the
+ * content's height to the row, so the row keeps its height while the 48 dp band (overlapping the
+ * row's own padding above and below) takes the tap. Compose does not clip pointer input to the
+ * parent's bounds, so the overhang is touchable.
+ */
+private fun Modifier.tallTouchTarget(): Modifier = layout { measurable, constraints ->
+    val target = TOUCH_TARGET.roundToPx()
+    // The content's own height, asked through intrinsics: a measurable is measured only once.
+    val visibleHeight = measurable.minIntrinsicHeight(constraints.maxWidth)
+        .coerceIn(constraints.minHeight, constraints.maxHeight)
+    val tall = measurable.measure(
+        constraints.copy(minHeight = target, maxHeight = maxOf(target, constraints.maxHeight)),
+    )
+    layout(tall.width, visibleHeight) {
+        tall.place(0, (visibleHeight - tall.height) / 2)
+    }
+}
+
+private val TOUCH_TARGET = 48.dp
 private const val MAX_INLINE_FEATURES = 3
 private const val LACKING_ALPHA = 0.6f

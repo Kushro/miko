@@ -22,4 +22,10 @@ class MikoNumberFormatTest {
         formatFileSize(2_048L, locale = spanish) shouldBe "2,0 KB"
         formatFileSize(512L, locale = spanish) shouldBe "512 B"
     }
+
+    @Test
+    fun `batch H numbers follow the language of the texts, not the region`() {
+        numberLocale(Locale.forLanguageTag("es-US")).language shouldBe "es"
+        formatDecimal(3.5, locale = numberLocale(Locale.forLanguageTag("es-US"))) shouldBe "3,5"
+    }
 }

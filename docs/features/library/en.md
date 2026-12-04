@@ -385,3 +385,13 @@ conflicts and retention. Run the journal SQL check from the repository root:
 ```bash
 python3 scripts/checks/action-journal.py data/src/main/sqldelight/tachiyomi/migrations/55.sqm data/src/main/sqldelight/tachiyomi/data/action_journal.sq
 ```
+
+### Second tablet review (batch H)
+
+- Category tabs show their counts ("Reading 21") by default (`display_number_of_items` now
+  defaults to on; a saved choice is kept), as mockups 05/06.
+- A moved entry's line names the category the titles left, also for one title and for the default
+  category ("From Default").
+- The add sheet says "The 3 already in your library don't change." and "Don't ask again" over
+  "Always use “Reading” when adding"; "New category" is in the primary colour.
+- Moments' delete dialog confirms with a red "Delete".

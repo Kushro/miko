@@ -48,8 +48,8 @@ sealed interface ActivitySubject {
     /** One title (or chapters of one title). */
     data class Title(val name: String) : ActivitySubject
 
-    /** Every title sat in this one category before the change. */
-    data class FromCategory(val name: String) : ActivitySubject
+    /** Every title sat in this one category before the change; null is the default category. */
+    data class FromCategory(val name: String?) : ActivitySubject
 
     /** Every title was added from this source's catalogue or feed. */
     data class FromSource(val sourceId: Long) : ActivitySubject
@@ -62,12 +62,14 @@ sealed interface ActivitySubject {
 fun activitySubject(record: ActionRecord, items: List<ActionItem>): ActivitySubject {
     if (record.kind == ActionKind.MIGRATE || items.isEmpty()) return ActivitySubject.None
     val titles = items.distinctBy { it.source to it.url }
+    // Batch H (mockup 02): a move names where the titles came from ("Desde Leyendo"), also for
+    // one title and for the default category, before falling back to the title's name.
+    if (record.kind == ActionKind.SET_CATEGORIES || record.kind == ActionKind.MOVE_CATEGORIES) {
+        val before = titles.map { it.before?.normalized()?.categories.orEmpty() }.distinct().singleOrNull()
+        if (before != null && before.size <= 1) return ActivitySubject.FromCategory(before.singleOrNull()?.name)
+    }
     if (titles.size == 1) return ActivitySubject.Title(titles.first().title)
     return when (record.kind) {
-        ActionKind.SET_CATEGORIES, ActionKind.MOVE_CATEGORIES -> {
-            val before = titles.map { it.before?.normalized()?.categories.orEmpty() }.distinct().singleOrNull()
-            before?.singleOrNull()?.let { ActivitySubject.FromCategory(it.name) } ?: ActivitySubject.None
-        }
         ActionKind.ADD_TO_LIBRARY -> {
             val fromCatalog = record.origin == ActionOrigin.CATALOG || record.origin == ActionOrigin.SOURCE_FEED
             val source = titles.map { it.source }.distinct().singleOrNull()

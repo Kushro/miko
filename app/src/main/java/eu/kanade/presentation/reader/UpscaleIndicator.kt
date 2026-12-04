@@ -433,17 +433,9 @@ internal fun indicatorText(state: IndicatorState): IndicatorText {
 private fun secondsSince(elapsedRealtime: Long): Int =
     ((SystemClock.elapsedRealtime() - elapsedRealtime) / 1000L).toInt().coerceAtLeast(0)
 
+/** Batch H: the strip's wording, so whole minutes read "falta 1 min aprox." here too. */
 @Composable
-private fun etaText(etaMs: Long): String {
-    val totalSeconds = (etaMs / 1000L).toInt()
-    val minutes = totalSeconds / 60
-    val seconds = totalSeconds % 60
-    return if (minutes > 0) {
-        stringResource(MKMR.strings.upscale_indicator_eta_min, minutes, seconds)
-    } else {
-        stringResource(MKMR.strings.upscale_indicator_eta_sec, seconds)
-    }
-}
+private fun etaText(etaMs: Long): String = etaLine(etaMs)
 
 /** Short reason of a failure; also used by the reader sheet's page rows. */
 @Composable

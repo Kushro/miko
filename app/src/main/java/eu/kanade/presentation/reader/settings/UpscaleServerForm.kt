@@ -237,9 +237,12 @@ internal fun UpscaleServerSection(
             },
         )
         // Batch G (mockup 12): after a failed test the button says "Volver a probar"
-        val lastFailed = (state.test as? ServerTestState.Done)?.result.let {
-            it is ServerTestResult.Failed || it is ServerTestResult.NotReady
-        }
+        // Batch H: only while the fields still hold the address that failed; editing them makes
+        // it "Guardar y probar" again
+        val lastDone = state.test as? ServerTestState.Done
+        val lastFailed = lastDone != null &&
+            (lastDone.result is ServerTestResult.Failed || lastDone.result is ServerTestResult.NotReady) &&
+            lastDone.hostPort == "${state.host.trim()}:${state.port.trim()}"
         Button(
             onClick = { form.saveAndTest() },
             enabled = state.test !is ServerTestState.Testing,

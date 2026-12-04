@@ -489,11 +489,13 @@ class UpscalingHubScreen(
                 if (working) null else stringResource(MKMR.strings.upscaling_hub_idle),
             )
             else -> when (server) {
+                // Batch H (mockup 11): "Aún no hay servidor…" is said once, in the row under
+                // the fields; the card only names the state
                 ServerTestState.NotConfigured -> StatusHeadline(
                     Icons.Outlined.CloudOff,
                     neutral,
                     stringResource(MKMR.strings.upscale_status_no_server),
-                    serverTestText(server),
+                    null,
                 )
                 ServerTestState.Untested -> StatusHeadline(
                     Icons.Outlined.Cloud,

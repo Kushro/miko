@@ -99,8 +99,8 @@
         <item quantity="other">Categorías de %1$d títulos</item>
     </plurals>
     <plurals name="category_sheet_saved_note">
-        <item quantity="one">%1$d ya está en tu biblioteca y no se modifica</item>
-        <item quantity="other">%1$d ya están en tu biblioteca y no se modifican</item>
+        <item quantity="one">El que ya está en tu biblioteca no cambia.</item>
+        <item quantity="other">Los %1$d que ya están en tu biblioteca no cambian.</item>
     </plurals>
     <plurals name="move_sheet_title_from">
         <item quantity="one">Mover %1$d título de %2$s a…</item>

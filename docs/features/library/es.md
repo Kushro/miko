@@ -419,3 +419,14 @@ del diario desde la raíz del repositorio:
 ```bash
 python3 scripts/checks/action-journal.py data/src/main/sqldelight/tachiyomi/migrations/55.sqm data/src/main/sqldelight/tachiyomi/data/action_journal.sq
 ```
+
+### Segunda revisión en tableta (lote H)
+
+- Las pestañas de categoría muestran su recuento («Leyendo 21») por defecto
+  (`display_number_of_items` pasa a activado por defecto; una elección guardada se respeta), como
+  los mockups 05/06.
+- La línea de un movimiento nombra la categoría de la que salieron los títulos, también para un
+  solo título y para la predeterminada («Desde Predeterminada»).
+- La hoja de añadir dice «Los 3 que ya están en tu biblioteca no cambian.» y «No volver a
+  preguntar» sobre «Usar siempre «Leyendo» al añadir»; «Nueva categoría» va en el color primario.
+- El diálogo de borrar de Momentos confirma con «Borrar» en rojo.

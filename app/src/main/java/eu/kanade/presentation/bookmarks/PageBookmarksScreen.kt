@@ -219,7 +219,8 @@ fun PageBookmarkDeleteDialog(
                     onDismissRequest()
                 },
             ) {
-                Text(text = stringResource(MR.strings.action_ok))
+                // Batch H: the destructive verb, in the error colour, as the other delete dialogs
+                Text(text = stringResource(MR.strings.action_delete), color = MaterialTheme.colorScheme.error)
             }
         },
         dismissButton = {

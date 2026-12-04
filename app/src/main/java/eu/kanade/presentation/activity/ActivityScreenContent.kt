@@ -731,7 +731,10 @@ private fun Context.activityReceiptText(copy: ReceiptCopy): String? = when (copy
 /** Batch G: what the supporting line names before the time; null when the entry has nothing in common. */
 private fun Context.subjectText(subject: ActivitySubject): String? = when (subject) {
     is ActivitySubject.Title -> subject.name
-    is ActivitySubject.FromCategory -> stringResource(MKMR.strings.activity_origin_migration_from, subject.name)
+    is ActivitySubject.FromCategory -> stringResource(
+        MKMR.strings.activity_origin_migration_from,
+        subject.name ?: stringResource(MKMR.strings.category_default_name),
+    )
     is ActivitySubject.FromSource -> stringResource(
         MKMR.strings.activity_support_catalog_of,
         Injekt.get<SourceManager>().getOrStub(subject.sourceId).name,

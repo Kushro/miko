@@ -207,11 +207,18 @@ fun CategorySheet(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Checkbox(checked = alwaysUse, onCheckedChange = null)
-                    Text(
-                        text = stringResource(MKMR.strings.category_sheet_always_use, candidateName),
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(start = 16.dp),
-                    )
+                    // Batch H (mockup 04): "No volver a preguntar" over "Usar siempre «Leyendo» al añadir"
+                    Column(modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 8.dp)) {
+                        Text(
+                            text = stringResource(MKMR.strings.category_sheet_always_title),
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                        Text(
+                            text = stringResource(MKMR.strings.category_sheet_always_summary, candidateName),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
             Row(
@@ -299,10 +306,12 @@ internal fun NewCategoryRow(
                 .padding(horizontal = 24.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Icons.Outlined.Add, contentDescription = null)
+            // Batch H (mockup 04): the new-category action in the primary colour
+            Icon(Icons.Outlined.Add, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
             Text(
                 text = label,
                 style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(start = 16.dp),
             )
         }

@@ -614,14 +614,14 @@
     <string name="debug_confirm_generic">Cambia tus datos directamente y no se puede deshacer. Ejecútalo solo si sabes qué hace.</string>
     <!-- R0.8 onboarding -->
     <string name="onboarding_step_progress">Paso %1$d de %2$d</string>
-    <string name="onboarding_step_storage_title">Elige una carpeta</string>
+    <string name="onboarding_step_storage_title">Carpeta</string>
     <string name="onboarding_step_storage_hint">Consejo: crea una carpeta llamada %1$s dentro de «Documents» y elígela.</string>
     <string name="onboarding_storage_required">Elige una carpeta para continuar</string>
     <string name="onboarding_storage_internal">Almacenamiento interno</string>
     <string name="onboarding_step_permissions_title">Permisos</string>
     <string name="onboarding_step_permissions_description">Todos son opcionales. Puedes concederlos ahora o más tarde en Ajustes.</string>
     <string name="onboarding_permission_granted">Concedido</string>
-    <string name="onboarding_step_guides_title">Todo listo</string>
+    <string name="onboarding_step_guides_title">Listo</string>
     <string name="onboarding_step_guides_description">Ya puedes empezar a leer.</string>
     <!-- R0.9 local copy -->
     <string name="discord_token_privacy_info">Este servicio de Discord funciona iniciando sesión con el token de tu cuenta. Úsalo bajo tu propia responsabilidad. El token se guarda solo en este dispositivo y %1$s no lo comparte con nadie.</string>
@@ -755,7 +755,6 @@
     <string name="category_sheet_search">Buscar categoría</string>
     <string name="category_sheet_new">Nueva categoría</string>
     <string name="category_sheet_new_hint">Nombre de la categoría</string>
-    <string name="category_sheet_always_use">No volver a preguntar; usar siempre «%1$s»</string>
     <string name="category_sheet_mixed">Algunos títulos</string>
     <string name="move_sheet_replaces">Sustituye todas sus categorías</string>
     <string name="move_sheet_move_to">Mover a %1$s</string>
@@ -1166,4 +1165,7 @@
     <string name="reader_sheet_custom_brightness">Brillo personalizado</string>
     <string name="reader_sheet_color_filter">Filtro de color</string>
     <string name="upscale_indicator_eta_min_only">falta %1$d min aprox.</string>
+    <!-- fix/fidelity-activity (batch H): second tablet review -->
+    <string name="category_sheet_always_title">No volver a preguntar</string>
+    <string name="category_sheet_always_summary">Usar siempre «%1$s» al añadir</string>
 </resources>

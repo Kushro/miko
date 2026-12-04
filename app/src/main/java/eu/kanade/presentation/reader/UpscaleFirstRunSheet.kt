@@ -75,6 +75,31 @@ fun UpscaleFirstRunSheet(
     // address yet the reader waits for the setup instead of queueing pages (remoteWaitsForSetup).
     var choice by rememberSaveable { mutableStateOf<Int?>(EnhancementMode.REMOTE) }
 
+    // Batch H (mockup 14): option titles larger than their descriptions
+    ReaderSheetTypography {
+        UpscaleFirstRunSheetContent(
+            capabilities = capabilities,
+            localAvailable = localAvailable,
+            choice = choice,
+            onChoice = { choice = it },
+            preferences = preferences,
+            onDismissRequest = onDismissRequest,
+            onTurnedOn = onTurnedOn,
+        )
+    }
+}
+
+@Composable
+private fun UpscaleFirstRunSheetContent(
+    capabilities: UpscaleDeviceCapabilities?,
+    localAvailable: Boolean,
+    choice: Int?,
+    onChoice: (Int) -> Unit,
+    preferences: ReaderPreferences,
+    onDismissRequest: () -> Unit,
+    onTurnedOn: (Int) -> Unit,
+) {
+    val context = LocalContext.current
     AdaptiveSheet(onDismissRequest = onDismissRequest) {
         Column(
             modifier = Modifier
@@ -102,14 +127,14 @@ fun UpscaleFirstRunSheet(
                     hint = localHint(capabilities, localAvailable),
                     selected = choice == EnhancementMode.LOCAL,
                     enabled = localAvailable,
-                    onClick = { choice = EnhancementMode.LOCAL },
+                    onClick = { onChoice(EnhancementMode.LOCAL) },
                 )
                 ModeOption(
                     label = stringResource(MKMR.strings.reader_enhancement_remote),
                     hint = stringResource(modeConsequence(EnhancementMode.REMOTE)),
                     selected = choice == EnhancementMode.REMOTE,
                     enabled = true,
-                    onClick = { choice = EnhancementMode.REMOTE },
+                    onClick = { onChoice(EnhancementMode.REMOTE) },
                 )
             }
 
@@ -173,7 +198,7 @@ private fun ModeOption(
             Text(text = label, style = MaterialTheme.typography.bodyLarge)
             Text(
                 text = hint,
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
