@@ -762,6 +762,9 @@ class MangaScreenModel(
                 // KMK -->
                 clearErrorFromDB(state.manga.id)
                 // KMK <--
+                // MIKO -->
+                updateSuccessState { it.copy(fetchError = null) }
+                // MIKO <--
 
                 if (manualFetch) {
                     downloadNewChapters(update.newChapters)
@@ -783,6 +786,9 @@ class MangaScreenModel(
             // KMK -->
             writeErrorToDB(state.manga to with(context) { e.formattedMessage })
             // KMK <--
+            // MIKO --> kept in the state so an empty chapter list explains itself after the snackbar
+            updateSuccessState { it.copy(fetchError = e) }
+            // MIKO <--
         }
     }
 
@@ -2318,6 +2324,8 @@ class MangaScreenModel(
              * [relatedMangaCollection] groups by their provider's index in this list.
              */
             val recommendationOrder: List<RecommendationProviderId> = emptyList(),
+            /** Why the last fetch from the source failed; null once one succeeds. */
+            val fetchError: Throwable? = null,
             // MIKO <--
         ) : State {
             // KMK -->

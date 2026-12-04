@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 @Composable
@@ -28,7 +29,9 @@ fun TwoPanelBox(
     val endPadding = padding.calculateEndPadding(direction)
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val width = maxWidth - startPadding - endPadding
-        val firstWidth = (width / 2).coerceAtMost(450.dp)
+        // MIKO --> shared with screens that place things over one pane (L18)
+        val firstWidth = twoPanelStartWidth(width)
+        // MIKO <--
         val secondWidth = width - firstWidth
         Box(
             modifier = Modifier
@@ -44,3 +47,11 @@ fun TwoPanelBox(
         )
     }
 }
+
+// MIKO -->
+/**
+ * Width of [TwoPanelBox]'s start pane for a box [width] wide (insets excluded): half of it, at most
+ * 450 dp. Never negative, so it is safe on the first frame when the width is still unknown.
+ */
+fun twoPanelStartWidth(width: Dp): Dp = (width / 2).coerceIn(0.dp, 450.dp)
+// MIKO <--

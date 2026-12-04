@@ -38,7 +38,8 @@ fun Manga.toSManga(initialized: Boolean = false): SManga = SManga.create().also 
     sManga.author = authors.firstOrNull()
     // Mihon has a single artist field: everyone past the first author is folded into it.
     sManga.artist = authors.drop(1).joinToString(", ").ifEmpty { null }
-    sManga.description = description
+    // MIKO: parsers often pass the site's HTML through; the details screen expects text (L18)
+    sManga.description = descriptionToPlainText(description)
     sManga.genre = tags.joinToString(", ") { it.title }.ifEmpty { null }
     sManga.status = state.toSMangaStatus()
     sManga.initialized = initialized

@@ -118,6 +118,10 @@ preferencia que confíe automáticamente en instalaciones futuras.
   alternativos, clasificación de contenido por manga ni puntuaciones; las ramas de
   capítulos pasan a grupos de traducción y los volúmenes al nombre del capítulo.
   Completado y publicación finalizada comparten estado. Las puntuaciones se consultan aparte.
+- Las descripciones con etiquetas HTML (Weeb Central envía `<div><p>…</p></div>`) pasan a texto
+  en `descriptionToPlainText` (`mapping/KotatsuDescription.kt`): una línea en blanco entre
+  párrafos, un salto por cada `<br>`, "• " por elemento de lista y entidades decodificadas. El
+  texto sin etiquetas queda igual. Una descripción ya guardada cambia al actualizar el título.
 - `KotatsuDedicatedParsers` selecciona las fábricas de adaptadores dedicados. Registra
   un `SourceEnhancement` asociado cuando corresponda mostrar una insignia dedicada.
 - `classifySourceKind` es pura. Resuelve `SourceCapabilities` mediante

@@ -1,6 +1,7 @@
 package eu.kanade.presentation.manga.components
 
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -79,10 +80,16 @@ fun MangaRatingRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false),
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    // L18: the stars below carry this label; read once, not as a second node
+                    .clearAndSetSemantics {},
             )
             Row(
-                modifier = Modifier.clearAndSetSemantics {
+                // L18 (phone retest bug 3): the control was in the tree but not focusable, so
+                // TalkBack and uiautomator skipped past it; focusable() sits before the clearing
+                // block so its focus semantics survive it.
+                modifier = Modifier.focusable().clearAndSetSemantics {
                     contentDescription = label
                     stateDescription = state
                     progressBarRangeInfo = ProgressBarRangeInfo(

@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -80,7 +79,7 @@ fun MoveToCategorySheet(
     }
 
     AdaptiveSheet(onDismissRequest = onDismissRequest) {
-        Column(modifier = Modifier.height(sheetHeight())) {
+        Column(modifier = Modifier.heightIn(max = sheetMaxHeight())) {
             Text(
                 text = if (sourceName != null) {
                     pluralStringResource(MKMR.plurals.move_sheet_title_from, count, count, sourceName)
@@ -99,14 +98,16 @@ fun MoveToCategorySheet(
                 )
             }
             LazyColumn(
+                // L18: as tall as its rows, up to what the sheet leaves; never stretched (bug 4)
                 modifier = Modifier
-                    .weight(1f)
+                    .weight(1f, fill = false)
                     .padding(top = 8.dp),
             ) {
                 item(key = "default") {
                     MoveRow(
                         name = defaultName,
                         isCurrent = sourceCategoryId == DEFAULT_CATEGORY_ROW,
+                        count = count,
                         onClick = { move(DEFAULT_CATEGORY_ROW) },
                     )
                 }
@@ -114,6 +115,7 @@ fun MoveToCategorySheet(
                     MoveRow(
                         name = category.name,
                         isCurrent = category.id == sourceCategoryId,
+                        count = count,
                         onClick = { move(category.id) },
                     )
                 }
@@ -148,6 +150,7 @@ fun MoveToCategorySheet(
 private fun MoveRow(
     name: String,
     isCurrent: Boolean,
+    count: Int,
     onClick: () -> Unit,
 ) {
     val currentState = stringResource(MKMR.strings.move_sheet_current_state)
@@ -169,7 +172,7 @@ private fun MoveRow(
             .padding(horizontal = 24.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // The check mark is never the only cue: the note "They're here" repeats it in text.
+        // The check mark is never the only cue: the note "It's/They're here" repeats it in text.
         Box(modifier = Modifier.size(24.dp), contentAlignment = Alignment.Center) {
             if (isCurrent) {
                 Icon(
@@ -191,7 +194,7 @@ private fun MoveRow(
             )
             if (isCurrent) {
                 Text(
-                    text = stringResource(MKMR.strings.move_sheet_current),
+                    text = pluralStringResource(MKMR.plurals.move_sheet_here, count),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

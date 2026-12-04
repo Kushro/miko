@@ -112,12 +112,7 @@ fun SelectionActionBar(
         exit = shrinkVertically(shrinkTowards = Alignment.Bottom),
     ) {
         val fontScale = LocalDensity.current.fontScale
-        val plan = remember(actions, preferredVisible, fontScale) {
-            planActions(actions, preferredVisible, fontScale)
-        }
         val enabled = selectedCount > 0
-        val fab = plan.visible.firstOrNull()?.takeIf { primaryAsFab }
-        val inBar = if (fab != null) plan.visible.drop(1) else plan.visible
 
         Surface(
             modifier = modifier,
@@ -131,6 +126,13 @@ fun SelectionActionBar(
                     .height(SelectionActionBarHeight)
                     .padding(horizontal = 8.dp),
             ) {
+                // A wide bar (tablet) keeps four cells at a large font; a phone moves one to "More".
+                val barWidth = maxWidth.value
+                val plan = remember(actions, preferredVisible, fontScale, barWidth) {
+                    planActions(actions, preferredVisible, fontScale, barWidth)
+                }
+                val fab = plan.visible.firstOrNull()?.takeIf { primaryAsFab }
+                val inBar = if (fab != null) plan.visible.drop(1) else plan.visible
                 // The FAB takes its own width first, but never the room the labelled cells need.
                 val cells = inBar.size + if (plan.overflow.isNotEmpty()) 1 else 0
                 val fabMaxWidth = (maxWidth - (MinCellWidth + CellSpacing) * cells).coerceAtLeast(MinCellWidth)

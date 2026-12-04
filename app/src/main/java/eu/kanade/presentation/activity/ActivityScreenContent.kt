@@ -69,6 +69,7 @@ import tachiyomi.i18n.miko.MKMR
 import tachiyomi.presentation.core.components.ListGroupHeader
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.padding
+import tachiyomi.presentation.core.components.readableContentWidth
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.screens.EmptyScreenAction
@@ -158,7 +159,11 @@ private fun ActivityList(
     onUndo: (ActivityEntry) -> Unit,
     onOpenEntry: (ActivityEntry) -> Unit,
 ) {
-    LazyColumn(contentPadding = contentPadding) {
+    LazyColumn(
+        // L18: rows stop at a readable width on a landscape tablet instead of 1280 dp
+        modifier = Modifier.readableContentWidth(),
+        contentPadding = contentPadding,
+    ) {
         item(key = "recent", contentType = "section") {
             Text(
                 text = stringResource(MKMR.strings.activity_section_recent),

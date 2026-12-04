@@ -111,6 +111,10 @@ that automatically trusts future installations.
   ratings are not preserved by the base `SManga` conversion; chapter branches become
   scanlators and volumes become chapter-name text. Completed/publishing-finished
   states share a target state. Site ratings can be fetched separately.
+- Descriptions that contain HTML tags (Weeb Central sends `<div><p>…</p></div>`) become plain
+  text in `descriptionToPlainText` (`mapping/KotatsuDescription.kt`): a blank line between
+  paragraphs, a line break per `<br>`, "• " per list item, entities decoded. Text without tags is
+  kept as is. A description already stored changes on the title's next refresh.
 - `KotatsuDedicatedParsers` selects factories for dedicated adapters. Register a
   matching `SourceEnhancement` when an adapter should have a dedicated badge.
 - `classifySourceKind` is pure. Resolve `SourceCapabilities` through

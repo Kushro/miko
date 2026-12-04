@@ -342,11 +342,18 @@ const val LARGE_FONT_SCALE = 1.15f
 data class ActionPlan<T>(val visible: List<T>, val overflow: List<T>)
 
 /**
- * Splits [actions] into the visible ones (at most [preferred], never more than 4, 3 when
- * [fontScale] > [LARGE_FONT_SCALE]) and the "More" menu.
+ * Bars at least this wide (dp) keep four labelled cells even with a large font: five cells of
+ * 120 dp fit a 1.3× "Categories" label without cutting it (L18, tablet landscape lost "Download").
  */
-fun <T> planActions(actions: List<T>, preferred: Int, fontScale: Float): ActionPlan<T> {
-    val max = if (fontScale > LARGE_FONT_SCALE) 3 else 4
+const val WIDE_SELECTION_BAR_DP = 600f
+
+/**
+ * Splits [actions] into the visible ones (at most [preferred], never more than 4, 3 when
+ * [fontScale] > [LARGE_FONT_SCALE] on a bar narrower than [WIDE_SELECTION_BAR_DP]) and the "More"
+ * menu. [barWidthDp] is the bar's width; 0 when unknown, which counts as narrow.
+ */
+fun <T> planActions(actions: List<T>, preferred: Int, fontScale: Float, barWidthDp: Float = 0f): ActionPlan<T> {
+    val max = if (fontScale > LARGE_FONT_SCALE && barWidthDp < WIDE_SELECTION_BAR_DP) 3 else 4
     val visibleCount = minOf(preferred, max, actions.size)
     return ActionPlan(actions.take(visibleCount), actions.drop(visibleCount))
 }
