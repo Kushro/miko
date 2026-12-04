@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
@@ -51,8 +52,10 @@ import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.components.Badge
 import tachiyomi.presentation.core.components.BadgeGroup
-import tachiyomi.presentation.core.components.FastScrollLazyColumn
+import tachiyomi.presentation.core.components.ReadableContentMaxWidth
+import tachiyomi.presentation.core.components.ReadableFastScrollLazyColumn
 import tachiyomi.presentation.core.components.material.padding
+import tachiyomi.presentation.core.components.readableContentWidth
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.icons.FlagEmoji
 import tachiyomi.presentation.core.screens.EmptyScreen
@@ -134,6 +137,9 @@ private fun MigrateSourceList(
         // KMK <--
         Row(
             modifier = Modifier
+                // MIKO --> L19: the header lines up with the readable-width list below it
+                .readableContentWidth()
+                // MIKO <--
                 .background(MaterialTheme.colorScheme.background)
                 .padding(start = MaterialTheme.padding.medium),
             verticalAlignment = Alignment.CenterVertically,
@@ -185,7 +191,9 @@ private fun MigrateSourceList(
             val density = LocalDensity.current
             var searchBoxHeight by remember { mutableStateOf(SOURCE_SEARCH_BOX_HEIGHT) }
 
-            FastScrollLazyColumn(
+            // MIKO --> L19: rows stop at a readable width on a landscape tablet (list keeps full width)
+            ReadableFastScrollLazyColumn(
+                // MIKO <--
                 state = lazyListState,
                 contentPadding = PaddingValues(top = searchBoxHeight),
                 // KMK <--
@@ -227,6 +235,9 @@ private fun MigrateSourceList(
                 onChangeSearchQuery = onChangeSearchQuery,
                 placeholderText = stringResource(KMR.strings.action_search_for_source),
                 modifier = Modifier
+                    // MIKO --> L19: the box keeps the list's readable width
+                    .widthIn(max = ReadableContentMaxWidth)
+                    // MIKO <--
                     .background(MaterialTheme.colorScheme.background)
                     .padding(
                         horizontal = MaterialTheme.padding.medium,

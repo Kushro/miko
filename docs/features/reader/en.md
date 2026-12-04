@@ -635,3 +635,13 @@ references in `init()`, which already run inside `withIOContext`.
   `displayableBytes` decodes, shrinks and re-encodes a result larger than the limit, so nothing
   is lost on the phone. But the server has already done the full work. Its scale is decided on
   the server, so the client cannot check it up front.
+- **Server pages beyond the output limit (L19).** The client sends no scale, but `/status`
+  reports the server's `scale`; `RemoteUpscaler` caches it per `host:port` with the input
+  formats. Before a request, `RemoteUpscaleSkip` reads the page size (the decoded bitmap in the
+  decoder, the image header via `inJustDecodeBounds` in the page holders, the batch worker and the
+  download enhancer) and applies `RemoteUpscaleSizing`, the same 1.5x rule as on the device. A
+  page that would end below it is not sent: WARN line "Server enhancement skipped …" and
+  `SkipReason.TOO_LARGE` in the progress sheet (downloads: `UpscaleResult.Skipped`). Without a
+  known scale only a page larger than the limit itself is skipped. `/status` is asked (at most once
+  a minute per server) only for a page whose answer depends on it: longest side between limit / 1.5
+  and the limit. URL strategies, where the size is unknown up front, send every page as before.

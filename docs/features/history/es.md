@@ -42,6 +42,15 @@ La acción existente de la barra sigue entrando en modo selección.
   la actualización) ya no suma todo su catálogo a la insignia de capítulos nuevos
   (`countsAsNewChapters` en `LibraryUpdateJob`). La lista de Novedades no cambia.
 
+## Tabletas (L19)
+
+En una tableta horizontal las filas se detienen en 840 dp, centradas
+(`ReadableFastScrollLazyColumn`, que suma `readableSideGutter` al relleno del contenido de la
+lista). La lista conserva todo el ancho, así que el desplazamiento, el control de desplazamiento
+rápido en el borde de la pantalla y la barra de selección funcionan como antes. Las pestañas de
+Explorar Fuentes (vista de lista), Extensiones y Migrar hacen lo mismo, con su cuadro de búsqueda
+y la cabecera de Migrar al mismo ancho; mira las notas de fuentes.
+
 ## Referencia técnica y límites
 
 `LibraryScreenModel.updateActiveCategoryIndex` publica el ID de categoría.

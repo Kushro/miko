@@ -711,7 +711,29 @@ object RemoteUpscaler {
     /** Caches what a successful `/status` of [key] reported (see [parseInputFormats]). */
     internal fun recordInputFormats(key: String, status: Map<String, Any?>) {
         inputFormats[key] = InputFormats(parseInputFormats(status["input_formats"]) ?: DEFAULT_INPUT_FORMATS)
+        // MIKO --> L19: the same answer says the server's scale (see knownServerScale)
+        val scale = RemoteUpscaleSizing.parseServerScale(status["scale"])
+        if (scale != null) serverScales[key] = scale else serverScales.remove(key)
+        // MIKO <--
     }
+
+    // MIKO --> L19
+    /** `scale` from each server's `/status`, keyed by `host:port`; refreshed with [inputFormats]. */
+    private val serverScales = ConcurrentHashMap<String, Int>()
+
+    /**
+     * The scale the server at [host]:[port] reported in `/status`, or null when it never said.
+     * The client sends no scale: the server decides it. Asks `/status` at most once per
+     * [STATUS_RETRY_MS] when nothing is cached (the same claim as the input formats), so only
+     * pages whose skip depends on the scale (see [RemoteUpscaleSizing.dependsOnScale]) pay it.
+     */
+    suspend fun knownServerScale(host: String, port: Int): Int? {
+        val key = "$host:$port"
+        serverScales[key]?.let { return it }
+        if (claimStatusLookup(key)) checkStatus(host, port)
+        return serverScales[key]
+    }
+    // MIKO <--
 
     /**
      * [bytes] unchanged when the server can decode them, otherwise the image re-encoded as PNG,

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -78,9 +79,10 @@ import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.i18n.miko.MKMR
 import tachiyomi.i18n.sy.SYMR
-import tachiyomi.presentation.core.components.FastScrollLazyColumn
 import tachiyomi.presentation.core.components.FastScrollLazyVerticalGrid
 import tachiyomi.presentation.core.components.LabeledCheckbox
+import tachiyomi.presentation.core.components.ReadableContentMaxWidth
+import tachiyomi.presentation.core.components.ReadableFastScrollLazyColumn
 import tachiyomi.presentation.core.components.Scroller.STICKY_HEADER_KEY_PREFIX
 import tachiyomi.presentation.core.components.material.SECONDARY_ALPHA
 import tachiyomi.presentation.core.components.material.padding
@@ -172,7 +174,9 @@ fun SourcesScreen(
                 }
             } else {
                 // MIKO <--
-                FastScrollLazyColumn(
+                // MIKO --> L19: rows stop at a readable width on a landscape tablet (list keeps full width)
+                ReadableFastScrollLazyColumn(
+                    // MIKO <--
                     state = lazyListState,
                     contentPadding = PaddingValues(top = searchBoxHeight),
                     // KMK <--
@@ -222,6 +226,9 @@ fun SourcesScreen(
                     onChangeSearchQuery = onChangeSearchQuery,
                     placeholderText = stringResource(KMR.strings.action_search_for_source),
                     modifier = Modifier
+                        // MIKO --> L19: the box keeps the list's readable width
+                        .widthIn(max = ReadableContentMaxWidth)
+                        // MIKO <--
                         .background(MaterialTheme.colorScheme.background)
                         .padding(
                             horizontal = MaterialTheme.padding.medium,

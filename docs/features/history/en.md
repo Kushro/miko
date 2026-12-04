@@ -41,6 +41,14 @@ option. The existing clear-history toolbar action still enters selection mode.
   whole back catalogue to the "new chapters" badge (`countsAsNewChapters` in `LibraryUpdateJob`).
   The Updates list itself is unchanged.
 
+## Tablets (L19)
+
+On a landscape tablet the rows stop at 840 dp, centred (`ReadableFastScrollLazyColumn`, which
+adds `readableSideGutter` to the list's content padding). The list itself keeps the whole width,
+so scrolling, the fast-scroll thumb at the screen edge and the selection bar work as before.
+The Browse tabs Sources (list view), Extensions and Migrate do the same, with their search box
+and the Migrate header at the same width; see the sources notes.
+
 ## Technical reference and limits
 
 `LibraryScreenModel.updateActiveCategoryIndex` publishes the category ID.

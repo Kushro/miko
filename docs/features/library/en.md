@@ -251,6 +251,11 @@ signature and only takes its face from `emptyStateFace`, so every older empty sc
   last chapter. In two panes the button also keeps `MangaFabDownloadClearance` (40 dp) from the
   end edge, left of the download buttons, and the pull-to-refresh spinner is centred over the
   chapter pane (`twoPanelStartWidth`), not on the divider.
+- **Author and artist lines** are one text each with the icon as inline content in front of the
+  first word (`MangaCreditLine.kt`, L19). At font 1.3 a long name wraps and the icon stays on the
+  first line; the inherited `Row(Icon, Text)` left it alone at the edge of the centred block.
+  Tap and long-press work as before; TalkBack reads only the name. The status/source line is a
+  single ellipsized line and keeps its row.
 - **When the source fails** and the title has no chapter stored, the list shows the error in
   words (`humanizeError`) under the header instead of a bare "0 chapters", with **Open in
   WebView** first for Cloudflare and HTTP refusals and **Retry** first otherwise

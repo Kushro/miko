@@ -20,4 +20,15 @@ fun Modifier.readableContentWidth(): Modifier = this
     .fillMaxWidth()
     .wrapContentWidth(Alignment.CenterHorizontally)
     .widthIn(max = ReadableContentMaxWidth)
+
+/**
+ * L19: the padding on each side that centres [ReadableContentMaxWidth] in [containerWidth]; zero
+ * when the container is not wider than that, or its width is unbounded or unspecified.
+ */
+fun readableSideGutter(containerWidth: Dp): Dp {
+    val width = containerWidth.value
+    val max = ReadableContentMaxWidth.value
+    if (width.isNaN() || width.isInfinite() || width <= max) return 0.dp
+    return ((width - max) / 2).dp
+}
 // MIKO <--
