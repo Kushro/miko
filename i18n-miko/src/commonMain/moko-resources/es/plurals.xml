@@ -14,4 +14,9 @@
         <item quantity="one">%1$d registro</item>
         <item quantity="other">%1$d registros</item>
     </plurals>
+    <!-- Migration confirmation -->
+    <plurals name="migration_summary_deleted_downloads">
+        <item quantity="one">Se borrarán los capítulos descargados de %2$s (%1$d encontrado).</item>
+        <item quantity="other">Se borrarán los capítulos descargados de %2$s (%1$d encontrados).</item>
+    </plurals>
 </resources>

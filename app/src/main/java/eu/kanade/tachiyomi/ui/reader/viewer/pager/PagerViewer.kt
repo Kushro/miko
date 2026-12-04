@@ -94,6 +94,12 @@ abstract class PagerViewer(
             }
         }
 
+    // MIKO -->
+    /** Whether the pager is being dragged or settling on a page. */
+    val isScrolling: Boolean
+        get() = !isIdle
+    // MIKO <--
+
     private val pagerListener = object : ViewPager.SimpleOnPageChangeListener() {
         override fun onPageSelected(position: Int) {
             // SY -->

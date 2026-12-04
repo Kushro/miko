@@ -100,6 +100,7 @@ import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.browse.components.SourceKindBadge
 import eu.kanade.presentation.components.DropdownMenu
 import eu.kanade.tachiyomi.R
+import eu.kanade.tachiyomi.data.coil.staticCover
 import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.util.system.copyToClipboard
 import org.intellij.markdown.MarkdownElementTypes
@@ -166,6 +167,9 @@ fun MangaInfoBox(
             model = ImageRequest.Builder(LocalContext.current)
                 .data(manga)
                 .crossfade(true)
+                // MIKO -->
+                .staticCover()
+                // MIKO <--
                 .build(),
             contentDescription = null,
             contentScale = ContentScale.Crop,

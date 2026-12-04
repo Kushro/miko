@@ -110,6 +110,10 @@ class WebtoonPageHolder(
     fun bind(page: ReaderPage) {
         this.page = page
         loadJob?.cancel()
+        // MIKO --> A rebind doesn't always go through recycle()
+        remoteEnhanceJob?.cancel()
+        remoteEnhanceJob = null
+        // MIKO <--
         loadJob = scope.launch { loadPageAndProcessStatus() }
         refreshLayoutParams()
     }
@@ -296,9 +300,12 @@ class WebtoonPageHolder(
                             )
                             if (queuedResult != null) {
                                 val cachedSource = Buffer().readFrom(queuedResult.inputStream())
-                                withUIContext {
-                                    frame.setImage(cachedSource, false, imageConfig(enhanced = false, alreadyUpscaled = true))
+                                // MIKO --> A child job, so waiting for the scroll to stop
+                                // doesn't hold back the status and stats below.
+                                launch(Dispatchers.Main) {
+                                    frame.replaceWithEnhanced(cachedSource, imageConfig(enhanced = false, alreadyUpscaled = true)) { viewer.isScrolling }
                                 }
+                                // MIKO <--
                                 return@launch
                             }
                             // KMK <--
@@ -318,9 +325,11 @@ class WebtoonPageHolder(
                             val result = enhanced?.let(ImageEnhancementCache::displayableBytes)
                             if (result != null) {
                                 ImageEnhancementCache.saveBytesToCache(mangaId, chapterId, pageIndex, configHash, result, pageVariant)
-                                withUIContext {
-                                    frame.setImage(Buffer().write(result), false, imageConfig(enhanced = false, alreadyUpscaled = true))
+                                // MIKO -->
+                                launch(Dispatchers.Main) {
+                                    frame.replaceWithEnhanced(Buffer().write(result), imageConfig(enhanced = false, alreadyUpscaled = true)) { viewer.isScrolling }
                                 }
+                                // MIKO <--
                                 // KMK -->
                                 UpscaleStats.recordEnhanced(UpscaleStats.MODE_REMOTE, System.currentTimeMillis() - enhanceStart)
                                 // KMK <--

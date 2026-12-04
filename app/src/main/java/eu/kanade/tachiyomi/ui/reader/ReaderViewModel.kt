@@ -178,6 +178,12 @@ class ReaderViewModel @JvmOverloads constructor(
     private val eventChannel = Channel<Event>()
     val eventFlow = eventChannel.receiveAsFlow()
 
+    // MIKO --> Kept out of [State]: it changes several times per enhanced page, and every [State]
+    // emission recomposes the whole reader overlay.
+    private val mutableProcessingStatus = MutableStateFlow<String?>(null)
+    val processingStatus = mutableProcessingStatus.asStateFlow()
+    // MIKO <--
+
     /**
      * The manga loaded in the reader. It can be null when instantiated for a short time.
      */
@@ -1541,7 +1547,9 @@ class ReaderViewModel @JvmOverloads constructor(
      */
     fun setMangaReadingMode(readingMode: ReadingMode) {
         val manga = manga ?: return
-        runBlocking(Dispatchers.IO) {
+        // MIKO --> Off the main thread, like setMangaOrientationType
+        viewModelScope.launchIO {
+            // MIKO <--
             setMangaViewerFlags.awaitSetReadingMode(manga.id, readingMode.flagValue.toLong())
             val currChapters = state.value.viewerChapters
             if (currChapters != null) {
@@ -1650,7 +1658,9 @@ class ReaderViewModel @JvmOverloads constructor(
 
     // KMK -->
     fun updateProcessingStatus(message: String?) {
-        mutableState.update { it.copy(processingStatus = message) }
+        // MIKO -->
+        mutableProcessingStatus.value = message
+        // MIKO <--
     }
 
     /**
@@ -2054,7 +2064,6 @@ class ReaderViewModel @JvmOverloads constructor(
         val ehAutoscrollFreq: String = "",
         // SY <--
         // KMK -->
-        val processingStatus: String? = null,
         val preloadStatus: PreloadStatus? = null,
         /** Page-slider notch: fraction of the chapter already downloaded (null hides it). */
         val downloadNotchFraction: Float? = null,

@@ -14,4 +14,9 @@
         <item quantity="one">%1$d record</item>
         <item quantity="other">%1$d records</item>
     </plurals>
+    <!-- Migration confirmation -->
+    <plurals name="migration_summary_deleted_downloads">
+        <item quantity="one">Downloaded chapters from %2$s will be deleted (%1$d found).</item>
+        <item quantity="other">Downloaded chapters from %2$s will be deleted (%1$d found).</item>
+    </plurals>
 </resources>

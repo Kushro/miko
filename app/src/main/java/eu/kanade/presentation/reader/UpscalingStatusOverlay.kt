@@ -18,11 +18,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import eu.kanade.tachiyomi.ui.reader.ReaderViewModel
 import eu.kanade.tachiyomi.util.waifu2x.EnhancementOverlayType
+import kotlinx.coroutines.flow.StateFlow
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -42,7 +44,7 @@ fun UpscalingStatusOverlay(
     opacityPct: Int,
     status: ReaderViewModel.PreloadStatus,
     hasError: Boolean,
-    processingStatus: String?,
+    processingStatus: StateFlow<String?>,
     modifier: Modifier = Modifier,
 ) {
     val progress = if (status.max > 0) status.loaded.toFloat() / status.max else 0f
@@ -129,9 +131,12 @@ fun UpscalingStatusOverlay(
                         .height(barHeight),
                     color = progressColor,
                 )
-                if (processingStatus != null) {
+                // MIKO --> Collected here so a new message only recomposes this column
+                val processingMessage = processingStatus.collectAsState().value
+                if (processingMessage != null) {
+                    // MIKO <--
                     Text(
-                        text = processingStatus,
+                        text = processingMessage,
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 4.dp),

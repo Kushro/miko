@@ -115,9 +115,11 @@ class MigrationListScreen(
                 navigator push MigrateSearchScreen(migrationItem.manga.id)
             },
             onSkip = { screenModel.removeManga(it) },
-            onMigrate = { screenModel.migrateNow(mangaId = it, replace = true) },
-            onCopy = { screenModel.migrateNow(mangaId = it, replace = false) },
-            openMigrationDialog = screenModel::showMigrateDialog,
+            // MIKO --> "Migrate now" / "Copy now" are confirmed too: they can delete downloads
+            onMigrate = { screenModel.showMigrateDialog(copy = false, mangaId = it) },
+            onCopy = { screenModel.showMigrateDialog(copy = true, mangaId = it) },
+            openMigrationDialog = { screenModel.showMigrateDialog(copy = it) },
+            // MIKO <--
             // KMK -->
             onCancel = { screenModel.cancelManga(it) },
             openOptionsDialog = screenModel::openOptionsDialog,
@@ -131,7 +133,17 @@ class MigrationListScreen(
                     copy = dialog.copy,
                     totalCount = dialog.totalCount,
                     skippedCount = dialog.skippedCount,
+                    // MIKO -->
+                    summary = dialog.summary,
+                    // MIKO <--
                     onMigrate = {
+                        // MIKO -->
+                        if (dialog.mangaId != null) {
+                            screenModel.dismissDialog()
+                            screenModel.migrateNow(mangaId = dialog.mangaId, replace = !dialog.copy)
+                            return@MigrationMangaDialog
+                        }
+                        // MIKO <--
                         if (dialog.copy) {
                             screenModel.copyMangas()
                         } else {

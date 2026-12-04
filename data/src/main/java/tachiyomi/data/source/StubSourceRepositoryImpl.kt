@@ -21,6 +21,14 @@ class StubSourceRepositoryImpl(
         handler.await { sourcesQueries.upsert(id, lang, name) }
     }
 
+    // MIKO -->
+    override suspend fun upsertStubSources(sources: List<StubSource>) {
+        handler.await(inTransaction = true) {
+            sources.forEach { sourcesQueries.upsert(it.id, it.lang, it.name) }
+        }
+    }
+    // MIKO <--
+
     private fun mapStubSource(
         id: Long,
         lang: String,

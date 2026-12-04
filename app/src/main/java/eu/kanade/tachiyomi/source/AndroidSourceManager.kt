@@ -27,12 +27,14 @@ import exh.source.handleSourceLibrary
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -81,6 +83,9 @@ class AndroidSourceManager(
 
     /** Stub rows for Kotatsu sources only need to be upserted once per process. */
     private val kotatsuStubsRegistered = AtomicBoolean(false)
+
+    /** Batches of loaded sources to store, handled one at a time so an older one can't overwrite a newer one. */
+    private val stubSourceBatches = Channel<List<StubSource>>(Channel.UNLIMITED)
     // MIKO <--
 
     init {
@@ -103,6 +108,7 @@ class AndroidSourceManager(
                 .collectLatest { (extensionsState, sourceMode) ->
                     // extensionsState is the SY/KMK Triple: (extensions, enableExhentai, isHentaiEnabled)
                     val (extensions, enableExhentai, isHentaiEnabled) = extensionsState
+                    val loadedStubs = mutableListOf<StubSource>()
                     // MIKO <--
                     val mutableMap = ConcurrentHashMap<Long, Source>(
                         mapOf(
@@ -136,7 +142,7 @@ class AndroidSourceManager(
                             val kotatsuSources = kotatsuSourceRegistry.sources
                             kotatsuSources.forEach { put(it.id, it) }
                             if (kotatsuStubsRegistered.compareAndSet(false, true)) {
-                                kotatsuSources.forEach { registerStubSource(StubSource.from(it)) }
+                                kotatsuSources.mapTo(loadedStubs) { StubSource.from(it) }
                             }
                         }
                         // MIKO <--
@@ -147,7 +153,9 @@ class AndroidSourceManager(
                         extensions.forEach { extension ->
                             extension.sources.mapNotNull { it.toInternalSource(/* KMK --> */isHentaiEnabled/* KMK <-- */) }.forEach {
                                 mutableMap[it.id] = it
-                                registerStubSource(StubSource.from(it))
+                                // MIKO -->
+                                loadedStubs += StubSource.from(it)
+                                // MIKO <--
                             }
                         }
                         // MIKO -->
@@ -155,15 +163,25 @@ class AndroidSourceManager(
                     // MIKO <--
                     sourcesMapFlow.value = mutableMap
                     _isInitialized.value = true
+                    // MIKO -->
+                    if (loadedStubs.isNotEmpty()) stubSourceBatches.trySend(loadedStubs)
+                    // MIKO <--
                 }
         }
+
+        // MIKO -->
+        scope.launch {
+            for (batch in stubSourceBatches) {
+                registerStubSources(batch)
+            }
+        }
+        // MIKO <--
 
         scope.launch {
             sourceRepository.subscribeAll()
                 .collectLatest { sources ->
-                    val mutableMap = stubSourcesMap.toMutableMap()
                     sources.forEach {
-                        mutableMap[it.id] = it
+                        stubSourcesMap[it.id] = it
                     }
                 }
         }
@@ -281,6 +299,21 @@ class AndroidSourceManager(
         }
     }
 
+    // MIKO -->
+    /** Bulk [registerStubSource]: one read of the table, and one transaction with only what changed. */
+    private suspend fun registerStubSources(sources: List<StubSource>) {
+        val changes = findStubSourceChanges(stored = sourceRepository.subscribeAll().first(), loaded = sources)
+        if (changes.isEmpty()) return
+        sourceRepository.upsertStubSources(changes.map { it.loaded })
+        changes.forEach { (stored, loaded) ->
+            // The download folder is named after `toString()`, i.e. name and language.
+            if (stored != null && stored.toString() != loaded.toString()) {
+                downloadManager.renameSource(stored, loaded)
+            }
+        }
+    }
+    // MIKO <--
+
     private suspend fun createStubSource(id: Long): StubSource {
         sourceRepository.getStubSource(id)?.let {
             return it
@@ -380,3 +413,16 @@ class AndroidSourceManager(
 
     // SY <--
 }
+
+// MIKO -->
+/** A [loaded] source that differs from its [stored] row, which is null when there is none yet. */
+internal data class StubSourceChange(val stored: StubSource?, val loaded: StubSource)
+
+/** When two loaded sources share an id the last one wins, as it does in the source map. */
+internal fun findStubSourceChanges(stored: List<StubSource>, loaded: List<StubSource>): List<StubSourceChange> {
+    val storedById = stored.associateBy { it.id }
+    return loaded.associateBy { it.id }.values
+        .map { StubSourceChange(storedById[it.id], it) }
+        .filter { it.stored != it.loaded }
+}
+// MIKO <--
