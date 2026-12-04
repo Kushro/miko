@@ -10,11 +10,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.selection.triStateToggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
@@ -47,6 +51,10 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
@@ -54,6 +62,8 @@ import dev.icerock.moko.resources.StringResource
 import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.preference.TriState
 import tachiyomi.core.common.preference.toggle
+import tachiyomi.i18n.MR
+import tachiyomi.i18n.miko.MKMR
 import tachiyomi.presentation.core.components.material.DISABLED_ALPHA
 import tachiyomi.presentation.core.components.material.Slider
 import tachiyomi.presentation.core.components.material.padding
@@ -65,6 +75,11 @@ import tachiyomi.presentation.core.util.secondaryItemAlpha
 object SettingsItemsPaddings {
     val Horizontal = 24.dp
     val Vertical = 10.dp
+
+    // MIKO -->
+    /** Minimum touch-target height for an interactive sheet row. */
+    val MinRowHeight = 48.dp
+    // MIKO <--
 }
 
 @Composable
@@ -109,15 +124,36 @@ fun SortItem(label: String, sortDescending: Boolean?, onClick: () -> Unit) {
         null -> null
     }
 
+    // MIKO -->
+    val sortState = stringResource(
+        when (sortDescending) {
+            true -> MR.strings.action_desc
+            false -> MR.strings.action_asc
+            null -> MR.strings.not_selected
+        },
+    )
+    // MIKO <--
     BaseSortItem(
         label = label,
         icon = arrowIcon,
         onClick = onClick,
+        // MIKO -->
+        selectionModifier = Modifier
+            .selectable(selected = sortDescending != null, role = Role.RadioButton, onClick = onClick)
+            .semantics { stateDescription = sortState },
+        // MIKO <--
     )
 }
 
 @Composable
-fun BaseSortItem(label: String, icon: ImageVector?, onClick: () -> Unit) {
+fun BaseSortItem(
+    label: String,
+    icon: ImageVector?,
+    onClick: () -> Unit,
+    // MIKO -->
+    selectionModifier: Modifier = Modifier.clickable(onClick = onClick),
+    // MIKO <--
+) {
     BaseSettingsItem(
         label = label,
         widget = {
@@ -132,6 +168,9 @@ fun BaseSortItem(label: String, icon: ImageVector?, onClick: () -> Unit) {
             }
         },
         onClick = onClick,
+        // MIKO -->
+        selectionModifier = selectionModifier,
+        // MIKO <--
     )
 }
 
@@ -156,6 +195,13 @@ fun CheckboxItem(label: String, checked: Boolean, onClick: () -> Unit) {
             )
         },
         onClick = onClick,
+        // MIKO -->
+        selectionModifier = Modifier.toggleable(
+            value = checked,
+            role = Role.Checkbox,
+            onValueChange = { onClick() },
+        ),
+        // MIKO <--
     )
 }
 
@@ -170,6 +216,13 @@ fun RadioItem(label: String, selected: Boolean, onClick: () -> Unit) {
             )
         },
         onClick = onClick,
+        // MIKO -->
+        selectionModifier = Modifier.selectable(
+            selected = selected,
+            role = Role.RadioButton,
+            onClick = onClick,
+        ),
+        // MIKO <--
     )
 }
 
@@ -341,10 +394,27 @@ fun TriStateItem(
     enabled: Boolean = true,
     onClick: ((TriState) -> Unit)?,
 ) {
+    // MIKO -->
+    val stateText = when (state) {
+        TriState.DISABLED -> stringResource(MR.strings.off)
+        TriState.ENABLED_IS -> stringResource(MKMR.strings.a11y_tristate_included)
+        TriState.ENABLED_NOT -> stringResource(MKMR.strings.a11y_tristate_excluded)
+    }
+    // MIKO <--
     Row(
         modifier = Modifier
-            .clickable(
+            // MIKO -->
+            .triStateToggleable(
+                state = when (state) {
+                    TriState.DISABLED -> ToggleableState.Off
+                    TriState.ENABLED_IS -> ToggleableState.On
+                    TriState.ENABLED_NOT -> ToggleableState.Indeterminate
+                },
+                // MIKO <--
                 enabled = enabled && onClick != null,
+                // MIKO -->
+                role = Role.Checkbox,
+                // MIKO <--
                 onClick = {
                     when (state) {
                         TriState.DISABLED -> onClick?.invoke(TriState.ENABLED_IS)
@@ -353,7 +423,13 @@ fun TriStateItem(
                     }
                 },
             )
+            // MIKO -->
+            .semantics { stateDescription = stateText }
+            // MIKO <--
             .fillMaxWidth()
+            // MIKO -->
+            .heightIn(min = SettingsItemsPaddings.MinRowHeight)
+            // MIKO <--
             .padding(
                 horizontal = SettingsItemsPaddings.Horizontal,
                 vertical = SettingsItemsPaddings.Vertical,
@@ -422,6 +498,13 @@ fun IconItem(
             )
         },
         onClick = onClick,
+        // MIKO -->
+        selectionModifier = Modifier.selectable(
+            selected = selected,
+            role = Role.RadioButton,
+            onClick = onClick,
+        ),
+        // MIKO <--
     )
 }
 // SY <--
@@ -466,11 +549,19 @@ private fun BaseSettingsItem(
     label: String,
     widget: @Composable RowScope.() -> Unit,
     onClick: () -> Unit,
+    // MIKO -->
+    selectionModifier: Modifier = Modifier.clickable(onClick = onClick),
+    // MIKO <--
 ) {
     Row(
         modifier = Modifier
-            .clickable(onClick = onClick)
+            // MIKO -->
+            .then(selectionModifier)
+            // MIKO <--
             .fillMaxWidth()
+            // MIKO -->
+            .heightIn(min = SettingsItemsPaddings.MinRowHeight)
+            // MIKO <--
             .padding(
                 horizontal = SettingsItemsPaddings.Horizontal,
                 vertical = SettingsItemsPaddings.Vertical,

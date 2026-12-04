@@ -32,6 +32,9 @@ fun TextPreferenceWidget(
     // KMK <--
     iconTint: Color = MaterialTheme.colorScheme.primary,
     widget: @Composable (() -> Unit)? = null,
+    // MIKO -->
+    switchState: Boolean? = null,
+    // MIKO <--
     onPreferenceClick: (() -> Unit)? = null,
 ) {
     BasePreferenceWidget(
@@ -83,6 +86,9 @@ fun TextPreferenceWidget(
         },
         onClick = onPreferenceClick,
         widget = widget,
+        // MIKO -->
+        switchState = switchState,
+        // MIKO <--
     )
 }
 

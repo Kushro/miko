@@ -117,7 +117,9 @@ object SettingsDataScreen : SearchableSettings {
         IconButton(onClick = { uriHandler.openUri(HELP_URL) }) {
             Icon(
                 imageVector = Icons.AutoMirrored.Outlined.HelpOutline,
-                contentDescription = stringResource(MR.strings.tracking_guide),
+                // MIKO -->
+                contentDescription = stringResource(MR.strings.onboarding_storage_help_action),
+                // MIKO <--
             )
         }
     }

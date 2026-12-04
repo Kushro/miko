@@ -51,6 +51,7 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.miko.MKMR
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import kotlin.time.Duration.Companion.seconds
@@ -131,6 +132,9 @@ fun MangaNotesTextArea(
                         onClick = { richTextState.toggleSpanStyle(SpanStyle(fontWeight = FontWeight.Bold)) },
                         isSelected = richTextState.currentSpanStyle.fontWeight == FontWeight.Bold,
                         icon = Icons.Outlined.FormatBold,
+                        // MIKO -->
+                        contentDescription = stringResource(MKMR.strings.notes_format_bold),
+                        // MIKO <--
                     )
                 }
                 item {
@@ -138,6 +142,9 @@ fun MangaNotesTextArea(
                         onClick = { richTextState.toggleSpanStyle(SpanStyle(fontStyle = FontStyle.Italic)) },
                         isSelected = richTextState.currentSpanStyle.fontStyle == FontStyle.Italic,
                         icon = Icons.Outlined.FormatItalic,
+                        // MIKO -->
+                        contentDescription = stringResource(MKMR.strings.notes_format_italic),
+                        // MIKO <--
                     )
                 }
                 item {
@@ -149,6 +156,9 @@ fun MangaNotesTextArea(
                             ?.contains(TextDecoration.Underline)
                             ?: false,
                         icon = Icons.Outlined.FormatUnderlined,
+                        // MIKO -->
+                        contentDescription = stringResource(MKMR.strings.notes_format_underline),
+                        // MIKO <--
                     )
                 }
                 item {
@@ -163,6 +173,9 @@ fun MangaNotesTextArea(
                         onClick = { richTextState.toggleUnorderedList() },
                         isSelected = richTextState.isUnorderedList,
                         icon = Icons.AutoMirrored.Outlined.FormatListBulleted,
+                        // MIKO -->
+                        contentDescription = stringResource(MKMR.strings.notes_format_bulleted_list),
+                        // MIKO <--
                     )
                 }
                 item {
@@ -170,6 +183,9 @@ fun MangaNotesTextArea(
                         onClick = { richTextState.toggleOrderedList() },
                         isSelected = richTextState.isOrderedList,
                         icon = Icons.Outlined.FormatListNumbered,
+                        // MIKO -->
+                        contentDescription = stringResource(MKMR.strings.notes_format_numbered_list),
+                        // MIKO <--
                     )
                 }
             }
@@ -191,6 +207,9 @@ fun MangaNotesTextAreaButton(
     onClick: () -> Unit,
     icon: ImageVector,
     isSelected: Boolean,
+    // MIKO -->
+    contentDescription: String,
+    // MIKO <--
     modifier: Modifier = Modifier,
 ) {
     Box(
@@ -205,7 +224,9 @@ fun MangaNotesTextAreaButton(
     ) {
         Icon(
             imageVector = icon,
-            contentDescription = icon.name,
+            // MIKO -->
+            contentDescription = contentDescription,
+            // MIKO <--
             tint = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
             modifier = Modifier
                 .background(color = if (isSelected) MaterialTheme.colorScheme.onBackground else Color.Transparent)

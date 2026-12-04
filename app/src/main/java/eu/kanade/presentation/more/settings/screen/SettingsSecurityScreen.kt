@@ -1,10 +1,11 @@
 package eu.kanade.presentation.more.settings.screen
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -18,6 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.collectAsState
@@ -34,6 +36,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -288,11 +291,22 @@ object SettingsSecurityScreen : SearchableSettings {
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clickable { onSelectionChanged() },
+                                    // MIKO -->
+                                    // One focus stop per day: the row owns state and role, the box only draws it.
+                                    .heightIn(min = 48.dp)
+                                    .toggleable(
+                                        value = isSelected,
+                                        role = Role.Checkbox,
+                                        onValueChange = { onSelectionChanged() },
+                                    ),
+                                // MIKO <--
                             ) {
                                 Checkbox(
                                     checked = isSelected,
-                                    onCheckedChange = { onSelectionChanged() },
+                                    // MIKO -->
+                                    onCheckedChange = null,
+                                    modifier = Modifier.minimumInteractiveComponentSize(),
+                                    // MIKO <--
                                 )
                                 Text(
                                     text = stringResource(day.stringRes),

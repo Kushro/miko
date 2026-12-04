@@ -1,12 +1,14 @@
 package eu.kanade.presentation.category.components
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.selection.triStateToggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
@@ -15,6 +17,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TriStateCheckbox
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -25,6 +28,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.core.preference.asToggleableState
 import eu.kanade.presentation.category.visualName
@@ -299,20 +304,43 @@ fun ChangeCategoryDialog(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { onChange(checkbox) },
+                            // MIKO -->
+                            // One focus stop per option: the row owns the state and role, the box only draws it.
+                            .heightIn(min = 48.dp)
+                            .then(
+                                when (checkbox) {
+                                    is CheckboxState.TriState -> Modifier.triStateToggleable(
+                                        state = checkbox.asToggleableState(),
+                                        role = Role.Checkbox,
+                                        onClick = { onChange(checkbox) },
+                                    )
+                                    is CheckboxState.State -> Modifier.toggleable(
+                                        value = checkbox.isChecked,
+                                        role = Role.Checkbox,
+                                        onValueChange = { onChange(checkbox) },
+                                    )
+                                },
+                            ),
+                        // MIKO <--
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         when (checkbox) {
                             is CheckboxState.TriState -> {
                                 TriStateCheckbox(
                                     state = checkbox.asToggleableState(),
-                                    onClick = { onChange(checkbox) },
+                                    // MIKO -->
+                                    onClick = null,
+                                    modifier = Modifier.minimumInteractiveComponentSize(),
+                                    // MIKO <--
                                 )
                             }
                             is CheckboxState.State -> {
                                 Checkbox(
                                     checked = checkbox.isChecked,
-                                    onCheckedChange = { onChange(checkbox) },
+                                    // MIKO -->
+                                    onCheckedChange = null,
+                                    modifier = Modifier.minimumInteractiveComponentSize(),
+                                    // MIKO <--
                                 )
                             }
                         }

@@ -9,6 +9,7 @@ import androidx.compose.animation.graphics.vector.AnimatedImageVector
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
@@ -79,14 +80,20 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
@@ -284,7 +291,10 @@ fun MangaActionRow(
     val notSkipCompleted = MANGA_NON_COMPLETED !in restrictions || status != SManga.COMPLETED.toLong()
     val selectedInterval by remember(interval) { mutableIntStateOf(if (interval < 0) -interval else 0) }
     // KMK <--
-    val defaultActionButtonColor = MaterialTheme.colorScheme.onSurface.copy(alpha = DISABLED_ALPHA)
+    // MIKO --> "not set" is still enabled: onSurfaceVariant keeps 4.5:1. 0.38 alpha is only for disabled.
+    val defaultActionButtonColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val disabledActionButtonColor = MaterialTheme.colorScheme.onSurface.copy(alpha = DISABLED_ALPHA)
+    // MIKO <--
 
     // TODO: show something better when using custom interval
     val nextUpdateDays = remember(nextUpdate, selectedInterval, notSkipCompleted) {
@@ -304,87 +314,142 @@ fun MangaActionRow(
         }
     }
 
-    Row(modifier = modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp)) {
-        MangaActionButton(
-            title = if (favorite) {
-                stringResource(MR.strings.in_library)
-            } else {
-                stringResource(MR.strings.add_to_library)
-            },
-            icon = if (favorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
-            color = if (favorite) MaterialTheme.colorScheme.primary else defaultActionButtonColor,
-            onClick = onAddToLibraryClicked,
-            onLongClick = onEditCategory,
+    // MIKO --> labels are resolved first so the whole row can share one font size
+    val libraryTitle = if (favorite) {
+        stringResource(MR.strings.in_library)
+    } else {
+        // short visible label; the accessible name stays complete
+        stringResource(MR.strings.action_add)
+    }
+    val intervalTitle = when (nextUpdateDays) {
+        null -> stringResource(MR.strings.not_applicable)
+        0 -> stringResource(MR.strings.manga_interval_expected_update_soon)
+        // KMK -->
+        FetchInterval.MANUAL_DISABLE -> stringResource(MR.strings.disabled)
+        // KMK <--
+        else -> pluralStringResource(
+            MR.plurals.day,
+            count = nextUpdateDays,
+            nextUpdateDays,
         )
-        MangaActionButton(
-            title = when (nextUpdateDays) {
-                null -> stringResource(MR.strings.not_applicable)
-                0 -> stringResource(MR.strings.manga_interval_expected_update_soon)
-                // KMK -->
-                FetchInterval.MANUAL_DISABLE -> stringResource(MR.strings.disabled)
-                // KMK <--
-                else -> pluralStringResource(
-                    MR.plurals.day,
-                    count = nextUpdateDays,
-                    nextUpdateDays,
-                )
-            },
-            icon = Icons.Default.HourglassEmpty
-                // KMK -->
-                .takeIf { nextUpdateDays != FetchInterval.MANUAL_DISABLE }
-                ?: Icons.Default.HourglassDisabled,
-            // KMK <--
-            color = if (isUserIntervalMode ||
-                // KMK -->
-                nextUpdateDays?.let { it <= 1 } == true
-                // KMK <--
-            ) {
-                MaterialTheme.colorScheme.primary
-            } else {
-                defaultActionButtonColor
-            },
-            onClick = { onEditIntervalClicked?.invoke() },
-        )
-        MangaActionButton(
-            title = if (trackingCount == 0) {
-                stringResource(MR.strings.manga_tracking_tab)
-            } else {
-                pluralStringResource(MR.plurals.num_trackers, count = trackingCount, trackingCount)
-            },
-            icon = if (trackingCount == 0) Icons.Outlined.Sync else Icons.Outlined.Done,
-            color = if (trackingCount == 0) defaultActionButtonColor else MaterialTheme.colorScheme.primary,
-            onClick = onTrackingClicked,
-        )
-        if (onWebViewClicked != null) {
+    }
+    val trackingTitle = if (trackingCount == 0) {
+        stringResource(MR.strings.manga_tracking_tab)
+    } else {
+        pluralStringResource(MR.plurals.num_trackers, count = trackingCount, trackingCount)
+    }
+    val webTitle = stringResource(MKMR.strings.manga_action_web)
+    val commentsTitle = stringResource(MKMR.strings.comments)
+    val mergeTitle = stringResource(SYMR.strings.merge)
+    val rowTitles = listOfNotNull(
+        libraryTitle,
+        intervalTitle,
+        trackingTitle,
+        webTitle.takeIf { onWebViewClicked != null },
+        commentsTitle.takeIf { onCommentsClicked != null },
+        mergeTitle.takeIf { onMergeClicked != null },
+    )
+
+    BoxWithConstraints(modifier = modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp)) {
+        val labelFontSize = rememberActionRowFontSize(rowTitles, constraints)
+        Row(modifier = Modifier.fillMaxWidth()) {
+            // MIKO <--
             MangaActionButton(
-                title = stringResource(MR.strings.action_web_view),
-                icon = Icons.Outlined.Public,
-                color = MaterialTheme.colorScheme.primary, // KMK: defaultActionButtonColor
-                onClick = onWebViewClicked,
-                onLongClick = onWebViewLongClicked,
+                // MIKO -->
+                title = libraryTitle,
+                fontSize = labelFontSize,
+                // MIKO <--
+                icon = if (favorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                color = if (favorite) MaterialTheme.colorScheme.primary else defaultActionButtonColor,
+                onClick = onAddToLibraryClicked,
+                onLongClick = onEditCategory,
+                // MIKO -->
+                contentDescription = if (favorite) null else stringResource(MR.strings.add_to_library),
+                // MIKO <--
             )
+            MangaActionButton(
+                // MIKO -->
+                title = intervalTitle,
+                fontSize = labelFontSize,
+                // MIKO <--
+                icon = Icons.Default.HourglassEmpty
+                    // KMK -->
+                    .takeIf { nextUpdateDays != FetchInterval.MANUAL_DISABLE }
+                    ?: Icons.Default.HourglassDisabled,
+                // KMK <--
+                color = if (
+                    // MIKO -->
+                    onEditIntervalClicked == null
+                ) {
+                    disabledActionButtonColor
+                } else if (
+                    // MIKO <--
+                    isUserIntervalMode ||
+                    // KMK -->
+                    nextUpdateDays?.let { it <= 1 } == true
+                    // KMK <--
+                ) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    defaultActionButtonColor
+                },
+                onClick = { onEditIntervalClicked?.invoke() },
+                // MIKO --> without a callback (not in library) the button does nothing: say so
+                enabled = onEditIntervalClicked != null,
+                // MIKO <--
+            )
+            MangaActionButton(
+                // MIKO -->
+                title = trackingTitle,
+                fontSize = labelFontSize,
+                // MIKO <--
+                icon = if (trackingCount == 0) Icons.Outlined.Sync else Icons.Outlined.Done,
+                color = if (trackingCount == 0) defaultActionButtonColor else MaterialTheme.colorScheme.primary,
+                onClick = onTrackingClicked,
+            )
+            if (onWebViewClicked != null) {
+                MangaActionButton(
+                    // MIKO -->
+                    title = webTitle,
+                    fontSize = labelFontSize,
+                    // MIKO <--
+                    icon = Icons.Outlined.Public,
+                    color = MaterialTheme.colorScheme.primary, // KMK: defaultActionButtonColor
+                    onClick = onWebViewClicked,
+                    onLongClick = onWebViewLongClicked,
+                    // MIKO -->
+                    contentDescription = stringResource(MR.strings.action_open_in_web_view),
+                    // MIKO <--
+                )
+            }
+            // MIKO -->
+            if (onCommentsClicked != null) {
+                MangaActionButton(
+                    title = commentsTitle,
+                    fontSize = labelFontSize,
+                    icon = Icons.AutoMirrored.Outlined.Comment,
+                    color = MaterialTheme.colorScheme.primary,
+                    onClick = onCommentsClicked,
+                )
+            }
+            // MIKO <--
+            // SY -->
+            if (onMergeClicked != null) {
+                MangaActionButton(
+                    // MIKO -->
+                    title = mergeTitle,
+                    fontSize = labelFontSize,
+                    // MIKO <--
+                    icon = Icons.AutoMirrored.Outlined.CallMerge,
+                    color = MaterialTheme.colorScheme.primary, // KMK: defaultActionButtonColor
+                    onClick = onMergeClicked,
+                )
+            }
+            // SY <--
         }
         // MIKO -->
-        if (onCommentsClicked != null) {
-            MangaActionButton(
-                title = stringResource(MKMR.strings.comments),
-                icon = Icons.AutoMirrored.Outlined.Comment,
-                color = MaterialTheme.colorScheme.primary,
-                onClick = onCommentsClicked,
-            )
-        }
-        // MIKO <--
-        // SY -->
-        if (onMergeClicked != null) {
-            MangaActionButton(
-                title = stringResource(SYMR.strings.merge),
-                icon = Icons.AutoMirrored.Outlined.CallMerge,
-                color = MaterialTheme.colorScheme.primary, // KMK: defaultActionButtonColor
-                onClick = onMergeClicked,
-            )
-        }
-        // SY <--
     }
+    // MIKO <--
 }
 
 @Composable
@@ -1263,11 +1328,29 @@ private fun RowScope.MangaActionButton(
     color: Color,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
+    // MIKO -->
+    fontSize: TextUnit = ActionButtonFontSize,
+    contentDescription: String? = null,
+    enabled: Boolean = true,
+    // MIKO <--
 ) {
     TextButton(
         onClick = onClick,
-        modifier = Modifier.weight(1f),
+        modifier = Modifier.weight(1f)
+            // MIKO -->
+            .then(
+                if (contentDescription != null) {
+                    Modifier.semantics { this.contentDescription = contentDescription }
+                } else {
+                    Modifier
+                },
+            ),
+        // MIKO <--
         onLongClick = onLongClick,
+        // MIKO -->
+        enabled = enabled,
+        contentPadding = ActionButtonContentPadding,
+        // MIKO <--
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(
@@ -1277,12 +1360,81 @@ private fun RowScope.MangaActionButton(
                 modifier = Modifier.size(20.dp),
             )
             Spacer(Modifier.height(4.dp))
-            Text(
+            // MIKO -->
+            ActionButtonLabel(
                 text = title,
                 color = color,
-                fontSize = 12.sp,
-                textAlign = TextAlign.Center,
+                fontSize = fontSize,
+                hideFromSemantics = contentDescription != null,
             )
+            // MIKO <--
         }
     }
 }
+
+// MIKO -->
+private val ActionButtonHorizontalPadding = 4.dp
+private val ActionButtonContentPadding = PaddingValues(horizontal = ActionButtonHorizontalPadding, vertical = 8.dp)
+private val ActionButtonFontSize = 12.sp
+private val ActionButtonLineHeight = 16.sp
+
+/** Room left on each side of the longest word so glyph overhang is never clipped. */
+private val ActionButtonWordSafetyMargin = 3.dp
+
+/**
+ * One font size for every label of the action row: the largest size, up to [ActionButtonFontSize]
+ * (scaled by the user's font scale), at which the longest word of every label fits its button on
+ * one line. All buttons share the same weight, so they all get `rowWidth / titles.size`. Measured
+ * again only when the labels, the row width, the text style or the density change.
+ */
+@Composable
+private fun rememberActionRowFontSize(titles: List<String>, rowConstraints: Constraints): TextUnit {
+    val textMeasurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val baseStyle = MaterialTheme.typography.labelLarge.copy(fontSize = ActionButtonFontSize)
+    val rowWidthPx = rowConstraints.maxWidth
+    val hasBoundedWidth = rowConstraints.hasBoundedWidth
+    return remember(titles, rowWidthPx, hasBoundedWidth, baseStyle, density, textMeasurer) {
+        if (titles.isEmpty() || !hasBoundedWidth) return@remember ActionButtonFontSize
+        val reservedPx = with(density) {
+            ((ActionButtonHorizontalPadding + ActionButtonWordSafetyMargin) * 2).toPx()
+        }
+        val fitPx = rowWidthPx.toFloat() / titles.size - reservedPx
+        val longestWordPx = titles
+            .flatMap { it.split(' ') }
+            .maxOf { word -> textMeasurer.measure(word, baseStyle, softWrap = false, maxLines = 1).size.width }
+        when {
+            fitPx <= 0f || longestWordPx <= 0 -> ActionButtonFontSize
+            longestWordPx <= fitPx -> ActionButtonFontSize
+            else -> ActionButtonFontSize * (fitPx / longestWordPx)
+        }
+    }
+}
+
+/**
+ * Label of a [MangaActionButton]: at most two lines, at the row-wide [fontSize] computed by
+ * [rememberActionRowFontSize] so no word is broken. [minLines] = [maxLines] with a fixed line height
+ * keeps the row the same height whatever the label, so the header does not jump when it changes.
+ */
+@Composable
+private fun ActionButtonLabel(
+    text: String,
+    color: Color,
+    fontSize: TextUnit,
+    hideFromSemantics: Boolean,
+) {
+    Text(
+        text = text,
+        color = color,
+        fontSize = fontSize,
+        lineHeight = ActionButtonLineHeight,
+        textAlign = TextAlign.Center,
+        overflow = TextOverflow.Ellipsis,
+        minLines = 2,
+        maxLines = 2,
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(if (hideFromSemantics) Modifier.clearAndSetSemantics {} else Modifier),
+    )
+}
+// MIKO <--

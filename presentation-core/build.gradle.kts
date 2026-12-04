@@ -33,6 +33,9 @@ dependencies {
     // SY -->
     api(projects.i18nSy)
     // SY <--
+    // MIKO -->
+    api(projects.i18nMiko)
+    // MIKO <--
 
     // Compose
     implementation(compose.activity)

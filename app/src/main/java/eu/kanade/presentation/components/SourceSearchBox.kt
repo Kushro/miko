@@ -43,6 +43,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.miko.MKMR
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.clearFocusOnSoftKeyboardHide
@@ -182,14 +183,18 @@ fun SearchBoxLeadingIcon(
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "Close",
+                // MIKO -->
+                contentDescription = stringResource(MR.strings.action_close),
+                // MIKO <--
             )
         }
     } else {
         Icon(
             modifier = modifier,
             imageVector = Icons.Filled.Search,
-            contentDescription = "Search",
+            // MIKO --> decorative: the field next to it already says what it does
+            contentDescription = null,
+            // MIKO <--
         )
     }
 }
@@ -207,7 +212,9 @@ fun SearchBoxTrailingIcon(
         ) {
             Icon(
                 imageVector = Icons.Filled.Close,
-                contentDescription = "Clear",
+                // MIKO -->
+                contentDescription = stringResource(MKMR.strings.action_clear_search),
+                // MIKO <--
             )
         }
     }

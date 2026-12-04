@@ -38,6 +38,7 @@ import mihon.domain.extension.model.ExtensionStore
 import mihon.domain.extension.model.KOMIKKU_SIGNATURE
 import mihon.domain.extension.model.REPO_SIGNATURE
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.icons.CustomIcons
@@ -155,7 +156,9 @@ private fun ExtensionStoresListItem(
                         IconButton(onClick = onOpenDiscord) {
                             Icon(
                                 imageVector = CustomIcons.Discord,
-                                contentDescription = null,
+                                // MIKO -->
+                                contentDescription = stringResource(KMR.strings.connections_discord),
+                                // MIKO <--
                             )
                         }
                     }

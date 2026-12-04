@@ -51,6 +51,7 @@ import eu.kanade.presentation.components.UpIcon
 import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.presentation.util.Screen
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.miko.MKMR
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
@@ -129,7 +130,9 @@ class SettingsSearchScreen : Screen() {
                                 IconButton(onClick = { textFieldState.clearText() }) {
                                     Icon(
                                         imageVector = Icons.Outlined.Close,
-                                        contentDescription = null,
+                                        // MIKO -->
+                                        contentDescription = stringResource(MKMR.strings.action_clear_search),
+                                        // MIKO <--
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                 }

@@ -398,4 +398,20 @@
     <string name="migration_summary_read_chapters">Capítulos leídos</string>
     <string name="migration_summary_deleted_downloads_unknown">Se borrará cualquier capítulo descargado de %1$s.</string>
     <!-- MIKO <- -->
+    <!-- MIKO -> R0.2 accessibility: tri-state filter row state (label is read separately) -->
+    <string name="a11y_tristate_included">Incluido</string>
+    <string name="a11y_tristate_excluded">Excluido</string>
+    <!-- MIKO <- -->
+    <!-- MIKO -> R0.3 / R0.4 accessibility names and short action-row labels -->
+    <string name="action_clear_search">Borrar búsqueda</string>
+    <string name="action_clear_text">Borrar texto</string>
+    <string name="action_show_password">Mostrar contraseña</string>
+    <string name="action_hide_password">Ocultar contraseña</string>
+    <string name="notes_format_bold">Negrita</string>
+    <string name="notes_format_italic">Cursiva</string>
+    <string name="notes_format_underline">Subrayado</string>
+    <string name="notes_format_bulleted_list">Lista con viñetas</string>
+    <string name="notes_format_numbered_list">Lista numerada</string>
+    <string name="manga_action_web">Web</string>
+    <!-- MIKO <- -->
 </resources>

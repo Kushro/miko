@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -41,6 +43,10 @@ internal fun BasePreferenceWidget(
     subcomponent: @Composable (ColumnScope.() -> Unit)? = null,
     icon: @Composable (() -> Unit)? = null,
     onClick: (() -> Unit)? = null,
+    // MIKO -->
+    /** When non-null the row is a single Role.Switch focus stop exposing this on/off state. */
+    switchState: Boolean? = null,
+    // MIKO <--
     widget: @Composable (() -> Unit)? = null,
 ) {
     val highlighted = LocalPreferenceHighlighted.current
@@ -49,7 +55,22 @@ internal fun BasePreferenceWidget(
         modifier = modifier
             .highlightBackground(highlighted)
             .sizeIn(minHeight = minHeight)
-            .clickable(enabled = onClick != null, onClick = { onClick?.invoke() })
+            // MIKO -->
+            .then(
+                if (switchState != null) {
+                    Modifier.toggleable(
+                        value = switchState,
+                        enabled = onClick != null,
+                        role = Role.Switch,
+                        onValueChange = { onClick?.invoke() },
+                    )
+                } else {
+                    // MIKO <--
+                    Modifier.clickable(enabled = onClick != null, onClick = { onClick?.invoke() })
+                    // MIKO -->
+                },
+            )
+            // MIKO <--
             .fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
