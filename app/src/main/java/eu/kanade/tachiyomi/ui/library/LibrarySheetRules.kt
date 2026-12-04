@@ -8,16 +8,15 @@ import tachiyomi.domain.library.model.LibraryGroupType
  */
 object LibrarySheetRules {
 
-    /** Above this many categories the tab counts are on until the user decides (C1-21). */
-    const val ITEM_COUNT_DEFAULT_CATEGORIES = 5
-
     /**
-     * "Show the number of items": what the user chose when they ever touched it, otherwise on
-     * for collectors with more than [ITEM_COUNT_DEFAULT_CATEGORIES] categories. The stored value
+     * "Show the number of items": what the user chose when they ever touched it, otherwise on.
+     * Batch I (mockup 05, "Leyendo 21" with four categories): on whatever the number of
+     * categories ([categoryCount] is kept for the callers; it no longer decides). The stored value
      * is never rewritten; this only changes the answer for a preference that was never set.
      */
+    @Suppress("UNUSED_PARAMETER")
     fun effectiveShowItemCount(isSet: Boolean, stored: Boolean, categoryCount: Int): Boolean =
-        if (isSet) stored else categoryCount > ITEM_COUNT_DEFAULT_CATEGORIES
+        if (isSet) stored else true
 
     /** Which per-cover badges still tell covers apart on one page (C1-20). */
     data class BadgeVisibility(val source: Boolean, val language: Boolean)

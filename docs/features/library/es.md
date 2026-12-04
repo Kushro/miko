@@ -380,8 +380,8 @@ el aspecto heredado porque el parámetro vale null por defecto.
   / `tristate_off` como id de recurso (`triStateRowTag`, `testTagsAsResourceId`), que uiautomator
   imprime y TalkBack ignora. La fila del filtro de
   categorías también es un `SettingRow`.
-- **Recuentos.** "Mostrar el número de elementos" está activo por defecto con más de cinco
-  categorías, solo mientras la preferencia no se haya tocado nunca
+- **Recuentos.** "Mostrar el número de elementos" está activo por defecto, sea cual sea el número
+  de categorías (lote I, mockup 05), solo mientras la preferencia no se haya tocado nunca
   (`LibrarySheetRules.effectiveShowItemCount`, que usan la hoja y `LibraryScreenModel`). Un valor
   guardado no se reescribe nunca.
 - **Insignias.** En cada página de la biblioteca se quitan la insignia de fuente y la de tipo

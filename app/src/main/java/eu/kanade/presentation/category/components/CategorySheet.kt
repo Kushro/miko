@@ -18,6 +18,7 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -198,6 +199,8 @@ fun CategorySheet(
                 }
             }
             if (candidate != null && candidateName != null) {
+                // Batch I (mockup 04): a divider sets the choice apart from the categories
+                HorizontalDivider()
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()

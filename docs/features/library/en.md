@@ -348,8 +348,8 @@ inherited look because the parameter defaults to null.
   row also exposes `tristate_included` / `tristate_excluded` / `tristate_off` as its resource id
   (`triStateRowTag`, `testTagsAsResourceId`), which uiautomator prints and TalkBack ignores. The categories filter row is a
   `SettingRow` too.
-- **Item counts.** "Show the number of items" is on by default with more than five categories,
-  only while the preference was never set (`LibrarySheetRules.effectiveShowItemCount`, used by the
+- **Item counts.** "Show the number of items" is on by default, whatever the number of
+  categories (batch I, mockup 05), only while the preference was never set (`LibrarySheetRules.effectiveShowItemCount`, used by the
   sheet and by `LibraryScreenModel`). A stored value is never rewritten.
 - **Badges.** On each library page the source and kind badges are dropped when every cover comes
   from one source, and the language badge when they share one language

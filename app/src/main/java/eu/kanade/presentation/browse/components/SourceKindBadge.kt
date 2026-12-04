@@ -216,7 +216,7 @@ fun SourceFeatureIcons(
     val openLabel = stringResource(MKMR.strings.source_features_legend_open)
     Row(
         modifier = modifier
-            // Batch H: a 48 dp target that does not make the row taller (batch G grew rows 96 → 126 px)
+            // Batch H/I: a 48 dp target that does not make the row taller (batch G grew rows 96 → 126 px)
             .tallTouchTarget()
             .clickable(onClickLabel = openLabel, role = Role.Button) { legendOpen = true }
             .clearAndSetSemantics {
@@ -228,7 +228,8 @@ fun SourceFeatureIcons(
                 }
             },
         horizontalArrangement = Arrangement.spacedBy(2.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        // Batch I: the glyphs sit at the bottom of the 48 dp target, where the row shows them
+        verticalAlignment = Alignment.Bottom,
     ) {
         shown.forEach { feature ->
             Icon(
@@ -323,9 +324,9 @@ fun SourceFeatureLegendDialog(
 }
 
 /**
- * Batch H: lays the target out [TOUCH_TARGET] tall, centred on its content, but reports only the
- * content's height to the row, so the row keeps its height while the 48 dp band (overlapping the
- * row's own padding above and below) takes the tap. Compose does not clip pointer input to the
+ * Batch H/I: lays the target out [TOUCH_TARGET] tall, ending at its content's bottom, but reports
+ * only the content's height to the row, so the row keeps its height while the 48 dp band
+ * (overlapping the line and padding above) takes the tap. Compose does not clip pointer input to the
  * parent's bounds, so the overhang is touchable.
  */
 private fun Modifier.tallTouchTarget(): Modifier = layout { measurable, constraints ->
@@ -337,7 +338,9 @@ private fun Modifier.tallTouchTarget(): Modifier = layout { measurable, constrai
         constraints.copy(minHeight = target, maxHeight = maxOf(target, constraints.maxHeight)),
     )
     layout(tall.width, visibleHeight) {
-        tall.place(0, (visibleHeight - tall.height) / 2)
+        // Batch I: grown upwards only. Centred, half of the target hung below the source row and
+        // was cut there (69 px read in the dump); the line above (title, padding) has the room.
+        tall.place(0, visibleHeight - tall.height)
     }
 }
 
