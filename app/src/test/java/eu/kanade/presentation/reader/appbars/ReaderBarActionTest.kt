@@ -1,0 +1,62 @@
+package eu.kanade.presentation.reader.appbars
+
+import eu.kanade.tachiyomi.ui.reader.setting.ReaderBottomButton
+import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+
+/**
+ * MIKO — §2.5.2: the bottom bar labels its buttons only when five or fewer are drawn.
+ */
+class ReaderBarActionTest {
+
+    private fun count(
+        buttons: Set<ReaderBottomButton>,
+        mode: ReadingMode = ReadingMode.RIGHT_TO_LEFT,
+        hasWebView: Boolean = true,
+        dualPageSplit: Boolean = false,
+        doublePages: Boolean = false,
+    ) = readerBottomBarButtonCount(
+        enabledButtons = buttons.map { it.value }.toSet(),
+        hasWebView = hasWebView,
+        hasBrowser = true,
+        hasShare = true,
+        currentReadingMode = mode,
+        dualPageSplitEnabled = dualPageSplit,
+        doublePages = doublePages,
+    )
+
+    @Test
+    fun `enhancement and settings are always there`() {
+        assertEquals(2, count(emptySet()))
+    }
+
+    @Test
+    fun `the default buttons on a paged chapter`() {
+        val defaults = ReaderBottomButton.entries.filter { it.value in ReaderBottomButton.BUTTONS_DEFAULTS }.toSet()
+
+        // Chapters, WebView, crop (pages), page layout, enhancement, settings.
+        assertEquals(6, count(defaults))
+        // A local chapter has no WebView: five, so labels show.
+        assertEquals(5, count(defaults, hasWebView = false))
+    }
+
+    @Test
+    fun `the strip drops page layout and uses its own crop button`() {
+        val defaults = ReaderBottomButton.entries.filter { it.value in ReaderBottomButton.BUTTONS_DEFAULTS }.toSet()
+
+        // Chapters, WebView, enhancement, settings (the webtoon crop button is off by default).
+        assertEquals(4, count(defaults, mode = ReadingMode.WEBTOON))
+        // Continuous vertical has its crop button on by default.
+        assertEquals(5, count(defaults, mode = ReadingMode.CONTINUOUS_VERTICAL))
+    }
+
+    @Test
+    fun `split double pages hide the layout button and shifting adds one`() {
+        val buttons = setOf(ReaderBottomButton.PageLayout)
+
+        assertEquals(3, count(buttons))
+        assertEquals(2, count(buttons, dualPageSplit = true))
+        assertEquals(4, count(buttons, doublePages = true))
+    }
+}

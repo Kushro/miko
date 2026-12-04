@@ -16,6 +16,7 @@ import dev.icerock.moko.resources.StringResource
 import eu.kanade.domain.manga.model.readerOrientation
 import eu.kanade.presentation.components.AdaptiveSheet
 import eu.kanade.presentation.reader.components.ModeSelectionDialog
+import eu.kanade.presentation.reader.settings.effectiveOrientation
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderOrientation
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderSettingsScreenModel
@@ -34,10 +35,23 @@ fun OrientationSelectDialog(
 ) {
     val manga by screenModel.mangaFlow.collectAsState()
     val orientation = remember(manga) { ReaderOrientation.fromPreference(manga?.readerOrientation?.toInt()) }
+    // MIKO --> a series on "Default" still shows the rotation it uses as selected
+    val currentOrientation = remember(orientation) {
+        effectiveOrientation(
+            seriesOrientation = orientation,
+            defaultOrientation = ReaderOrientation.fromPreference(
+                screenModel.preferences.defaultOrientationType().get(),
+            ),
+        )
+    }
+    // MIKO <--
 
     AdaptiveSheet(onDismissRequest = onDismissRequest) {
         DialogContent(
             orientation = orientation,
+            // MIKO -->
+            currentOrientation = currentOrientation,
+            // MIKO <--
             onChangeOrientation = {
                 screenModel.onChangeOrientation(it)
                 onChange(it.stringRes)
@@ -50,17 +64,27 @@ fun OrientationSelectDialog(
 @Composable
 private fun DialogContent(
     orientation: ReaderOrientation,
+    // MIKO -->
+    currentOrientation: ReaderOrientation,
+    // MIKO <--
     onChangeOrientation: (ReaderOrientation) -> Unit,
 ) {
-    var selected by remember { mutableStateOf(orientation) }
+    // MIKO --> highlight the rotation in use, also when it comes from "Default"
+    var selected by remember { mutableStateOf(currentOrientation) }
+    // MIKO <--
 
     ModeSelectionDialog(
+        // MIKO --> the reset stays visible, disabled while the series already uses the default
         onUseDefault = {
             onChangeOrientation(
                 ReaderOrientation.DEFAULT,
             )
-        }.takeIf { orientation != ReaderOrientation.DEFAULT },
-        onApply = { onChangeOrientation(selected) },
+        },
+        useDefaultEnabled = orientation != ReaderOrientation.DEFAULT,
+        // MIKO <--
+        // MIKO --> a tap applies, as in the reader sheet (C2-28)
+        onApply = null,
+        // MIKO <--
     ) {
         SettingsIconGrid(MR.strings.rotation_type) {
             items(ReaderOrientationsWithoutDefault) { mode ->
@@ -68,6 +92,9 @@ private fun DialogContent(
                     checked = mode == selected,
                     onCheckedChange = {
                         selected = mode
+                        // MIKO -->
+                        onChangeOrientation(mode)
+                        // MIKO <--
                     },
                     modifier = Modifier.fillMaxWidth(),
                     imageVector = mode.icon,
@@ -86,11 +113,13 @@ private fun DialogContentPreview() {
             Column {
                 DialogContent(
                     orientation = ReaderOrientation.DEFAULT,
+                    currentOrientation = ReaderOrientation.FREE,
                     onChangeOrientation = {},
                 )
 
                 DialogContent(
                     orientation = ReaderOrientation.FREE,
+                    currentOrientation = ReaderOrientation.FREE,
                     onChangeOrientation = {},
                 )
             }

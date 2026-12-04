@@ -94,9 +94,9 @@ import eu.kanade.presentation.reader.ReadingModeSelectDialog
 import eu.kanade.presentation.reader.UpscaleIndicator
 import eu.kanade.presentation.reader.appbars.NavBarType
 import eu.kanade.presentation.reader.appbars.ReaderAppBars
+import eu.kanade.presentation.reader.settings.MikoReaderSheet
 import eu.kanade.presentation.reader.settings.READER_SETTINGS_UPSCALE_PROGRESS_TAB
 import eu.kanade.presentation.reader.settings.READER_SETTINGS_UPSCALING_TAB
-import eu.kanade.presentation.reader.settings.ReaderSettingsDialog
 import eu.kanade.presentation.theme.TachiyomiTheme
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.coil.TachiyomiImageDecoder
@@ -501,23 +501,17 @@ class ReaderActivity : BaseActivity() {
                     )
                 }
 
-                is ReaderViewModel.Dialog.Settings -> {
-                    ReaderSettingsDialog(
+                // MIKO --> R3.1: the quick sheet replaces ReaderSettingsDialog; the enhancement
+                // indicator's page number maps to the sheet's Enhance tab or the progress sheet
+                is ReaderViewModel.Dialog.Settings,
+                is ReaderViewModel.Dialog.UpscaleSettings,
+                -> {
+                    MikoReaderSheet(
                         onDismissRequest = onDismissRequest,
                         onShowMenus = { setMenuVisibility(true) },
                         onHideMenus = { setMenuVisibility(false) },
                         screenModel = settingsScreenModel,
-                    )
-                }
-
-                // MIKO --> the settings sheet opened on an image-enhancement tab
-                is ReaderViewModel.Dialog.UpscaleSettings -> {
-                    ReaderSettingsDialog(
-                        onDismissRequest = onDismissRequest,
-                        onShowMenus = { setMenuVisibility(true) },
-                        onHideMenus = { setMenuVisibility(false) },
-                        screenModel = settingsScreenModel,
-                        initialPage = (state.dialog as? ReaderViewModel.Dialog.UpscaleSettings)?.page ?: 0,
+                        legacyPage = (state.dialog as? ReaderViewModel.Dialog.UpscaleSettings)?.page,
                     )
                 }
                 // MIKO <--

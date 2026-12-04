@@ -118,6 +118,13 @@ Example: `DeepLinkScreen` + `DeepLinkScreenModel` in `app/src/main/java/eu/kanad
 - **Identity constants** live in one place: `core/common/src/main/kotlin/tachiyomi/core/common/Constants.kt` (`MIKO_APP_NAME`, `MIKO_GITHUB_OWNER`, `MIKO_GITHUB_REPO`, `URL_MIKO_*`). Keep repository identity changeable from this file rather than duplicating literals in application code.
 - Inherited Komikku code/DI: search `// KMK` (e.g. `KMKDomainModule`, `HideCategory`, library-update errors). Leave those blocks intact; add new behaviour in a `// MIKO` block next to them.
 - Prefs: `eu.kanade.domain.*.service.*Preferences` (e.g. `SourcePreferences.relatedMangas()`).
+- **Setting rows and reader options** (Miko): every Settings row and sheet row goes through
+  `SettingRow` (`presentation-core`, role + state + 48 dp in one place); the reader's options
+  are the quick sheet `MikoReaderSheet` (not `ReaderSettingsDialog`), and Settings › Reader is a
+  cover plus subpages built by `ReaderSettingsPartition` from the untouched
+  `SettingsReaderScreen`. Read `docs/features/reader/en.md` ("Quick sheet, settings pages and the
+  setting row") before touching `SettingsItems.kt`, `BasePreferenceWidget`, the reader sheet or
+  Settings › Reader.
 - **Navigation bar presets** (Miko): the bottom bar / rail is no longer the hardcoded `HomeScreen.TABS`. Order and visibility come from `UiPreferences.bottomNavPreset()` resolved by the pure `resolveNavTabs(...)` in `eu.kanade.domain.ui.model.NavPreset`; the SY switches `showNavUpdates` / `showNavHistory` only apply to the `CUSTOM` preset. Read `docs/features/navigation/en.md` before touching `HomeScreen`, `UpdatesTab`/`HistoryTab.isEnabled()` or `SettingsAppearanceScreen.getNavbarGroup()`.
 
 ### Names kept on purpose (do NOT "clean these up")

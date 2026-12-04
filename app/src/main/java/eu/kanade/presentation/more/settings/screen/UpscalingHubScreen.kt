@@ -48,6 +48,8 @@ import cafe.adriel.voyager.core.model.rememberScreenModel
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import eu.kanade.presentation.components.AppBar
+import eu.kanade.presentation.more.settings.screen.reader.ReaderSettingsPage
+import eu.kanade.presentation.more.settings.screen.reader.ReaderSettingsSubpageScreen
 import eu.kanade.presentation.reader.UPSCALE_PROGRESS_TAB_HISTORY
 import eu.kanade.presentation.reader.UpscaleProgressScreen
 import eu.kanade.presentation.reader.causeText
@@ -258,7 +260,7 @@ class UpscalingHubScreen : Screen() {
                         ValueRow(
                             title = stringResource(MKMR.strings.upscale_setup_preload, preload),
                             subtitle = stringResource(SYMR.strings.reader_preload_amount),
-                            onClick = { navigator.push(SettingsReaderScreen) },
+                            onClick = { navigator.push(ReaderSettingsSubpageScreen(ReaderSettingsPage.LOADING)) },
                         )
                         SettingsInfoText(MKMR.strings.upscaling_follows_page_preload)
                     }

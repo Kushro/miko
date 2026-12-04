@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -25,6 +24,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.ScrollbarLazyColumn
+import tachiyomi.presentation.core.components.SettingRowControl
+import tachiyomi.presentation.core.components.settingRowSemantics
 import tachiyomi.presentation.core.i18n.stringResource
 
 @Composable
@@ -90,10 +91,14 @@ private fun DialogRow(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .clip(MaterialTheme.shapes.small)
-            .selectable(
-                selected = isSelected,
+            // MIKO -->
+            // Radio role and selected state on the row, like every other SettingRow.
+            .settingRowSemantics(
+                control = SettingRowControl.Radio(selected = isSelected),
+                enabled = true,
                 onClick = { if (!isSelected) onSelected() },
             )
+            // MIKO <--
             .fillMaxWidth()
             .minimumInteractiveComponentSize(),
     ) {

@@ -27,8 +27,13 @@ import tachiyomi.presentation.core.i18n.stringResource
 
 @Composable
 fun ModeSelectionDialog(
-    onApply: () -> Unit,
+    // MIKO --> null: the choices apply on tap, so there is no "Apply" button (C2-28)
+    onApply: (() -> Unit)?,
+    // MIKO <--
     onUseDefault: (() -> Unit)? = null,
+    // MIKO --> false: the reset stays visible but disabled (the series already uses the default)
+    useDefaultEnabled: Boolean = true,
+    // MIKO <--
     content: @Composable () -> Unit,
 ) {
     Box(modifier = Modifier.padding(vertical = 16.dp)) {
@@ -41,27 +46,38 @@ fun ModeSelectionDialog(
                 ),
             ) {
                 onUseDefault?.let {
-                    OutlinedButton(onClick = it) {
+                    OutlinedButton(
+                        onClick = it,
+                        // MIKO -->
+                        enabled = useDefaultEnabled,
+                        // MIKO <--
+                    ) {
                         Text(text = stringResource(MR.strings.action_revert_to_default))
                     }
                 }
 
                 Spacer(modifier = Modifier.weight(1f))
 
-                FilledTonalButton(
-                    onClick = onApply,
-                ) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
-                        verticalAlignment = Alignment.CenterVertically,
+                // MIKO -->
+                if (onApply != null) {
+                    // MIKO <--
+                    FilledTonalButton(
+                        onClick = onApply,
                     ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Check,
-                            contentDescription = null,
-                        )
-                        Text(text = stringResource(MR.strings.action_apply))
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Check,
+                                contentDescription = null,
+                            )
+                            Text(text = stringResource(MR.strings.action_apply))
+                        }
                     }
+                    // MIKO -->
                 }
+                // MIKO <--
             }
         }
     }

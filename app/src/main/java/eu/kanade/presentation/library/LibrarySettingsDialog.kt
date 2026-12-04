@@ -62,6 +62,9 @@ import tachiyomi.i18n.sy.SYMR
 import tachiyomi.presentation.core.components.BaseSortItem
 import tachiyomi.presentation.core.components.CheckboxItem
 import tachiyomi.presentation.core.components.HeadingItem
+import tachiyomi.presentation.core.components.SettingRow
+import tachiyomi.presentation.core.components.SettingRowControl
+import tachiyomi.presentation.core.components.SettingRowDefaults
 import tachiyomi.presentation.core.components.SettingsChipRow
 import tachiyomi.presentation.core.components.SettingsItemsPaddings
 import tachiyomi.presentation.core.components.SliderItem
@@ -877,41 +880,32 @@ private fun TagsFilter(
         )
     }
 
-    Row(
-        modifier = Modifier
-            .clickable(
+    // The shared row: one TalkBack stop with the checkbox role and at least 48 dp. The hand-made row
+    // was 36 dp, and its stretched touch bounds covered the bottom of "Rated" above it.
+    SettingRow(
+        title = stringResource(MKMR.strings.filter_local_tags),
+        control = SettingRowControl.Checkbox(checked = filterTags && hasTags),
+        onClick = { screenModel.toggleTagsFilter(category) },
+        enabled = hasTags,
+        disabledReason = stringResource(MKMR.strings.filter_local_tags_empty),
+        style = SettingRowDefaults.sheetStyle(),
+        leading = {
+            Checkbox(
+                checked = filterTags && hasTags,
+                onCheckedChange = null,
                 enabled = hasTags,
-                onClick = { screenModel.toggleTagsFilter(category) },
             )
-            .fillMaxWidth()
-            .padding(horizontal = SettingsItemsPaddings.Horizontal),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(24.dp),
-    ) {
-        Checkbox(
-            checked = filterTags && hasTags,
-            onCheckedChange = null,
-            enabled = hasTags,
-        )
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = stringResource(MKMR.strings.filter_local_tags),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            if (!hasTags) {
-                Text(
-                    text = stringResource(MKMR.strings.filter_local_tags_empty),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+        },
+        trailing = if (hasTags) {
+            {
+                TextButton(onClick = { showTagsDialog = true }) {
+                    Text(stringResource(MR.strings.action_edit))
+                }
             }
-        }
-        if (hasTags) {
-            TextButton(onClick = { showTagsDialog = true }) {
-                Text(stringResource(MR.strings.action_edit))
-            }
-        }
-    }
+        } else {
+            null
+        },
+    )
 }
 
 /**

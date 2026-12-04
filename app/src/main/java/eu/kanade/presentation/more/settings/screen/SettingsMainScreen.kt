@@ -45,6 +45,7 @@ import dev.icerock.moko.resources.StringResource
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.more.settings.screen.about.AboutScreen
+import eu.kanade.presentation.more.settings.screen.reader.ReaderSettingsCoverScreen
 import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
 import eu.kanade.presentation.util.LocalBackPress
 import eu.kanade.presentation.util.Screen
@@ -203,7 +204,9 @@ object SettingsMainScreen : Screen() {
             titleRes = MR.strings.pref_category_reader,
             subtitleRes = MR.strings.pref_reader_summary,
             icon = Icons.AutoMirrored.Outlined.ChromeReaderMode,
-            screen = SettingsReaderScreen,
+            // MIKO --> R3.2: a cover with six subpages that wraps the inherited screen
+            screen = ReaderSettingsCoverScreen,
+            // MIKO <--
         ),
         // MIKO --> R2.6: "Image enhancement" moves up from Settings › Reader, with its state
         Item(

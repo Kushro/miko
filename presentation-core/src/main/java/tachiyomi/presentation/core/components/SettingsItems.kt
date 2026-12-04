@@ -1,11 +1,11 @@
 package tachiyomi.presentation.core.components
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.FlowRowScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -16,9 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.selection.triStateToggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
@@ -51,7 +48,7 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.state.ToggleableState
@@ -70,7 +67,6 @@ import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.theme.header
 import tachiyomi.presentation.core.util.collectAsState
-import tachiyomi.presentation.core.util.secondaryItemAlpha
 
 object SettingsItemsPaddings {
     val Horizontal = 24.dp
@@ -138,9 +134,8 @@ fun SortItem(label: String, sortDescending: Boolean?, onClick: () -> Unit) {
         icon = arrowIcon,
         onClick = onClick,
         // MIKO -->
-        selectionModifier = Modifier
-            .selectable(selected = sortDescending != null, role = Role.RadioButton, onClick = onClick)
-            .semantics { stateDescription = sortState },
+        control = SettingRowControl.Radio(selected = sortDescending != null),
+        stateDescription = sortState,
         // MIKO <--
     )
 }
@@ -151,7 +146,8 @@ fun BaseSortItem(
     icon: ImageVector?,
     onClick: () -> Unit,
     // MIKO -->
-    selectionModifier: Modifier = Modifier.clickable(onClick = onClick),
+    control: SettingRowControl = SettingRowControl.Action,
+    stateDescription: String? = null,
     // MIKO <--
 ) {
     BaseSettingsItem(
@@ -169,7 +165,8 @@ fun BaseSortItem(
         },
         onClick = onClick,
         // MIKO -->
-        selectionModifier = selectionModifier,
+        control = control,
+        stateDescription = stateDescription,
         // MIKO <--
     )
 }
@@ -196,11 +193,7 @@ fun CheckboxItem(label: String, checked: Boolean, onClick: () -> Unit) {
         },
         onClick = onClick,
         // MIKO -->
-        selectionModifier = Modifier.toggleable(
-            value = checked,
-            role = Role.Checkbox,
-            onValueChange = { onClick() },
-        ),
+        control = SettingRowControl.Checkbox(checked = checked),
         // MIKO <--
     )
 }
@@ -217,11 +210,7 @@ fun RadioItem(label: String, selected: Boolean, onClick: () -> Unit) {
         },
         onClick = onClick,
         // MIKO -->
-        selectionModifier = Modifier.selectable(
-            selected = selected,
-            role = Role.RadioButton,
-            onClick = onClick,
-        ),
+        control = SettingRowControl.Radio(selected = selected),
         // MIKO <--
     )
 }
@@ -268,46 +257,52 @@ fun BaseSliderItem(
     pillColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
 ) {
     val haptic = LocalHapticFeedback.current
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .then(modifier),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = titleStyle,
-                )
-                if (subtitle != null) {
-                    Text(
-                        text = subtitle,
-                        style = subtitleStyle,
-                        modifier = Modifier.secondaryItemAlpha(),
-                    )
-                }
-            }
+    // MIKO -->
+    // One focus stop: the slider, labelled with the title (and subtitle) and read with the value.
+    val sliderLabel = listOfNotNull(title, subtitle?.takeIf { it.isNotBlank() }).joinToString(", ")
+    SettingRow(
+        title = title,
+        modifier = modifier,
+        summary = subtitle,
+        control = SettingRowControl.Slider,
+        style = SettingRowDefaults.sheetStyle(slotSpacing = MaterialTheme.padding.small).copy(
+            rowPadding = PaddingValues(0.dp),
+            titleStyle = titleStyle,
+            summaryStyle = subtitleStyle,
+        ),
+        trailing = {
+            // MIKO <--
             Pill(
                 text = valueString,
                 style = MaterialTheme.typography.bodyMedium,
                 color = pillColor,
             )
-        }
-        Slider(
-            value = value,
-            onValueChange = f@{
-                if (it == value) return@f
-                onChange(it)
-                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-            },
-            valueRange = valueRange,
-            steps = steps,
-        )
-    }
+            // MIKO -->
+        },
+        bottom = {
+            // MIKO <--
+            Slider(
+                value = value,
+                onValueChange = f@{
+                    if (it == value) return@f
+                    onChange(it)
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                },
+                valueRange = valueRange,
+                steps = steps,
+                // MIKO -->
+                modifier = Modifier
+                    .heightIn(min = SettingRowDefaults.MinHeight)
+                    .semantics {
+                        contentDescription = sliderLabel
+                        stateDescription = valueString
+                    },
+                // MIKO <--
+            )
+            // MIKO -->
+        },
+    )
+    // MIKO <--
 }
 
 @Composable
@@ -400,67 +395,48 @@ fun TriStateItem(
         TriState.ENABLED_IS -> stringResource(MKMR.strings.a11y_tristate_included)
         TriState.ENABLED_NOT -> stringResource(MKMR.strings.a11y_tristate_excluded)
     }
-    // MIKO <--
-    Row(
-        modifier = Modifier
-            // MIKO -->
-            .triStateToggleable(
-                state = when (state) {
-                    TriState.DISABLED -> ToggleableState.Off
-                    TriState.ENABLED_IS -> ToggleableState.On
-                    TriState.ENABLED_NOT -> ToggleableState.Indeterminate
+    val stateAlpha = if (enabled && onClick != null) 1f else DISABLED_ALPHA
+    SettingRow(
+        title = label,
+        control = SettingRowControl.TriState(
+            state = when (state) {
+                TriState.DISABLED -> ToggleableState.Off
+                TriState.ENABLED_IS -> ToggleableState.On
+                TriState.ENABLED_NOT -> ToggleableState.Indeterminate
+            },
+        ),
+        enabled = enabled && onClick != null,
+        onClick = {
+            when (state) {
+                TriState.DISABLED -> onClick?.invoke(TriState.ENABLED_IS)
+                TriState.ENABLED_IS -> onClick?.invoke(TriState.ENABLED_NOT)
+                TriState.ENABLED_NOT -> onClick?.invoke(TriState.DISABLED)
+            }
+        },
+        stateDescription = stateText,
+        style = SettingRowDefaults.sheetStyle(slotSpacing = MaterialTheme.padding.large),
+        leading = {
+            // MIKO <--
+            Icon(
+                imageVector = when (state) {
+                    TriState.DISABLED -> Icons.Rounded.CheckBoxOutlineBlank
+                    TriState.ENABLED_IS -> Icons.Rounded.CheckBox
+                    TriState.ENABLED_NOT -> Icons.Rounded.DisabledByDefault
                 },
-                // MIKO <--
-                enabled = enabled && onClick != null,
-                // MIKO -->
-                role = Role.Checkbox,
-                // MIKO <--
-                onClick = {
-                    when (state) {
-                        TriState.DISABLED -> onClick?.invoke(TriState.ENABLED_IS)
-                        TriState.ENABLED_IS -> onClick?.invoke(TriState.ENABLED_NOT)
-                        TriState.ENABLED_NOT -> onClick?.invoke(TriState.DISABLED)
+                contentDescription = null,
+                tint = if (!enabled || state == TriState.DISABLED) {
+                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = stateAlpha)
+                } else {
+                    when (onClick) {
+                        null -> MaterialTheme.colorScheme.onSurface.copy(alpha = DISABLED_ALPHA)
+                        else -> MaterialTheme.colorScheme.primary
                     }
                 },
             )
             // MIKO -->
-            .semantics { stateDescription = stateText }
-            // MIKO <--
-            .fillMaxWidth()
-            // MIKO -->
-            .heightIn(min = SettingsItemsPaddings.MinRowHeight)
-            // MIKO <--
-            .padding(
-                horizontal = SettingsItemsPaddings.Horizontal,
-                vertical = SettingsItemsPaddings.Vertical,
-            ),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.large),
-    ) {
-        val stateAlpha = if (enabled && onClick != null) 1f else DISABLED_ALPHA
-
-        Icon(
-            imageVector = when (state) {
-                TriState.DISABLED -> Icons.Rounded.CheckBoxOutlineBlank
-                TriState.ENABLED_IS -> Icons.Rounded.CheckBox
-                TriState.ENABLED_NOT -> Icons.Rounded.DisabledByDefault
-            },
-            contentDescription = null,
-            tint = if (!enabled || state == TriState.DISABLED) {
-                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = stateAlpha)
-            } else {
-                when (onClick) {
-                    null -> MaterialTheme.colorScheme.onSurface.copy(alpha = DISABLED_ALPHA)
-                    else -> MaterialTheme.colorScheme.primary
-                }
-            },
-        )
-        Text(
-            text = label,
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = stateAlpha),
-            style = MaterialTheme.typography.bodyMedium,
-        )
-    }
+        },
+    )
+    // MIKO <--
 }
 
 @Composable
@@ -499,11 +475,7 @@ fun IconItem(
         },
         onClick = onClick,
         // MIKO -->
-        selectionModifier = Modifier.selectable(
-            selected = selected,
-            role = Role.RadioButton,
-            onClick = onClick,
-        ),
+        control = SettingRowControl.Radio(selected = selected),
         // MIKO <--
     )
 }
@@ -550,29 +522,19 @@ private fun BaseSettingsItem(
     widget: @Composable RowScope.() -> Unit,
     onClick: () -> Unit,
     // MIKO -->
-    selectionModifier: Modifier = Modifier.clickable(onClick = onClick),
+    control: SettingRowControl = SettingRowControl.Action,
+    stateDescription: String? = null,
     // MIKO <--
 ) {
-    Row(
-        modifier = Modifier
-            // MIKO -->
-            .then(selectionModifier)
-            // MIKO <--
-            .fillMaxWidth()
-            // MIKO -->
-            .heightIn(min = SettingsItemsPaddings.MinRowHeight)
-            // MIKO <--
-            .padding(
-                horizontal = SettingsItemsPaddings.Horizontal,
-                vertical = SettingsItemsPaddings.Vertical,
-            ),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(24.dp),
-    ) {
-        widget(this)
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyMedium,
-        )
-    }
+    // MIKO -->
+    // One row contract for every sheet row: semantics, 48 dp and layout come from SettingRow.
+    SettingRow(
+        title = label,
+        control = control,
+        onClick = onClick,
+        stateDescription = stateDescription,
+        style = SettingRowDefaults.sheetStyle(),
+        leading = { Row(verticalAlignment = Alignment.CenterVertically, content = widget) },
+    )
+    // MIKO <--
 }
