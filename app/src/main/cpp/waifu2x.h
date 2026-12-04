@@ -39,6 +39,13 @@ public:
   int tile_sleep_ms = 0; // Sleep between tiles for cooling (0 = full speed)
   bool is_snapdragon = false;
   bool disable_grayscale_check = false;
+  // MIKO --> tile content is rounded up to this many pixels (waifu2x cunet needs 2, or 4 for
+  // its noise-only model); see tile_geometry.h.
+  int tile_align = 1;
+  // Real-CUGAN 4x returns a residual: the result is the network output plus the input,
+  // upsampled nearest-neighbour (upstream realcugan-ncnn-vulkan does this in its 4x postproc).
+  bool add_nearest_input = false;
+  // MIKO <--
 
 private:
   ncnn::VulkanDevice *vkdev;

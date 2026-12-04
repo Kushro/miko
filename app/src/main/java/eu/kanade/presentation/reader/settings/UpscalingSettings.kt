@@ -187,16 +187,14 @@ private fun DenoiseLevelSetting(preferences: ReaderPreferences, model: Int) {
 
 @Composable
 private fun ScaleFactorSetting(preferences: ReaderPreferences, model: Int) {
-    val scales = when (model) {
-        // Nose and Waifu2x variants only support 2x.
-        UpscaleModels.REAL_CUGAN_NOSE, UpscaleModels.WAIFU2X, UpscaleModels.WAIFU2X_FAST -> emptyList()
-        UpscaleModels.REAL_CUGAN_PRO -> listOf(2, 3)
-        else -> listOf(2, 3, 4)
-    }
+    // MIKO --> one table for the chips and for what really runs: a scale stored for another
+    // model (4x, then Pro) shows the scale that will be used instead of no chip at all.
+    val scales = UpscaleModels.supportedScales(model)
 
     val realCuganScale by preferences.realCuganScale().collectAsState()
+    val effectiveScale = UpscaleModels.effectiveScale(model, realCuganScale)
     SettingsChipRow(MKMR.strings.reader_scale_factor) {
-        if (scales.isEmpty()) {
+        if (scales.size == 1) {
             FilterChip(
                 modifier = ChipTarget,
                 selected = true,
@@ -207,13 +205,14 @@ private fun ScaleFactorSetting(preferences: ReaderPreferences, model: Int) {
             scales.forEach { scale ->
                 FilterChip(
                     modifier = ChipTarget,
-                    selected = realCuganScale == scale,
+                    selected = effectiveScale == scale,
                     onClick = { preferences.realCuganScale().set(scale) },
                     label = { Text("${scale}x") },
                 )
             }
         }
     }
+    // MIKO <--
 }
 
 /**

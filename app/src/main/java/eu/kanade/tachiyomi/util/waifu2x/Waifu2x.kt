@@ -1,7 +1,11 @@
 package eu.kanade.tachiyomi.util.waifu2x
 
 import android.content.Context
+import android.content.pm.PackageInfo
 import android.graphics.Bitmap
+import android.os.Build
+import logcat.LogPriority
+import tachiyomi.core.common.util.system.logcat
 import java.io.File
 
 /**
@@ -70,7 +74,10 @@ object Waifu2x {
             input
         }
 
-        return nativeProcess(argbBitmap, id)
+        // MIKO --> the native side returns its input when it fails; that is not a result
+        val result = nativeProcess(argbBitmap, id)
+        return result.takeUnless { it === argbBitmap }
+        // MIKO <--
     }
 
     // Track current config to detect changes (excludes tileSleepMs since that doesn't require model reload)
@@ -300,7 +307,18 @@ object Waifu2x {
 
         processingId = id
         try {
-            return nativeProcessRealCugan(argbBitmap, id)
+            // MIKO --> On any failure (model error, NaN output, abort) the native side hands
+            // back the bitmap it was given. That used to be returned as the "enhanced" page, so
+            // callers cached the original as a result, or got a copy recycled just below.
+            val result = nativeProcessRealCugan(argbBitmap, id)
+            if (result == null || result === argbBitmap) {
+                logcat(LogPriority.ERROR) {
+                    "Waifu2x: on-device enhancement of image $id failed in native code (see Waifu2xNative/Waifu2xJNI)"
+                }
+                return null
+            }
+            return result
+            // MIKO <--
         } finally {
             processingId = -1
             if (argbBitmap !== input) {
@@ -445,22 +463,53 @@ object Waifu2x {
             val assetManager = context.assets
             val modelFiles = assetManager.list(assetPath) ?: return null
 
+            // MIKO --> A file that merely exists used to be kept forever, so a phone that once
+            // extracted the damaged weights (stripped by git, see .gitattributes) would keep
+            // them after an update that ships fixed ones. Extract again whenever the installed
+            // APK changes, and write through a temp file so a killed copy can't be kept.
+            val stampFile = File(cacheDir, MODEL_STAMP_FILE)
+            val apkStamp = installedApkStamp(context)
+            val upToDate = stampFile.exists() && stampFile.readText() == apkStamp
             for (filename in modelFiles) {
                 val outFile = File(cacheDir, filename)
-                if (!outFile.exists()) {
-                    assetManager.open("$assetPath/$filename").use { input ->
-                        outFile.outputStream().use { output ->
-                            input.copyTo(output)
-                        }
+                if (upToDate && outFile.exists()) continue
+                val tmpFile = File(cacheDir, "$filename.tmp")
+                assetManager.open("$assetPath/$filename").use { input ->
+                    tmpFile.outputStream().use { output ->
+                        input.copyTo(output)
                     }
                 }
+                if (!tmpFile.renameTo(outFile)) {
+                    tmpFile.delete()
+                    error("Could not move $filename into $cacheDir")
+                }
             }
+            if (!upToDate) stampFile.writeText(apkStamp)
+            // MIKO <--
 
             cacheDir.absolutePath
         } catch (e: Exception) {
+            // MIKO -->
+            logcat(LogPriority.ERROR, e) { "Waifu2x: could not extract on-device models from assets/$assetPath" }
+            // MIKO <--
             null
         }
     }
+
+    // MIKO -->
+    private const val MODEL_STAMP_FILE = ".extracted-from-apk"
+
+    /** Changes on every install or update of the APK, which is when the bundled models may. */
+    @Suppress("DEPRECATION")
+    private fun installedApkStamp(context: Context): String {
+        val info = context.packageManager.getPackageInfo(context.packageName, 0)
+        return "${info.longVersionCodeCompat()}:${info.lastUpdateTime}"
+    }
+
+    @Suppress("DEPRECATION")
+    private fun PackageInfo.longVersionCodeCompat(): Long =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) longVersionCode else versionCode.toLong()
+    // MIKO <--
 
     fun setUiBusy(busy: Boolean) {
         nativeSetUiBusy(busy)

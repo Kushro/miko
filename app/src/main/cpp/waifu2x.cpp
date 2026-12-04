@@ -1,5 +1,8 @@
 #include "waifu2x.h"
 #include "shaders.h"
+// MIKO -->
+#include "tile_geometry.h"
+// MIKO <--
 #include <algorithm>
 #include <android/log.h>
 #include <chrono>
@@ -198,12 +201,21 @@ int Waifu2x::process(const ncnn::Mat &inimage, void *out_pixels, int out_stride,
   const int TILE_SIZE_Y = tilesize;
 
   // Create padded input to handle borders easily
+  // MIKO --> the right/bottom border also covers rounding the last tile up to tile_align.
+  const int trailing = miko::trailing_border(prepadding, tile_align);
   ncnn::Mat padded_input;
-  ncnn::copy_make_border(rgb_normalized, padded_input, prepadding, prepadding,
-                         prepadding, prepadding, ncnn::BORDER_REPLICATE, 0.f,
+  ncnn::copy_make_border(rgb_normalized, padded_input, prepadding, trailing,
+                         prepadding, trailing, ncnn::BORDER_REPLICATE, 0.f,
                          net.opt);
+  // MIKO <--
 
   // NO huge model_out allocation needed anymore!
+
+  // MIKO --> input planes (0-1, B/G/R) for models whose output is a residual.
+  const float *residual_b = add_nearest_input ? (const float *)rgb_normalized.channel(0) : nullptr;
+  const float *residual_g = add_nearest_input ? (const float *)rgb_normalized.channel(1) : nullptr;
+  const float *residual_r = add_nearest_input ? (const float *)rgb_normalized.channel(2) : nullptr;
+  // MIKO <--
 
   const int xtiles = (w + TILE_SIZE_X - 1) / TILE_SIZE_X;
   const int ytiles = (h + TILE_SIZE_Y - 1) / TILE_SIZE_Y;
@@ -220,8 +232,10 @@ int Waifu2x::process(const ncnn::Mat &inimage, void *out_pixels, int out_stride,
       int w_tile = std::min(TILE_SIZE_X, w - x);
       int h_tile = std::min(TILE_SIZE_Y, h - y);
 
-      int in_tile_w = w_tile + 2 * prepadding;
-      int in_tile_h = h_tile + 2 * prepadding;
+      // MIKO -->
+      int in_tile_w = miko::tile_input_size(w_tile, prepadding, tile_align);
+      int in_tile_h = miko::tile_input_size(h_tile, prepadding, tile_align);
+      // MIKO <--
 
       // Extract tile from padded_input
       ncnn::Mat in_tile(in_tile_w, in_tile_h, 3);
@@ -250,21 +264,49 @@ int Waifu2x::process(const ncnn::Mat &inimage, void *out_pixels, int out_stride,
                    out_tile);
       }
 
+      // MIKO --> A failed tile used to be skipped, leaving a transparent hole in a result
+      // that was still reported as a success. Fail the whole image instead.
       if (out_tile.empty() || out_tile.c < 3) {
         LOGE("Inference tile failed or invalid channels (c=%d) at %d,%d",
              out_tile.c, xi, yi);
-        continue;
+        return -1;
       }
 
-      // Debug logging for first tile to diagnose x3/x4 issues
+      // Either shape is valid (see tile_geometry.h): padding cropped, or kept and scaled.
       if (xi == 0 && yi == 0) {
-        int expected_w = (std::min(TILE_SIZE_X, w) + 2 * prepadding) * scale;
-        int expected_h = (std::min(TILE_SIZE_Y, h) + 2 * prepadding) * scale;
-        LOGD("Tile debug: scale=%d, prepadding=%d", scale, prepadding);
-        LOGD("  in_tile: %dx%dx%d", in_tile.w, in_tile.h, in_tile.c);
-        LOGD("  out_tile: %dx%dx%d (expected ~%dx%d)", out_tile.w, out_tile.h,
-             out_tile.c, expected_w, expected_h);
+        LOGD("Tile: scale=%d prepadding=%d align=%d in=%dx%d out=%dx%dx%d "
+             "(content-only %dx%d or padded %dx%d)",
+             scale, prepadding, tile_align, in_tile.w, in_tile.h, out_tile.w,
+             out_tile.h, out_tile.c, w_tile * scale, h_tile * scale,
+             in_tile_w * scale, in_tile_h * scale);
       }
+
+      int src_offset_x = 0;
+      int src_offset_y = 0;
+      if (!miko::tile_source_offset(out_tile.w, in_tile_w, w_tile, prepadding,
+                                    scale, src_offset_x) ||
+          !miko::tile_source_offset(out_tile.h, in_tile_h, h_tile, prepadding,
+                                    scale, src_offset_y)) {
+        LOGE("Model output %dx%d is smaller than the tile content %dx%d at "
+             "scale %d (tile %d,%d): model and tile settings do not match",
+             out_tile.w, out_tile.h, w_tile * scale, h_tile * scale, scale, xi,
+             yi);
+        return -1;
+      }
+
+      // NaN/Inf output (a corrupt model file, or a GPU fault) would pass the clamp below as
+      // solid white, because std::min(255.f, NaN) returns 255. That is how the stripped
+      // .bin models produced blank covers; refuse the image instead.
+      for (int c = 0; c < 3; c++) {
+        if (!miko::all_finite(out_tile.channel(c),
+                              (size_t)out_tile.w * out_tile.h)) {
+          LOGE("Model output has NaN/Inf at tile %d,%d (channel %d): model file "
+               "damaged or GPU fault; image rejected",
+               xi, yi, c);
+          return -1;
+        }
+      }
+      // MIKO <--
 
       // Update progress IMMEDIATELY after GPU inference to show activity
       if (progress_ptr) {
@@ -290,33 +332,8 @@ int Waifu2x::process(const ncnn::Mat &inimage, void *out_pixels, int out_stride,
             int out_y = y * scale;
             int out_w_tile = w_tile * scale;
             int out_h_tile = h_tile * scale;
-            int out_pad = prepadding * scale;
-
-            // Calculate source offset based on actual model output
-            // Models typically output: input_tile * scale (without additional
-            // padding) For full tiles, this equals (tilesize + 2*prepadding) *
-            // scale For edge tiles, the output may be smaller
-            int expected_out_w = in_tile_w * scale;
-            int expected_out_h = in_tile_h * scale;
-
-            int src_offset_x, src_offset_y;
-
-            if (out_tile_captured.w >= expected_out_w &&
-                out_tile_captured.h >= expected_out_h) {
-              // Model output includes padding - use standard offset
-              src_offset_x = out_pad;
-              src_offset_y = out_pad;
-            } else if (out_tile_captured.w >= out_w_tile &&
-                       out_tile_captured.h >= out_h_tile) {
-              // Model output is content-only (stripped padding) - calculate
-              // center offset
-              src_offset_x = (out_tile_captured.w - out_w_tile) / 2;
-              src_offset_y = (out_tile_captured.h - out_h_tile) / 2;
-            } else {
-              // Output smaller than content - use from beginning (edge case)
-              src_offset_x = 0;
-              src_offset_y = 0;
-            }
+            // MIKO --> src_offset_x/y come from miko::tile_source_offset above.
+            // MIKO <--
 
             const float *tile_b = out_tile_captured.channel(0);
             const float *tile_g = out_tile_captured.channel(1);
@@ -355,9 +372,20 @@ int Waifu2x::process(const ncnn::Mat &inimage, void *out_pixels, int out_stride,
 
 #pragma omp parallel for num_threads(2) if (copy_w > 512)
               for (int j = 0; j < copy_w; j++) {
-                float r = ptr_r[j] * 255.0f;
-                float g = ptr_g[j] * 255.0f;
-                float b = ptr_b[j] * 255.0f;
+                // MIKO --> Real-CUGAN 4x: add the input pixel this output pixel comes from.
+                float rv = ptr_r[j];
+                float gv = ptr_g[j];
+                float bv = ptr_b[j];
+                if (residual_r) {
+                  int in_idx = (dst_y / scale) * w + (out_x + j) / scale;
+                  rv += residual_r[in_idx];
+                  gv += residual_g[in_idx];
+                  bv += residual_b[in_idx];
+                }
+                float r = rv * 255.0f;
+                float g = gv * 255.0f;
+                float b = bv * 255.0f;
+                // MIKO <--
 
                 if (is_grayscale) {
                   float gray = (r + g + b) * 0.333333f;

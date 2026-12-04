@@ -205,6 +205,49 @@ transparente. Codificado a JPEG, salía blanco entero. Ahora el alfa se limita c
 estaba desde el primer commit y lo comparten todas las rutas locales (páginas del lector,
 descargas, portadas).
 
+**Resultado local en blanco: archivos de modelo dañados (corregido tras la prueba final).** El
+arreglo del alfa era necesario pero no bastaba: git había dañado todos los pesos NCNN incluidos
+(`app/src/main/assets/*/*.bin`). `.gitattributes` dice `* text eol=lf`, así que el commit inicial
+convirtió cada par de bytes CRLF dentro de los pesos en LF (cada archivo perdió de 1 a 8 bytes y
+ya no quedaba ni un CRLF). Las redes dañadas cargan sin error y devuelven NaN en cada píxel, y
+`std::min(255.f, NaN)` vale 255, así que el recorte nativo lo convertía en blanco entero. Desde el
+primer commit, la mejora local nunca produjo una imagen real con ningún modelo.
+
+- Los pesos se restauraron desde las versiones oficiales (nihui/realcugan-ncnn-vulkan 20220728,
+  nihui/waifu2x-ncnn-vulkan 20250915, xinntao/Real-ESRGAN v0.2.5.0); cada archivo dañado es igual
+  al oficial tras aplicar CRLF → LF. `*.bin` y `*.db` ahora son `binary` en `.gitattributes`, y
+  `LocalModelAssetsTest` fija el SHA-256 de cada peso incluido.
+  `realesrgan-models/v3-general/x4.bin` no tiene origen conocido ni quien lo use; queda igual.
+- `Waifu2x.extractModelsToCache` conservaba cualquier archivo ya extraído, así que un teléfono
+  seguía con las copias dañadas tras actualizar. Ahora vuelve a extraer cuando cambia el APK
+  instalado (marca `.extracted-from-apk`: versionCode + `lastUpdateTime`) y escribe por un
+  archivo temporal.
+- El paso nativo rechaza la imagen si un tile trae NaN/Inf, si un tile falla o si la salida es
+  menor que el contenido del tile, en vez de escribir blanco o dejar un hueco transparente.
+  `Waifu2x.processBitmapHelper` trata «el nativo devolvió su entrada» como fallo (antes se
+  guardaba en caché como página mejorada).
+- La geometría de tiles está en `cpp/tile_geometry.h` y se prueba en el host con
+  `app/src/test/cpp/tile_geometry_test.cpp` (Gradle no lo ejecuta; el comando está en el
+  archivo). Medido con los modelos oficiales: Real-CUGAN SE/Pro/Nose y waifu2x upconv7 devuelven
+  contenido × escala (relleno ya recortado, desplazamiento 0); Real-ESRGAN devuelve el tile con
+  relleno × escala (desplazamiento relleno × escala); waifu2x cunet necesita contenido par para 2x
+  (los tiles impares del borde perdían 2 px) y múltiplo de 4 con borde de 28 px para su modelo
+  solo de ruido. Real-CUGAN y Nose devuelven el tamaño correcto con cualquier tile, pero píxeles
+  basura si el contenido no es múltiplo de 2 (2x, 4x) o de 4 (3x), lo que afectaba la columna del
+  borde de casi todas las imágenes (una portada de 883 px deja 115 px). Ahora esos tiles se
+  redondean (`tile_align`). Real-CUGAN 4x devuelve un residuo y salía oscuro y ruidoso; ahora se
+  le suma la entrada ampliada por vecino más cercano (`add_nearest_input`), como hace
+  realcugan-ncnn-vulkan.
+- `UpscaleModels.effectiveScale` es la única regla de la escala con que corre un modelo. La
+  preferencia de escala es compartida: un 4 guardado para Real-CUGAN hacía que Waifu2x cargara su
+  red 2x en un búfer 4x y que Pro buscara un archivo `up4x` que no existe.
+- Lector, modo local: una página ya mayor que **Tamaño final** (1600 × 1600 por defecto) no se
+  mejora (`LocalUpscaleSizing`, con tests). Eso omite todas las páginas de tira larga, que es el
+  «0 de 16» de la prueba final; el decodificador ahora registra la omisión con los tamaños, y
+  también un modelo que no carga o un fallo nativo, en vez de callar. La ruta de descargas no
+  aplica esta regla (mejora y limita la salida); queda abierto si el recuadro debe aplicarse a
+  las tiras.
+
 Cancelar una operación remota detiene la corrutina. Una llamada nativa bloqueante
 termina antes de reciclar el resultado cancelado. El motor nativo tiene un único
 modelo/mutex; cambiarlo durante una mejora del lector puede interrumpir la mejora de
