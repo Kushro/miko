@@ -12,11 +12,11 @@ import androidx.compose.ui.Modifier
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.Navigator
 import cafe.adriel.voyager.navigator.currentOrThrow
-import eu.kanade.presentation.more.settings.screen.SettingsAppearanceScreen
-import eu.kanade.presentation.more.settings.screen.SettingsDataScreen
 import eu.kanade.presentation.more.settings.screen.SettingsMainScreen
-import eu.kanade.presentation.more.settings.screen.SettingsTrackingScreen
 import eu.kanade.presentation.more.settings.screen.about.AboutScreen
+import eu.kanade.presentation.more.settings.screen.tree.SettingsAppearanceTreeScreen
+import eu.kanade.presentation.more.settings.screen.tree.SettingsDataTreeScreen
+import eu.kanade.presentation.more.settings.screen.tree.SettingsTrackingTreeScreen
 import eu.kanade.presentation.util.DefaultNavigatorScreenTransition
 import eu.kanade.presentation.util.LocalBackPress
 import eu.kanade.presentation.util.Screen
@@ -36,8 +36,10 @@ class SettingsScreen(
             Navigator(
                 screen = when (destination) {
                     Destination.About.id -> AboutScreen()
-                    Destination.DataAndStorage.id -> SettingsDataScreen
-                    Destination.Tracking.id -> SettingsTrackingScreen
+                    // MIKO --> R3.3: deep links open the pages of the new tree
+                    Destination.DataAndStorage.id -> SettingsDataTreeScreen
+                    Destination.Tracking.id -> SettingsTrackingTreeScreen
+                    // MIKO <--
                     else -> SettingsMainScreen
                 },
                 content = {
@@ -57,9 +59,11 @@ class SettingsScreen(
             Navigator(
                 screen = when (destination) {
                     Destination.About.id -> AboutScreen()
-                    Destination.DataAndStorage.id -> SettingsDataScreen
-                    Destination.Tracking.id -> SettingsTrackingScreen
-                    else -> SettingsAppearanceScreen
+                    // MIKO --> R3.3: deep links and the first right pane are pages of the new tree
+                    Destination.DataAndStorage.id -> SettingsDataTreeScreen
+                    Destination.Tracking.id -> SettingsTrackingTreeScreen
+                    else -> SettingsAppearanceTreeScreen
+                    // MIKO <--
                 },
             ) {
                 val insets = WindowInsets.systemBars.only(WindowInsetsSides.Horizontal)

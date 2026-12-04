@@ -8,7 +8,7 @@ local categories to match the website.
 
 ## Configure the mapping
 
-1. Log in to ExHentai and open **Settings → E-Hentai → Favorites sync → Favorite category mapping**.
+1. Log in to ExHentai and open **Settings → Explore and sources → Sources with an account → E-Hentai → Favorites sync → Favorite category mapping**.
 2. Refresh remote slot names/counts.
 3. Assign a local category to each desired slot and enable it. **Map by order** supplies
    an editable initial mapping, not a permanent positional rule.

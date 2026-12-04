@@ -923,4 +923,27 @@
     <string name="reader_pref_zoom_double">Zoom doble</string>
     <string name="reader_pref_webtoon_smart_scale">Ajuste inteligente en pantallas anchas</string>
     <string name="reader_pref_webtoon_smart_scale_gaps">Aplicar también el ajuste inteligente a la tira vertical discontinua</string>
+    <!-- R3.3: Settings tree, 11 root entries -->
+    <string name="settings_root_browse">Explorar y fuentes</string>
+    <string name="settings_root_browse_summary">Fuentes, extensiones, sugerencias y contenido +18</string>
+    <string name="settings_root_tracking">Seguimiento y servicios</string>
+    <string name="settings_root_tracking_summary">Rastreadores y Discord</string>
+    <string name="settings_root_data">Datos y copias</string>
+    <string name="settings_root_data_summary">Copia de seguridad, restauración, sincronización y espacio usado</string>
+    <string name="settings_root_downloads_summary">Ubicación, descargas automáticas, horario y cuota</string>
+    <string name="settings_browse_sources">Fuentes y extensiones</string>
+    <string name="settings_browse_sources_summary">Grupos de fuentes, catálogo y repositorios de extensiones</string>
+    <string name="settings_browse_enhancements">Mejoras de fuentes</string>
+    <string name="settings_browse_enhancements_summary">Extras para fuentes concretas, como los comentarios de capítulo</string>
+    <string name="settings_browse_suggestions">Sugerencias</string>
+    <string name="settings_browse_suggestions_summary">Sistema de sugerencias y títulos relacionados</string>
+    <string name="settings_browse_adult">Contenido +18</string>
+    <string name="settings_browse_adult_summary">Fuentes para adultos y funciones de E-Hentai</string>
+    <string name="settings_browse_accounts">Fuentes con cuenta</string>
+    <string name="settings_group_extensions_catalog">Extensiones y catálogo</string>
+    <string name="settings_search_enhancement_keywords">upscaling, upscaler, waifu2x, Real-ESRGAN</string>
+    <string name="settings_search_theme_keywords">tema, modo oscuro, colores</string>
+    <string name="tracker_connected_as">Conectado como %1$s</string>
+    <string name="tracker_connected">Conectado</string>
+    <string name="tracker_not_connected">Sin conectar</string>
 </resources>

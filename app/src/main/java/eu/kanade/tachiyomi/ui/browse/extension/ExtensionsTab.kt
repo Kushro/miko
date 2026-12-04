@@ -21,8 +21,9 @@ import cafe.adriel.voyager.navigator.currentOrThrow
 import eu.kanade.presentation.browse.ExtensionScreen
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.TabContent
-import eu.kanade.presentation.more.settings.screen.SettingsKeiyoushiScreen
 import eu.kanade.presentation.more.settings.screen.browse.ExtensionStoresScreen
+import eu.kanade.presentation.more.settings.screen.tree.SettingsBrowseSubpageScreen
+import eu.kanade.presentation.more.settings.screen.tree.SettingsPage
 import eu.kanade.tachiyomi.extension.model.Extension
 import eu.kanade.tachiyomi.ui.browse.extension.details.ExtensionDetailsScreen
 import eu.kanade.tachiyomi.ui.webview.WebViewScreen
@@ -60,12 +61,12 @@ fun extensionsTab(
                 onClick = extensionsScreenModel::findAvailableExtensions,
             ),
             // KMK <--
-            // MIKO --> shortcut to Settings → Keiyoushi (source enhancements); Actions render in
+            // MIKO --> shortcut to Settings › Explore and sources › Source enhancements; Actions render in
             // list order among themselves, so this icon sits right after the NSFW toggle.
             AppBar.Action(
                 title = stringResource(MKMR.strings.enhancements_shortcut),
                 icon = Icons.Outlined.AutoAwesome,
-                onClick = { navigator.push(SettingsKeiyoushiScreen) },
+                onClick = { navigator.push(SettingsBrowseSubpageScreen(SettingsPage.BROWSE_ENHANCEMENTS)) },
             ),
             // MIKO <--
             AppBar.OverflowAction(

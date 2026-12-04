@@ -7,7 +7,7 @@ features depend on each website; a listed source does not guarantee that its sit
 
 ## Choose and organize sources
 
-1. In **Settings → Browse**, choose extensions, built-in parsers or both.
+1. In **Settings → Explore and sources → Sources and extensions**, choose extensions, built-in parsers or both.
 2. Open the Sources tab. Use its display settings to group, sort or switch between list and grid.
 3. Long-press a source to configure it, assign categories or open its information dialog.
 4. Use the preset menu to activate a named source category. Clear the preset to restore all sources.
@@ -37,7 +37,7 @@ count; tap its header to unfold it. The app remembers which groups you fold.
 Built-in parsers marked 18+ are hidden from the Sources tab, global search, the
 feed's add-source dialog, the migration source picker and the sources filter. A source
 you pinned, added to a preset or saved as a migration target stays visible. To show
-the rest, turn on **Settings → Browse → Show built-in adult sources**. The Sources
+the rest, turn on **Settings → Explore and sources → Adult content → Show built-in adult sources**. The Sources
 tab's 18+ button (NSFW only) also shows them while it is on. Turning off **Show in
 sources and extensions lists** hides them too. Adult extensions are not affected by
 the new switch: you installed them yourself.
@@ -51,7 +51,7 @@ language). Updates do not change these switches.
 In a source catalog, its feed and global search, long-press a title to start a selection; a
 second long-press takes the range, and the bottom bar offers "Add to ‹Reading›", "Category…"
 and, for saved titles, "Remove from library" (see the library feature page). **Settings →
-Browse → Long-press in catalogs** switches it back to **Quick add**, which adds or removes the
+Explore and sources → Sources and extensions → Long-press in catalogs** switches it back to **Quick add**, which adds or removes the
 title at once with the Undo snackbar; a "Select" entry in the toolbar menu then starts a
 selection (with "Select" the toolbar has no selection icon at all). Fresh installs start on **Select**. An upgrade keeps **Quick add** when the setting was
 never chosen (`CatalogLongPressLegacyDefaultMigration`, version 4, key `pref_catalog_long_press`).
@@ -77,7 +77,8 @@ sources and bundled parsers before installed extensions.
 
 ## Site enhancements and extension trust
 
-**Settings → Keiyoushi** and **Embedded providers** expose per-site switches, enabled
+**Settings → Explore and sources → Source enhancements** (Keiyoushi and embedded providers on
+one page) exposes per-site switches, enabled
 by default. Asura Scans provides site ratings and series/chapter comments. Comix
 provides comments with cursor pagination, reply flattening and HTML conversion.
 Use the Comments action in manga details or the reader's chat button when available.

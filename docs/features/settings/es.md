@@ -1,0 +1,99 @@
+# Ajustes
+
+[English](./en.md) · **Español** · [Documentación](../../README.es.md)
+
+Ajustes tiene once entradas. Cada una reúne todo lo de un tema, así que no tienes que adivinar si
+algo está en "Avanzado", "Explorar" o "Conexiones".
+
+| Entrada | Qué encuentras |
+|---|---|
+| **Apariencia** | Tema, colores, idioma, formato de fecha, barra de navegación |
+| **Biblioteca** | Categorías, agrupación, actualizaciones |
+| **Lector** | Una portada con "Modo de lectura predeterminado" y seis páginas (ver [Lectura](../reader/es.md)) |
+| **Mejora de imagen** | Modo, servidor, opciones en el dispositivo, caché y diagnóstico, con el estado actual en la fila |
+| **Descargas** | Ubicación, reglas de wifi y carga, horario, límite de velocidad, cuota, borrado y descargas automáticas |
+| **Explorar y fuentes** | Cinco páginas: **Fuentes y extensiones**, **Mejoras de fuentes**, **Sugerencias**, **Contenido +18** y, si E-Hentai o MangaDex están activos, **Fuentes con cuenta** |
+| **Seguimiento y servicios** | Opciones de seguimiento, cuentas de rastreadores (cada fila dice "Conectado como …" o "Sin conectar") y Discord |
+| **Datos y copias** | Crear y restaurar copias de seguridad, copias automáticas, espacio usado, exportar, sincronizar |
+| **Seguridad** | Bloqueo de la app y opciones de privacidad |
+| **Avanzado** | Registros, red, mantenimiento de caché e índices, ahorro de datos y, al final, la "Zona de riesgo" |
+| **Acerca de** | Versión, actualizaciones, licencias |
+
+De dónde viene cada cosa:
+
+| Antes | Ahora |
+|---|---|
+| Datos y almacenamiento › Ubicación | Descargas (primera fila) |
+| Conexiones (Discord) | Seguimiento y servicios |
+| Keiyoushi, Proveedores embebidos | Explorar y fuentes › Mejoras de fuentes |
+| Avanzado › Sistema de sugerencias; Explorar › títulos relacionados; Apariencia › "Recomendaciones en el menú" | Explorar y fuentes › Sugerencias |
+| Explorar › Contenido para adultos; Avanzado › Herramientas de desarrollador › "Activar funciones de E-Hentai" | Explorar y fuentes › Contenido +18 |
+| E-Hentai y MangaDex en la raíz | Explorar y fuentes › Fuentes con cuenta |
+
+No se ha renombrado ni restablecido ningún ajuste: cada interruptor conserva su valor y su clave.
+
+En la pestaña Más, **Ajustes** es el primer enlace bajo los dos interruptores y el encabezado es
+más bajo, así que se ve sin desplazar. "Datos y almacenamiento" y "Acerca de" se abren desde Ajustes.
+
+## Buscar en los ajustes
+
+Toca la lupa en Ajustes y escribe parte de una palabra.
+
+- Dan igual los acentos y las mayúsculas: "categorias" encuentra "Categorías".
+- La palabra tiene que empezar por lo que escribes: "tema" encuentra "Tema" y no "Sistema".
+- Las pantallas y las secciones también son resultados: "descargas" pone primero la pantalla
+  Descargas y "tema" encuentra la sección del selector de tema.
+- Una opción del lector abre su página (por ejemplo "Paginado") y hace parpadear la fila; un
+  control de la mejora de imagen abre "Mejora de imagen" en su sección.
+- Atrás vuelve a los resultados con tu búsqueda intacta.
+
+## Referencia técnica y limitaciones
+
+- **Envolver, no mover.** Ninguna pantalla heredada se ha editado para el árbol. La tabla está en
+  `screen/tree/SettingsTree.kt` (pura, con pruebas): `homeOf` da a cada antigua entrada raíz
+  (`LegacySettingsEntry`) un solo hogar (`SettingsPage` + `Placement`: pantalla propia, fusionada o
+  enlazada), `movedRows` lleva las pocas filas que cambian de sitio a su página por la clave
+  guardada de la preferencia y `sourcesOf` fija el orden de dibujo de cada página fusionada. Las
+  filas sin clave se enrutan por un id de título (`title:pref_storage_location`,
+  `title:pref_recommendation_system`) que resuelve `SettingsTreeScreens.kt`; cualquier otra fila
+  sin clave sigue a las filas de su grupo si todas van a la misma página, y si no, se queda en casa.
+- **Las filas nuevas de upstream aparecen solas.** Una página concatena lo que devuelven las
+  pantallas heredadas, repartido por `SettingsTree.partition`. Una fila que añada upstream se queda
+  en la página hogar de su pantalla; un grupo conserva su título donde cae entero, y en su hogar si
+  se reparte.
+- **Pantallas.** `SettingsTreePageScreen` es la base de las páginas raíz (un objeto por raíz para
+  que el diseño de dos paneles las distinga por clase) y de `SettingsBrowseSubpageScreen`;
+  `SettingsBrowseTreeScreen` es la portada de "Explorar y fuentes". El segundo grupo de Explorar
+  llamado "Fuentes" se muestra como "Extensiones y catálogo" (por la fila `source_mode`, C3-39).
+  Los botones de ayuda de Seguimiento y Datos siguen en sus páginas.
+- **Archivos de upstream tocados, cada uno con una isla `// MIKO`:** `SettingsMainScreen.kt` (el
+  filtro SY recorre `mikoItems`, construido con `settingsRootEntries`; la lista heredada queda
+  igual), `SettingsSearchScreen.kt` (índice y coincidencia, `push` en lugar de `replace`, foco solo
+  con la búsqueda vacía, `highlightKey` anulable), `SettingsScreen.kt` (enlaces profundos a Datos y
+  Seguimiento, primera página en dos paneles), `MoreScreen.kt` (`MoreCompactHeader`, Ajustes
+  primero, sin filas de Datos ni Acerca de) y `ExtensionsTab.kt` (el atajo de mejoras abre la
+  página nueva) y `TrackingPreferenceWidget.kt` (la línea de la cuenta; `TrackerAccountName` oculta
+  los id numéricos y el marcador "user" que algunos rastreadores guardan en lugar de un nombre,
+  C3-45).
+- **Búsqueda.** `settingsSearchIndex()` (`SettingsSearchIndex.kt`) recorre el árbol en el orden de
+  la raíz: cada pantalla heredada fusionada se construye una vez y se reparte con la misma
+  partición, la portada y las subpáginas del lector salen de `readerSettingsSearchScreens`, y
+  "Mejora de imagen" añade un resultado por sección y por etiqueta de control
+  (`UpscalingHubSections.searchLabels`) que abre `UpscalingHubScreen(section)` en esa sección (una
+  sección que el modo actual oculta abre en el control de modo). `SettingsSearchMatcher` (pura,
+  con pruebas) quita acentos (NFD), busca al inicio de palabra, ordena por título exacto, inicio del
+  título, palabra del título, palabra del resumen, y luego pantalla antes que grupo antes que fila,
+  y descarta un resultado con el mismo título y ruta que otro mejor (una fila de portada y la
+  subpágina que abre). Unas palabras clave hacen que "upscaling" encuentre "Mejora de imagen" y "tema" el grupo
+  del tema ("Esquema de colores"); una palabra clave cuenta como el inicio del título.
+- **Pruebas:** `SettingsTreeTest` (cada antigua entrada raíz y cada clave movida tiene un hogar y
+  las claves existen; lee `SettingsMainScreen.kt`, así que una fila raíz nueva de upstream falla
+  hasta que tenga hogar), `SettingsSearchMatcherTest`, `TrackerAccountNameTest`, `SettingsSearchTreeTest` (toda clave del
+  lector es alcanzable, ninguna página dos veces) y `UpscalingHubSectionsTest` (las claves de
+  sección coinciden con el `LazyColumn` de la pantalla).
+- **Límites.** La página Descargas construye entera la pantalla heredada de Datos para tomar su
+  primera fila, lo que cuesta una consulta de favoritos al abrirla. No entra en este paso: los
+  renombres de Apariencia (C3-40), los botones de copia, el texto de las opciones de copia y la
+  guarda de WebDAV (C3-26, C3-35, C3-36), el espaciado del diálogo de diseños de la barra (C3-41),
+  la lista de idiomas (C3-42), los valores de límite de descargas (C3-43) ni el nombre "Grupos de
+  fuentes" para los presets.

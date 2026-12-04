@@ -125,6 +125,12 @@ Example: `DeepLinkScreen` + `DeepLinkScreenModel` in `app/src/main/java/eu/kanad
   `SettingsReaderScreen`. Read `docs/features/reader/en.md` ("Quick sheet, settings pages and the
   setting row") before touching `SettingsItems.kt`, `BasePreferenceWidget`, the reader sheet or
   Settings › Reader.
+- **Settings tree** (Miko): the Settings root has eleven entries built from the pure table
+  `SettingsTree` (`screen/tree/`): inherited screens are wrapped (`SettingsTreePageScreen`) or
+  linked, never edited, and the few rows that change home move by stored preference key. The
+  settings search indexes that tree (`settingsSearchIndex`, `SettingsSearchMatcher`). Read
+  `docs/features/settings/en.md` before touching `SettingsMainScreen`, `SettingsSearchScreen` or
+  adding a Settings root entry.
 - **Navigation bar presets** (Miko): the bottom bar / rail is no longer the hardcoded `HomeScreen.TABS`. Order and visibility come from `UiPreferences.bottomNavPreset()` resolved by the pure `resolveNavTabs(...)` in `eu.kanade.domain.ui.model.NavPreset`; the SY switches `showNavUpdates` / `showNavHistory` only apply to the `CUSTOM` preset. Read `docs/features/navigation/en.md` before touching `HomeScreen`, `UpdatesTab`/`HistoryTab.isEnabled()` or `SettingsAppearanceScreen.getNavbarGroup()`.
 
 ### Names kept on purpose (do NOT "clean these up")
@@ -281,6 +287,7 @@ Package roots: `eu.kanade.tachiyomi.*` (legacy UI), `tachiyomi.*` (domain/data),
   (`torii_path.txt`) and the build-type mark SVGs. Regenerate icons from here, never by hand.
 - `docs/features/downloads/en.md` – download restrictions, speed limit and storage quota
 - `docs/features/navigation/en.md` – navigation bar presets (`NavPreset`, `resolveNavTabs`)
+- `docs/features/settings/en.md` – Settings tree (`SettingsTree`, wrapper pages) and settings search
 - `docs/features/sources/en.md` – `SourceKind`, `SourceFeature`, `SourceEnhancement` and the
   dedicated-Kotatsu-parser seam
 - `docs/features/library/en.md` – local tags, local rating and per-page bookmarks (`manga_tags`,

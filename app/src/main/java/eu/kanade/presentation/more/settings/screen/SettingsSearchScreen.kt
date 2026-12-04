@@ -49,6 +49,8 @@ import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import eu.kanade.presentation.components.UpIcon
 import eu.kanade.presentation.more.settings.Preference
+import eu.kanade.presentation.more.settings.screen.tree.SettingsSearchMatcher
+import eu.kanade.presentation.more.settings.screen.tree.settingsSearchIndex
 import eu.kanade.presentation.util.Screen
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.miko.MKMR
@@ -82,12 +84,13 @@ class SettingsSearchScreen : Screen() {
             }
         }
 
+        val textFieldState = rememberTextFieldState()
+
         // Request text field focus on launch
         LaunchedEffect(focusRequester) {
-            focusRequester.requestFocus()
+            // MIKO: R3.4, not again when coming back from a result with the query still there
+            if (textFieldState.text.isEmpty()) focusRequester.requestFocus()
         }
-
-        val textFieldState = rememberTextFieldState()
         Scaffold(
             topBar = {
                 Column {
@@ -149,7 +152,8 @@ class SettingsSearchScreen : Screen() {
                 contentPadding = contentPadding,
             ) { result ->
                 SearchableSettings.highlightKey = result.highlightKey
-                navigator.replace(result.route)
+                // MIKO: R3.4, push so Back comes back to the results with the query kept
+                navigator.push(result.route)
             }
         }
     }
@@ -167,53 +171,21 @@ private fun SearchResult(
 
     val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
 
-    val index = getIndex()
+    // MIKO --> R3.4: the index follows the new tree (its pages, the reader subpages and the
+    // sections of Image enhancement) and matches at word starts, ignoring accents (C3-21).
+    // The inherited getIndex()/settingScreens below are left as upstream has them.
+    val index = settingsSearchIndex(isLtr)
     val result by produceState<List<SearchResultItem>?>(initialValue = null, searchKey) {
-        value = index.asSequence()
-            .flatMap { settingsData ->
-                settingsData.contents.asSequence()
-                    // Only search from enabled prefs and one with valid title
-                    .filter { it.enabled && it.title.isNotBlank() }
-                    // Flatten items contained inside *enabled* PreferenceGroup
-                    .flatMap { p ->
-                        when (p) {
-                            is Preference.PreferenceGroup -> {
-                                if (p.enabled) {
-                                    p.preferenceItems.asSequence()
-                                        .filter { it.enabled && it.title.isNotBlank() }
-                                        .map { p.title to it }
-                                } else {
-                                    emptySequence()
-                                }
-                            }
-                            is Preference.PreferenceItem<*, *> -> sequenceOf(null to p)
-                        }
-                    }
-                    // Don't show info preference
-                    .filterNot { it.second is Preference.PreferenceItem.InfoPreference }
-                    // Filter by search query
-                    .filter { (_, p) ->
-                        val inTitle = p.title.contains(searchKey, true)
-                        val inSummary = p.subtitle?.contains(searchKey, true) ?: false
-                        inTitle || inSummary
-                    }
-                    // Map result data
-                    .map { (categoryTitle, p) ->
-                        SearchResultItem(
-                            route = settingsData.route,
-                            title = p.title,
-                            breadcrumbs = getLocalizedBreadcrumb(
-                                path = settingsData.title,
-                                node = categoryTitle,
-                                isLtr = isLtr,
-                            ),
-                            highlightKey = p.title,
-                        )
-                    }
-            }
-            .take(10) // Just take top 10 result for quicker result
-            .toList()
+        value = SettingsSearchMatcher.search(index, searchKey).map {
+            SearchResultItem(
+                route = it.route,
+                title = it.title,
+                breadcrumbs = it.breadcrumbs,
+                highlightKey = it.highlightKey,
+            )
+        }
     }
+    // MIKO <--
 
     Crossfade(targetState = result) {
         when {
@@ -321,5 +293,6 @@ private data class SearchResultItem(
     val route: VoyagerScreen,
     val title: String,
     val breadcrumbs: String,
-    val highlightKey: String,
+    // MIKO: R3.4, null for a screen or section result (nothing to blink)
+    val highlightKey: String?,
 )

@@ -7,7 +7,7 @@ y las funciones dependen de cada sitio; que una fuente aparezca no garantiza que
 
 ## Elegir y organizar fuentes
 
-1. En **Ajustes → Explorar**, elige extensiones, parsers integrados o ambos.
+1. En **Ajustes → Explorar y fuentes → Fuentes y extensiones**, elige extensiones, parsers integrados o ambos.
 2. Abre Fuentes. Usa sus ajustes de visualización para agrupar, ordenar o alternar entre lista y cuadrícula.
 3. Mantén pulsada una fuente para configurarla, asignarle categorías o consultar su información.
 4. Activa una categoría de fuentes desde el menú de presets. Desactívala para recuperar todas las fuentes.
@@ -39,7 +39,7 @@ La app recuerda qué grupos pliegas.
 Los parsers integrados marcados como +18 no aparecen en Fuentes, la búsqueda global,
 el diálogo para añadir fuentes al feed, el selector de fuentes de la migración ni el
 filtro de fuentes. Si anclaste una fuente, la añadiste a un preset o la guardaste como
-destino de migración, sigue visible. Para ver el resto, activa **Ajustes → Explorar →
+destino de migración, sigue visible. Para ver el resto, activa **Ajustes → Explorar y fuentes → Contenido +18 →
 Mostrar fuentes integradas para adultos**. El botón +18 de Fuentes (solo NSFW) también
 las muestra mientras está activo. Desactivar **Mostrar en la lista de fuentes y
 extensiones** también las oculta. El nuevo interruptor no afecta a las extensiones
@@ -54,7 +54,7 @@ dispositivo). Las actualizaciones no cambian esos interruptores.
 En el catálogo de una fuente, su feed y la búsqueda global, mantén pulsado un título para
 empezar una selección; un segundo mantener pulsado toma el tramo, y la barra inferior ofrece
 "Añadir a ‹Leyendo›", "Categoría…" y, para los guardados, "Quitar de la biblioteca" (ver la
-página de la biblioteca). **Ajustes → Explorar → Mantener pulsado en catálogos** vuelve a
+página de la biblioteca). **Ajustes → Explorar y fuentes → Fuentes y extensiones → Mantener pulsado en catálogos** vuelve a
 **Añadir rápido**, que añade o quita el título al momento con el snackbar de Deshacer; entonces
 una entrada "Seleccionar" del menú de la barra inicia una selección (con "Seleccionar" la barra
 no tiene icono de selección). Las instalaciones nuevas
@@ -83,7 +83,8 @@ y propios, las fuentes ausentes y los parsers integrados antes que las extension
 
 ## Mejoras por sitio y confianza de extensiones
 
-**Ajustes → Keiyoushi** y **Proveedores embebidos** ofrecen interruptores por sitio,
+**Ajustes → Explorar y fuentes → Mejoras de fuentes** (Keiyoushi y proveedores embebidos en una
+sola página) ofrece interruptores por sitio,
 activados por defecto. Asura Scans aporta puntuaciones y comentarios de series y
 capítulos. Comix aporta comentarios con paginación por cursor, respuestas aplanadas
 y conversión de HTML. Usa Comentarios en el detalle o el botón de chat del lector

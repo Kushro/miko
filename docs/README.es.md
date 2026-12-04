@@ -16,6 +16,7 @@ Para instalar o compilar la aplicación, empieza por el [README del proyecto](..
 | [Descargas](./features/downloads/es.md) | Configurar restricciones de carga, horario, velocidad y almacenamiento. |
 | [Momentos](./features/moments/es.md) | Guardar páginas, notas, capturas y marcadores de capítulo por tipo. |
 | [Navegación](./features/navigation/es.md) | Elegir presets de pestañas y accesos directos del launcher. |
+| [Ajustes](./features/settings/es.md) | Encontrar cada ajuste en las once entradas de Ajustes y buscarlos. |
 | [Historial](./features/history/es.md) | Filtrar y ordenar el historial de lectura. |
 | [Recomendaciones](./features/recommendations/es.md) | Configurar proveedores de títulos relacionados y su prioridad. |
 | [Sincronización de favoritos](./features/favorites-sync/es.md) | Vincular favoritos de E-Hentai con categorías locales. |

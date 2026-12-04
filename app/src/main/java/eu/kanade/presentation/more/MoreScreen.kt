@@ -19,11 +19,9 @@ import androidx.compose.material.icons.outlined.Bookmarks
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.GetApp
 import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.NewReleases
 import androidx.compose.material.icons.outlined.QueryStats
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -100,7 +98,8 @@ fun MoreScreen(
             contentPadding = contentPadding,
         ) {
             item {
-                LogoHeader()
+                // MIKO: C3-38, a header of at most 96 dp so "Settings" shows without scrolling
+                MoreCompactHeader()
             }
             item {
                 SwitchPreferenceWidget(
@@ -127,6 +126,16 @@ fun MoreScreen(
             }
 
             item { HorizontalDivider() }
+
+            // MIKO --> C3-38: Settings is the first link (proposal §3.11, "Más")
+            item {
+                TextPreferenceWidget(
+                    title = stringResource(MR.strings.label_settings),
+                    icon = Icons.Outlined.Settings,
+                    onPreferenceClick = onClickSettings,
+                )
+            }
+            // MIKO <--
 
             // MIKO -->
             // C18: Favorites lives on the navigation bar in most presets; this row is the fallback
@@ -219,13 +228,7 @@ fun MoreScreen(
                 )
             }
             // KMK <--
-            item {
-                TextPreferenceWidget(
-                    title = stringResource(MR.strings.label_data_storage),
-                    icon = Icons.Outlined.Storage,
-                    onPreferenceClick = onClickDataAndStorage,
-                )
-            }
+            // MIKO: C3-38, "Data and storage" is a root entry of Settings ("Data and backups")
             // SY -->
             if (exhPreferences.isHentaiEnabled().get() || delegateSourcePreferences.delegateSources().get()) {
                 item {
@@ -240,20 +243,7 @@ fun MoreScreen(
 
             item { HorizontalDivider() }
 
-            item {
-                TextPreferenceWidget(
-                    title = stringResource(MR.strings.label_settings),
-                    icon = Icons.Outlined.Settings,
-                    onPreferenceClick = onClickSettings,
-                )
-            }
-            item {
-                TextPreferenceWidget(
-                    title = stringResource(MR.strings.pref_category_about),
-                    icon = Icons.Outlined.Info,
-                    onPreferenceClick = onClickAbout,
-                )
-            }
+            // MIKO: C3-38, Settings moved to the top and About is the last entry of Settings
             item {
                 TextPreferenceWidget(
                     title = stringResource(MR.strings.label_help),

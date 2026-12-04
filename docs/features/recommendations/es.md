@@ -2,7 +2,7 @@
 
 [English](./en.md) · **Español** · [Documentación](../../README.es.md)
 
-Elige proveedores en **Ajustes → Avanzado → Sistema de sugerencias**. Los resultados
+Elige proveedores en **Ajustes → Explorar y fuentes → Sugerencias → Sistema de sugerencias**. Los resultados
 aparecen como títulos relacionados en el detalle. Usa uno o una combinación priorizada.
 
 | Proveedor | Comportamiento |

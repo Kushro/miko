@@ -443,8 +443,8 @@ Lo que R0.17 no cubrió de C2-31 (propuesta 4.9). Las reglas puras están en
 - **Una pantalla.** A `UpscalingHubScreen` (solo de Miko, editada en su sitio) se llega desde una
   fila en la raíz de Ajustes (`SettingsMainScreen`, isla `// MIKO`; el subtítulo sale de
   `upscaleSettingsSummary()`, solo preferencias). La antigua primera fila de Ajustes › Lector ya
-  no está (`SettingsReaderScreen`, isla `// MIKO`). La búsqueda de ajustes aún no indexa los
-  controles de la pantalla.
+  no está (`SettingsReaderScreen`, isla `// MIKO`). La búsqueda de ajustes indexa sus secciones y
+  controles (`UpscalingHubSections`, R3.4; ver [Ajustes](../settings/es.md)).
 - **Validación.** `ServerAddress` (`util/waifu2x/UpscaleServerCheck.kt`, pura, con pruebas)
   separa las URL pegadas (`splitHostInput`; `applyHostEdit` decide cuándo: un pegado completo al
   momento, lo demás al salir del campo o al guardar, nunca mientras escribes; `insertedLength`
@@ -534,9 +534,9 @@ las referencias fusionadas en `init()`, que ya corren dentro de `withIOContext`.
   `OTHERS`. Un grupo conserva su encabezado solo en la página que tiene la mayoría de sus filas.
   Las filas que solo estaban en la hoja antigua (`smoothAutoScroll`, `showDownloadNotch`) las
   añade su subpágina. La raíz de Ajustes apunta "Lector" a la portada con una isla en
-  `SettingsMainScreen.kt`. Para la búsqueda de ajustes (R3.4): `ReaderSettingsPage.titleRes`,
-  `ReaderSettingsPartition.keysOf(page)` y `readerSettingsSearchScreens`; hasta entonces la
-  búsqueda sigue abriendo la pantalla heredada plana. Las filas heredadas cuyas cadenas de KMR/SYMR
+  `SettingsMainScreen.kt`. La búsqueda de ajustes (R3.4) indexa la portada y
+  cada subpágina mediante `readerSettingsSearchScreens`, así que un resultado del lector abre su
+  subpágina y nunca la pantalla heredada plana ([Ajustes](../settings/es.md)). Las filas heredadas cuyas cadenas de KMR/SYMR
   no tienen español llevan etiquetas de Miko en las subpáginas mediante `readerRowLabelOverrides`
   (por clave de preferencia, en `ReaderSettingsScreens.kt`); la pantalla plana conserva el texto
   de upstream. `ReaderSettingsPartitionTest` lee el código
