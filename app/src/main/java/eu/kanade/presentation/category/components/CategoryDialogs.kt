@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.selection.triStateToggleable
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
@@ -29,9 +31,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.core.preference.asToggleableState
+import eu.kanade.presentation.category.parseCategoryNames
 import eu.kanade.presentation.category.visualName
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
@@ -39,7 +44,9 @@ import kotlinx.coroutines.delay
 import tachiyomi.core.common.preference.CheckboxState
 import tachiyomi.domain.category.model.Category
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.miko.MKMR
 import tachiyomi.presentation.core.components.material.padding
+import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import kotlin.time.Duration.Companion.seconds
 
@@ -53,24 +60,61 @@ fun CategoryCreateDialog(
     extraMessage: String? = null,
     alreadyExistsError: StringResource = MR.strings.error_category_exists,
     // SY <--
+    // MIKO --> R4.6: when given, the field takes one name per line and creates them all in one go
+    onCreateMany: ((List<String>) -> Unit)? = null,
+    // false where one creation is the whole point (a preset made for one source)
+    allowAddAnother: Boolean = true,
+    // MIKO <--
 ) {
     var name by remember { mutableStateOf("") }
 
     val focusRequester = remember { FocusRequester() }
-    val nameAlreadyExists = remember(name) { categories.contains(name) }
+    // MIKO --> R4.6 (C1-22): "Done" on the keyboard adds, "Add another" keeps the dialog open, and
+    // a pasted list (one name per line) adds every name when the screen supports it.
+    val multiLine = onCreateMany != null
+    val parsed = remember(name, categories) { parseCategoryNames(name, categories) }
+    val nameAlreadyExists = parsed.names.isEmpty() && parsed.alreadyExisting.isNotEmpty()
+    val canCreate = parsed.names.isNotEmpty()
+    val submit: (keepOpen: Boolean) -> Unit = { keepOpen ->
+        if (canCreate) {
+            if (parsed.names.size > 1 && onCreateMany != null) {
+                onCreateMany(parsed.names)
+            } else {
+                parsed.names.forEach(onCreate)
+            }
+            if (keepOpen) {
+                name = ""
+            } else {
+                onDismissRequest()
+            }
+        }
+    }
+    // MIKO <--
 
     AlertDialog(
         onDismissRequest = onDismissRequest,
         confirmButton = {
-            TextButton(
-                enabled = name.isNotEmpty() && !nameAlreadyExists,
-                onClick = {
-                    onCreate(name)
-                    onDismissRequest()
-                },
-            ) {
-                Text(text = stringResource(MR.strings.action_add))
+            // MIKO -->
+            Row {
+                if (allowAddAnother && parsed.names.size <= 1) {
+                    TextButton(enabled = canCreate, onClick = { submit(true) }) {
+                        Text(text = stringResource(MKMR.strings.category_add_another))
+                    }
+                }
+                TextButton(
+                    enabled = canCreate,
+                    onClick = { submit(false) },
+                ) {
+                    Text(
+                        text = if (parsed.names.size > 1) {
+                            pluralStringResource(MKMR.plurals.category_add_many, parsed.names.size, parsed.names.size)
+                        } else {
+                            stringResource(MR.strings.action_add)
+                        },
+                    )
+                }
             }
+            // MIKO <--
         },
         dismissButton = {
             TextButton(onClick = onDismissRequest) {
@@ -97,17 +141,30 @@ fun CategoryCreateDialog(
                         Text(text = stringResource(MR.strings.name))
                     },
                     supportingText = {
-                        val msgRes = if (name.isNotEmpty() && nameAlreadyExists) {
-                            // SY -->
-                            alreadyExistsError
-                            // SY <--
-                        } else {
-                            MR.strings.information_required_plain
+                        // MIKO -->
+                        val text = when {
+                            nameAlreadyExists -> stringResource(alreadyExistsError)
+                            parsed.names.size > 1 && parsed.alreadyExisting.isNotEmpty() -> pluralStringResource(
+                                MKMR.plurals.category_add_many_skipped,
+                                parsed.alreadyExisting.size,
+                                parsed.alreadyExisting.size,
+                            )
+                            multiLine && parsed.isEmpty -> stringResource(MKMR.strings.category_add_one_per_line)
+                            else -> stringResource(MR.strings.information_required_plain)
                         }
-                        Text(text = stringResource(msgRes))
+                        Text(text = text)
+                        // MIKO <--
                     },
-                    isError = name.isNotEmpty() && nameAlreadyExists,
-                    singleLine = true,
+                    isError = nameAlreadyExists,
+                    // MIKO -->
+                    singleLine = !multiLine,
+                    maxLines = if (multiLine) MAX_NAME_LINES else 1,
+                    keyboardOptions = KeyboardOptions(
+                        capitalization = KeyboardCapitalization.Sentences,
+                        imeAction = ImeAction.Done,
+                    ),
+                    keyboardActions = KeyboardActions(onDone = { submit(false) }),
+                    // MIKO <--
                 )
                 // SY -->
             }
@@ -121,6 +178,10 @@ fun CategoryCreateDialog(
         focusRequester.requestFocus()
     }
 }
+
+// MIKO --> R4.6: the field grows to this many lines for a pasted list, then scrolls
+private const val MAX_NAME_LINES = 6
+// MIKO <--
 
 @Composable
 fun CategoryRenameDialog(
@@ -203,7 +264,9 @@ fun CategoryDeleteDialog(
                 onDelete()
                 onDismissRequest()
             }) {
-                Text(text = stringResource(MR.strings.action_ok))
+                // MIKO --> R4.6: the button names the action, in the error colour (C1-23, CAT-07)
+                Text(text = stringResource(MR.strings.action_delete), color = MaterialTheme.colorScheme.error)
+                // MIKO <--
             }
         },
         dismissButton = {

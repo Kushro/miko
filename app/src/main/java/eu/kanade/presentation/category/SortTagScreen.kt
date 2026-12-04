@@ -10,6 +10,7 @@ import eu.kanade.presentation.category.components.CategoryFloatingActionButton
 import eu.kanade.presentation.category.components.genre.SortTagContent
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.tachiyomi.ui.category.genre.SortTagScreenState
+import tachiyomi.i18n.miko.MKMR
 import tachiyomi.i18n.sy.SYMR
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.padding
@@ -45,7 +46,9 @@ fun SortTagScreen(
     ) { paddingValues ->
         if (state.isEmpty) {
             EmptyScreen(
-                SYMR.strings.information_empty_tags,
+                // MIKO --> R4.2: names the real "Add" button, no "+" (C3-31)
+                MKMR.strings.sort_tags_empty_hint,
+                // MIKO <--
                 modifier = Modifier.padding(paddingValues),
             )
             return@Scaffold

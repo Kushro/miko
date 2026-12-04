@@ -23,6 +23,7 @@ import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import tachiyomi.domain.category.model.Category
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.miko.MKMR
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.components.material.topSmallPaddingValues
@@ -60,7 +61,9 @@ fun CategoryScreen(
     ) { paddingValues ->
         if (state.isEmpty) {
             EmptyScreen(
-                stringRes = MR.strings.information_empty_category,
+                // MIKO --> R4.2: names the real "Add" button, no "+" (C3-31)
+                stringRes = MKMR.strings.categories_empty_hint,
+                // MIKO <--
                 modifier = Modifier.padding(paddingValues),
             )
             return@Scaffold

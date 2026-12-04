@@ -60,6 +60,20 @@ class CategoryScreenModel(
         }
     }
 
+    // MIKO --> R4.6: several names from one paste, created one after another so each gets the
+    // next position (creating them in parallel would give them all the same order)
+    fun createCategories(names: List<String>) {
+        screenModelScope.launch {
+            for (name in names) {
+                if (createCategoryWithName.await(name) is CreateCategoryWithName.Result.InternalError) {
+                    _events.send(CategoryEvent.InternalError)
+                    return@launch
+                }
+            }
+        }
+    }
+    // MIKO <--
+
     // KMK -->
     fun hideCategory(category: Category) {
         screenModelScope.launch {

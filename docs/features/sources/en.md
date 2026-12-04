@@ -58,6 +58,10 @@ never chosen (`CatalogLongPressLegacyDefaultMigration`, version 4, key `pref_cat
 The same applies to the Feed tab, related titles, recommendations and MangaDex follows. The
 first selection shows "Long-press another title to select the range" under the count once.
 
+Since phase 4a the presets screen, its dialogs and its empty state say "preset" (`MKMR.source_presets`,
+`source_preset_add`, `source_preset_delete`), not "category". Saved searches: see
+[Library › Empty and error states](../library/en.md#one-empty-and-error-state-r42).
+
 ## Source kinds and capabilities
 
 | Kind | Meaning |

@@ -58,6 +58,9 @@ fun SourceFilterDialog(
     openMangaDexRandom: (() -> Unit)?,
     openMangaDexFollows: (() -> Unit)?,
     // SY <--
+    // MIKO --> R4.2: a line under the saved-search chips, e.g. "Hold a search to delete it" (C1-39)
+    savedSearchHint: String? = null,
+    // MIKO <--
 ) {
     val updateFilters = { onUpdate(filters) }
 
@@ -122,6 +125,9 @@ fun SourceFilterDialog(
                     // KMK -->
                     onSavedSearchPressDesc = onSavedSearchPressDesc,
                     // KMK <--
+                    // MIKO -->
+                    hint = savedSearchHint,
+                    // MIKO <--
                 )
             }
 

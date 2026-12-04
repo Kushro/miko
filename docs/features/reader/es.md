@@ -526,6 +526,9 @@ las referencias fusionadas en `init()`, que ya corren dentro de `withIOContext`.
   fila del filtro "Mis tags" de la biblioteca también pasa por `SettingRow`. Las filas de los diálogos de lista
   (`ListPreferenceWidget.DialogRow`) usan `settingRowSemantics` directamente y ahora anuncian el
   rol de opción.
+- **Filas con deslizador** (`BaseSliderItem`, R4.8): el deslizador va en un solo nodo de 48 dp
+  que une su semántica de progreso con la etiqueta; la descripción lleva el valor ("Títulos por
+  fila, 4", `sliderDescription`) porque uiautomator en API 31 no muestra `stateDescription`.
 - **Ajustes › Lector** son `ReaderSettingsCoverScreen` y `ReaderSettingsSubpageScreen(page)`
   (`presentation/more/settings/screen/reader/`). `SettingsReaderScreen.kt` no se edita:
   `ReaderSettingsPartition` aplana su `getPreferences()` y asigna cada ítem a una

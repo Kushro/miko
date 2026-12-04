@@ -65,10 +65,12 @@ import eu.kanade.presentation.manga.components.ClearMangaDialog
 import eu.kanade.presentation.manga.components.DeleteChaptersDialog
 import eu.kanade.presentation.manga.components.EnhanceCoverChoiceDialog
 import eu.kanade.presentation.manga.components.EnhanceCoverProgressDialog
+import eu.kanade.presentation.manga.components.EnhanceCoverResultDialog
 import eu.kanade.presentation.manga.components.MangaCoverDialog
 import eu.kanade.presentation.manga.components.RedownloadCoverConfirmDialog
 import eu.kanade.presentation.manga.components.ScanlatorFilterDialog
 import eu.kanade.presentation.manga.components.SetIntervalDialog
+import eu.kanade.presentation.manga.components.TrackerSignInDialog
 import eu.kanade.presentation.more.settings.screen.SettingsEhScreen
 import eu.kanade.presentation.theme.TachiyomiTheme
 import eu.kanade.presentation.util.AssistContentScreen
@@ -296,6 +298,7 @@ class MangaScreen(
 
         // MIKO -->
         var showSourceInfoDialog by remember { mutableStateOf(false) }
+        var showTrackerSignIn by remember { mutableStateOf(false) }
         ActionSnackbarEffect(screenModel.snackbarHostState)
         // MIKO <--
 
@@ -357,7 +360,9 @@ class MangaScreen(
             }.takeIf { isHttpSource },
             onTrackingClicked = {
                 if (!successState.hasLoggedInTrackers) {
-                    navigator.push(SettingsScreen(SettingsScreen.Destination.Tracking))
+                    // MIKO --> R4.3: say why before leaving the title (C1-28)
+                    showTrackerSignIn = true
+                    // MIKO <--
                 } else {
                     screenModel.showTrackDialog()
                 }
@@ -722,6 +727,7 @@ class MangaScreen(
                                 remoteAvailable = enhance.remoteAvailable,
                                 onDismissRequest = sm::dismissEnhanceDialog,
                                 onSelect = { remote -> sm.enhanceCover(context, remote) },
+                                preferRemote = enhance.preferRemote,
                             )
                         }
                         is MangaCoverScreenModel.EnhanceDialog.InProgress -> {
@@ -729,6 +735,18 @@ class MangaScreen(
                                 status = enhance.status,
                                 percent = enhance.percent,
                                 onCancel = sm::dismissEnhanceDialog,
+                            )
+                        }
+                        is MangaCoverScreenModel.EnhanceDialog.Result -> {
+                            EnhanceCoverResultDialog(
+                                beforeWidth = enhance.before.width,
+                                beforeHeight = enhance.before.height,
+                                beforeBytes = enhance.before.bytes,
+                                afterWidth = enhance.after.width,
+                                afterHeight = enhance.after.height,
+                                afterBytes = enhance.after.bytes,
+                                onKeep = sm::keepEnhancedCover,
+                                onRevert = { sm.revertEnhancedCover(context) },
                             )
                         }
                     }
@@ -823,6 +841,14 @@ class MangaScreen(
             // MIKO <--
         }
 
+        // MIKO --> R4.3
+        if (showTrackerSignIn) {
+            TrackerSignInDialog(
+                onDismissRequest = { showTrackerSignIn = false },
+                onGoToTracking = { navigator.push(SettingsScreen(SettingsScreen.Destination.Tracking)) },
+            )
+        }
+        // MIKO <--
         if (showScanlatorsDialog) {
             ScanlatorFilterDialog(
                 availableScanlators = successState.availableScanlators,

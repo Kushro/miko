@@ -495,6 +495,9 @@ references in `init()`, which already run inside `withIOContext`.
   row would read twice and leave the slider unlabelled). The library's "My tags" filter row goes
   through `SettingRow` too. The list dialog rows (`ListPreferenceWidget.DialogRow`) use
   `settingRowSemantics` directly and now announce the radio role.
+- **Slider rows** (`BaseSliderItem`, R4.8): the slider sits in one 48 dp node that merges its
+  progress semantics with the label; the description carries the value ("Titles per row, 4",
+  `sliderDescription`) because uiautomator on API 31 doesn't print `stateDescription`.
 - **Settings › Reader** is `ReaderSettingsCoverScreen` plus `ReaderSettingsSubpageScreen(page)`
   (`presentation/more/settings/screen/reader/`). `SettingsReaderScreen.kt` is not edited:
   `ReaderSettingsPartition` flattens its `getPreferences()` and assigns each item to a

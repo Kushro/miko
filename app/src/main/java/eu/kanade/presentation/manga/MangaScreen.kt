@@ -74,6 +74,7 @@ import eu.kanade.presentation.manga.components.ChapterHeader
 import eu.kanade.presentation.manga.components.ExpandableMangaDescription
 import eu.kanade.presentation.manga.components.MangaActionRow
 import eu.kanade.presentation.manga.components.MangaChapterListItem
+import eu.kanade.presentation.manga.components.MangaFabClearance
 import eu.kanade.presentation.manga.components.MangaInfoBox
 import eu.kanade.presentation.manga.components.MangaInfoButtons
 import eu.kanade.presentation.manga.components.MangaRatingRow
@@ -656,7 +657,9 @@ private fun MangaScreenSmallImpl(
                     contentPadding = PaddingValues(
                         start = contentPadding.calculateStartPadding(layoutDirection),
                         end = contentPadding.calculateEndPadding(layoutDirection),
-                        bottom = contentPadding.calculateBottomPadding(),
+                        // MIKO --> R4.3: room for the "Start" button below the last chapter (C1-26)
+                        bottom = contentPadding.calculateBottomPadding() + MangaFabClearance,
+                        // MIKO <--
                     ),
                 ) {
                     item(
@@ -1269,7 +1272,9 @@ private fun MangaScreenLargeImpl(
                             state = chapterListState,
                             contentPadding = PaddingValues(
                                 top = contentPadding.calculateTopPadding(),
-                                bottom = contentPadding.calculateBottomPadding(),
+                                // MIKO --> R4.3: room for the "Start" button (C1-26)
+                                bottom = contentPadding.calculateBottomPadding() + MangaFabClearance,
+                                // MIKO <--
                             ),
                         ) {
                             // KMK -->

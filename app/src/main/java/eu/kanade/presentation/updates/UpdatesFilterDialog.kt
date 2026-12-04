@@ -24,6 +24,7 @@ import kotlinx.collections.immutable.persistentListOf
 import tachiyomi.domain.updates.service.UpdatesPreferences
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
+import tachiyomi.i18n.miko.MKMR
 import tachiyomi.presentation.core.components.SettingsItemsPaddings
 import tachiyomi.presentation.core.components.TriStateItem
 import tachiyomi.presentation.core.components.material.padding
@@ -78,7 +79,7 @@ private fun ColumnScope.FilterSheet(
 
     val filterBookmarked by screenModel.updatesPreferences.filterBookmarked().collectAsState()
     TriStateItem(
-        label = stringResource(MR.strings.action_filter_bookmarked),
+        label = stringResource(/* MIKO --> */ MKMR.strings.filter_bookmarked_chapters /* MIKO <-- */),
         state = filterBookmarked,
         onClick = { screenModel.toggleFilter(UpdatesPreferences::filterBookmarked) },
     )

@@ -22,6 +22,8 @@ import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FabPosition
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -108,6 +110,18 @@ fun MangaCoverDialog(
             modifier = modifier,
             // KMK <--
             snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+            // MIKO --> R4.3 (C2-32): "Enhance" is a labelled button, not an entry behind "⋮"
+            floatingActionButton = {
+                if (onEnhanceClick != null && manga.favorite) {
+                    ExtendedFloatingActionButton(
+                        text = { Text(text = stringResource(MKMR.strings.enhance_cover)) },
+                        icon = { Icon(imageVector = Icons.Outlined.AutoFixHigh, contentDescription = null) },
+                        onClick = onEnhanceClick,
+                    )
+                }
+            },
+            floatingActionButtonPosition = FabPosition.Center,
+            // MIKO <--
             containerColor = Color.Transparent,
             bottomBar = {
                 // MIKO --> BoxWithConstraints: Row measures the two pills before the weighted centre,
@@ -179,11 +193,11 @@ fun MangaCoverDialog(
                                     ),
                                 ),
                             )
-                            // MIKO --> cover maintenance: enhance / redownload / recompress
-                            val showEnhance = onEnhanceClick != null && manga.favorite
+                            // MIKO --> cover maintenance: redownload / recompress ("Enhance" is the
+                            // labelled button above the bar, R4.3)
                             val showRedownload = onRedownloadClick != null && maintainable
                             val showRecompress = onRecompressClick != null && maintainable
-                            if (compactActions && (showEnhance || showRedownload || showRecompress)) {
+                            if (compactActions && (showRedownload || showRecompress)) {
                                 Box {
                                     var expanded by remember { mutableStateOf(false) }
                                     IconButton(onClick = { expanded = true }) {
@@ -202,16 +216,6 @@ fun MangaCoverDialog(
                                         val itemColors = MenuDefaults.itemColors().copy(
                                             textColor = contentColorFor(dropdownBgColor),
                                         )
-                                        if (showEnhance) {
-                                            DropdownMenuItem(
-                                                text = { Text(text = stringResource(MKMR.strings.enhance_cover)) },
-                                                onClick = {
-                                                    expanded = false
-                                                    onEnhanceClick!!()
-                                                },
-                                                colors = itemColors,
-                                            )
-                                        }
                                         if (showRedownload) {
                                             DropdownMenuItem(
                                                 text = { Text(text = stringResource(MKMR.strings.action_redownload_cover)) },
@@ -235,15 +239,6 @@ fun MangaCoverDialog(
                                     }
                                 }
                             } else {
-                                if (showEnhance) {
-                                    IconButton(onClick = onEnhanceClick!!) {
-                                        Icon(
-                                            imageVector = Icons.Outlined.AutoFixHigh,
-                                            contentDescription = stringResource(MKMR.strings.enhance_cover),
-                                            tint = iconColor,
-                                        )
-                                    }
-                                }
                                 if (showRedownload) {
                                     IconButton(onClick = onRedownloadClick!!) {
                                         Icon(

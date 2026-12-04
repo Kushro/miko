@@ -946,4 +946,45 @@
     <string name="tracker_connected_as">Connected as %1$s</string>
     <string name="tracker_connected">Connected</string>
     <string name="tracker_not_connected">Not connected</string>
+    <!-- Phase 4a, R4.2: empty and error states -->
+    <string name="empty_state_details">Details</string>
+    <string name="empty_state_hide_details">Hide details</string>
+    <string name="library_empty_cause">Explore a source and save what you want to follow.</string>
+    <string name="library_empty_browse">Explore sources</string>
+    <string name="categories_empty_hint">You don\'t have categories yet. Tap Add to create one and organize your library.</string>
+    <string name="sort_tags_empty_hint">You don\'t have sort tags yet. Tap Add to create one and sort your library by tags.</string>
+    <string name="biometric_times_empty_hint">You don\'t have lock times yet. Tap Add to choose when the app locks.</string>
+    <string name="source_presets_empty_hint">You don\'t have presets yet. A preset groups sources so the Sources tab and global search show only those. Tap Add to create one.</string>
+    <string name="saved_searches_hold_to_delete">Hold a search to delete it.</string>
+    <string name="saved_search_delete_title">Delete this saved search?</string>
+    <string name="locked_title">%1$s is locked</string>
+    <string name="locked_body">Unlock to keep reading.</string>
+    <string name="locked_unlock">Unlock</string>
+    <string name="locked_close">Close</string>
+    <!-- Phase 4a, R4.6: categories -->
+    <string name="category_add_another">Add another</string>
+    <string name="category_add_one_per_line">One name per line to add several</string>
+    <string name="category_default_name">Default</string>
+    <string name="category_show">Show category</string>
+    <string name="category_delete_no_titles">«%1$s» has no titles. Only the category is deleted.</string>
+    <string name="source_preset_add">Add preset</string>
+    <string name="source_preset_delete">Delete preset</string>
+    <string name="source_preset_delete_confirm">Delete the preset «%1$s»? Its sources stay installed.</string>
+    <string name="filter_bookmarked_chapters">Bookmarked</string>
+    <string name="download_bookmarked_chapters">Bookmarked chapters</string>
+    <!-- Phase 4a, R4.8 and R4.3: title details -->
+    <string name="rating_state">%1$d of 5</string>
+    <string name="tracker_sign_in_title">Sign in to a tracking service</string>
+    <string name="tracker_sign_in_body">To track this title, sign in to a service such as AniList or MyAnimeList first. Back from there brings you to this title.</string>
+    <string name="tracker_sign_in_go">Go to Tracking</string>
+    <string name="manga_overflow_more">More options</string>
+    <string name="manga_overflow_clear_data">Clear title data</string>
+    <string name="manga_overflow_palette">Color palette</string>
+    <string name="enhance_cover_start">Enhance</string>
+    <string name="enhance_cover_result_title">Cover enhanced</string>
+    <string name="enhance_cover_result_before">Before: %1$s</string>
+    <string name="enhance_cover_result_after">After: %1$s</string>
+    <string name="enhance_cover_keep">Keep</string>
+    <string name="enhance_cover_revert">Back to the original</string>
+    <string name="enhance_cover_reverted">The original cover is back</string>
 </resources>

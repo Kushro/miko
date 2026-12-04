@@ -64,6 +64,10 @@ Lo mismo vale para la pestaña Portada, los títulos relacionados, las recomenda
 seguidos de MangaDex. La primera selección muestra una vez, bajo el contador, "Mantén pulsado
 otro título para seleccionar el tramo".
 
+Desde la fase 4a, la pantalla de presets, sus diálogos y su estado vacío dicen "preset"
+(`MKMR.source_presets`, `source_preset_add`, `source_preset_delete`), no "categoría". Búsquedas
+guardadas: ver [Biblioteca › Estados vacíos y de error](../library/es.md#un-solo-estado-vacío-y-de-error-r42).
+
 ## Tipos y capacidades
 
 | Tipo | Significado |

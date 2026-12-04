@@ -27,7 +27,6 @@ import tachiyomi.domain.category.interactor.GetCategories
 import tachiyomi.domain.category.model.Category
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.manga.model.Manga
-import tachiyomi.i18n.MR
 import tachiyomi.i18n.miko.MKMR
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
@@ -109,7 +108,7 @@ fun CatalogSelectionActionBar(
     val addTargetName = when (target) {
         QuickAddTarget.Ask -> null
         is QuickAddTarget.Categories -> when (target.ids.size) {
-            0 -> stringResource(MR.strings.label_default)
+            0 -> stringResource(MKMR.strings.category_default_name)
             1 -> categories.find { it.id == target.ids.single() }?.name.orEmpty()
             else -> null
         }

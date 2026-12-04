@@ -2,6 +2,7 @@ package tachiyomi.presentation.core.components
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.FlowRowScope
@@ -280,30 +281,44 @@ fun BaseSliderItem(
             // MIKO -->
         },
         bottom = {
-            // MIKO <--
-            Slider(
-                value = value,
-                onValueChange = f@{
-                    if (it == value) return@f
-                    onChange(it)
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                },
-                valueRange = valueRange,
-                steps = steps,
-                // MIKO -->
+            // R4.8: one accessible node of at least 48 dp. The Box merges the Slider's own
+            // progress semantics with the label, and the value goes in the description too,
+            // because uiautomator on API 31 doesn't print stateDescription (TalkBack reads it).
+            Box(
                 modifier = Modifier
+                    .fillMaxWidth()
                     .heightIn(min = SettingRowDefaults.MinHeight)
-                    .semantics {
-                        contentDescription = sliderLabel
+                    .semantics(mergeDescendants = true) {
+                        contentDescription = sliderDescription(sliderLabel, valueString)
                         stateDescription = valueString
                     },
+                contentAlignment = Alignment.Center,
+            ) {
                 // MIKO <--
-            )
-            // MIKO -->
+                Slider(
+                    value = value,
+                    onValueChange = f@{
+                        if (it == value) return@f
+                        onChange(it)
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    },
+                    valueRange = valueRange,
+                    steps = steps,
+                    // MIKO -->
+                    modifier = Modifier.fillMaxWidth(),
+                    // MIKO <--
+                )
+                // MIKO -->
+            }
         },
     )
     // MIKO <--
 }
+
+// MIKO --> R4.8: "Titles per row, 4" — the label and the value in one description
+fun sliderDescription(label: String, value: String): String =
+    if (value.isBlank()) label else "$label, $value"
+// MIKO <--
 
 @Composable
 @PreviewLightDark

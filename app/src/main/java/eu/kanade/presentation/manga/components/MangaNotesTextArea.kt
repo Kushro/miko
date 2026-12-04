@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
@@ -214,6 +215,9 @@ fun MangaNotesTextAreaButton(
 ) {
     Box(
         modifier = modifier
+            // MIKO --> R4.8: a 48 dp target per formatting button (they were 34 dp, C3-46)
+            .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+            // MIKO <--
             .clip(MaterialTheme.shapes.small)
             .clickable(
                 onClick = onClick,

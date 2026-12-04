@@ -27,6 +27,7 @@ import eu.kanade.tachiyomi.util.editCover
 import eu.kanade.tachiyomi.util.system.getBitmapOrNull
 import eu.kanade.tachiyomi.util.system.toShareIntent
 import eu.kanade.tachiyomi.util.system.toast
+import eu.kanade.tachiyomi.util.waifu2x.EnhancementMode
 import eu.kanade.tachiyomi.util.waifu2x.ImageEnhancementCache
 import eu.kanade.tachiyomi.util.waifu2x.RemoteUpscaler
 import eu.kanade.tachiyomi.util.waifu2x.Waifu2x
@@ -189,15 +190,39 @@ class MangaCoverScreenModel(
      * cover viewer instead of layering on top of it.
      */
     sealed interface EnhanceDialog {
-        /** @param remoteAvailable false when no host is configured or the server isn't ready. */
-        data class ChooseMode(val remoteAvailable: Boolean?) : EnhanceDialog
+        /**
+         * @param remoteAvailable false when no host is configured or the server isn't ready.
+         * @param preferRemote the reader is set to enhance on the server, so that row starts selected
+         * (R4.3, C2-32: the configured mode is preselected instead of a bare list of actions).
+         */
+        data class ChooseMode(val remoteAvailable: Boolean?, val preferRemote: Boolean = false) : EnhanceDialog
 
         /**
          * @param status human-readable step, as reported by the upscaler (remote only).
          * @param percent 0..100 while the on-device model reports progress, null otherwise.
          */
         data class InProgress(val status: String?, val percent: Int?) : EnhanceDialog
+
+        /**
+         * The enhanced cover is already in place; the reader keeps it or goes back to the original
+         * (R4.3, C2-32). Sizes are in pixels and bytes; a null byte count means it wasn't known.
+         */
+        data class Result(
+            val before: CoverFacts,
+            val after: CoverFacts,
+        ) : EnhanceDialog
     }
+
+    data class CoverFacts(val width: Int, val height: Int, val bytes: Long?)
+
+    /**
+     * What the cover was before an enhancement was applied, so "Back to the original" can restore
+     * it: the previous custom cover's bytes, or null when the cover came from the source and
+     * removing the custom one is enough.
+     */
+    private class CoverBeforeEnhance(val customCoverBytes: ByteArray?)
+
+    private var coverBeforeEnhance: CoverBeforeEnhance? = null
 
     private val _enhanceDialog = MutableStateFlow<EnhanceDialog?>(null)
     val enhanceDialog: StateFlow<EnhanceDialog?> = _enhanceDialog.asStateFlow()
@@ -206,7 +231,8 @@ class MangaCoverScreenModel(
 
     /** Opens the mode picker and probes the remote server in the background to enable/disable it. */
     fun showEnhanceDialog() {
-        _enhanceDialog.value = EnhanceDialog.ChooseMode(remoteAvailable = null)
+        val preferRemote = readerPreferences.enhancementMode().get() == EnhancementMode.REMOTE
+        _enhanceDialog.value = EnhanceDialog.ChooseMode(remoteAvailable = null, preferRemote = preferRemote)
         screenModelScope.launchIO {
             val host = readerPreferences.remoteUpscalerHost().get()
             val port = readerPreferences.remoteUpscalerPort().get()
@@ -245,6 +271,7 @@ class MangaCoverScreenModel(
                     failEnhance(context)
                     return@launchIO
                 }
+                val before = CoverFacts(source.width, source.height, coverSizeBytes.value)
                 val enhanced = if (remote) {
                     upscaleRemote(source)
                 } else {
@@ -257,6 +284,7 @@ class MangaCoverScreenModel(
                 // Covers are far below the texture/WebP ceilings even at 4x, but clamp anyway so a
                 // huge source can't produce something undisplayable.
                 val output = ImageEnhancementCache.clampToDisplayLimits(enhanced)
+                val after = CoverFacts(output.width, output.height, null)
                 val bytes = ByteArrayOutputStream().use { out ->
                     output.compress(Bitmap.CompressFormat.JPEG, COVER_JPEG_QUALITY, out)
                     out.toByteArray()
@@ -271,15 +299,52 @@ class MangaCoverScreenModel(
                     failEnhance(context)
                     return@launchIO
                 }
+                val previousCustom = if (target.hasCustomCover(coverCache)) {
+                    coverCache.getCustomCoverFile(target.id).takeIf { it.exists() }?.readBytes()
+                } else {
+                    null
+                }
                 bytes.inputStream().use { target.editCover(Injekt.get(), it, updateManga, coverCache) }
-                _enhanceDialog.value = null
-                notifyCoverUpdated(context)
+                coverBeforeEnhance = CoverBeforeEnhance(previousCustom)
                 refreshCoverSize()
+                _enhanceDialog.value = EnhanceDialog.Result(before, after.copy(bytes = bytes.size.toLong()))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
                 logcat(LogPriority.ERROR, e) { "Failed to enhance cover of manga $mangaId" }
                 failEnhance(context)
+            }
+        }
+    }
+
+    /** Keeps the enhanced cover; it is already saved, so this only closes the result. */
+    fun keepEnhancedCover() {
+        coverBeforeEnhance = null
+        _enhanceDialog.value = null
+    }
+
+    /** Puts back the cover that was there before the enhancement. */
+    fun revertEnhancedCover(context: Context) {
+        val snapshot = coverBeforeEnhance ?: return keepEnhancedCover()
+        coverBeforeEnhance = null
+        _enhanceDialog.value = null
+        val manga = state.value ?: return
+        screenModelScope.launchIO {
+            try {
+                val previous = snapshot.customCoverBytes
+                if (previous != null) {
+                    previous.inputStream().use { manga.editCover(Injekt.get(), it, updateManga, coverCache) }
+                } else {
+                    coverCache.deleteCustomCover(manga.id)
+                    updateManga.awaitUpdateCoverLastModified(manga.id)
+                }
+                refreshCoverSize()
+                snackbarHostState.showSnackbar(
+                    context.stringResource(MKMR.strings.enhance_cover_reverted),
+                    withDismissAction = true,
+                )
+            } catch (e: Exception) {
+                notifyFailedCoverUpdate(context, e)
             }
         }
     }

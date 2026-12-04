@@ -128,7 +128,7 @@ fun CategorySheet(
     val candidate = alwaysUseCandidate(visibleStates).takeIf { offerAlwaysUse }
     val candidateName = candidate?.let { id ->
         if (id == DEFAULT_CATEGORY_ROW) {
-            stringResource(MR.strings.label_default)
+            stringResource(MKMR.strings.category_default_name)
         } else {
             categories.find { it.id == id }?.name
         }
@@ -168,7 +168,7 @@ fun CategorySheet(
                 if (query.isBlank()) {
                     item(key = "default") {
                         CategoryCheckRow(
-                            name = stringResource(MR.strings.label_default),
+                            name = stringResource(MKMR.strings.category_default_name),
                             check = states[DEFAULT_CATEGORY_ROW] ?: CategoryCheck.NONE,
                             onClick = { states = toggleCategoryRow(states, base, DEFAULT_CATEGORY_ROW) },
                         )

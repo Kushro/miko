@@ -151,4 +151,25 @@
         <item quantity="one">%1$d file (%2$s) will be deleted. Pages will be enhanced again when you open them.</item>
         <item quantity="other">%1$d files (%2$s) will be deleted. Pages will be enhanced again when you open them.</item>
     </plurals>
+    <!-- Phase 4a, R4.6: categories -->
+    <plurals name="category_add_many">
+        <item quantity="one">Add %1$d</item>
+        <item quantity="other">Add %1$d</item>
+    </plurals>
+    <plurals name="category_add_many_skipped">
+        <item quantity="one">%1$d name already exists and is skipped</item>
+        <item quantity="other">%1$d names already exist and are skipped</item>
+    </plurals>
+    <plurals name="category_delete_all_to_default">
+        <item quantity="one">The title in «%2$s» will move to %3$s.</item>
+        <item quantity="other">The %1$d titles in «%2$s» will move to %3$s.</item>
+    </plurals>
+    <plurals name="category_delete_titles_stay">
+        <item quantity="one">The title in «%2$s» stays in your library and in its other categories.</item>
+        <item quantity="other">The %1$d titles in «%2$s» stay in your library and in their other categories.</item>
+    </plurals>
+    <plurals name="category_delete_some_to_default">
+        <item quantity="one">%1$d of them is in no other category and will move to %2$s.</item>
+        <item quantity="other">%1$d of them are in no other category and will move to %2$s.</item>
+    </plurals>
 </resources>
