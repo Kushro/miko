@@ -145,7 +145,6 @@
     <string name="sources_collapsible_groups">Collapsible groups</string>
     <string name="sources_show_feature_chips">Show feature icons</string>
     <string name="sources_show_kind_badge">Show source type badge</string>
-    <string name="sources_count">%1$d sources</string>
     <string name="action_display_source_kind_badge">Source type badge</string>
 
     <!-- History sort / hide read, local tags, local rating, page bookmarks (C9) -->
@@ -1038,4 +1037,14 @@
     <string name="download_quota_in_use">Downloads use %1$s now</string>
     <string name="download_quota_below_usage">Less than downloads use now</string>
     <string name="download_speed_limit_value_mb">%1$s MB/s</string>
+    <!-- Phase 4c phone fixes: WebDAV rows and history filter -->
+    <string name="sync_webdav_url">WebDAV server address</string>
+    <string name="sync_webdav_url_summary">The https:// address of your WebDAV server</string>
+    <string name="sync_webdav_username">Username</string>
+    <string name="sync_webdav_username_summary">The username of your WebDAV account</string>
+    <string name="sync_webdav_password">Password</string>
+    <string name="sync_webdav_password_summary">The password of your WebDAV account</string>
+    <string name="sync_webdav_folder">WebDAV folder</string>
+    <string name="sync_webdav_folder_summary">Sync data is kept in this folder on the server</string>
+    <string name="history_filter_outside_library">Not in library</string>
 </resources>

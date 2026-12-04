@@ -21,7 +21,7 @@ class UiPreferences(
 
     fun appTheme() = preferenceStore.getEnum(
         "pref_app_theme",
-        // MIKO --> R4.1: new installs start in "Original"; upgrades are pinned to MONET by a migration.
+        // MIKO --> R4.1: new installs start in "Original"; App start pins MONET on upgrades.
         DEFAULT_APP_THEME,
         // MIKO <--
     )

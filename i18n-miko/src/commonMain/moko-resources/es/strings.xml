@@ -145,7 +145,6 @@
     <string name="sources_collapsible_groups">Grupos colapsables</string>
     <string name="sources_show_feature_chips">Mostrar iconos de capacidades</string>
     <string name="sources_show_kind_badge">Mostrar badge de tipo de fuente</string>
-    <string name="sources_count">%1$d fuentes</string>
     <string name="action_display_source_kind_badge">Badge de tipo de fuente</string>
 
     <!-- Orden/ocultar leídos en historial, tags locales, rating local, marcadores de página (C9) -->
@@ -1038,4 +1037,14 @@
     <string name="download_quota_in_use">Las descargas ocupan ahora %1$s</string>
     <string name="download_quota_below_usage">Menos de lo que ocupan ahora las descargas</string>
     <string name="download_speed_limit_value_mb">%1$s MB/s</string>
+    <!-- Phase 4c phone fixes: WebDAV rows and history filter -->
+    <string name="sync_webdav_url">Dirección del servidor WebDAV</string>
+    <string name="sync_webdav_url_summary">La dirección https:// de tu servidor WebDAV</string>
+    <string name="sync_webdav_username">Nombre de usuario</string>
+    <string name="sync_webdav_username_summary">El nombre de usuario de tu cuenta WebDAV</string>
+    <string name="sync_webdav_password">Contraseña</string>
+    <string name="sync_webdav_password_summary">La contraseña de tu cuenta WebDAV</string>
+    <string name="sync_webdav_folder">Carpeta WebDAV</string>
+    <string name="sync_webdav_folder_summary">Los datos de sincronización se guardan en esta carpeta del servidor</string>
+    <string name="history_filter_outside_library">Fuera de la biblioteca</string>
 </resources>

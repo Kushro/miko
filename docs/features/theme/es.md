@@ -69,10 +69,16 @@ hoja de mejora, y el amarillo del filtro activo 1,55:1.
 - `upscale-state-*`: la franja de mejora, el indicador, la marca del deslizador y la prueba del
   servidor usan `success` para "hecho" y `warning` para "sin avance".
 - **Valor por defecto.** `UiPreferences.appTheme()` usa `DEFAULT_APP_THEME` (`AppTheme.DEFAULT`).
-  `AppThemeLegacyDefaultMigration` (versión 4, clave `pref_app_theme`) escribe `MONET` en las
-  actualizaciones donde la clave nunca se guardó; una elección guardada nunca se reescribe.
+  Mientras `pref_app_theme` no tiene valor, `App.initializeMigrator` lo fija al arrancar con la
+  función pura `appThemeToPinAtStart(lastVersionCode, themeIsSet)`: en el primer arranque de
+  una instalación (`eh_last_version_code` es 0, la misma prueba de instalación nueva que usa el
+  Migrator) escribe `DEFAULT`; en cualquier arranque posterior escribe `MONET`, el tema que esa
+  instalación venía viendo. Una elección guardada nunca se reescribe. Sustituye a una migración
+  de la versión 4, que no se ejecutaba mientras `versionCode` seguía en 3 (una compilación debug
+  instalada sobre la 1.2.0 pasó a Original en la prueba en el teléfono).
 - **Pruebas.** `MikoPaletteContrastTest` comprueba cada pareja de la tabla contra 4,5:1;
-  `AppThemeLegacyDefaultMigrationTest` comprueba el valor por defecto y la regla de actualización.
+  `AppThemeDefaultsTest` comprueba la instalación nueva, la actualización y el caso de mismo
+  `versionCode`.
 - **Sin verificar.** Las relaciones están calculadas, no medidas en un dispositivo. Las otras
   22 paletas, Monet y el tema de portada solo los protege la vuelta atrás en tiempo de
   ejecución; no se comprobaron una por una.

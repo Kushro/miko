@@ -68,10 +68,14 @@ enhancement sheet, and the active-filter yellow 1.55:1.
 - `upscale-state-*`: the enhancement strip, indicator, notch and server test read `success`
   for "done" and `warning` for "stalled".
 - **Default.** `UiPreferences.appTheme()` defaults to `DEFAULT_APP_THEME` (`AppTheme.DEFAULT`).
-  `AppThemeLegacyDefaultMigration` (version 4, key `pref_app_theme`) writes `MONET` on upgrades
-  where the key was never set; a saved choice is never rewritten.
+  While `pref_app_theme` is unset, `App.initializeMigrator` pins it at start through the pure
+  `appThemeToPinAtStart(lastVersionCode, themeIsSet)`: on the first start of an install
+  (`eh_last_version_code` is 0, the Migrator's own fresh-install test) it writes `DEFAULT`; on
+  any later start it writes `MONET`, the theme that install has been seeing. A saved choice is
+  never rewritten. It replaces a version-4 migration, which never ran while `versionCode` stayed
+  at 3 (a debug build installed over 1.2.0 switched to Original on the phone test).
 - **Tests.** `MikoPaletteContrastTest` checks every pair in the table above against 4.5:1;
-  `AppThemeLegacyDefaultMigrationTest` checks the default and the upgrade rule.
+  `AppThemeDefaultsTest` checks the fresh-install, upgrade and same-version-code cases.
 - **Not verified.** The ratios are calculated, not measured on a device. The other 22 palettes,
   Monet and the cover theme are only protected by the runtime fallback; they were not checked
   one by one.

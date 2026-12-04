@@ -269,13 +269,19 @@ inherited look because the parameter defaults to null.
   `LIBRARY_SHEET_HEIGHT_FRACTION`) on every tab, the whole window below 480 dp of height.
 - **Closing.** Only the handle drags the sheet closed (a tap on it closes too, TalkBack reads it as
   "Close"); scrolling a page no longer dismisses it. Tapping outside and Back still close it.
-- **Tabs.** Scrollable, never cut, with short labels: Filters, Sort, View, Groups, Special
-  (`MKMR.library_sheet_tab_*`).
+- **Tabs.** Short labels: Filters, Sort, View, Groups, Special (`MKMR.library_sheet_tab_*`).
+  The labels are measured with the current font scale; when they fit (`sheetTabsFit`: label plus
+  8 dp on each side) the tabs share the row in proportion to their labels, so none is cut at an
+  edge (at font scale 1.3 the Material scrollable row, 90 dp minimum and 16 dp padding per tab,
+  cut "Especial" and "Filtros"). Only labels that can't fit at all fall back to a scrolling row.
 - **Scope.** In a "special" category every page starts with "Editing: Reading (own settings)" and
   the Special tab carries a glyph read as "Category with its own settings". The View page notes
   that badges and tabs apply to every category.
 - **Filters.** A legend under the tabs ("Tap once to include, twice to exclude"); the rows are
-  `TriStateItem` (`SettingRow`) and announce Included / Excluded. The categories filter row is a
+  `TriStateItem` (`SettingRow`) and announce Included / Excluded / Off (`stateDescription`). Before
+  API 36 Android only has a boolean `checked`, so Excluded and Off both dump `checked=false`; the
+  row also exposes `tristate_included` / `tristate_excluded` / `tristate_off` as its resource id
+  (`triStateRowTag`, `testTagsAsResourceId`), which uiautomator prints and TalkBack ignores. The categories filter row is a
   `SettingRow` too.
 - **Item counts.** "Show the number of items" is on by default with more than five categories,
   only while the preference was never set (`LibrarySheetRules.effectiveShowItemCount`, used by the

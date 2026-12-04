@@ -29,7 +29,9 @@ La acción existente de la barra sigue entrando en modo selección.
 
 - Una fila dice "Cap. 334 · 22:36" (`MKMR.history_chapter_time`; antes "Caps. 334-22:36") y el
   punto de no leído se lee "Sin terminar". La hoja de filtros dice "Títulos sin terminar" y
-  "Capítulo sin terminar" (antes en inglés). Una lista vacía usa el estado vacío común (R4.2).
+  "Capítulo sin terminar" (antes en inglés), y "Fuera de la biblioteca"
+  (`MKMR.history_filter_outside_library`) en lugar de "Non-library entries", que solo existía en
+  inglés. Una lista vacía usa el estado vacío común (R4.2).
 - **Estadísticas.** "Empezados" cuenta un título en cuanto se abrió algún capítulo
   (`StatsCounts.isStarted`: un capítulo leído o una entrada de historial), no solo cuando uno se
   marcó como leído. La tarjeta Títulos muestra "Con descargas" (títulos con al menos un capítulo

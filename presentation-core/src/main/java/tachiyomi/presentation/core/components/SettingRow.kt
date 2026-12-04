@@ -25,6 +25,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.testTag
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
@@ -191,12 +193,18 @@ fun Modifier.settingRowSemantics(
             role = Role.RadioButton,
             onClick = { onClick?.invoke() },
         )
-        is SettingRowControl.TriState -> Modifier.triStateToggleable(
-            state = control.state,
-            enabled = active,
-            role = Role.Checkbox,
-            onClick = { onClick?.invoke() },
-        )
+        is SettingRowControl.TriState ->
+            Modifier
+                .triStateToggleable(
+                    state = control.state,
+                    enabled = active,
+                    role = Role.Checkbox,
+                    onClick = { onClick?.invoke() },
+                )
+                .semantics {
+                    testTagsAsResourceId = true
+                    testTag = triStateRowTag(control.state)
+                }
         // The slider itself is the stop (see SettingRowControl.Slider).
         SettingRowControl.Slider -> Modifier
         SettingRowControl.Action, SettingRowControl.Navigation -> Modifier.clickable(
@@ -213,6 +221,18 @@ fun Modifier.settingRowSemantics(
                 Modifier
             },
         )
+}
+
+/**
+ * The resource id a tri-state row exposes, so a uiautomator dump tells Excluded from Off. Before
+ * API 36 an `AccessibilityNodeInfo` only has a boolean `checked` (Excluded, `Indeterminate`, and
+ * Off both report `checked=false`), and uiautomator on API 31 doesn't print `stateDescription`.
+ * TalkBack ignores resource ids and reads the `stateDescription` (Included / Excluded / Off).
+ */
+fun triStateRowTag(state: ToggleableState): String = when (state) {
+    ToggleableState.On -> "tristate_included"
+    ToggleableState.Indeterminate -> "tristate_excluded"
+    ToggleableState.Off -> "tristate_off"
 }
 
 /**

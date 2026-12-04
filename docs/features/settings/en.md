@@ -93,9 +93,14 @@ Tap the magnifier in Settings and type part of a word.
   pages and the search see the same rows and the inherited screens stay untouched:
   - Data › Backup: "Create backup" (filled) and "Restore" (tonal) buttons instead of a segmented
     button (C3-26, `title:label_backup`; the restore checks are the inherited ones).
-  - Data › Sync: with WebDAV chosen, "Sync now" is disabled with "Set up the server first…" until
-    the address is an `http`/`https` URL with a host (C3-36, `title:pref_sync_now`,
-    `isUsableWebDavUrl`).
+  - Data › Sync: with WebDAV chosen, "Sync now" stays visible but disabled, with "Set up the
+    server first…" under it, until the address is an `http`/`https` URL with a host (C3-36,
+    `title:pref_sync_now`, `isSyncNowBlocked` / `isUsableWebDavUrl`). The disabled row is a
+    `SettingRow` with `disabledReason`, not `TextPreference(enabled = false)`: the inherited
+    `StatusWrapper` hides disabled items, which made the row vanish on the phone test.
+  - Data › Sync › WebDAV: address, username, password and folder take their title and summary
+    from `MKMR.sync_webdav_*` (by key `connection_webdav_url` / `_username` / `_folder`, and
+    `title:pref_webdav_password`). The inherited `KMR` strings had no Spanish summaries.
   - Appearance: "Cover colors" and "Color style" for the cover-theme switch and its style, and
     "Custom theme style" for the custom theme's style row, which used to repeat "Custom theme"
     (C3-40, by key). The theme carousel labels the custom theme "Custom", in two lines at most

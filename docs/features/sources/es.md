@@ -66,7 +66,10 @@ otro título para seleccionar el tramo".
 
 Desde la fase 4c los presets se llaman **grupos de fuentes** en pantalla (propuesta §3.11):
 "Grupos de fuentes", "Nuevo grupo", "Añadir al grupo…", "Grupo: …" (`MKMR.source_presets`,
-`source_preset_*`, `source_group_add_to`, plural `num_source_groups`). El código, las claves y la
+`source_preset_*`, `source_group_add_to`, plural `num_source_groups`). El botón de la pantalla de
+grupos también dice "Nuevo grupo" (`CategoryFloatingActionButton(text = …)`; las categorías de la
+biblioteca siguen con "Añadir"), y las cabeceras de Fuentes cuentan con el plural
+`sources_header_count` ("1 fuente", "2 fuentes"). El código, las claves y la
 preferencia guardada (`active_source_preset`) conservan la palabra "preset"; este texto los
 sigue llamando presets más abajo. Búsquedas
 guardadas: ver [Biblioteca › Estados vacíos y de error](../library/es.md#un-solo-estado-vacío-y-de-error-r42).

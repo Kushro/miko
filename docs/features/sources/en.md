@@ -60,7 +60,10 @@ first selection shows "Long-press another title to select the range" under the c
 
 Presets are called **source groups** on screen since phase 4c (proposal §3.11): "Source groups",
 "New group", "Add to group…", "Group: …" (`MKMR.source_presets`, `source_preset_*`,
-`source_group_add_to`, `source_preset_rename` for the rename dialog title and the edit button, plural `num_source_groups`). The code, the keys and the stored preference
+`source_group_add_to`, `source_preset_rename` for the rename dialog title and the edit button, plural `num_source_groups`).
+The groups screen's button reads "New group" too (`CategoryFloatingActionButton(text = …)`, the
+library categories keep "Add"), and the Sources headers count with the plural
+`sources_header_count` ("1 source", "2 sources"). The code, the keys and the stored preference
 (`active_source_preset`) keep the word "preset". This text calls them presets below. Saved searches: see
 [Library › Empty and error states](../library/en.md#one-empty-and-error-state-r42).
 

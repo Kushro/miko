@@ -17,6 +17,12 @@ fun isUsableWebDavUrl(url: String): Boolean {
 }
 
 /**
+ * C3-36: true when "Sync now" must be drawn disabled with its reason: WebDAV is the sync service
+ * and [url] is not usable. The row is never hidden; any other service leaves it as it is.
+ */
+fun isSyncNowBlocked(isWebDav: Boolean, url: String): Boolean = isWebDav && !isUsableWebDavUrl(url)
+
+/**
  * C3-41: splits a choice label written as "Name — details" into its name and its supporting
  * text, so a dialog can draw them as a title and a second line. A label without the separator
  * is all name.

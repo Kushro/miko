@@ -84,6 +84,7 @@ import tachiyomi.presentation.core.components.LabeledCheckbox
 import tachiyomi.presentation.core.components.Scroller.STICKY_HEADER_KEY_PREFIX
 import tachiyomi.presentation.core.components.material.SECONDARY_ALPHA
 import tachiyomi.presentation.core.components.material.padding
+import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.screens.EmptyScreenAction
@@ -581,7 +582,7 @@ private fun SourceHeader(
         header.kind?.let { SourceKindBadge(kind = it) }
         Spacer(modifier = Modifier.weight(1f))
         Text(
-            text = stringResource(MKMR.strings.sources_count, header.count),
+            text = pluralStringResource(MKMR.plurals.sources_header_count, header.count, header.count),
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.secondaryItemAlpha(),
         )

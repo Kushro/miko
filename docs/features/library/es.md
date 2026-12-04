@@ -294,13 +294,21 @@ el aspecto heredado porque el parámetro vale null por defecto.
 - **Cerrar.** Solo el asa arrastra la hoja para cerrarla (un toque en ella también la cierra y
   TalkBack la lee como "Cerrar"); desplazar una página ya no la cierra. Tocar fuera y Atrás siguen
   cerrándola.
-- **Pestañas.** Desplazables, nunca cortadas, con etiquetas cortas: Filtros, Orden, Vista, Grupos,
-  Especial (`MKMR.library_sheet_tab_*`).
+- **Pestañas.** Etiquetas cortas: Filtros, Orden, Vista, Grupos, Especial
+  (`MKMR.library_sheet_tab_*`). Las etiquetas se miden con la escala de fuente actual; si caben
+  (`sheetTabsFit`: etiqueta más 8 dp a cada lado) las pestañas se reparten la fila en proporción
+  a su etiqueta, así que ninguna queda cortada en un borde (con escala 1,3 la fila desplazable de
+  Material, con 90 dp mínimos y 16 dp de margen por pestaña, cortaba "Especial" y "Filtros"). Solo
+  si las etiquetas no caben de ninguna forma la fila pasa a desplazarse.
 - **Alcance.** En una categoría "especial" cada página empieza con "Editando: Leyendo (ajustes
   propios)" y la pestaña Especial lleva un glifo que se lee "Categoría con ajustes propios". La
   página Vista avisa de que las insignias y las pestañas se aplican a todas las categorías.
 - **Filtros.** Una leyenda bajo las pestañas ("Toca una vez para incluir, dos para excluir"); las
-  filas son `TriStateItem` (`SettingRow`) y anuncian Incluido / Excluido. La fila del filtro de
+  filas son `TriStateItem` (`SettingRow`) y anuncian Incluido / Excluido / No (`stateDescription`).
+  Antes de API 36 Android solo tiene un `checked` booleano, así que Excluido y No salen ambos como
+  `checked=false` en un volcado; la fila expone además `tristate_included` / `tristate_excluded`
+  / `tristate_off` como id de recurso (`triStateRowTag`, `testTagsAsResourceId`), que uiautomator
+  imprime y TalkBack ignora. La fila del filtro de
   categorías también es un `SettingRow`.
 - **Recuentos.** "Mostrar el número de elementos" está activo por defecto con más de cinco
   categorías, solo mientras la preferencia no se haya tocado nunca

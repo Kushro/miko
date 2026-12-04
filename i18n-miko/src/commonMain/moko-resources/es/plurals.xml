@@ -185,4 +185,9 @@
         <item quantity="one">%1$d grupo</item>
         <item quantity="other">%1$d grupos</item>
     </plurals>
+    <!-- Phase 4c phone fixes: Sources group header count -->
+    <plurals name="sources_header_count">
+        <item quantity="one">%1$d fuente</item>
+        <item quantity="other">%1$d fuentes</item>
+    </plurals>
 </resources>

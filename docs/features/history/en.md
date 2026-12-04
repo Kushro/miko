@@ -29,7 +29,8 @@ option. The existing clear-history toolbar action still enters selection mode.
 
 - A row reads "Ch. 334 · 22:36" (`MKMR.history_chapter_time`; Spanish showed "Caps. 334-22:36"),
   and the unread dot is read as "Not finished". The filter sheet says "Unfinished titles" and
-  "Unfinished chapter" in Spanish too. An empty list uses the shared empty state (R4.2).
+  "Unfinished chapter" in Spanish too, and "Not in library" (`MKMR.history_filter_outside_library`)
+  instead of the English-only "Non-library entries". An empty list uses the shared empty state (R4.2).
 - **Statistics.** "Started" counts a title once any chapter was opened (`StatsCounts.isStarted`:
   a chapter read or a history entry), not only once one was marked read. The Titles card shows
   "With downloads" (titles with at least one downloaded chapter) where it showed the local-source

@@ -62,6 +62,5 @@ val migrations: List<Migration>
         NavPresetLegacyDefaultMigration(),
         CatalogLongPressLegacyDefaultMigration(),
         UpscaleIndicatorLegacyMigration(),
-        AppThemeLegacyDefaultMigration(),
         // MIKO <--
     )

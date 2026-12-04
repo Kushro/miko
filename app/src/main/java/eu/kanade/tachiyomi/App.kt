@@ -41,6 +41,7 @@ import eu.kanade.domain.SYDomainModule
 import eu.kanade.domain.base.BasePreferences
 import eu.kanade.domain.sync.SyncPreferences
 import eu.kanade.domain.ui.UiPreferences
+import eu.kanade.domain.ui.model.appThemeToPinAtStart
 import eu.kanade.domain.ui.model.setAppCompatDelegateThemeMode
 import eu.kanade.tachiyomi.core.security.PrivacyPreferences
 import eu.kanade.tachiyomi.crash.CrashActivity
@@ -254,6 +255,11 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
         val preference = preferenceStore.getInt(Preference.appStateKey("eh_last_version_code"), 0)
         // SY <--
         logcat { "Migration from ${preference.get()} to ${BuildConfig.VERSION_CODE}" }
+        // MIKO --> R4.1: decided at start, not by a version-gated migration (see appThemeToPinAtStart).
+        Injekt.get<UiPreferences>().appTheme().let { theme ->
+            appThemeToPinAtStart(lastVersionCode = preference.get(), themeIsSet = theme.isSet())?.let(theme::set)
+        }
+        // MIKO <--
         Migrator.initialize(
             old = preference.get(),
             new = BuildConfig.VERSION_CODE,

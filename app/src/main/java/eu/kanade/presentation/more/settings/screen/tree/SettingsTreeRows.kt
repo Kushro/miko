@@ -19,6 +19,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -32,18 +33,26 @@ import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import eu.kanade.domain.sync.SyncPreferences
 import eu.kanade.domain.ui.UiPreferences
+import eu.kanade.presentation.more.settings.LocalPreferenceHighlighted
+import eu.kanade.presentation.more.settings.LocalPreferenceMinHeight
 import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.presentation.more.settings.screen.data.CreateBackupScreen
 import eu.kanade.presentation.more.settings.screen.data.RestoreBackupScreen
 import eu.kanade.presentation.more.settings.widget.NavPresetPreferenceWidget
+import eu.kanade.presentation.more.settings.widget.TitleFontSize
+import eu.kanade.presentation.more.settings.widget.highlightBackground
 import eu.kanade.tachiyomi.data.backup.restore.BackupRestoreJob
 import eu.kanade.tachiyomi.data.sync.SyncManager
 import eu.kanade.tachiyomi.util.system.DeviceUtil
 import eu.kanade.tachiyomi.util.system.toast
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.kmk.KMR
 import tachiyomi.i18n.miko.MKMR
 import tachiyomi.i18n.sy.SYMR
+import tachiyomi.presentation.core.components.SettingRow
+import tachiyomi.presentation.core.components.SettingRowControl
+import tachiyomi.presentation.core.components.SettingRowDefaults
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 import uy.kohesive.injekt.Injekt
@@ -61,6 +70,12 @@ internal const val KEY_THEME_COVER_BASED = "pref_theme_cover_based_key"
 internal const val KEY_THEME_COVER_BASED_STYLE = "pref_theme_cover_based_style_key"
 internal const val KEY_CUSTOM_THEME_STYLE = "pref_custom_theme_style_key"
 internal const val KEY_NAV_PRESET = "pref_bottom_nav_preset"
+internal const val KEY_WEBDAV_URL = "connection_webdav_url"
+internal const val KEY_WEBDAV_USERNAME = "connection_webdav_username"
+internal const val KEY_WEBDAV_FOLDER = "connection_webdav_folder"
+
+/** Title id of Data's WebDAV password row (a text row that opens a dialog, no preference key). */
+internal const val ROW_WEBDAV_PASSWORD = "title:pref_webdav_password"
 
 /**
  * Rows of merged screens that the tree replaces, by row id (stored key or title id). The
@@ -69,10 +84,13 @@ internal const val KEY_NAV_PRESET = "pref_bottom_nav_preset"
  * sections.
  *
  * - C3-26: "Create backup" and "Restore" as a filled and a tonal button, not a segmented button.
- * - C3-36: "Sync now" is disabled, with the reason, until the WebDAV address is usable.
+ * - C3-36: "Sync now" stays visible but disabled, with the reason, until the WebDAV address is
+ *   usable.
  * - C3-40: "Cover colors" / "Color style", and the custom theme's style no longer repeats
  *   "Custom theme".
  * - C3-41: the navigation bar layout dialog lists name and tabs on two lines.
+ * - The four WebDAV rows say their title and summary through MKMR: the inherited KMR strings
+ *   have no Spanish summary (and no Spanish address or folder title), so the page mixed languages.
  */
 @Composable
 internal fun settingsTreeRowOverrides(): Map<String, (SettingsRow) -> SettingsRow> {
@@ -80,6 +98,14 @@ internal fun settingsTreeRowOverrides(): Map<String, (SettingsRow) -> SettingsRo
     val coverColorsStyle = stringResource(MKMR.strings.pref_cover_colors_style)
     val customThemeStyle = stringResource(MKMR.strings.pref_custom_theme_style_row)
     val syncNowGuard = syncNowGuard()
+    val webDavUrl = stringResource(MKMR.strings.sync_webdav_url) to
+        stringResource(MKMR.strings.sync_webdav_url_summary)
+    val webDavUsername = stringResource(MKMR.strings.sync_webdav_username) to
+        stringResource(MKMR.strings.sync_webdav_username_summary)
+    val webDavPassword = stringResource(MKMR.strings.sync_webdav_password) to
+        stringResource(MKMR.strings.sync_webdav_password_summary)
+    val webDavFolder = stringResource(MKMR.strings.sync_webdav_folder) to
+        stringResource(MKMR.strings.sync_webdav_folder_summary)
     return mapOf(
         KEY_THEME_COVER_BASED to { row -> row.retitled(coverColors) },
         KEY_THEME_COVER_BASED_STYLE to { row -> row.retitled(coverColorsStyle) },
@@ -87,6 +113,10 @@ internal fun settingsTreeRowOverrides(): Map<String, (SettingsRow) -> SettingsRo
         KEY_NAV_PRESET to { row -> navPresetRow(row) },
         ROW_BACKUP_ACTIONS to { row -> backupActionsRow(row) },
         ROW_SYNC_NOW to syncNowGuard,
+        KEY_WEBDAV_URL to { row -> row.relabeled(webDavUrl) },
+        KEY_WEBDAV_USERNAME to { row -> row.relabeled(webDavUsername) },
+        ROW_WEBDAV_PASSWORD to { row -> row.relabeled(webDavPassword) },
+        KEY_WEBDAV_FOLDER to { row -> row.relabeled(webDavFolder) },
     )
 }
 
@@ -95,6 +125,7 @@ internal fun settingsTreeRowOverrides(): Map<String, (SettingsRow) -> SettingsRo
 internal fun settingsTreeRowTitleIds(): Map<String, String> = mapOf(
     stringResource(MR.strings.label_backup) to ROW_BACKUP_ACTIONS,
     stringResource(SYMR.strings.pref_sync_now) to ROW_SYNC_NOW,
+    stringResource(KMR.strings.pref_webdav_password) to ROW_WEBDAV_PASSWORD,
 )
 
 @Suppress("UNCHECKED_CAST")
@@ -104,6 +135,13 @@ private fun SettingsRow.retitled(title: String): SettingsRow = when (this) {
     is Preference.PreferenceItem.TextPreference -> copy(title = title)
     else -> this
 } as SettingsRow
+
+/** Title and summary of a text or edit-text row; any other kind stays as it is. */
+private fun SettingsRow.relabeled(label: Pair<String, String>): SettingsRow = when (this) {
+    is Preference.PreferenceItem.EditTextPreference -> copy(title = label.first, subtitle = label.second)
+    is Preference.PreferenceItem.TextPreference -> copy(title = label.first, subtitle = label.second)
+    else -> this
+}
 
 private fun navPresetRow(row: SettingsRow): SettingsRow {
     if (row !is Preference.PreferenceItem.ListPreference<*>) return row
@@ -128,16 +166,35 @@ private fun syncNowGuard(): (SettingsRow) -> SettingsRow {
     val service by syncPreferences.syncService().collectAsState()
     val url by syncPreferences.webDavUrl().collectAsState()
     val reason = stringResource(MKMR.strings.sync_now_needs_server)
-    val blocked = SyncManager.SyncService.fromInt(service) == SyncManager.SyncService.WEB_DAV &&
-        !isUsableWebDavUrl(url)
+    val blocked = isSyncNowBlocked(
+        isWebDav = SyncManager.SyncService.fromInt(service) == SyncManager.SyncService.WEB_DAV,
+        url = url,
+    )
     return { row ->
-        if (blocked && row is Preference.PreferenceItem.TextPreference) {
-            row.copy(subtitle = reason, enabled = false)
-        } else {
-            row
-        }
+        if (blocked && row is Preference.PreferenceItem.TextPreference) blockedSyncNowRow(row, reason) else row
     }
 }
+
+/**
+ * "Sync now" drawn disabled with its reason. Not `TextPreference(enabled = false)`: the inherited
+ * `StatusWrapper` hides a disabled item, which made the row vanish instead of explaining itself.
+ */
+private fun blockedSyncNowRow(row: Preference.PreferenceItem.TextPreference, reason: String): SettingsRow =
+    Preference.PreferenceItem.CustomPreference(title = row.title) {
+        SettingRow(
+            title = row.title,
+            modifier = Modifier.highlightBackground(LocalPreferenceHighlighted.current),
+            summary = row.subtitle,
+            control = SettingRowControl.Action,
+            onClick = row.onClick,
+            enabled = false,
+            disabledReason = reason,
+            style = SettingRowDefaults.preferenceStyle(
+                minHeight = LocalPreferenceMinHeight.current,
+                titleStyle = MaterialTheme.typography.titleLarge.copy(fontSize = TitleFontSize),
+            ),
+        )
+    }
 
 /**
  * C3-26: the two backup actions as buttons, "Create backup" filled and "Restore" tonal, side by

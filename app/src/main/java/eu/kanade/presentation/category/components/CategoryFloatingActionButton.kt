@@ -15,10 +15,13 @@ fun CategoryFloatingActionButton(
     lazyListState: LazyListState,
     onCreate: () -> Unit,
     modifier: Modifier = Modifier,
+    // MIKO --> R4.6: screens that create something specific say what ("New group").
+    text: String = stringResource(MR.strings.action_add),
+    // MIKO <--
 ) {
     // MIKO -->
     LabeledExtendedFloatingActionButton(
-        text = stringResource(MR.strings.action_add),
+        text = text,
         icon = Icons.Outlined.Add,
         // MIKO <--
         onClick = onCreate,

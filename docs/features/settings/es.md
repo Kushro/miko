@@ -99,9 +99,15 @@ Toca la lupa en Ajustes y escribe parte de una palabra.
   - Datos › Copia de seguridad: botones "Crear copia" (relleno) y "Restaurar" (tonal) en lugar de
     un botón segmentado (C3-26, `title:label_backup`; las comprobaciones de restaurar son las
     heredadas).
-  - Datos › Sincronización: con WebDAV elegido, "Sincronizar ahora" está deshabilitado con
-    "Configura el servidor primero…" hasta que la dirección sea una URL `http`/`https` con
-    servidor (C3-36, `title:pref_sync_now`, `isUsableWebDavUrl`).
+  - Datos › Sincronización: con WebDAV elegido, "Sincronizar ahora" sigue visible pero
+    deshabilitado, con "Configura el servidor primero…" debajo, hasta que la dirección sea una URL
+    `http`/`https` con servidor (C3-36, `title:pref_sync_now`, `isSyncNowBlocked` /
+    `isUsableWebDavUrl`). La fila deshabilitada es un `SettingRow` con `disabledReason`, no
+    `TextPreference(enabled = false)`: el `StatusWrapper` heredado oculta los elementos
+    deshabilitados, y en la prueba en el teléfono la fila desaparecía.
+  - Datos › Sincronización › WebDAV: dirección, usuario, contraseña y carpeta toman título y
+    resumen de `MKMR.sync_webdav_*` (por clave `connection_webdav_url` / `_username` / `_folder`,
+    y `title:pref_webdav_password`). Las cadenas heredadas de `KMR` no tenían resúmenes en español.
   - Apariencia: "Colores de la portada" y "Estilo de colores" para el interruptor del tema según la
     portada y su estilo, y "Estilo del tema personalizado" para la fila de estilo del tema
     personalizado, que repetía "Tema personalizado" (C3-40, por clave). El carrusel de temas llama

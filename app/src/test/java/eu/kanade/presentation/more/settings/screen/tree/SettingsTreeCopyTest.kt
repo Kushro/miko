@@ -19,6 +19,14 @@ class SettingsTreeCopyTest {
     }
 
     @Test
+    fun `sync now is blocked only for WebDAV without a usable address`() {
+        isSyncNowBlocked(isWebDav = true, url = "") shouldBe true
+        isSyncNowBlocked(isWebDav = true, url = "dav.example.com") shouldBe true
+        isSyncNowBlocked(isWebDav = true, url = "https://dav.example.com/dav") shouldBe false
+        isSyncNowBlocked(isWebDav = false, url = "") shouldBe false
+    }
+
+    @Test
     fun `a preset label splits into name and tabs`() {
         splitChoiceLabel("Classic — Library · Updates · History") shouldBe ("Classic" to "Library · Updates · History")
         splitChoiceLabel("Personalizada — usar los interruptores de abajo") shouldBe
