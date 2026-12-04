@@ -58,9 +58,9 @@ object CommonMangaItemDefaults {
     val GridVerticalSpacer = 4.dp
 
     @Suppress("ConstPropertyName")
-    // MIKO: batch K (mockups 01, 03) titles already in the library are only slightly dimmed (the
-    // bookmark badge says it); at 0.34 they washed out to white on a light theme
-    const val BrowseFavoriteCoverAlpha = 0.8f
+    // MIKO: batch K/L (mockups 01, 03) titles already in the library are clearly but not fully
+    // dimmed (the bookmark badge says it); 0.34 washed them out to white, 0.8 barely showed
+    const val BrowseFavoriteCoverAlpha = 0.6f
 }
 
 private val ContinueReadingButtonSizeSmall = 28.dp

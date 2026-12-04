@@ -330,7 +330,9 @@ private fun CurrentTab(
                 ChapterActions(
                     entry = entry,
                     onRetryFailed = onRetryFailed,
-                    onReenhance = onReenhanceChapter?.let { { confirmReenhance = entry } },
+                    // Batch L (mockup 09): no "⋮" here; "Volver a mejorar este capítulo" lives in
+                    // the reader sheet's Mejora tab (mockup 16)
+                    onReenhance = null,
                 )
             }
         }
@@ -640,16 +642,26 @@ private fun CountChips(strip: UpscaleStripState, filter: PageFilter, onFilter: (
             ).takeIf { c.notRequested > 0 },
         )
         chips.forEach { (state, chipFilter, label) ->
-            CountChip(state, label, selected = filter == chipFilter) { onFilter(chipFilter) }
+            // Batch L: the error chip is filled only while there are errors ("Error 0" stays plain)
+            val highlighted = state == PageState.FAILED && c.failed > 0
+            CountChip(state, label, selected = filter == chipFilter, highlighted = highlighted) {
+                onFilter(chipFilter)
+            }
         }
     }
 }
 
 @Composable
-private fun CountChip(state: PageState, label: String, selected: Boolean, onClick: () -> Unit) {
+private fun CountChip(
+    state: PageState,
+    label: String,
+    selected: Boolean,
+    highlighted: Boolean,
+    onClick: () -> Unit,
+) {
     // Batch K (mockup 09): the error chip is tonal error even when not selected, so the failures
     // stand out; the legend leads with dots (done, error) and a dash (queued)
-    val colors = if (state == PageState.FAILED) {
+    val colors = if (highlighted) {
         FilterChipDefaults.filterChipColors(
             containerColor = MaterialTheme.colorScheme.errorContainer,
             labelColor = MaterialTheme.colorScheme.onErrorContainer,

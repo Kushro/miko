@@ -8,7 +8,6 @@ import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,9 +18,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Brightness6
 import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.ImportContacts
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.FilterChip
@@ -64,8 +63,13 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.graphics.alpha
@@ -299,7 +303,8 @@ private fun SheetTabs(selected: MikoReaderSheetTab, onSelect: (MikoReaderSheetTa
                 // F-17: the mockup's menu_book / brightness_6 / image
                 icon = {
                     when (tab) {
-                        MikoReaderSheetTab.READING -> Icon(Icons.AutoMirrored.Outlined.MenuBook, null)
+                        // Batch L (mockup 15): an outlined open book (Outlined.MenuBook draws a solid page)
+                        MikoReaderSheetTab.READING -> Icon(Icons.Outlined.ImportContacts, null)
                         MikoReaderSheetTab.DISPLAY -> Icon(Icons.Outlined.Brightness6, null)
                         MikoReaderSheetTab.ENHANCE -> Icon(Icons.Outlined.Image, null)
                     }
@@ -446,35 +451,42 @@ private fun ReadingTab(screenModel: ReaderSettingsScreenModel, onOpenAllSettings
 private fun DefaultModeLine(modeName: String, automatic: Boolean, inUse: Boolean, onUseDefault: () -> Unit) {
     val locale = remember { Locale.getDefault() }
     val name = modeName.replaceFirstChar { it.lowercase(locale) }
-    FlowRow(
-        modifier = Modifier.padding(horizontal = SettingsItemsPaddings.Horizontal),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalArrangement = Arrangement.Center,
+    val line = stringResource(
+        if (automatic) MKMR.strings.reader_sheet_default_line_auto else MKMR.strings.reader_sheet_default_line,
+        name,
+    )
+    val link = stringResource(MKMR.strings.reader_sheet_use_default)
+    val linkColor = if (inUse) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary
+    val currentOnUseDefault by rememberUpdatedState(onUseDefault)
+    // Batch K/L (mockup 15): one text, the link flowing on the same line as the sentence (a
+    // separate element wrapped onto its own line); once the series follows the default it is
+    // dimmed. The whole line is a 48 dp target with the same action for touch and TalkBack.
+    val text = remember(line, link, linkColor) {
+        buildAnnotatedString {
+            append(line)
+            append(' ')
+            withLink(
+                LinkAnnotation.Clickable(
+                    tag = "use-default",
+                    styles = TextLinkStyles(SpanStyle(color = linkColor, fontWeight = FontWeight.Medium)),
+                ) { currentOnUseDefault() },
+            ) { append(link) }
+        }
+    }
+    Box(
+        contentAlignment = Alignment.CenterStart,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clickable(role = Role.Button, onClickLabel = link, onClick = onUseDefault)
+            .semantics { selected = inUse }
+            .padding(horizontal = SettingsItemsPaddings.Horizontal),
     ) {
         Text(
-            text = stringResource(
-                if (automatic) MKMR.strings.reader_sheet_default_line_auto else MKMR.strings.reader_sheet_default_line,
-                name,
-            ),
+            text = text,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.align(Alignment.CenterVertically),
         )
-        // Batch K (mockup 15): an inline link in the line's own size, not a chip; once the series
-        // follows the default it is dimmed and announced as selected
-        Box(
-            contentAlignment = Alignment.CenterStart,
-            modifier = Modifier
-                .heightIn(min = 48.dp)
-                .clickable(role = Role.Button, onClick = onUseDefault)
-                .semantics { selected = inUse },
-        ) {
-            Text(
-                text = stringResource(MKMR.strings.reader_sheet_use_default),
-                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
-                color = if (inUse) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
-            )
-        }
     }
 }
 

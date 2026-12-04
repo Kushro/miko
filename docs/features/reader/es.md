@@ -834,3 +834,19 @@ las referencias fusionadas en `init()`, que ya corren dentro de `withIOContext`.
   el modo servidor no lleva línea de ayuda del modo, las dos preguntas de envío comparten una sola
   ayuda, "Páginas por adelantado" encabeza "Mientras lees" y un capítulo terminado dice "Capítulo
   mejorado · 19 de 19 páginas" en vez de "Mejorando".
+
+### Lote L (auditoría, ronda 2)
+
+- `TachiyomiTheme` conserva sus firmas de upstream; `forceDark` va en sobrecargas MIKO aparte, así
+  el código compilado contra las antiguas sigue enlazando. El lector pone iconos claros en las
+  barras del sistema (`SystemBarStyle.dark`), porque su cromo es siempre oscuro.
+- Los indicadores de error y sin conexión llevan contorno `error`; el título de la fila de estado
+  queda en `onSurface` y la fila sin conexión añade "· Revisar". El botón "Mejora" activo va sobre
+  una píldora tonal.
+- Hoja de progreso: el chip de error solo se rellena por encima de 0; sin "⋮" (volver a mejorar
+  está en la pestaña Mejora). Formulario del servidor: marcas rellenas, línea de éxito en negrita,
+  sin "Detalles".
+- `ConnectedChoiceRow` prueba `labelLarge`, `labelMedium` y `labelSmall` (relleno de 8 dp) antes de
+  apilar, así "Modo" sigue en una fila unida en un panel de 400 dp.
+- "Usar el predeterminado" es un enlace dentro del texto de la línea; el icono de Lectura es un
+  libro con contorno; la fila de modo predeterminado de Ajustes › Lector es una fila de portada.

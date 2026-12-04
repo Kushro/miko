@@ -269,10 +269,6 @@ fun UpscaleStatusRow(modifier: Modifier = Modifier) {
     val current = state
     if (current == IndicatorState.Hidden || LocalReaderSheetOpen.current) return
     val text = statusLine(current)
-    val isProblem = current is IndicatorState.Error ||
-        current is IndicatorState.ServerOffline ||
-        current is IndicatorState.NotConfigured ||
-        current is IndicatorState.Stalled
     val opener = LocalUpscaleProgressOpener.current
     val a11y = stringResource(MKMR.strings.upscale_indicator_a11y, text)
 
@@ -301,13 +297,20 @@ fun UpscaleStatusRow(modifier: Modifier = Modifier) {
             Text(
                 text = lines.title.ifBlank { text },
                 style = MaterialTheme.typography.bodyMedium,
-                color = if (isProblem) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                // Batch L (mockup V14): the glyph carries the problem's colour, the title stays onSurface
+                color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (lines.detail.isNotBlank()) {
+            // Batch L (mockup V14): the row says what to do, "… no responde · Revisar"
+            val detail = if (current is IndicatorState.ServerOffline && lines.detail.isNotBlank()) {
+                lines.detail + " · " + stringResource(MKMR.strings.upscale_indicator_check)
+            } else {
+                lines.detail
+            }
+            if (detail.isNotBlank()) {
                 Text(
-                    text = lines.detail,
+                    text = detail,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
