@@ -68,7 +68,8 @@ Toca la lupa en Ajustes y escribe parte de una palabra.
   Los botones de ayuda de Seguimiento y Datos siguen en sus páginas.
 - **Archivos de upstream tocados, cada uno con una isla `// MIKO`:** `SettingsMainScreen.kt` (el
   filtro SY recorre `mikoItems`, construido con `settingsRootEntries`; la lista heredada queda
-  igual), `SettingsSearchScreen.kt` (índice y coincidencia, `push` en lugar de `replace`, foco solo
+  igual), `SettingsSearchScreen.kt` (índice y coincidencia, `push` en lugar de `replace`, por eso
+  abrir un resultado ahora oculta el teclado por su cuenta, foco solo
   con la búsqueda vacía, `highlightKey` anulable), `SettingsScreen.kt` (enlaces profundos a Datos y
   Seguimiento, primera página en dos paneles), `MoreScreen.kt` (`MoreCompactHeader`, Ajustes
   primero, sin filas de Datos ni Acerca de) y `ExtensionsTab.kt` (el atajo de mejoras abre la

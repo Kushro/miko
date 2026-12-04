@@ -45,6 +45,10 @@ class CategoryScreenModel(
                             categories = categories
                                 .filterNot(Category::isSystemCategory)
                                 .toImmutableList(),
+                            // MIKO --> R4.6: a new list must not close the open dialog ("Add
+                            // another" creates a category and keeps the dialog for the next one)
+                            dialog = (it as? CategoryScreenState.Success)?.dialog,
+                            // MIKO <--
                         )
                     }
                 }

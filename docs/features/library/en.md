@@ -218,7 +218,10 @@ signature and only takes its face from `emptyStateFace`, so every older empty sc
 
 ### Categories (R4.6)
 
-- **Add category**: the keyboard's **Done** adds; **Add another** adds and keeps the dialog open;
+- **Add category**: the keyboard's **Done** adds; **Add another** adds, clears the field and keeps
+  the dialog open (the category, sort-tag and preset screen models keep the open dialog when their
+  list updates). The field keeps its hint ("One name per line to add several" where a list is
+  accepted); "Write a name" is an error shown only after submitting an empty field;
   in Library › Categories a pasted list (one name per line) adds every name, in order
   (`parseCategoryNames`, `CategoryScreenModel.createCategories`). Existing names are skipped and
   counted.
@@ -244,13 +247,17 @@ signature and only takes its face from `emptyStateFace`, so every older empty sc
 - **Cover enhancement**: **Enhance** is a labelled button over the cover; the dialog preselects the
   reader's mode (`enhanceCoverRemoteSelected`), Back cancels the progress, and the result shows
   size and pixels before and after with **Keep** or **Back to the original** (the previous custom
-  cover, or none, is restored).
+  cover, or none, is restored). The button names itself to TalkBack (Material3 clears the
+  semantics of an extended FAB's text). A blank or unreadable result is never saved (see
+  [Reader › Enhance a cover](../reader/en.md#enhance-a-cover)).
 - **48 dp targets**: rating stars are 48 dp segments read by TalkBack as one adjustable control
   ("My rating, 3 of 5"); the notes formatting buttons, the download queue row menu and the image
-  enhancement chips are 48 dp. Slider rows (`BaseSliderItem`) are one 48 dp node whose description
-  carries the value ("Titles per row, 4").
+  enhancement chips are 48 dp. Slider rows (`BaseSliderItem`) are one 48 dp SeekBar node whose
+  description carries the value ("Titles per row, 4"), with its range and set-progress action (see
+  [Reader › Slider rows](../reader/en.md)).
 
-Tests: `EmptyStateTest`, `CategoryNamesTest`, `TitleDetailsPolishTest`, `WebLoadingBarTest`.
+Tests: `EmptyStateTest` (also `sliderValueForProgress`), `CategoryNamesTest`, `TitleDetailsPolishTest`,
+`WebLoadingBarTest`, `EnhancedImageCheckTest`.
 
 ## Verification
 

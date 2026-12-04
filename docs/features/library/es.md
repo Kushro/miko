@@ -239,8 +239,11 @@ pantallas vacías antiguas cambian también.
 
 ### Categorías (R4.6)
 
-- **Añadir categoría**: **Hecho** en el teclado añade; **Añadir otra** añade y deja el diálogo
-  abierto; en Biblioteca › Categorías una lista pegada (un nombre por línea) añade todos los
+- **Añadir categoría**: **Hecho** en el teclado añade; **Añadir otra** añade, vacía el campo y
+  deja el diálogo abierto (los modelos de las pantallas de categorías, etiquetas de orden y presets
+  conservan el diálogo abierto cuando su lista cambia). El campo conserva su pista ("Un nombre por
+  línea para añadir varias" donde se acepta una lista); "Escribe un nombre" es un error que solo
+  aparece al enviar el campo vacío; en Biblioteca › Categorías una lista pegada (un nombre por línea) añade todos los
   nombres, en orden (`parseCategoryNames`, `CategoryScreenModel.createCategories`). Los nombres que
   ya existen se omiten y se cuentan.
 - **Borrar**: el diálogo de la biblioteca dice qué pasa con los títulos ("Los 21 títulos de
@@ -266,14 +269,18 @@ pantallas vacías antiguas cambian también.
 - **Mejora de portada**: **Mejorar** es un botón con etiqueta sobre la portada; el diálogo
   preselecciona el modo del lector (`enhanceCoverRemoteSelected`), Atrás cancela el progreso y el
   resultado muestra tamaño y píxeles antes y después con **Conservar** o **Volver a la original**
-  (se restaura la portada personalizada anterior, o ninguna).
+  (se restaura la portada personalizada anterior, o ninguna). El botón se nombra ante TalkBack
+  (Material3 borra la semántica del texto de un FAB extendido). Un resultado en blanco o ilegible
+  nunca se guarda (ver [Lector › Mejorar una portada](../reader/es.md#mejorar-una-portada)).
 - **Objetivos de 48 dp**: las estrellas son segmentos de 48 dp que TalkBack lee como un control
   ajustable ("Mi puntuación, 3 de 5"); los botones de formato de las notas, el menú de cada fila
   de la cola de descargas y los chips de mejora de imagen miden 48 dp. Las filas con deslizador
-  (`BaseSliderItem`) son un solo nodo de 48 dp cuya descripción lleva el valor ("Títulos por fila,
-  4").
+  (`BaseSliderItem`) son un solo nodo SeekBar de 48 dp cuya descripción lleva el valor ("Títulos
+  por fila, 4"), con su rango y su acción de fijar el progreso (ver
+  [Lector › Filas con deslizador](../reader/es.md)).
 
-Pruebas: `EmptyStateTest`, `CategoryNamesTest`, `TitleDetailsPolishTest`, `WebLoadingBarTest`.
+Pruebas: `EmptyStateTest` (también `sliderValueForProgress`), `CategoryNamesTest`,
+`TitleDetailsPolishTest`, `WebLoadingBarTest`, `EnhancedImageCheckTest`.
 
 ## Verificación
 

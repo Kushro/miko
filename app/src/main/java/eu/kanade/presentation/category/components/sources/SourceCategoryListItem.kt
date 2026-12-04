@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.miko.MKMR
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -51,8 +52,8 @@ fun SourceCategoryListItem(
             IconButton(onClick = onRename) {
                 Icon(
                     imageVector = Icons.Outlined.Edit,
-                    // MIKO -->
-                    contentDescription = stringResource(MR.strings.action_rename_category),
+                    // MIKO --> this list holds source presets, not library categories
+                    contentDescription = stringResource(MKMR.strings.source_preset_rename),
                     // MIKO <--
                 )
             }

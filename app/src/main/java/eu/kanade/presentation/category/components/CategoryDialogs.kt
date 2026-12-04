@@ -75,7 +75,11 @@ fun CategoryCreateDialog(
     val parsed = remember(name, categories) { parseCategoryNames(name, categories) }
     val nameAlreadyExists = parsed.names.isEmpty() && parsed.alreadyExisting.isNotEmpty()
     val canCreate = parsed.names.isNotEmpty()
+    // "Required" is an error for an empty submit (keyboard "Done" on an empty field), not a
+    // permanent hint; typing again clears it.
+    var emptySubmitted by remember { mutableStateOf(false) }
     val submit: (keepOpen: Boolean) -> Unit = { keepOpen ->
+        if (!canCreate && !nameAlreadyExists) emptySubmitted = true
         if (canCreate) {
             if (parsed.names.size > 1 && onCreateMany != null) {
                 onCreateMany(parsed.names)
@@ -132,30 +136,41 @@ fun CategoryCreateDialog(
                 extraMessage?.let { Text(it) }
                 // SY <--
 
+                // MIKO --> an error when there is one, else the one-name-per-line hint where a
+                // pasted list is accepted, else nothing
+                val supporting: String? = when {
+                    nameAlreadyExists -> stringResource(alreadyExistsError)
+                    parsed.names.size > 1 && parsed.alreadyExisting.isNotEmpty() -> pluralStringResource(
+                        MKMR.plurals.category_add_many_skipped,
+                        parsed.alreadyExisting.size,
+                        parsed.alreadyExisting.size,
+                    )
+                    emptySubmitted -> stringResource(MKMR.strings.category_name_required)
+                    multiLine -> stringResource(MKMR.strings.category_add_one_per_line)
+                    else -> null
+                }
+                // MIKO <--
                 OutlinedTextField(
                     modifier = Modifier
                         .focusRequester(focusRequester),
                     value = name,
-                    onValueChange = { name = it },
+                    // MIKO -->
+                    onValueChange = {
+                        name = it
+                        emptySubmitted = false
+                    },
+                    // MIKO <--
                     label = {
                         Text(text = stringResource(MR.strings.name))
                     },
-                    supportingText = {
-                        // MIKO -->
-                        val text = when {
-                            nameAlreadyExists -> stringResource(alreadyExistsError)
-                            parsed.names.size > 1 && parsed.alreadyExisting.isNotEmpty() -> pluralStringResource(
-                                MKMR.plurals.category_add_many_skipped,
-                                parsed.alreadyExisting.size,
-                                parsed.alreadyExisting.size,
-                            )
-                            multiLine && parsed.isEmpty -> stringResource(MKMR.strings.category_add_one_per_line)
-                            else -> stringResource(MR.strings.information_required_plain)
-                        }
-                        Text(text = text)
-                        // MIKO <--
+                    // MIKO --> the hint stays the hint; "required" only answers an empty submit
+                    supportingText = if (supporting != null) {
+                        { Text(text = supporting) }
+                    } else {
+                        null
                     },
-                    isError = nameAlreadyExists,
+                    isError = nameAlreadyExists || emptySubmitted,
+                    // MIKO <--
                     // MIKO -->
                     singleLine = !multiLine,
                     maxLines = if (multiLine) MAX_NAME_LINES else 1,
@@ -189,6 +204,9 @@ fun CategoryRenameDialog(
     onRename: (String) -> Unit,
     categories: ImmutableList<String>,
     category: String,
+    // MIKO --> screens that rename something other than a library category name it
+    title: String = stringResource(MR.strings.action_rename_category),
+    // MIKO <--
 ) {
     var name by remember { mutableStateOf(category) }
     var valueHasChanged by remember { mutableStateOf(false) }
@@ -215,7 +233,9 @@ fun CategoryRenameDialog(
             }
         },
         title = {
-            Text(text = stringResource(MR.strings.action_rename_category))
+            // MIKO -->
+            Text(text = title)
+            // MIKO <--
         },
         text = {
             OutlinedTextField(

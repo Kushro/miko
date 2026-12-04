@@ -16,6 +16,7 @@ import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import coil3.request.allowHardware
 import coil3.size.Size
+import dev.icerock.moko.resources.StringResource
 import eu.kanade.domain.manga.interactor.UpdateManga
 import eu.kanade.domain.manga.model.hasCustomCover
 import eu.kanade.tachiyomi.data.cache.CoverCache
@@ -27,6 +28,7 @@ import eu.kanade.tachiyomi.util.editCover
 import eu.kanade.tachiyomi.util.system.getBitmapOrNull
 import eu.kanade.tachiyomi.util.system.toShareIntent
 import eu.kanade.tachiyomi.util.system.toast
+import eu.kanade.tachiyomi.util.waifu2x.EnhancedImageCheck
 import eu.kanade.tachiyomi.util.waifu2x.EnhancementMode
 import eu.kanade.tachiyomi.util.waifu2x.ImageEnhancementCache
 import eu.kanade.tachiyomi.util.waifu2x.RemoteUpscaler
@@ -290,6 +292,15 @@ class MangaCoverScreenModel(
                     out.toByteArray()
                 }
                 output.recycle()
+                // A broken upscale can return a bitmap of the right size that is all one colour
+                // (a solid-white cover in the phone test of phase 4a). Check what was encoded, not
+                // the bitmap: that is what would be saved, and it also proves it decodes. Nothing
+                // is written, so there is no result to keep.
+                if (!isRealImage(bytes)) {
+                    logcat(LogPriority.ERROR) { "Enhanced cover of manga $mangaId is blank or unreadable; not saved" }
+                    failEnhance(context, MKMR.strings.enhance_cover_blank)
+                    return@launchIO
+                }
                 // Re-read instead of trusting the snapshot taken minutes ago: `editCover` stores
                 // nothing, and reports nothing, for an entry that is neither local nor in the
                 // library — so without this check a user who removed the entry mid-run would get a
@@ -349,9 +360,25 @@ class MangaCoverScreenModel(
         }
     }
 
-    private suspend fun failEnhance(context: Context) {
+    private suspend fun failEnhance(context: Context, message: StringResource = MKMR.strings.enhance_cover_failed) {
         _enhanceDialog.value = null
-        withUIContext { context.toast(MKMR.strings.enhance_cover_failed) }
+        withUIContext { context.toast(message) }
+    }
+
+    /**
+     * Decodes the encoded cover at a fraction of its size and checks it is not one flat colour
+     * ([EnhancedImageCheck]). False when it does not decode at all.
+     */
+    private fun isRealImage(encoded: ByteArray): Boolean {
+        val options = BitmapFactory.Options().apply { inSampleSize = BLANK_CHECK_SAMPLE_SIZE }
+        val probe = BitmapFactory.decodeByteArray(encoded, 0, encoded.size, options) ?: return false
+        return try {
+            val pixels = IntArray(probe.width * probe.height)
+            probe.getPixels(pixels, 0, probe.width, 0, 0, probe.width, probe.height)
+            !EnhancedImageCheck.isBlank(pixels)
+        } finally {
+            probe.recycle()
+        }
     }
 
     /** The cover as Coil resolves it today — custom cover, local file or network, whichever applies. */
@@ -456,6 +483,9 @@ class MangaCoverScreenModel(
         /** Distinguishes this job from the reader's, which tags progress with the page index. */
         const val COVER_PROGRESS_ID = 9_999
         const val PROGRESS_POLL_MS = 150L
+
+        /** A 2560 px tall cover is checked at 320 px: plenty to tell a picture from a flat fill. */
+        const val BLANK_CHECK_SAMPLE_SIZE = 8
 
         /** Quality used by [recompressCover]; matches [ImageEnhancementCache]'s own WebP saves. */
         const val RECOMPRESS_WEBP_QUALITY = 85

@@ -43,6 +43,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
@@ -113,8 +115,12 @@ fun MangaCoverDialog(
             // MIKO --> R4.3 (C2-32): "Enhance" is a labelled button, not an entry behind "⋮"
             floatingActionButton = {
                 if (onEnhanceClick != null && manga.favorite) {
+                    val enhanceLabel = stringResource(MKMR.strings.enhance_cover)
                     ExtendedFloatingActionButton(
-                        text = { Text(text = stringResource(MKMR.strings.enhance_cover)) },
+                        // Material3 clears the semantics of the FAB's text slot, so without this the
+                        // button reached TalkBack and the accessibility tree with no name at all.
+                        modifier = Modifier.semantics { contentDescription = enhanceLabel },
+                        text = { Text(text = enhanceLabel) },
                         icon = { Icon(imageVector = Icons.Outlined.AutoFixHigh, contentDescription = null) },
                         onClick = onEnhanceClick,
                     )

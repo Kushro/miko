@@ -58,10 +58,11 @@ sealed interface SettingRowControl {
     data class TriState(val state: ToggleableState) : SettingRowControl
 
     /**
-     * A slider row: not tappable itself. The slider in the `bottom` slot is the one focus stop and
-     * must carry the title and value (`contentDescription` / `stateDescription`); the row hides its
-     * texts from TalkBack so they are not read twice. A merged row can't be the stop: the slider is
-     * focusable and keeps its own node, which TalkBack visits on its own, without a label.
+     * A slider row: not tappable itself. The `bottom` slot is the one focus stop and must carry the
+     * title and value (`contentDescription` / `stateDescription`) plus the range and set-progress
+     * semantics; the row hides its texts from TalkBack so they are not read twice. A merged row
+     * can't be the stop: the Material3 slider is a merge boundary with its own node, so
+     * `BaseSliderItem` gives that semantics to a box around it and hides the slider's own.
      */
     data object Slider : SettingRowControl
 }

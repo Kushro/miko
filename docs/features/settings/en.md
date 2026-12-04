@@ -67,7 +67,8 @@ Tap the magnifier in Settings and type part of a word.
   of Tracking and Data are kept on their pages.
 - **Upstream files touched, each in a `// MIKO` island:** `SettingsMainScreen.kt` (the SY filter
   runs over `mikoItems`, built from `settingsRootEntries`; the inherited list is kept as is),
-  `SettingsSearchScreen.kt` (index and matching, push instead of replace, focus only on an empty
+  `SettingsSearchScreen.kt` (index and matching, push instead of replace, which is why opening a
+  result now hides the keyboard itself, focus only on an empty
   query, nullable `highlightKey`), `SettingsScreen.kt` (deep links to Data and Tracking, first
   two-pane page), `MoreScreen.kt` (`MoreCompactHeader`, Settings first, no Data/About rows) and
   `ExtensionsTab.kt` (the enhancements shortcut opens the new page) and

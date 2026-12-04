@@ -987,4 +987,8 @@
     <string name="enhance_cover_keep">Keep</string>
     <string name="enhance_cover_revert">Back to the original</string>
     <string name="enhance_cover_reverted">The original cover is back</string>
+    <!-- Phone test of 4a -->
+    <string name="enhance_cover_blank">The enhanced cover came out blank, so the original stays</string>
+    <string name="category_name_required">Write a name</string>
+    <string name="source_preset_rename">Rename preset</string>
 </resources>

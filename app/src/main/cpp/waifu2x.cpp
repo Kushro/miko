@@ -373,8 +373,13 @@ int Waifu2x::process(const ncnn::Mat &inimage, void *out_pixels, int out_stride,
                     (unsigned char)std::max(0.0f, std::min(255.0f, g));
                 dst_row[dst_idx + 2] =
                     (unsigned char)std::max(0.0f, std::min(255.0f, b));
+                // MIKO --> alpha_out is already 0-255 (bicubic of the RGBA input, which
+                // from_pixels keeps at 0-255): scaling it again gave ~65025, which the
+                // narrowing cast wrapped to 1. Every enhanced pixel was then almost fully
+                // transparent and a JPEG encode of it came out solid white. Clamp, like RGB.
                 dst_row[dst_idx + 3] =
-                    ptr_a ? (unsigned char)(ptr_a[j] * 255.0f) : 255;
+                    ptr_a ? (unsigned char)std::max(0.0f, std::min(255.0f, ptr_a[j])) : 255;
+                // MIKO <--
               }
             }
 

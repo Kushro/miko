@@ -987,4 +987,8 @@
     <string name="enhance_cover_keep">Conservar</string>
     <string name="enhance_cover_revert">Volver a la original</string>
     <string name="enhance_cover_reverted">Has vuelto a la portada original</string>
+    <!-- Phone test of 4a -->
+    <string name="enhance_cover_blank">La portada mejorada salió en blanco, así que se queda la original</string>
+    <string name="category_name_required">Escribe un nombre</string>
+    <string name="source_preset_rename">Renombrar preset</string>
 </resources>

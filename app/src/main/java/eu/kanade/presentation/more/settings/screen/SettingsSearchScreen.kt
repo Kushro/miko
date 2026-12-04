@@ -152,7 +152,10 @@ class SettingsSearchScreen : Screen() {
                 contentPadding = contentPadding,
             ) { result ->
                 SearchableSettings.highlightKey = result.highlightKey
-                // MIKO: R3.4, push so Back comes back to the results with the query kept
+                // MIKO: R3.4, push so Back comes back to the results with the query kept. This
+                // screen stays in the stack, so the dispose above no longer hides the keyboard.
+                focusManager.clearFocus()
+                softKeyboardController?.hide()
                 navigator.push(result.route)
             }
         }

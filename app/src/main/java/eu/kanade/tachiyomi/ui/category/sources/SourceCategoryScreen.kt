@@ -65,6 +65,9 @@ class SourceCategoryScreen : Screen() {
                     // SY -->
                     categories = successState.categories,
                     category = dialog.category,
+                    // MIKO --> R4.6: presets are called presets
+                    title = stringResource(MKMR.strings.source_preset_rename),
+                    // MIKO <--
                     // SY <--
                 )
             }
