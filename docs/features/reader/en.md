@@ -163,13 +163,18 @@ No page has more than 18 rows. If an update adds a reader option that has no pag
 
 1. Add the manga to your library and open its full-screen cover.
 2. Choose **Enhance** and select the on-device or remote engine.
-3. Wait for completion or cancel explicitly. The result becomes the custom cover.
+3. Wait for completion or cancel explicitly. The result becomes the custom cover, and the result
+   dialog offers **Keep** or **Back to the original**.
+
+An enhanced cover that comes out as one flat colour, or doesn't decode, is never saved: the
+dialog closes with "The enhanced cover came out blank, so the original stays"
+(`EnhancedImageCheck.isBlank`, run on the encoded JPEG decoded at 1/8 size).
 
 The remote option stays disabled until a configured server reports it is ready.
 On-device models ship in the APK and use the reader's model, scale, noise and
 performance settings. Native progress is shown when available; otherwise a spinner
-indicates work. There is no separate per-cover model selector, preview or undo.
-Use the cover's edit/delete action to restore the original.
+indicates work. There is no separate per-cover model selector or preview; **Back to the
+original** in the result dialog undoes it.
 
 ## Maintain cover storage
 
@@ -191,6 +196,12 @@ Remote cancellation stops coroutine work. A blocking native call finishes before
 its cancelled result is recycled. The native engine has a single model/mutex, so
 changing models while reader enhancement runs can interrupt that page's enhancement.
 Recompression uses a temporary file plus rename and rechecks size before replacement.
+
+**White covers (fixed after the phone test of 4a).** The native pass (`waifu2x.cpp`) wrote each
+output pixel's alpha as `alpha * 255`, but the bicubic alpha plane is already 0–255: ~65025 was
+narrowed to a byte and wrapped to 1, so every enhanced pixel was almost fully transparent. A JPEG
+encode of that came out solid white. The alpha is now clamped like RGB. The bug was there since the
+first commit; it is shared by every on-device path (reader pages, downloads, covers).
 Large images may be sampled to limit memory. These paths still need device checks.
 
 ### Enhancement progress store (R2.1)
@@ -495,6 +506,16 @@ references in `init()`, which already run inside `withIOContext`.
   row would read twice and leave the slider unlabelled). The library's "My tags" filter row goes
   through `SettingRow` too. The list dialog rows (`ListPreferenceWidget.DialogRow`) use
   `settingRowSemantics` directly and now announce the radio role.
+- **Slider rows** (`BaseSliderItem`, R4.8): one focus stop of at least 48 dp that is a SeekBar
+  with the label and the value. The Material3 slider can't be merged into a labelled parent: its
+  node is a merge boundary of its own (foundation's `progressSemantics` sets `mergeDescendants`),
+  so a merging box only gave a labelled View next to an unlabelled SeekBar (phone test of 4a).
+  The box around the slider therefore carries the description, `stateDescription`,
+  `progressBarRangeInfo` and `setProgress` itself (TalkBack's swipe up/down and the volume keys
+  move it; `sliderValueForProgress` snaps the target to the range), and the slider inside, which
+  still handles touch, is hidden with `clearAndSetSemantics {}`. The description carries the value
+  ("Titles per row, 4", `sliderDescription`) because uiautomator on API 31 doesn't print
+  `stateDescription`.
 - **Settings › Reader** is `ReaderSettingsCoverScreen` plus `ReaderSettingsSubpageScreen(page)`
   (`presentation/more/settings/screen/reader/`). `SettingsReaderScreen.kt` is not edited:
   `ReaderSettingsPartition` flattens its `getPreferences()` and assigns each item to a

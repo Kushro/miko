@@ -10,8 +10,7 @@ import eu.kanade.presentation.category.components.CategoryFloatingActionButton
 import eu.kanade.presentation.category.components.sources.SourceCategoryContent
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.tachiyomi.ui.category.sources.SourceCategoryScreenState
-import tachiyomi.i18n.MR
-import tachiyomi.i18n.sy.SYMR
+import tachiyomi.i18n.miko.MKMR
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.components.material.topSmallPaddingValues
@@ -32,7 +31,9 @@ fun SourceCategoryScreen(
         topBar = { scrollBehavior ->
             AppBar(
                 navigateUp = navigateUp,
-                title = stringResource(MR.strings.action_edit_categories),
+                // MIKO --> R4.6: this screen manages source presets, so it says so (C1-24, SET-52)
+                title = stringResource(MKMR.strings.source_presets),
+                // MIKO <--
                 scrollBehavior = scrollBehavior,
             )
         },
@@ -45,7 +46,9 @@ fun SourceCategoryScreen(
     ) { paddingValues ->
         if (state.isEmpty) {
             EmptyScreen(
-                SYMR.strings.no_source_categories,
+                // MIKO --> R4.2: what a preset is and how to make one (C3-31, BRW-19)
+                MKMR.strings.source_presets_empty_hint,
+                // MIKO <--
                 modifier = Modifier.padding(paddingValues),
             )
             return@Scaffold

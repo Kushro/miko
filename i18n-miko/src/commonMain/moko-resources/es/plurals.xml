@@ -151,4 +151,25 @@
         <item quantity="one">Se borrará %1$d archivo (%2$s). Las páginas se volverán a mejorar cuando las abras.</item>
         <item quantity="other">Se borrarán %1$d archivos (%2$s). Las páginas se volverán a mejorar cuando las abras.</item>
     </plurals>
+    <!-- Fase 4a, R4.6: categorías -->
+    <plurals name="category_add_many">
+        <item quantity="one">Añadir %1$d</item>
+        <item quantity="other">Añadir %1$d</item>
+    </plurals>
+    <plurals name="category_add_many_skipped">
+        <item quantity="one">%1$d nombre ya existe y se omite</item>
+        <item quantity="other">%1$d nombres ya existen y se omiten</item>
+    </plurals>
+    <plurals name="category_delete_all_to_default">
+        <item quantity="one">El título de «%2$s» pasará a %3$s.</item>
+        <item quantity="other">Los %1$d títulos de «%2$s» pasarán a %3$s.</item>
+    </plurals>
+    <plurals name="category_delete_titles_stay">
+        <item quantity="one">El título de «%2$s» sigue en tu biblioteca y en sus otras categorías.</item>
+        <item quantity="other">Los %1$d títulos de «%2$s» siguen en tu biblioteca y en sus otras categorías.</item>
+    </plurals>
+    <plurals name="category_delete_some_to_default">
+        <item quantity="one">%1$d de ellos no está en ninguna otra categoría y pasará a %2$s.</item>
+        <item quantity="other">%1$d de ellos no están en ninguna otra categoría y pasarán a %2$s.</item>
+    </plurals>
 </resources>

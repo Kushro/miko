@@ -11,6 +11,7 @@ import eu.kanade.presentation.category.components.biometric.BiometricTimesConten
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.tachiyomi.ui.category.biometric.BiometricTimesScreenState
 import eu.kanade.tachiyomi.ui.category.biometric.TimeRangeItem
+import tachiyomi.i18n.miko.MKMR
 import tachiyomi.i18n.sy.SYMR
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.padding
@@ -44,7 +45,9 @@ fun BiometricTimesScreen(
     ) { paddingValues ->
         if (state.isEmpty) {
             EmptyScreen(
-                SYMR.strings.biometric_lock_times_empty,
+                // MIKO --> R4.2: names the real "Add" button, no "+" (C3-31)
+                MKMR.strings.biometric_times_empty_hint,
+                // MIKO <--
                 modifier = Modifier.padding(paddingValues),
             )
             return@Scaffold

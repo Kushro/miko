@@ -48,6 +48,7 @@ import eu.kanade.presentation.browse.components.CatalogSelectionTopBar
 import eu.kanade.presentation.browse.components.RemoveMangaDialog
 import eu.kanade.presentation.browse.components.SavedSearchCreateDialog
 import eu.kanade.presentation.browse.components.SavedSearchDeleteDialog
+import eu.kanade.presentation.browse.components.ScrollToNewSavedSearch
 import eu.kanade.presentation.category.components.CategorySheet
 import eu.kanade.presentation.category.components.toCategoryChecks
 import eu.kanade.presentation.journal.ActionSnackbarEffect
@@ -79,8 +80,8 @@ import tachiyomi.core.common.Constants
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.domain.source.model.StubSource
 import tachiyomi.i18n.MR
-import tachiyomi.i18n.kmk.KMR
 import tachiyomi.i18n.miko.MKMR
+import tachiyomi.i18n.sy.SYMR
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
@@ -248,9 +249,13 @@ data class BrowseSourceScreen(
                         )
                     }
 
+                    // MIKO --> R4.2: a newly saved search scrolls into view (C1-39)
+                    val chipScroll = rememberScrollState()
+                    ScrollToNewSavedSearch(chipScroll, state.savedSearches.size)
+                    // MIKO <--
                     Row(
                         modifier = Modifier
-                            .horizontalScroll(rememberScrollState())
+                            .horizontalScroll(/* MIKO --> */ chipScroll /* MIKO <-- */)
                             .padding(horizontal = MaterialTheme.padding.small),
                         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
                     ) {
@@ -442,7 +447,10 @@ data class BrowseSourceScreen(
                     },
                     onSavedSearchPress = screenModel::onSavedSearchPress,
                     // KMK -->
-                    onSavedSearchPressDesc = stringResource(KMR.strings.saved_searches_delete),
+                    // MIKO --> R4.2: the heading is only a heading; the hold hint sits under the chips (C1-39)
+                    onSavedSearchPressDesc = stringResource(SYMR.strings.saved_searches),
+                    savedSearchHint = stringResource(MKMR.strings.saved_searches_hold_to_delete),
+                    // MIKO <--
                     // KMK <--
                     openMangaDexRandom = if (screenModel.source.isMdBasedSource()) {
                         {

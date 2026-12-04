@@ -211,7 +211,7 @@ private fun ColumnScope.FilterPage(
     )
     val filterBookmarked by screenModel.libraryPreferences.filterBookmarked().collectAsState()
     TriStateItem(
-        label = stringResource(MR.strings.action_filter_bookmarked),
+        label = stringResource(/* MIKO --> */ MKMR.strings.filter_bookmarked_chapters /* MIKO <-- */),
         state = /* MIKO --> */ filters?.bookmarked ?: /* MIKO <-- */ filterBookmarked,
         onClick = {
             screenModel.toggleFilter(

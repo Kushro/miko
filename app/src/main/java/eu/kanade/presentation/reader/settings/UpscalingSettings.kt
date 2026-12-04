@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.FilterChip
@@ -39,6 +40,10 @@ import tachiyomi.presentation.core.util.collectAsState
 /** Success green shared by the upscaling status UI (Material 3 has no semantic success color). */
 internal val UpscalingSuccessColor = Color(0xFF4CAF50)
 
+// MIKO --> R4.8: every chip here is a 48 dp target; they measured 37 dp on the phone (C3-46).
+private val ChipTarget = Modifier.heightIn(min = 48.dp)
+// MIKO <--
+
 /**
  * Shared upscaling configuration controls, used by both the reader sheet tab
  * ([UpscalingPage]) and the Upscaling Hub settings screen. Each composable reads and
@@ -54,6 +59,7 @@ internal fun EnhancementModeSetting(preferences: ReaderPreferences) {
             EnhancementMode.REMOTE to stringResource(MKMR.strings.reader_enhancement_remote),
         ).forEach { (value, label) ->
             FilterChip(
+                modifier = ChipTarget,
                 selected = enhancementMode == value,
                 onClick = { preferences.enhancementMode().set(value) },
                 label = { Text(label) },
@@ -81,6 +87,7 @@ internal fun RemoteUpscalerSettings(
             RemoteUpscaleStrategy.BATCH_URL to stringResource(MKMR.strings.reader_remote_strategy_batch_url),
         ).forEach { (value, label) ->
             FilterChip(
+                modifier = ChipTarget,
                 selected = remoteStrategy == value,
                 onClick = { preferences.remoteUpscaleStrategy().set(value) },
                 label = { Text(label) },
@@ -117,6 +124,7 @@ internal fun LocalUpscalerSettings(
     SettingsChipRow(MKMR.strings.reader_model) {
         UpscaleModels.names.forEachIndexed { index, name ->
             FilterChip(
+                modifier = ChipTarget,
                 selected = realCuganModel == index,
                 onClick = { preferences.realCuganModel().set(index) },
                 label = { Text(name) },
@@ -161,6 +169,7 @@ private fun DenoiseLevelSetting(preferences: ReaderPreferences, model: Int) {
     SettingsChipRow(MKMR.strings.reader_denoise_level) {
         levels.forEach { (value, name) ->
             FilterChip(
+                modifier = ChipTarget,
                 selected = realCuganNoiseLevel == value,
                 onClick = { preferences.realCuganNoiseLevel().set(value) },
                 label = { Text(name) },
@@ -182,6 +191,7 @@ private fun ScaleFactorSetting(preferences: ReaderPreferences, model: Int) {
     SettingsChipRow(MKMR.strings.reader_scale_factor) {
         if (scales.isEmpty()) {
             FilterChip(
+                modifier = ChipTarget,
                 selected = true,
                 onClick = {},
                 label = { Text(stringResource(MKMR.strings.reader_scale_fixed_2x)) },
@@ -189,6 +199,7 @@ private fun ScaleFactorSetting(preferences: ReaderPreferences, model: Int) {
         } else {
             scales.forEach { scale ->
                 FilterChip(
+                    modifier = ChipTarget,
                     selected = realCuganScale == scale,
                     onClick = { preferences.realCuganScale().set(scale) },
                     label = { Text("${scale}x") },
@@ -209,6 +220,7 @@ internal fun PagePreloadSetting(preferences: ReaderPreferences) {
     SettingsChipRow(SYMR.strings.reader_preload_amount) {
         listOf(4, 6, 8, 10, 12, 14, 16, 20).forEach { amount ->
             FilterChip(
+                modifier = ChipTarget,
                 selected = preloadSize == amount,
                 onClick = { preferences.preloadSize().set(amount) },
                 label = { Text("$amount") },
@@ -233,6 +245,7 @@ private fun PerformanceModeSetting(
             2 to stringResource(MKMR.strings.reader_gpu_performance_power_saving),
         ).forEach { (value, name) ->
             FilterChip(
+                modifier = ChipTarget,
                 selected = performanceMode == value,
                 onClick = { preferences.realCuganPerformanceMode().set(value) },
                 // MIKO --> R2.6

@@ -2,6 +2,7 @@ package eu.kanade.presentation.browse.components
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -18,6 +19,7 @@ import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.collections.immutable.ImmutableList
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.miko.MKMR
 import tachiyomi.i18n.sy.SYMR
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -61,24 +63,27 @@ fun SavedSearchDeleteDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismissRequest,
+        // MIKO --> R4.2 (C1-39, BRW-72): "Delete" on the confirm side in the error colour and
+        // "Cancel" on the dismiss side, as in every other dialog; the title is about one search.
         confirmButton = {
-            TextButton(onClick = onDismissRequest) {
-                Text(text = stringResource(MR.strings.action_cancel))
-            }
-        },
-        dismissButton = {
             TextButton(
                 onClick = {
                     deleteSavedSearch()
                     onDismissRequest()
                 },
             ) {
-                Text(text = stringResource(MR.strings.action_ok))
+                Text(text = stringResource(MR.strings.action_delete), color = MaterialTheme.colorScheme.error)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismissRequest) {
+                Text(text = stringResource(MR.strings.action_cancel))
             }
         },
         title = {
-            Text(text = stringResource(SYMR.strings.save_search_delete))
+            Text(text = stringResource(MKMR.strings.saved_search_delete_title))
         },
+        // MIKO <--
         text = {
             Text(text = stringResource(SYMR.strings.save_search_delete_message, name))
         },

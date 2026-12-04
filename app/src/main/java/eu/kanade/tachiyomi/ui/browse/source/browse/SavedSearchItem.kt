@@ -25,6 +25,9 @@ fun SavedSearchItem(
     // KMK -->
     onSavedSearchPressDesc: String,
     // KMK <--
+    // MIKO --> R4.2: how to act on the chips, under them rather than in the heading (C1-39)
+    hint: String? = null,
+    // MIKO <--
 ) {
     if (savedSearches.isEmpty()) return
     Column(
@@ -64,5 +67,14 @@ fun SavedSearchItem(
                 )
             }
         }
+        // MIKO -->
+        if (hint != null) {
+            Text(
+                text = hint,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        // MIKO <--
     }
 }

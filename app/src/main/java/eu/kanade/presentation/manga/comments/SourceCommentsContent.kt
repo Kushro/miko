@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -23,6 +25,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import eu.kanade.domain.source.enhancement.CommentsSort
@@ -50,7 +53,16 @@ fun SourceCommentsContent(
     onOpenImage: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier) {
+    // MIKO --> R4.3: the sort row sits below the top bar, not under it (C1-27, MNG-30). The top
+    // inset moves from the list to the column, so the row and the list both start below the bar.
+    val layoutDirection = LocalLayoutDirection.current
+    val listPadding = PaddingValues(
+        start = contentPadding.calculateStartPadding(layoutDirection),
+        end = contentPadding.calculateEndPadding(layoutDirection),
+        bottom = contentPadding.calculateBottomPadding(),
+    )
+    Column(modifier = modifier.padding(top = contentPadding.calculateTopPadding())) {
+        // MIKO <--
         CommentsSortRow(
             sort = state.sort,
             total = state.total,
@@ -75,7 +87,7 @@ fun SourceCommentsContent(
             }
             else -> CommentsList(
                 state = state,
-                contentPadding = contentPadding,
+                contentPadding = listPadding,
                 onLoadMore = onLoadMore,
                 onToggleReplies = onToggleReplies,
                 onRetry = onRetry,

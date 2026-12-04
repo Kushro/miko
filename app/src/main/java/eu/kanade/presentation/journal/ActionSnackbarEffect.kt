@@ -131,7 +131,7 @@ internal fun Context.receiptCopyText(copy: ReceiptCopy): String = when (copy) {
         MKMR.plurals.journal_moved_n_to_category,
         copy.count,
         copy.count,
-        copy.label ?: stringResource(MR.strings.label_default),
+        copy.label ?: stringResource(MKMR.strings.category_default_name),
     )
     is ReceiptCopy.CategoriesUpdated ->
         pluralStringResource(MKMR.plurals.journal_categories_updated, copy.count, copy.count)

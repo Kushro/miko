@@ -37,6 +37,9 @@ class SortTagScreenModel(
                     mutableState.update {
                         SortTagScreenState.Success(
                             tags = tags.toImmutableList(),
+                            // MIKO --> R4.6: a new list must not close the open dialog ("Add another")
+                            dialog = (it as? SortTagScreenState.Success)?.dialog,
+                            // MIKO <--
                         )
                     }
                 }

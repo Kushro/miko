@@ -63,7 +63,9 @@ fun EmptyScreen(
     help: @Composable (() -> Unit)? = null,
     // KMK <--
 ) {
-    val face = remember { getRandomErrorFace() }
+    // MIKO --> R4.2: a neutral, font-safe face that stays the same per screen (C3-31)
+    val face = remember(message) { emptyStateFace(EmptyStateTone.EMPTY, message) }
+    // MIKO <--
     Column(
         modifier = modifier
             .fillMaxSize()

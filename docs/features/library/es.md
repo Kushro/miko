@@ -209,6 +209,79 @@ Novedades, una acción masiva del catálogo, una opción del diálogo de categor
 Miko. Funciones heredadas que quedan sin uso: `LibraryScreenModel.setMangaCategoriesJournaled`,
 `HistoryScreen.HistorySelectionToolbar`, `CommonMangaItem.selectedOutline`.
 
+## Estados vacíos y de error, categorías y detalles del título (fase 4a)
+
+### Un solo estado vacío y de error (R4.2)
+
+`EmptyState` (`presentation-core/.../screens/EmptyState.kt`) es el patrón de una pantalla vacía,
+con error o sin conexión: una cara neutra, un mensaje, la causa si se conoce, una acción principal
+y el detalle técnico tras **Detalles**. Las caras salen de un conjunto seguro para la fuente
+(`EMPTY_STATE_FACES`, `ERROR_STATE_FACES`) y se eligen a partir del mensaje, así que cada pantalla
+muestra siempre la misma; ninguna enfadada o llorando, y ninguna que se dibuje a medias. El
+`EmptyScreen` heredado conserva su firma y solo toma la cara de `emptyStateFace`, así que todas las
+pantallas vacías antiguas cambian también.
+
+- **Biblioteca vacía** (`LibraryEmptyState`): "Explorar fuentes" abre la pestaña Explorar; la
+  guía de introducción queda como segunda acción.
+- **Categorías, etiquetas de orden, horarios de bloqueo, presets de fuentes**: el texto nombra el
+  botón real **Añadir**.
+- **WebView e inicio de sesión de Discord** (`WebLoadingBar`): la barra bajo la barra superior es
+  indeterminada hasta que la página pasa del 10 %, así que se mueve desde el primer momento.
+- **Búsquedas guardadas**: una búsqueda recién guardada se desplaza a la vista en la fila de chips
+  del catálogo (`ScrollToNewSavedSearch`); el encabezado de la hoja de filtros es solo "Búsquedas
+  guardadas", con "Mantén pulsada una búsqueda para borrarla" bajo los chips; el diálogo de borrado
+  pregunta por una búsqueda, con **Borrar** en color de error en el lado de confirmar.
+- **Bloqueo de la app** (`LockedScreen`): cancelar el aviso del sistema deja una pantalla de
+  bloqueo con **Desbloquear** y **Cerrar** (Atrás también cierra) en vez de volver a mostrar el
+  aviso al instante.
+- **Horarios de bloqueo** usan `MikoTimePickerDialog`, el selector de Compose, de 12 o 24 horas
+  según el dispositivo.
+
+### Categorías (R4.6)
+
+- **Añadir categoría**: **Hecho** en el teclado añade; **Añadir otra** añade, vacía el campo y
+  deja el diálogo abierto (los modelos de las pantallas de categorías, etiquetas de orden y presets
+  conservan el diálogo abierto cuando su lista cambia). El campo conserva su pista ("Un nombre por
+  línea para añadir varias" donde se acepta una lista); "Escribe un nombre" es un error que solo
+  aparece al enviar el campo vacío; en Biblioteca › Categorías una lista pegada (un nombre por línea) añade todos los
+  nombres, en orden (`parseCategoryNames`, `CategoryScreenModel.createCategories`). Los nombres que
+  ya existen se omiten y se cuentan.
+- **Borrar**: el diálogo de la biblioteca dice qué pasa con los títulos ("Los 21 títulos de
+  «Leyendo» pasarán a Predeterminada."), contados por `categoryDeleteImpact`; todos los diálogos
+  de borrado de esta familia dicen **Borrar** en color de error en vez de Aceptar.
+- **Ocultar / mostrar**: el botón del ojo se llama "Mostrar categoría" mientras está oculta.
+- **Vocabulario**: la categoría predeterminada es `MKMR.category_default_name` ("Predeterminada";
+  la traducción heredada decía "Original"); los filtros de capítulos y el menú de descarga dicen
+  "Con marcador" en vez de "Favoritos".
+
+### Detalles del título (R4.3) y objetivos táctiles (R4.8)
+
+- La lista de capítulos termina `MangaFabClearance` (80 dp) más abajo, así que el botón "Empezar"
+  nunca tapa el último capítulo.
+- El menú "⋮" se reagrupa con `groupMangaOverflow` (`MangaOverflowMenu.kt`): Gestionar, Compartir
+  y fuente, **Más opciones** (actualizar, unir, relacionados, recomendaciones, abrir carpeta y
+  cualquier entrada que no reconozca) y al final **Borrar datos del título** en color de error;
+  nueve entradas como máximo. `MangaToolbar` sigue construyendo su lista como upstream; las
+  entradas se reconocen por su título, así que un cambio de nombre upstream acaba en **Más
+  opciones** en vez de desaparecer.
+- **Seguimiento** sin ningún servicio con sesión abre `TrackerSignInDialog` antes de ir a Ajustes.
+- **Comentarios**: la fila de orden queda bajo la barra superior.
+- **Mejora de portada**: **Mejorar** es un botón con etiqueta sobre la portada; el diálogo
+  preselecciona el modo del lector (`enhanceCoverRemoteSelected`), Atrás cancela el progreso y el
+  resultado muestra tamaño y píxeles antes y después con **Conservar** o **Volver a la original**
+  (se restaura la portada personalizada anterior, o ninguna). El botón se nombra ante TalkBack
+  (Material3 borra la semántica del texto de un FAB extendido). Un resultado en blanco o ilegible
+  nunca se guarda (ver [Lector › Mejorar una portada](../reader/es.md#mejorar-una-portada)).
+- **Objetivos de 48 dp**: las estrellas son segmentos de 48 dp que TalkBack lee como un control
+  ajustable ("Mi puntuación, 3 de 5"); los botones de formato de las notas, el menú de cada fila
+  de la cola de descargas y los chips de mejora de imagen miden 48 dp. Las filas con deslizador
+  (`BaseSliderItem`) son un solo nodo SeekBar de 48 dp cuya descripción lleva el valor ("Títulos
+  por fila, 4"), con su rango y su acción de fijar el progreso (ver
+  [Lector › Filas con deslizador](../reader/es.md)).
+
+Pruebas: `EmptyStateTest` (también `sliderValueForProgress`), `CategoryNamesTest`,
+`TitleDetailsPolishTest`, `WebLoadingBarTest`, `EnhancedImageCheckTest`.
+
 ## Verificación
 
 Las pruebas del algoritmo cubren Unicode, similitud, vacíos, transitividad y

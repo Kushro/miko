@@ -192,6 +192,73 @@ catalog bulk action, a category-dialog option) does not reach Miko by itself. St
 inherited helpers after this change: `LibraryScreenModel.setMangaCategoriesJournaled`,
 `HistoryScreen.HistorySelectionToolbar`, `CommonMangaItem.selectedOutline`.
 
+## Empty and error states, categories and title details (phase 4a)
+
+### One empty and error state (R4.2)
+
+`EmptyState` (`presentation-core/.../screens/EmptyState.kt`) is the pattern for an empty, error
+or offline screen: a neutral face, a message, the cause when it is known, one main action, and the
+technical detail behind **Details**. Faces come from a font-safe set (`EMPTY_STATE_FACES`,
+`ERROR_STATE_FACES`) and are chosen from the message, so a screen always shows the same one; no
+angry or crying face, and none that draws half-broken. The inherited `EmptyScreen` keeps its
+signature and only takes its face from `emptyStateFace`, so every older empty screen changed too.
+
+- **Empty library** (`LibraryEmptyState`): "Explore sources" opens the Explore tab; the
+  getting-started guide stays as the second action.
+- **Categories, sort tags, lock times, source presets**: the text names the real **Add** button.
+- **WebView and Discord login** (`WebLoadingBar`): the bar under the top bar is indeterminate
+  until the page passes 10 %, so it moves from the first moment.
+- **Saved searches**: a newly saved search scrolls into view in the catalog chip row
+  (`ScrollToNewSavedSearch`); the filter sheet heading is only "Saved searches", with "Hold a
+  search to delete it" under the chips; the delete dialog asks about one search, with **Delete**
+  in the error colour on the confirm side.
+- **App lock** (`LockedScreen`): cancelling the system prompt leaves a locked screen with
+  **Unlock** and **Close** (Back closes too) instead of showing the prompt again at once.
+- **Lock times** use `MikoTimePickerDialog`, the Compose dial, 12 or 24 hours as the device is set.
+
+### Categories (R4.6)
+
+- **Add category**: the keyboard's **Done** adds; **Add another** adds, clears the field and keeps
+  the dialog open (the category, sort-tag and preset screen models keep the open dialog when their
+  list updates). The field keeps its hint ("One name per line to add several" where a list is
+  accepted); "Write a name" is an error shown only after submitting an empty field;
+  in Library › Categories a pasted list (one name per line) adds every name, in order
+  (`parseCategoryNames`, `CategoryScreenModel.createCategories`). Existing names are skipped and
+  counted.
+- **Delete**: the library dialog says what happens to the titles ("The 21 titles in «Reading» will
+  move to Default."), counted by `categoryDeleteImpact`; every delete dialog of this family says
+  **Delete** in the error colour instead of OK.
+- **Hide / show**: the eye button is named "Show category" while the category is hidden.
+- **Words**: the default category is `MKMR.category_default_name` ("Default" / "Predeterminada";
+  the upstream Spanish said "Original"); chapter filters and the download menu say "Bookmarked"
+  ("Con marcador") instead of "Favourites".
+
+### Title details (R4.3) and touch targets (R4.8)
+
+- The chapter list ends `MangaFabClearance` (80 dp) lower, so the "Start" button never covers the
+  last chapter.
+- The "⋮" menu is regrouped by `groupMangaOverflow` (`MangaOverflowMenu.kt`): Manage, Share and
+  source, **More options** (refresh, merge, related, recommendations, open folder and any entry it
+  doesn't recognise), then **Clear title data** in the error colour; at most nine entries.
+  `MangaToolbar` still builds its list as upstream does; entries are recognised by their titles,
+  so an upstream rename lands in **More options** rather than disappearing.
+- **Tracking** with no tracker signed in opens `TrackerSignInDialog` before going to Settings.
+- **Comments**: the sort row sits below the top bar.
+- **Cover enhancement**: **Enhance** is a labelled button over the cover; the dialog preselects the
+  reader's mode (`enhanceCoverRemoteSelected`), Back cancels the progress, and the result shows
+  size and pixels before and after with **Keep** or **Back to the original** (the previous custom
+  cover, or none, is restored). The button names itself to TalkBack (Material3 clears the
+  semantics of an extended FAB's text). A blank or unreadable result is never saved (see
+  [Reader › Enhance a cover](../reader/en.md#enhance-a-cover)).
+- **48 dp targets**: rating stars are 48 dp segments read by TalkBack as one adjustable control
+  ("My rating, 3 of 5"); the notes formatting buttons, the download queue row menu and the image
+  enhancement chips are 48 dp. Slider rows (`BaseSliderItem`) are one 48 dp SeekBar node whose
+  description carries the value ("Titles per row, 4"), with its range and set-progress action (see
+  [Reader › Slider rows](../reader/en.md)).
+
+Tests: `EmptyStateTest` (also `sliderValueForProgress`), `CategoryNamesTest`, `TitleDetailsPolishTest`,
+`WebLoadingBarTest`, `EnhancedImageCheckTest`.
+
 ## Verification
 
 Algorithm tests cover Unicode, similarity, empty inputs, transitive matches and

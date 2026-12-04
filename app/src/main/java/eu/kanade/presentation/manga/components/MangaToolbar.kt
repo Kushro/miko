@@ -267,7 +267,10 @@ fun MangaToolbar(
                     }
                     // KMK <--
                 }
-                    .build(),
+                    .build()
+                    // MIKO --> R4.3: grouped overflow, at most nine entries (C1-29)
+                    .let { groupMangaOverflow(it) },
+                // MIKO <--
             )
         },
         isActionMode = isActionMode,

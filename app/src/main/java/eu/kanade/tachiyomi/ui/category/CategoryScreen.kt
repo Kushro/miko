@@ -11,8 +11,8 @@ import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import eu.kanade.presentation.category.CategoryScreen
 import eu.kanade.presentation.category.components.CategoryCreateDialog
-import eu.kanade.presentation.category.components.CategoryDeleteDialog
 import eu.kanade.presentation.category.components.CategoryRenameDialog
+import eu.kanade.presentation.category.components.LibraryCategoryDeleteDialog
 import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.collections.immutable.toImmutableList
@@ -55,6 +55,9 @@ class CategoryScreen : Screen() {
                     onDismissRequest = screenModel::dismissDialog,
                     onCreate = screenModel::createCategory,
                     categories = successState.categories.fastMap { it.name }.toImmutableList(),
+                    // MIKO --> R4.6: a pasted list creates every name, in order (C1-22)
+                    onCreateMany = screenModel::createCategories,
+                    // MIKO <--
                 )
             }
             is CategoryDialog.Rename -> {
@@ -66,11 +69,14 @@ class CategoryScreen : Screen() {
                 )
             }
             is CategoryDialog.Delete -> {
-                CategoryDeleteDialog(
+                // MIKO --> R4.6: the dialog says where the titles go (C1-23)
+                LibraryCategoryDeleteDialog(
+                    categoryId = dialog.category.id,
+                    categoryName = dialog.category.name,
                     onDismissRequest = screenModel::dismissDialog,
                     onDelete = { screenModel.deleteCategory(dialog.category.id) },
-                    category = dialog.category.name,
                 )
+                // MIKO <--
             }
         }
 

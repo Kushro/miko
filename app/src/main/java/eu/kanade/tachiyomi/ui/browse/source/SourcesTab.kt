@@ -255,6 +255,7 @@ fun Screen.sourcesTab(
                         onCreate = { screenModel.createPresetAndAssign(source, it) },
                         categories = state.categories,
                         title = stringResource(MKMR.strings.source_preset_add_to_new),
+                        allowAddAnother = false,
                     )
                 }
                 // MIKO <--

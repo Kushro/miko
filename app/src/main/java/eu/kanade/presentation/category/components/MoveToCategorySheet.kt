@@ -68,7 +68,7 @@ fun MoveToCategorySheet(
     val allCategories by remember { getCategories.subscribe() }.collectAsState(initial = emptyList())
     val categories = remember(allCategories) { allCategories.filterNot(Category::isSystemCategory) }
 
-    val defaultName = stringResource(MR.strings.label_default)
+    val defaultName = stringResource(MKMR.strings.category_default_name)
     val sourceName = when (sourceCategoryId) {
         null -> null
         DEFAULT_CATEGORY_ROW -> defaultName

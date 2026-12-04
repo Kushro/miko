@@ -15,7 +15,7 @@ import eu.kanade.presentation.category.components.CategoryRenameDialog
 import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.flow.collectLatest
-import tachiyomi.i18n.MR
+import tachiyomi.i18n.miko.MKMR
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.LoadingScreen
 
@@ -52,7 +52,9 @@ class SourceCategoryScreen : Screen() {
                     onCreate = { screenModel.createCategory(it) },
                     // SY -->
                     categories = successState.categories,
-                    title = stringResource(MR.strings.action_add_category),
+                    // MIKO --> R4.6: presets are called presets (C1-24, BRW-20)
+                    title = stringResource(MKMR.strings.source_preset_add),
+                    // MIKO <--
                     // SY <--
                 )
             }
@@ -63,6 +65,9 @@ class SourceCategoryScreen : Screen() {
                     // SY -->
                     categories = successState.categories,
                     category = dialog.category,
+                    // MIKO --> R4.6: presets are called presets
+                    title = stringResource(MKMR.strings.source_preset_rename),
+                    // MIKO <--
                     // SY <--
                 )
             }
@@ -71,8 +76,10 @@ class SourceCategoryScreen : Screen() {
                     onDismissRequest = screenModel::dismissDialog,
                     onDelete = { screenModel.deleteCategory(dialog.category) },
                     // SY -->
-                    title = stringResource(MR.strings.delete_category),
-                    text = stringResource(MR.strings.delete_category_confirmation, dialog.category),
+                    // MIKO --> R4.6
+                    title = stringResource(MKMR.strings.source_preset_delete),
+                    text = stringResource(MKMR.strings.source_preset_delete_confirm, dialog.category),
+                    // MIKO <--
                     // SY <--
                 )
             }

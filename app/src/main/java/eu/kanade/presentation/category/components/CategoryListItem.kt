@@ -24,6 +24,7 @@ import sh.calvin.reorderable.ReorderableCollectionItemScope
 import tachiyomi.domain.category.model.Category
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
+import tachiyomi.i18n.miko.MKMR
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -80,7 +81,13 @@ fun ReorderableCollectionItemScope.CategoryListItem(
                         } else {
                             Icons.Outlined.VisibilityOff
                         },
-                        contentDescription = stringResource(KMR.strings.action_hide),
+                        // MIKO --> R4.6: the name says what a tap does now: show a hidden one (C1-23, CAT-06)
+                        contentDescription = if (category.hidden) {
+                            stringResource(MKMR.strings.category_show)
+                        } else {
+                            stringResource(KMR.strings.action_hide)
+                        },
+                        // MIKO <--
                     )
                 },
             )

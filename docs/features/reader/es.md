@@ -170,13 +170,18 @@ tiene página, aparece en la portada una fila **Otros ajustes** con ella, así q
 
 1. Añade el manga a la biblioteca y abre su portada a pantalla completa.
 2. Elige **Mejorar** y selecciona el motor local o remoto.
-3. Espera o cancela explícitamente. El resultado se guarda como portada personalizada.
+3. Espera o cancela explícitamente. El resultado se guarda como portada personalizada y el
+   diálogo del resultado ofrece **Conservar** o **Volver a la original**.
+
+Una portada mejorada que sale de un solo color plano, o que no se puede decodificar, nunca se
+guarda: el diálogo se cierra con "La portada mejorada salió en blanco, así que se queda la
+original" (`EnhancedImageCheck.isBlank`, sobre el JPEG codificado decodificado a 1/8).
 
 La opción remota permanece desactivada hasta que un servidor configurado confirme
 que está listo. Los modelos locales vienen en el APK y usan los ajustes del lector:
 modelo, escala, ruido y rendimiento. Se muestra progreso nativo cuando existe; en
-caso contrario, un indicador de actividad. No hay selector de modelo por portada,
-vista previa ni deshacer. La acción de editar/borrar portada recupera la original.
+caso contrario, un indicador de actividad. No hay selector de modelo por portada ni vista
+previa; **Volver a la original** en el diálogo del resultado lo deshace.
 
 ## Administrar el almacenamiento de portadas
 
@@ -192,6 +197,13 @@ con fuentes de red, no a archivos locales. En pantallas estrechas se agrupan en 
 progreso no reemplace al visor. Solicita bitmaps de software sin asignación por hardware
 ni inserción en caché de memoria. No recicla bitmaps propiedad de Coil. Limita y codifica
 los resultados, los guarda mediante `Manga.editCover` y actualiza `coverLastModified`.
+
+**Portadas blancas (corregido tras la prueba en el teléfono de la 4a).** El paso nativo
+(`waifu2x.cpp`) escribía el alfa de cada píxel como `alfa * 255`, pero el plano alfa bicúbico ya va
+de 0 a 255: ~65025 se estrechaba a un byte y daba 1, así que cada píxel mejorado era casi
+transparente. Codificado a JPEG, salía blanco entero. Ahora el alfa se limita como el RGB. El fallo
+estaba desde el primer commit y lo comparten todas las rutas locales (páginas del lector,
+descargas, portadas).
 
 Cancelar una operación remota detiene la corrutina. Una llamada nativa bloqueante
 termina antes de reciclar el resultado cancelado. El motor nativo tiene un único
@@ -520,12 +532,22 @@ las referencias fusionadas en `init()`, que ya corren dentro de `withIOContext`.
   `BasePreferenceWidget` (así, todas las filas de Ajustes) y `BaseSettingsItem`, `TriStateItem`
   y `BaseSliderItem` de `SettingsItems.kt` (así, `CheckboxItem`, `RadioItem`, `SortItem`,
   `IconItem`, `SliderItem`). La fila de deslizador es la excepción a "la fila es el foco": el foco
-  único es el propio deslizador, con el título como nombre y el valor como estado, de al menos
-  48 dp, y los textos de la fila se ocultan a TalkBack (un deslizador enfocable conserva su propio
+  único es la caja del deslizador, con el título como nombre, el valor como estado y el rango, de
+  al menos 48 dp, y los textos de la fila se ocultan a TalkBack (un deslizador enfocable conserva su propio
   nodo, así que una fila fusionada se leería dos veces y dejaría el deslizador sin nombre). La
   fila del filtro "Mis tags" de la biblioteca también pasa por `SettingRow`. Las filas de los diálogos de lista
   (`ListPreferenceWidget.DialogRow`) usan `settingRowSemantics` directamente y ahora anuncian el
   rol de opción.
+- **Filas con deslizador** (`BaseSliderItem`, R4.8): un solo foco de al menos 48 dp que es un
+  SeekBar con la etiqueta y el valor. El deslizador de Material3 no se puede fusionar en un padre
+  con etiqueta: su nodo es una frontera de fusión propia (`progressSemantics` de foundation usa
+  `mergeDescendants`), así que una caja fusionada solo daba un View con etiqueta junto a un SeekBar
+  sin nombre (prueba en el teléfono de la 4a). Por eso la caja que rodea al deslizador lleva ella
+  misma la descripción, `stateDescription`, `progressBarRangeInfo` y `setProgress` (deslizar
+  arriba/abajo con TalkBack y las teclas de volumen lo mueven; `sliderValueForProgress` ajusta el
+  objetivo al rango), y el deslizador de dentro, que sigue respondiendo al tacto, se oculta con
+  `clearAndSetSemantics {}`. La descripción lleva el valor ("Títulos por fila, 4",
+  `sliderDescription`) porque uiautomator en API 31 no muestra `stateDescription`.
 - **Ajustes › Lector** son `ReaderSettingsCoverScreen` y `ReaderSettingsSubpageScreen(page)`
   (`presentation/more/settings/screen/reader/`). `SettingsReaderScreen.kt` no se edita:
   `ReaderSettingsPartition` aplana su `getPreferences()` y asigna cada ítem a una

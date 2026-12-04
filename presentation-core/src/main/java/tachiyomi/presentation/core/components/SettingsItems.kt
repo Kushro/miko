@@ -2,6 +2,7 @@ package tachiyomi.presentation.core.components
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.FlowRowScope
@@ -48,8 +49,12 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.TextStyle
@@ -67,6 +72,8 @@ import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.theme.header
 import tachiyomi.presentation.core.util.collectAsState
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 object SettingsItemsPaddings {
     val Horizontal = 24.dp
@@ -280,30 +287,81 @@ fun BaseSliderItem(
             // MIKO -->
         },
         bottom = {
-            // MIKO <--
-            Slider(
-                value = value,
-                onValueChange = f@{
-                    if (it == value) return@f
-                    onChange(it)
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                },
-                valueRange = valueRange,
-                steps = steps,
-                // MIKO -->
+            // R4.8 + phone test of 4a: one focus stop of at least 48 dp that is a real SeekBar,
+            // with the label and value. The Material3 Slider can't be merged into a labelled
+            // parent: its node is a merge boundary of its own (foundation's progressSemantics uses
+            // mergeDescendants), so a merging Box only produced a labelled View next to an
+            // unlabelled SeekBar. Instead the Box *is* the slider for accessibility: it carries the
+            // range and the set-progress action (TalkBack's swipe up/down and volume keys), and
+            // the Slider inside it, which still handles touch, is hidden from the tree.
+            val first = valueRange.first
+            val last = valueRange.last
+            Box(
                 modifier = Modifier
+                    .fillMaxWidth()
                     .heightIn(min = SettingRowDefaults.MinHeight)
-                    .semantics {
-                        contentDescription = sliderLabel
+                    .semantics(mergeDescendants = true) {
+                        // The value is in the description too: uiautomator on API 31 doesn't
+                        // print stateDescription (TalkBack reads it).
+                        contentDescription = sliderDescription(sliderLabel, valueString)
                         stateDescription = valueString
+                        progressBarRangeInfo = ProgressBarRangeInfo(
+                            current = value.toFloat(),
+                            range = first.toFloat()..maxOf(first, last).toFloat(),
+                            steps = steps.coerceAtLeast(0),
+                        )
+                        setProgress { target ->
+                            val next = sliderValueForProgress(target, valueRange)
+                            if (next != value) {
+                                onChange(next)
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            }
+                            true
+                        }
                     },
+                contentAlignment = Alignment.Center,
+            ) {
                 // MIKO <--
-            )
-            // MIKO -->
+                Slider(
+                    value = value,
+                    onValueChange = f@{
+                        if (it == value) return@f
+                        onChange(it)
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    },
+                    valueRange = valueRange,
+                    steps = steps,
+                    // MIKO --> the Box above is the accessible slider
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clearAndSetSemantics {},
+                    // MIKO <--
+                )
+                // MIKO -->
+            }
         },
     )
     // MIKO <--
 }
+
+// MIKO --> R4.8: "Titles per row, 4" — the label and the value in one description
+fun sliderDescription(label: String, value: String): String =
+    if (value.isBlank()) label else "$label, $value"
+
+/**
+ * The value a slider row takes when an accessibility service sets its progress to [target]:
+ * the nearest value of [range] (respecting its step), never outside it.
+ */
+fun sliderValueForProgress(target: Float, range: IntProgression): Int {
+    val low = minOf(range.first, range.last)
+    val high = maxOf(range.first, range.last)
+    if (target.isNaN()) return low
+    val step = abs(range.step).coerceAtLeast(1)
+    val clamped = target.coerceIn(low.toFloat(), high.toFloat())
+    val snapped = low + ((clamped - low) / step).roundToInt() * step
+    return snapped.coerceIn(low, high)
+}
+// MIKO <--
 
 @Composable
 @PreviewLightDark

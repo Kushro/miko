@@ -83,6 +83,7 @@
             app:layout_constraintTop_toTopOf="@+id/manga_full_title"
             tools:text="0/10" />
 
+        <!-- MIKO: R4.8 paddingHorizontal 10dp -> 12dp makes the row menu 48 dp wide (it was 44 dp, C3-46) -->
         <ImageButton
             android:id="@+id/menu"
             android:layout_width="wrap_content"
@@ -91,7 +92,7 @@
             android:layout_toEndOf="@id/download_progress_text"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/action_menu"
-            android:paddingHorizontal="10dp"
+            android:paddingHorizontal="12dp"
             android:paddingVertical="16dp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"

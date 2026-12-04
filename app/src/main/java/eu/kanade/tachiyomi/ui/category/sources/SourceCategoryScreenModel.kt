@@ -37,6 +37,9 @@ class SourceCategoryScreenModel(
                     mutableState.update {
                         SourceCategoryScreenState.Success(
                             categories = categories.toImmutableList(),
+                            // MIKO --> R4.6: a new list must not close the open dialog ("Add another")
+                            dialog = (it as? SourceCategoryScreenState.Success)?.dialog,
+                            // MIKO <--
                         )
                     }
                 }

@@ -946,4 +946,49 @@
     <string name="tracker_connected_as">Conectado como %1$s</string>
     <string name="tracker_connected">Conectado</string>
     <string name="tracker_not_connected">Sin conectar</string>
+    <!-- Fase 4a, R4.2: estados vacíos y de error -->
+    <string name="empty_state_details">Detalles</string>
+    <string name="empty_state_hide_details">Ocultar detalles</string>
+    <string name="library_empty_cause">Explora una fuente y guarda lo que quieras seguir.</string>
+    <string name="library_empty_browse">Explorar fuentes</string>
+    <string name="categories_empty_hint">Aún no tienes categorías. Toca Añadir para crear una y ordenar tu biblioteca.</string>
+    <string name="sort_tags_empty_hint">Aún no tienes etiquetas de orden. Toca Añadir para crear una y ordenar tu biblioteca por etiquetas.</string>
+    <string name="biometric_times_empty_hint">Aún no tienes horarios de bloqueo. Toca Añadir para elegir cuándo se bloquea la app.</string>
+    <string name="source_presets_empty_hint">Aún no tienes presets. Un preset agrupa fuentes para que la pestaña Fuentes y la búsqueda global muestren solo esas. Toca Añadir para crear uno.</string>
+    <string name="saved_searches_hold_to_delete">Mantén pulsada una búsqueda para borrarla.</string>
+    <string name="saved_search_delete_title">¿Borrar esta búsqueda guardada?</string>
+    <string name="locked_title">%1$s está bloqueada</string>
+    <string name="locked_body">Desbloquéala para seguir leyendo.</string>
+    <string name="locked_unlock">Desbloquear</string>
+    <string name="locked_close">Cerrar</string>
+    <!-- Fase 4a, R4.6: categorías -->
+    <string name="category_add_another">Añadir otra</string>
+    <string name="category_add_one_per_line">Un nombre por línea para añadir varias</string>
+    <string name="category_default_name">Predeterminada</string>
+    <string name="category_show">Mostrar categoría</string>
+    <string name="category_delete_no_titles">«%1$s» no tiene títulos. Solo se borra la categoría.</string>
+    <string name="source_preset_add">Añadir preset</string>
+    <string name="source_preset_delete">Borrar preset</string>
+    <string name="source_preset_delete_confirm">¿Borrar el preset «%1$s»? Sus fuentes siguen instaladas.</string>
+    <string name="filter_bookmarked_chapters">Con marcador</string>
+    <string name="download_bookmarked_chapters">Capítulos con marcador</string>
+    <!-- Fase 4a, R4.8 y R4.3: detalles del título -->
+    <string name="rating_state">%1$d de 5</string>
+    <string name="tracker_sign_in_title">Inicia sesión en un servicio de seguimiento</string>
+    <string name="tracker_sign_in_body">Para seguir este título, inicia sesión antes en un servicio como AniList o MyAnimeList. Al volver desde allí regresas a este título.</string>
+    <string name="tracker_sign_in_go">Ir a Seguimiento</string>
+    <string name="manga_overflow_more">Más opciones</string>
+    <string name="manga_overflow_clear_data">Borrar datos del título</string>
+    <string name="manga_overflow_palette">Paleta de colores</string>
+    <string name="enhance_cover_start">Mejorar</string>
+    <string name="enhance_cover_result_title">Portada mejorada</string>
+    <string name="enhance_cover_result_before">Antes: %1$s</string>
+    <string name="enhance_cover_result_after">Después: %1$s</string>
+    <string name="enhance_cover_keep">Conservar</string>
+    <string name="enhance_cover_revert">Volver a la original</string>
+    <string name="enhance_cover_reverted">Has vuelto a la portada original</string>
+    <!-- Phone test of 4a -->
+    <string name="enhance_cover_blank">La portada mejorada salió en blanco, así que se queda la original</string>
+    <string name="category_name_required">Escribe un nombre</string>
+    <string name="source_preset_rename">Renombrar preset</string>
 </resources>
