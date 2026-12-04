@@ -13,8 +13,14 @@ class ColorSchemeCacheTest {
         val cache = ColorSchemeCache<SeededSchemeKey, Any>(maxEntries = 4)
         var computed = 0
         val key = SeededSchemeKey(0xFF336699.toInt(), isDark = true, isAmoled = false, style = PaletteStyle.TonalSpot)
-        val first = cache.getOrPut(key) { computed++; Any() }
-        val again = cache.getOrPut(key.copy()) { computed++; Any() }
+        val first = cache.getOrPut(key) {
+            computed++
+            Any()
+        }
+        val again = cache.getOrPut(key.copy()) {
+            computed++
+            Any()
+        }
 
         again shouldBe first
         computed shouldBe 1

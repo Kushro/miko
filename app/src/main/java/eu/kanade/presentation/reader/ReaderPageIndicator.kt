@@ -66,6 +66,7 @@ fun ReaderPageIndicator(
  * hidden, since in the reader it slides in over the page on a swipe.
  */
 @OptIn(ExperimentalLayoutApi::class)
+@Composable
 fun Modifier.pageIndicatorInsets(): Modifier = windowInsetsPadding(WindowInsets.navigationBarsIgnoringVisibility)
 // MIKO <--
 

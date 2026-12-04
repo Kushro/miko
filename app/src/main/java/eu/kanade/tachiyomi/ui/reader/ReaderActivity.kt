@@ -93,11 +93,11 @@ import eu.kanade.presentation.reader.ReaderNoticeHost
 import eu.kanade.presentation.reader.ReaderNotices
 import eu.kanade.presentation.reader.ReaderPageActionsDialog
 import eu.kanade.presentation.reader.ReaderPageIndicator
-import eu.kanade.presentation.reader.pageIndicatorInsets
 import eu.kanade.presentation.reader.ReadingModeSelectDialog
 import eu.kanade.presentation.reader.UpscaleIndicator
 import eu.kanade.presentation.reader.appbars.NavBarType
 import eu.kanade.presentation.reader.appbars.ReaderAppBars
+import eu.kanade.presentation.reader.pageIndicatorInsets
 import eu.kanade.presentation.reader.resumeUpscaleUserPause
 import eu.kanade.presentation.reader.settings.MikoReaderSheet
 import eu.kanade.presentation.reader.settings.READER_SETTINGS_UPSCALE_PROGRESS_TAB
