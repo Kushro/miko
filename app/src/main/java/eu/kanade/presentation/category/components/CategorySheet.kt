@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -135,7 +134,7 @@ fun CategorySheet(
     }
 
     AdaptiveSheet(onDismissRequest = onDismissRequest) {
-        Column(modifier = Modifier.height(sheetHeight())) {
+        Column(modifier = Modifier.heightIn(max = sheetMaxHeight())) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleLarge,
@@ -164,7 +163,9 @@ fun CategorySheet(
             val shown = remember(categories, query) {
                 if (query.isBlank()) categories else categories.filter { it.name.contains(query, ignoreCase = true) }
             }
-            LazyColumn(modifier = Modifier.weight(1f)) {
+            // L18: as tall as its rows, up to what the sheet leaves, so the buttons follow the
+            // list instead of sitting at the bottom of a fixed 70 % sheet (tablet bug 4)
+            LazyColumn(modifier = Modifier.weight(1f, fill = false)) {
                 if (query.isBlank()) {
                     item(key = "default") {
                         CategoryCheckRow(
@@ -366,9 +367,12 @@ fun List<CheckboxState<Category>>.toCategoryChecks(): Map<Long, CategoryCheck> {
     return checks + (DEFAULT_CATEGORY_ROW to if (anyChosen) CategoryCheck.NONE else CategoryCheck.CHECKED)
 }
 
-/** 70 % of the screen height in portrait; the whole height when it is compact (landscape phone). */
+/**
+ * The most the sheet may take: 70 % of the screen height in portrait, the whole height when it is
+ * compact (landscape phone). The sheet itself wraps its content below that.
+ */
 @Composable
-internal fun sheetHeight(): Dp {
+internal fun sheetMaxHeight(): Dp {
     val screenHeight = LocalConfiguration.current.screenHeightDp
     return if (screenHeight < COMPACT_HEIGHT_DP) screenHeight.dp else (screenHeight * 0.7f).dp
 }

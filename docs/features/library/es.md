@@ -166,8 +166,9 @@ selección" en su menú; la biblioteca usa el mismo `SelectionTopBar`. La pista 
 la primera selección del catálogo es una línea que se ajusta bajo la barra, no el subtítulo.
 Atrás cierra primero la selección. La barra inferior es
 `SelectionActionBar` (`presentation/components/SelectionActionBar.kt`): cada acción lleva icono
-y etiqueta, se ven como mucho cuatro (tres si la escala de fuente pasa de 1,15) y el resto queda
-en "Más".
+y etiqueta, se ven como mucho cuatro (tres si la escala de fuente pasa de 1,15 en una barra de
+menos de `WIDE_SELECTION_BAR_DP`, 600 dp, así que en tableta "Descargar" sigue a la vista) y el
+resto queda en "Más".
 
 | Superficie | Visibles | En "Más" |
 |---|---|---|
@@ -195,8 +196,10 @@ marcada, y "No volver a preguntar; usar siempre
 «X»" escribe `defaultCategory`.
 
 **Mover a…** (`MoveToCategorySheet.kt`) es una lista de elección única: tocar una fila mueve al
-instante y el snackbar con Deshacer lo confirma. La categoría actual lleva la marca, dice "Están
-aquí" y no se puede tocar. Semántica (`moveAssignment`, con `C` la pestaña activa y `T` el
+instante y el snackbar con Deshacer lo confirma. La categoría actual lleva la marca, dice "Está
+aquí" o "Están aquí" (plural `move_sheet_here`) y no se puede tocar. Las dos hojas miden lo que
+sus filas, hasta `sheetMaxHeight()` (70 % de la pantalla, toda si es compacta); a partir de ahí la
+lista se desplaza y los botones siempre van justo después. Semántica (`moveAssignment`, con `C` la pestaña activa y `T` el
 destino): por categorías, `(antes − {C}) ∪ {T}`; desde Predeterminada, `{T}`; hacia
 Predeterminada, `antes − {C}`; agrupada por otro criterio o buscando, `{T}` (la hoja avisa
 "Sustituye todas sus categorías"). Cada movimiento es una sola llamada a
@@ -266,7 +269,15 @@ pantallas vacías antiguas cambian también.
 ### Detalles del título (R4.3) y objetivos táctiles (R4.8)
 
 - La lista de capítulos termina `MangaFabClearance` (80 dp) más abajo, así que el botón "Empezar"
-  nunca tapa el último capítulo.
+  nunca tapa el último capítulo. Con dos paneles el botón además se separa
+  `MangaFabDownloadClearance` (40 dp) del borde final, a la izquierda de los botones de descarga,
+  y el indicador de actualizar se centra sobre el panel de capítulos (`twoPanelStartWidth`), no
+  sobre el divisor.
+- **Cuando la fuente falla** y el título no tiene ningún capítulo guardado, la lista muestra el
+  error con palabras (`humanizeError`) bajo la cabecera en vez de un "0 capítulos" a secas, con
+  **Abrir en WebView** primero para Cloudflare y rechazos HTTP y **Reintentar** primero en lo demás
+  (`ChapterFetchError.kt`, `chapterFetchPrimaryAction`). El snackbar sigue como upstream; el error
+  vive en `State.Success.fetchError` y se borra con la siguiente carga correcta.
 - El menú "⋮" se reagrupa con `groupMangaOverflow` (`MangaOverflowMenu.kt`): Gestionar, Compartir
   y fuente, **Más opciones** (actualizar, unir, relacionados, recomendaciones, abrir carpeta y
   cualquier entrada que no reconozca) y al final **Borrar datos del título** en color de error;
@@ -282,14 +293,21 @@ pantallas vacías antiguas cambian también.
   (Material3 borra la semántica del texto de un FAB extendido). Un resultado en blanco o ilegible
   nunca se guarda (ver [Lector › Mejorar una portada](../reader/es.md#mejorar-una-portada)).
 - **Objetivos de 48 dp**: las estrellas son segmentos de 48 dp que TalkBack lee como un control
-  ajustable ("Mi puntuación, 3 de 5"); los botones de formato de las notas, el menú de cada fila
+  ajustable ("Mi puntuación, 3 de 5"): un solo nodo SeekBar enfocable con esa descripción y ese
+  estado; la etiqueta visible "Mi puntuación" se oculta a TalkBack para no leerla dos veces (el
+  volcado XML de uiautomator no tiene campo de descripción de estado: el valor se comprueba con
+  TalkBack); los botones de formato de las notas, el menú de cada fila
   de la cola de descargas y los chips de mejora de imagen miden 48 dp. Las filas con deslizador
   (`BaseSliderItem`) son un solo nodo SeekBar de 48 dp cuya descripción lleva el valor ("Títulos
   por fila, 4"), con su rango y su acción de fijar el progreso (ver
   [Lector › Filas con deslizador](../reader/es.md)).
 
 Pruebas: `EmptyStateTest` (también `sliderValueForProgress`), `CategoryNamesTest`,
-`TitleDetailsPolishTest`, `WebLoadingBarTest`, `EnhancedImageCheckTest`.
+`TitleDetailsPolishTest`, `WebLoadingBarTest`, `EnhancedImageCheckTest`, `ChapterFetchErrorTest`.
+
+La lista de Actividad se queda en `ReadableContentMaxWidth` (840 dp, centrada,
+`readableContentWidth()` en `presentation-core`) en pantallas anchas. Historial y Explorar son
+pantallas de upstream y siguen estirándose.
 
 ## La hoja de ajustes de la biblioteca (R4.5)
 

@@ -152,7 +152,9 @@ the library uses the same `SelectionTopBar`. The one-time range hint of a first 
 is a wrapping line under the bar, not the subtitle.
 System back closes the selection first. The bottom bar is `SelectionActionBar`
 (`presentation/components/SelectionActionBar.kt`): every action has an icon and a label, at
-most four are visible (three when the font scale is above 1.15) and the rest sit under "More".
+most four are visible (three when the font scale is above 1.15 on a bar narrower than
+`WIDE_SELECTION_BAR_DP`, 600 dp, so a tablet keeps "Download" in sight) and the rest sit under
+"More".
 
 | Surface | Visible | Under "More" |
 |---|---|---|
@@ -175,9 +177,12 @@ catalog, bulk add, global search, details and library. Its title names the subje
 is the first row, rows are tri-state for mixed selections (one toggleable with
 `Role.Checkbox`), a search field appears above 8 categories, "+ New category" creates one inline
 (tapping it focuses the field and opens the keyboard) and leaves it checked, and "Don't ask again; always use «X»" writes `defaultCategory`.
+Both sheets are as tall as their rows, up to `sheetMaxHeight()` (70 % of the screen, the whole
+height when it is compact); the list scrolls past that and the buttons always follow it.
 
 **Move to…** (`MoveToCategorySheet.kt`) is a single-choice list: tapping a row moves at once and
-the Undo snackbar confirms it. The current category is checked, says "They're here" and cannot
+the Undo snackbar confirms it. The current category is checked, says "It's here" or "They're
+here" (plural `move_sheet_here`) and cannot
 be tapped. Semantics (`moveAssignment`, with `C` the active tab and `T` the target): by category,
 `(old − {C}) ∪ {T}`; from Default, `{T}`; to Default, `old − {C}`; grouped by something else or
 while searching, `{T}` (the sheet says "Replaces all their categories"). Each move is one
@@ -243,7 +248,14 @@ signature and only takes its face from `emptyStateFace`, so every older empty sc
 ### Title details (R4.3) and touch targets (R4.8)
 
 - The chapter list ends `MangaFabClearance` (80 dp) lower, so the "Start" button never covers the
-  last chapter.
+  last chapter. In two panes the button also keeps `MangaFabDownloadClearance` (40 dp) from the
+  end edge, left of the download buttons, and the pull-to-refresh spinner is centred over the
+  chapter pane (`twoPanelStartWidth`), not on the divider.
+- **When the source fails** and the title has no chapter stored, the list shows the error in
+  words (`humanizeError`) under the header instead of a bare "0 chapters", with **Open in
+  WebView** first for Cloudflare and HTTP refusals and **Retry** first otherwise
+  (`ChapterFetchError.kt`, `chapterFetchPrimaryAction`). The snackbar stays as upstream; the error
+  lives in `State.Success.fetchError` and clears on the next successful fetch.
 - The "⋮" menu is regrouped by `groupMangaOverflow` (`MangaOverflowMenu.kt`): Manage, Share and
   source, **More options** (refresh, merge, related, recommendations, open folder and any entry it
   doesn't recognise), then **Clear title data** in the error colour; at most nine entries.
@@ -258,13 +270,19 @@ signature and only takes its face from `emptyStateFace`, so every older empty sc
   semantics of an extended FAB's text). A blank or unreadable result is never saved (see
   [Reader › Enhance a cover](../reader/en.md#enhance-a-cover)).
 - **48 dp targets**: rating stars are 48 dp segments read by TalkBack as one adjustable control
-  ("My rating, 3 of 5"); the notes formatting buttons, the download queue row menu and the image
+  ("My rating, 3 of 5"): one focusable SeekBar node with that description and state; the visible
+  "My rating" label is hidden from TalkBack so it is not read twice. (uiautomator's XML dump has
+  no state-description field: check the value with TalkBack.); the notes formatting buttons, the download queue row menu and the image
   enhancement chips are 48 dp. Slider rows (`BaseSliderItem`) are one 48 dp SeekBar node whose
   description carries the value ("Titles per row, 4"), with its range and set-progress action (see
   [Reader › Slider rows](../reader/en.md)).
 
 Tests: `EmptyStateTest` (also `sliderValueForProgress`), `CategoryNamesTest`, `TitleDetailsPolishTest`,
-`WebLoadingBarTest`, `EnhancedImageCheckTest`.
+`WebLoadingBarTest`, `EnhancedImageCheckTest`, `ChapterFetchErrorTest`.
+
+The Activity list stops at `ReadableContentMaxWidth` (840 dp, centred, `readableContentWidth()`
+in `presentation-core`) on wide screens. History and Explore are upstream screens and still
+stretch.
 
 ## The library settings sheet (R4.5)
 

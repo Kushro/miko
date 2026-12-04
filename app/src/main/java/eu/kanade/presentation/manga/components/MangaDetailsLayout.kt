@@ -8,3 +8,9 @@ import androidx.compose.ui.unit.dp
 // a 56 dp extended FAB, its 16 dp margin and 8 dp of air.
 val MangaFabClearance: Dp = 80.dp
 // MIKO <--
+
+// MIKO --> L18 (tablet bug 9): in two panes the "Start" button also keeps this far from the end
+// edge, past the chapters' download button (40 dp wide, inside the row's 8 dp end padding), so no
+// row's download button sits under it while the list scrolls.
+val MangaFabDownloadClearance: Dp = 40.dp
+// MIKO <--

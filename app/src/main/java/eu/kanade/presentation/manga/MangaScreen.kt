@@ -56,6 +56,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastAll
 import androidx.compose.ui.util.fastAny
 import androidx.compose.ui.util.fastMap
@@ -75,6 +76,7 @@ import eu.kanade.presentation.manga.components.ExpandableMangaDescription
 import eu.kanade.presentation.manga.components.MangaActionRow
 import eu.kanade.presentation.manga.components.MangaChapterListItem
 import eu.kanade.presentation.manga.components.MangaFabClearance
+import eu.kanade.presentation.manga.components.MangaFabDownloadClearance
 import eu.kanade.presentation.manga.components.MangaInfoBox
 import eu.kanade.presentation.manga.components.MangaInfoButtons
 import eu.kanade.presentation.manga.components.MangaRatingRow
@@ -85,7 +87,9 @@ import eu.kanade.presentation.manga.components.PagePreviewItems
 import eu.kanade.presentation.manga.components.PagePreviews
 import eu.kanade.presentation.manga.components.RelatedMangasRow
 import eu.kanade.presentation.manga.components.SearchMetadataChips
+import eu.kanade.presentation.manga.components.chapterFetchErrorItem
 import eu.kanade.presentation.manga.components.rememberEnhancedAtDownload
+import eu.kanade.presentation.manga.components.showChapterFetchError
 import eu.kanade.presentation.util.formatChapterNumber
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.source.Source
@@ -127,6 +131,7 @@ import tachiyomi.presentation.core.components.VerticalFastScroller
 import tachiyomi.presentation.core.components.material.PullRefresh
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.padding
+import tachiyomi.presentation.core.components.twoPanelStartWidth
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 import tachiyomi.presentation.core.util.shouldExpandFAB
@@ -862,6 +867,19 @@ private fun MangaScreenSmallImpl(
                         )
                     }
 
+                    // MIKO --> the source failed and nothing is stored: say why instead of a bare "0 chapters"
+                    chapterFetchErrorItem(
+                        error = state.fetchError,
+                        visible = showChapterFetchError(
+                            error = state.fetchError,
+                            hasChapters = state.chapters.isNotEmpty(),
+                            isRefreshing = state.isRefreshingData,
+                        ),
+                        onRetry = onRefresh,
+                        onWebView = onWebViewClicked,
+                    )
+                    // MIKO <--
+
                     sharedChapterItems(
                         manga = state.manga,
                         mergedData = state.mergedData,
@@ -1096,10 +1114,17 @@ private fun MangaScreenLargeImpl(
                 // MIKO <--
                 onClick = onContinueReading,
                 expanded = chapterListState.shouldExpandFAB(),
-                modifier = Modifier.animateFloatingActionButton(
-                    visible = isFABVisible,
-                    alignment = Alignment.BottomEnd,
-                )
+                modifier = Modifier
+                    // MIKO --> L18: two panes give the chapter rows the full height, so the button
+                    // would sit on a download button; it keeps left of that column instead
+                    .padding(
+                        end = if (fabPosition == FabPosition.End.toString()) MangaFabDownloadClearance else 0.dp,
+                    )
+                    // MIKO <--
+                    .animateFloatingActionButton(
+                        visible = isFABVisible,
+                        alignment = Alignment.BottomEnd,
+                    )
                     // KMK -->
                     .offset { IntOffset(offsetX.roundToInt(), 0) }
                     .onGloballyPositioned { coordinates ->
@@ -1146,7 +1171,13 @@ private fun MangaScreenLargeImpl(
             onRefresh = onRefresh,
             enabled = !isAnySelected,
             indicatorPadding = PaddingValues(
-                start = insetPadding.calculateStartPadding(layoutDirection),
+                // MIKO --> L18: centred over the chapter pane, not on the divider between the panes
+                start = insetPadding.calculateStartPadding(layoutDirection) + twoPanelStartWidth(
+                    with(density) { layoutSize.width.toDp() } -
+                        contentPadding.calculateStartPadding(layoutDirection) -
+                        contentPadding.calculateEndPadding(layoutDirection),
+                ),
+                // MIKO <--
                 top = with(density) { topBarHeight.toDp() },
                 end = insetPadding.calculateEndPadding(layoutDirection),
             ),
@@ -1336,6 +1367,19 @@ private fun MangaScreenLargeImpl(
                                     onClick = onFilterButtonClicked,
                                 )
                             }
+
+                            // MIKO --> the source failed and nothing is stored: say why instead of a bare "0 chapters"
+                            chapterFetchErrorItem(
+                                error = state.fetchError,
+                                visible = showChapterFetchError(
+                                    error = state.fetchError,
+                                    hasChapters = state.chapters.isNotEmpty(),
+                                    isRefreshing = state.isRefreshingData,
+                                ),
+                                onRetry = onRefresh,
+                                onWebView = onWebViewClicked,
+                            )
+                            // MIKO <--
 
                             sharedChapterItems(
                                 manga = state.manga,

@@ -760,7 +760,6 @@
     <string name="category_sheet_always_use">No volver a preguntar; usar siempre «%1$s»</string>
     <string name="category_sheet_mixed">Algunos títulos</string>
     <string name="move_sheet_replaces">Sustituye todas sus categorías</string>
-    <string name="move_sheet_current">Están aquí</string>
     <string name="move_sheet_move_to">Mover a %1$s</string>
     <string name="move_sheet_current_state">Actual, no disponible</string>
     <string name="move_sheet_create_and_move">Crear categoría y mover</string>
@@ -810,8 +809,8 @@
     <string name="upscale_setup_view_progress">Ver progreso</string>
     <string name="upscale_setup_mode">Modo</string>
     <string name="upscale_setup_mode_off_hint">Las páginas se muestran tal como las sirve la fuente.</string>
-    <string name="upscale_setup_mode_local_hint">Usa la GPU del teléfono. Gasta más batería y puede calentar el dispositivo.</string>
-    <string name="upscale_setup_mode_remote_hint">Necesitas un servidor de mejora en tu red. El teléfono solo envía y recibe páginas.</string>
+    <string name="upscale_setup_mode_local_hint">Usa la GPU de este dispositivo. Gasta más batería y puede calentarlo.</string>
+    <string name="upscale_setup_mode_remote_hint">Necesitas un servidor de mejora en tu red. Este dispositivo solo envía y recibe páginas.</string>
     <string name="upscale_setup_mode_local_unavailable">Este dispositivo no admite la mejora local.</string>
     <string name="upscale_setup_server">Servidor</string>
     <string name="upscale_setup_address">Dirección</string>
@@ -828,7 +827,7 @@
     <string name="upscale_setup_result_connected_no_model">Conectado · %1$d ms</string>
     <string name="upscale_setup_result_refused">Nadie responde en %1$s. Comprueba el puerto y que el servidor esté en marcha.</string>
     <string name="upscale_setup_result_default_port">El puerto habitual es %1$d.</string>
-    <string name="upscale_setup_result_timeout">%1$s no contestó a tiempo. Comprueba la dirección y el puerto, y que el teléfono y el servidor estén en la misma red.</string>
+    <string name="upscale_setup_result_timeout">%1$s no contestó a tiempo. Comprueba la dirección y el puerto, y que este dispositivo y el servidor estén en la misma red.</string>
     <string name="upscale_setup_result_wrong_service">Hay un servicio en esa dirección, pero no es un servidor de mejora de imagen.</string>
     <string name="upscale_setup_result_server_error">El servidor respondió con un error (%1$d). Revisa su registro y vuelve a probar.</string>
     <string name="upscale_setup_result_server_error_no_code">El servidor respondió con un error. Revisa su registro y vuelve a probar.</string>
@@ -836,7 +835,7 @@
     <string name="upscale_setup_send_what">Qué se envía</string>
     <string name="upscale_setup_send_image">La imagen</string>
     <string name="upscale_setup_send_link">El enlace</string>
-    <string name="upscale_setup_send_what_hint">Enviar el enlace ahorra datos del teléfono. Si el servidor no puede descargar la página, se envía la imagen.</string>
+    <string name="upscale_setup_send_what_hint">Enviar el enlace ahorra datos de este dispositivo. Si el servidor no puede descargar la página, se envía la imagen.</string>
     <string name="upscale_setup_send_how">Cómo</string>
     <string name="upscale_setup_send_single">Una a una</string>
     <string name="upscale_setup_send_batch">En lotes</string>
@@ -862,7 +861,7 @@
     <string name="upscale_first_run_memory">Memoria para la app: %1$d MB</string>
     <string name="upscale_first_run_low_memory">Dispositivo con poca memoria: se recomienda el ahorro de energía.</string>
     <string name="upscale_first_run_hot">El dispositivo está caliente ahora. La mejora en el dispositivo se pausa hasta que se enfríe.</string>
-    <string name="upscale_first_run_recommended">Recomendado en este teléfono: %1$s</string>
+    <string name="upscale_first_run_recommended">Recomendado en este dispositivo: %1$s</string>
     <string name="upscale_first_run_not_now">Ahora no</string>
     <string name="upscale_first_run_turn_on">Activar</string>
     <!-- R3.1 / R3.2: reader quick sheet, reader settings subpages, labelled reader bar -->
@@ -914,7 +913,7 @@
     <string name="reader_pref_force_horizontal_seekbar">Usar siempre la barra de páginas horizontal</string>
     <string name="reader_pref_force_horizontal_seekbar_summary">Quita la barra de páginas vertical y deja la horizontal</string>
     <string name="reader_pref_vertical_seekbar_landscape">Barra de páginas vertical en horizontal</string>
-    <string name="reader_pref_vertical_seekbar_landscape_summary">Muestra la barra de páginas en vertical cuando el teléfono está en horizontal</string>
+    <string name="reader_pref_vertical_seekbar_landscape_summary">Muestra la barra de páginas en vertical cuando el dispositivo está en horizontal</string>
     <string name="reader_pref_left_handed_seekbar">Barra de páginas vertical a la izquierda</string>
     <string name="reader_pref_left_handed_seekbar_summary">Cambia el lado en el que aparece la barra de páginas vertical</string>
     <string name="reader_pref_wide_images_zoom">Cómo ampliar las imágenes anchas</string>

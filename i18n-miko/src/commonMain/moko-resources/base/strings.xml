@@ -760,7 +760,6 @@
     <string name="category_sheet_always_use">Don\'t ask again; always use «%1$s»</string>
     <string name="category_sheet_mixed">Some titles</string>
     <string name="move_sheet_replaces">Replaces all their categories</string>
-    <string name="move_sheet_current">They\'re here</string>
     <string name="move_sheet_move_to">Move to %1$s</string>
     <string name="move_sheet_current_state">Current, unavailable</string>
     <string name="move_sheet_create_and_move">Create category and move</string>
@@ -810,8 +809,8 @@
     <string name="upscale_setup_view_progress">See progress</string>
     <string name="upscale_setup_mode">Mode</string>
     <string name="upscale_setup_mode_off_hint">Pages are shown as the source serves them.</string>
-    <string name="upscale_setup_mode_local_hint">Uses the phone\'s GPU. It uses more battery and can warm up the device.</string>
-    <string name="upscale_setup_mode_remote_hint">You need an enhancement server on your network. The phone only sends and receives pages.</string>
+    <string name="upscale_setup_mode_local_hint">Uses this device\'s GPU. It uses more battery and can warm the device up.</string>
+    <string name="upscale_setup_mode_remote_hint">You need an enhancement server on your network. This device only sends and receives pages.</string>
     <string name="upscale_setup_mode_local_unavailable">This device can\'t enhance images by itself.</string>
     <string name="upscale_setup_server">Server</string>
     <string name="upscale_setup_address">Address</string>
@@ -828,7 +827,7 @@
     <string name="upscale_setup_result_connected_no_model">Connected · %1$d ms</string>
     <string name="upscale_setup_result_refused">Nobody answers at %1$s. Check the port and that the server is running.</string>
     <string name="upscale_setup_result_default_port">The usual port is %1$d.</string>
-    <string name="upscale_setup_result_timeout">%1$s didn\'t answer in time. Check the address and the port, and that the phone and the server are on the same network.</string>
+    <string name="upscale_setup_result_timeout">%1$s didn\'t answer in time. Check the address and the port, and that this device and the server are on the same network.</string>
     <string name="upscale_setup_result_wrong_service">There\'s a service at that address, but it isn\'t an image enhancement server.</string>
     <string name="upscale_setup_result_server_error">The server answered with an error (%1$d). Check its log and test again.</string>
     <string name="upscale_setup_result_server_error_no_code">The server answered with an error. Check its log and test again.</string>
@@ -836,7 +835,7 @@
     <string name="upscale_setup_send_what">What is sent</string>
     <string name="upscale_setup_send_image">The image</string>
     <string name="upscale_setup_send_link">The link</string>
-    <string name="upscale_setup_send_what_hint">Sending the link saves the phone\'s data. If the server can\'t download the page, the image is sent.</string>
+    <string name="upscale_setup_send_what_hint">Sending the link saves this device\'s data. If the server can\'t download the page, the image is sent.</string>
     <string name="upscale_setup_send_how">How</string>
     <string name="upscale_setup_send_single">One at a time</string>
     <string name="upscale_setup_send_batch">In batches</string>
@@ -862,7 +861,7 @@
     <string name="upscale_first_run_memory">Memory for the app: %1$d MB</string>
     <string name="upscale_first_run_low_memory">Low-memory device: battery saver is recommended.</string>
     <string name="upscale_first_run_hot">The device is hot right now. Enhancement on the device pauses until it cools down.</string>
-    <string name="upscale_first_run_recommended">Recommended on this phone: %1$s</string>
+    <string name="upscale_first_run_recommended">Recommended on this device: %1$s</string>
     <string name="upscale_first_run_not_now">Not now</string>
     <string name="upscale_first_run_turn_on">Turn on</string>
     <!-- R3.1 / R3.2: reader quick sheet, reader settings subpages, labelled reader bar -->
@@ -914,7 +913,7 @@
     <string name="reader_pref_force_horizontal_seekbar">Always use the horizontal page bar</string>
     <string name="reader_pref_force_horizontal_seekbar_summary">Removes the vertical page bar in favour of the horizontal one</string>
     <string name="reader_pref_vertical_seekbar_landscape">Vertical page bar in landscape</string>
-    <string name="reader_pref_vertical_seekbar_landscape_summary">Shows the page bar vertically while the phone is in landscape</string>
+    <string name="reader_pref_vertical_seekbar_landscape_summary">Shows the page bar vertically while the device is in landscape</string>
     <string name="reader_pref_left_handed_seekbar">Vertical page bar on the left</string>
     <string name="reader_pref_left_handed_seekbar_summary">Switches the side the vertical page bar is on</string>
     <string name="reader_pref_wide_images_zoom">How to zoom wide images</string>

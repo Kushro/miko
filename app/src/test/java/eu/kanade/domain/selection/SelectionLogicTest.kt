@@ -216,6 +216,19 @@ class SelectionLogicTest {
         }
 
         @Test
+        fun `a large font on a wide bar keeps Download visible`() {
+            val actions = selectionActionIds(SelectionSurface.LIBRARY)
+            val preferred = primaryActionCount(SelectionSurface.LIBRARY)
+            val tablet = planActions(actions, preferred, fontScale = 1.3f, barWidthDp = 1160f)
+            tablet.visible.last() shouldBe SelectionActionId.DOWNLOAD
+            (tablet.visible + tablet.overflow) shouldBe actions
+            planActions(actions, preferred, fontScale = 1.3f, barWidthDp = WIDE_SELECTION_BAR_DP - 1f)
+                .visible.size shouldBe 3
+            planActions(actions, preferred, fontScale = 1.3f, barWidthDp = WIDE_SELECTION_BAR_DP)
+                .visible.size shouldBe 4
+        }
+
+        @Test
         fun `chapters, updates and history keep their primaries`() {
             val chapterContext = SelectionContext(singleItem = true, hasDownloaded = true)
             planActions(
