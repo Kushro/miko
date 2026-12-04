@@ -33,6 +33,7 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import logcat.LogPriority
+import tachiyomi.core.common.preference.getAndSet
 import tachiyomi.core.common.util.lang.withUIContext
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.source.model.StubSource
@@ -453,6 +454,9 @@ class ExtensionManager(
     private inner class InstallationListener : ExtensionInstallReceiver.Listener {
 
         override fun onExtensionInstalled(extension: Extension.Installed) {
+            // MIKO -->
+            disableUnreadLanguages(extension)
+            // MIKO <--
             registerNewExtension(extension.withUpdateCheck())
             updatePendingUpdatesCount()
         }
@@ -474,6 +478,22 @@ class ExtensionManager(
             updatePendingUpdatesCount()
         }
     }
+
+    // MIKO -->
+    /**
+     * A new install of a multilingual extension keeps only the user's enabled languages switched on
+     * (see [sourcesToDisableOnInstall]). Updates never pass through here, so choices made later
+     * in the extension details screen are never rewritten.
+     */
+    private fun disableUnreadLanguages(extension: Extension.Installed) {
+        val toDisable = sourcesToDisableOnInstall(
+            sourceLanguages = extension.sources.map { it.id to it.lang },
+            enabledLanguages = preferences.enabledLanguages().get(),
+        )
+        if (toDisable.isEmpty()) return
+        preferences.disabledSources().getAndSet { it + toDisable }
+    }
+    // MIKO <--
 
     /**
      * Extension method to set the update field of an installed extension.

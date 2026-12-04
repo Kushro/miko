@@ -60,7 +60,7 @@ import tachiyomi.domain.source.model.FeedSavedSearch
 import tachiyomi.domain.source.model.SavedSearch
 import tachiyomi.domain.source.model.StubSource
 import tachiyomi.domain.source.service.SourceManager
-import tachiyomi.i18n.kmk.KMR
+import tachiyomi.i18n.miko.MKMR
 import tachiyomi.i18n.sy.SYMR
 import tachiyomi.source.local.isLocal
 import uy.kohesive.injekt.Injekt
@@ -365,7 +365,7 @@ open class SourceFeedScreenModel(
         screenModelScope.launchIO {
             if (hasTooManyFeeds()) {
                 withUIContext {
-                    onToast(KMR.strings.too_many_in_feed)
+                    onToast(MKMR.strings.browse_feed_too_many) // MIKO: R0.13
                 }
                 return@launchIO
             }

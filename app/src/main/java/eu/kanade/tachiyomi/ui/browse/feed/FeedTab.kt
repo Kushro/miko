@@ -38,8 +38,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import tachiyomi.domain.source.interactor.GetRemoteManga
 import tachiyomi.i18n.MR
-import tachiyomi.i18n.kmk.KMR
-import tachiyomi.i18n.sy.SYMR
+import tachiyomi.i18n.miko.MKMR
 import tachiyomi.presentation.core.i18n.stringResource
 
 @Composable
@@ -78,13 +77,14 @@ fun Screen.feedTab(
     }
 
     return TabContent(
-        titleRes = SYMR.strings.feed,
+        // MIKO: R0.13, "Portada" so it does not clash with the "Novedades" (Updates) tab
+        titleRes = MKMR.strings.browse_feed_label,
         actions =
         // KMK -->
         if (showingFeedOrderScreen.value) {
             persistentListOf(
                 AppBar.Action(
-                    title = stringResource(KMR.strings.action_sort_feed),
+                    title = stringResource(MKMR.strings.browse_feed_sort), // MIKO: R0.13
                     icon = Icons.Outlined.Close,
                     iconTint = MaterialTheme.colorScheme.primary,
                     onClick = { showingFeedOrderScreen.value = false },
@@ -102,7 +102,7 @@ fun Screen.feedTab(
                 ),
                 // KMK -->
                 AppBar.Action(
-                    title = stringResource(KMR.strings.action_sort_feed),
+                    title = stringResource(MKMR.strings.browse_feed_sort), // MIKO: R0.13
                     icon = Icons.Outlined.SwapVert,
                     onClick = { showingFeedOrderScreen.value = true },
                 ),
@@ -245,7 +245,7 @@ fun Screen.feedTab(
             // KMK <--
 
             val internalErrString = stringResource(MR.strings.internal_error)
-            val tooManyFeedsString = stringResource(KMR.strings.too_many_in_feed)
+            val tooManyFeedsString = stringResource(MKMR.strings.browse_feed_too_many) // MIKO: R0.13
             LaunchedEffect(Unit) {
                 screenModel.events.collectLatest { event ->
                     when (event) {

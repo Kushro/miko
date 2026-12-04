@@ -5,6 +5,7 @@ import eu.kanade.domain.source.model.SourceHidePresets
 import eu.kanade.domain.source.model.SourcesDisplayMode
 import eu.kanade.domain.source.model.SourcesGroupMode
 import eu.kanade.domain.source.model.SourcesSortMode
+import eu.kanade.tachiyomi.ui.browse.source.SOURCES_DEFAULT_COLLAPSED_GROUPS
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SourceFilter
 import eu.kanade.tachiyomi.util.system.LocaleHelper
 import mihon.domain.migration.models.MigrationFlag
@@ -206,11 +207,22 @@ class SourcePreferences(
     /** Allow collapsing groups by tapping their header. */
     fun sourcesTabCollapsibleGroups() = preferenceStore.getBoolean("sources_tab_collapsible_groups", true)
 
-    /** Names of the groups the user collapsed (app state: not worth backing up). */
+    /**
+     * Names of the groups the user collapsed (app state: not worth backing up). Until the user
+     * collapses or expands any group, the built-in section starts collapsed; once they do, the
+     * saved set (even an empty one) wins.
+     */
     fun sourcesTabCollapsedGroups() = preferenceStore.getStringSet(
         Preference.appStateKey("sources_tab_collapsed_groups"),
-        emptySet(),
+        SOURCES_DEFAULT_COLLAPSED_GROUPS,
     )
+
+    /**
+     * Show built-in parsers flagged as adult (18+) in source lists. Off by default: those parsers
+     * ship with the app instead of being installed by the user. Pinned sources and sources in a
+     * preset stay visible regardless (see `AdultSourceFilter`).
+     */
+    fun showAdultBuiltInSources() = preferenceStore.getBoolean("show_adult_built_in_sources", false)
 
     fun sourcesTabShowFeatureChips() = preferenceStore.getBoolean("sources_tab_show_feature_chips", true)
 

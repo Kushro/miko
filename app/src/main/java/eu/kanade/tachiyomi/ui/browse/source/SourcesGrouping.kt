@@ -14,7 +14,7 @@ import tachiyomi.domain.source.model.Source
  *
  * `GetEnabledSources.subscribe()` emits a *flattened* list: the plain copy of every source, one
  * extra copy per source category it belongs to (with [Source.category] set), and a floating
- * "last used" copy. The special buckets keep the upstream order — last used, pinned, preset
+ * "last used" copy. The special buckets come first — pinned, then last used, then preset
  * categories — and only the remaining plain copies are grouped according to the user's
  * [SourcesGroupMode].
  */
@@ -30,6 +30,12 @@ const val SOURCES_CATEGORY_KEY_PREFIX = "category-"
 
 private const val KIND_KEY_PREFIX = "kind-"
 private const val LANG_KEY_PREFIX = "lang-"
+
+/**
+ * Groups collapsed until the user collapses or expands any group: the built-in section of the
+ * default [SourcesGroupMode.KIND] grouping, which holds hundreds of parsers the user never chose.
+ */
+val SOURCES_DEFAULT_COLLAPSED_GROUPS: Set<String> = setOf(KIND_KEY_PREFIX + SourceKind.BUILT_IN.name)
 
 /** One rendered group: a header (unless [label] is null) followed by its sources. */
 private class SourceGroup(
@@ -65,11 +71,12 @@ fun groupAndSortSources(
     val plain = rest.filter { !it.first.isUsedLast && Pin.Actual !in it.first.pin }
 
     val groups = buildList {
-        if (lastUsed.isNotEmpty()) {
-            add(SourceGroup(SOURCES_LAST_USED_KEY, SourceHeaderLabel.LastUsed, null, lastUsed))
-        }
+        // Pinned before last used: the pins are the user's explicit choice.
         if (pinned.isNotEmpty()) {
             add(SourceGroup(SOURCES_PINNED_KEY, SourceHeaderLabel.Pinned, null, pinned))
+        }
+        if (lastUsed.isNotEmpty()) {
+            add(SourceGroup(SOURCES_LAST_USED_KEY, SourceHeaderLabel.LastUsed, null, lastUsed))
         }
         addAll(categoryGroups(categorised))
         addAll(mainGroups(plain, groupMode))

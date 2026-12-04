@@ -142,8 +142,8 @@ private class MoreScreenModel(
     val showNavUpdates: Boolean get() = NavTabId.UPDATES in navTabs
     val showNavHistory: Boolean get() = NavTabId.HISTORY in navTabs
 
-    // C18: every preset shows Favorites today, so the row only reappears if a future preset
-    // (or a migration) leaves it off the bar — same fallback contract as Updates/History.
+    // C18: Favorites gets a row (the first one, R0.13) when the preset leaves it off the bar, as
+    // STANDARD does — same fallback contract as Updates/History.
     val showNavFavorites: Boolean get() = NavTabId.FAVORITES in navTabs
     // MIKO <--
     // SY <--

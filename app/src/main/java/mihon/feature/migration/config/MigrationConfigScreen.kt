@@ -61,6 +61,7 @@ import eu.kanade.presentation.components.LabeledExtendedFloatingActionButton
 import eu.kanade.presentation.components.SOURCE_SEARCH_BOX_HEIGHT
 import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.source.online.HttpSource
+import eu.kanade.tachiyomi.ui.browse.source.AdultSourceFilter
 import eu.kanade.tachiyomi.util.system.LocaleHelper
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.update
@@ -452,6 +453,9 @@ class MigrationConfigScreen(private val mangaIds: Collection<Long>) : Screen() {
                 // KMK -->
                 .mapIndexed { index, id -> id to index }.toMap()
             // KMK <--
+            // MIKO -->
+            val adultSourceFilter = AdultSourceFilter.current(sourcePreferences, sourceManager)
+            // MIKO <--
             val sources = sourceManager
                 // KMK -->
                 .getVisibleSources()
@@ -459,6 +463,9 @@ class MigrationConfigScreen(private val mangaIds: Collection<Long>) : Screen() {
                 .asSequence()
                 .filterIsInstance<HttpSource>()
                 .filter { it.lang in languages }
+                // MIKO --> a source already saved as a migration target stays: the user chose it
+                .filter { it.id in includedSources || adultSourceFilter.isVisible(it.id) }
+                // MIKO <--
                 .map {
                     val source = Source(
                         id = it.id,

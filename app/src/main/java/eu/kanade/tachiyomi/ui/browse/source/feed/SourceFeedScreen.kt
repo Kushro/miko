@@ -44,7 +44,7 @@ import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.source.interactor.GetRemoteManga
 import tachiyomi.domain.source.model.SavedSearch
 import tachiyomi.domain.source.model.StubSource
-import tachiyomi.i18n.kmk.KMR
+import tachiyomi.i18n.miko.MKMR
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.LoadingScreen
 import uy.kohesive.injekt.Injekt
@@ -254,7 +254,8 @@ class SourceFeedScreen(val sourceId: Long) : Screen() {
                         }
                     },
                     // KMK -->
-                    onSavedSearchPressDesc = stringResource(KMR.strings.saved_searches_add_feed),
+                    // MIKO: R0.13, the feed is "Portada" (es)
+                    onSavedSearchPressDesc = stringResource(MKMR.strings.browse_feed_saved_searches_hint),
                     shouldShowSavingButton = false,
                     // KMK <--
                     openMangaDexRandom = if (screenModel.sourceIsMangaDex) {

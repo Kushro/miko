@@ -47,7 +47,7 @@ import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.source.model.FeedSavedSearch
 import tachiyomi.domain.source.model.SavedSearch
 import tachiyomi.i18n.MR
-import tachiyomi.i18n.sy.SYMR
+import tachiyomi.i18n.miko.MKMR
 import tachiyomi.presentation.core.components.ScrollbarLazyColumn
 import tachiyomi.presentation.core.components.material.PullRefresh
 import tachiyomi.presentation.core.components.material.padding
@@ -88,7 +88,8 @@ fun FeedScreen(
     when {
         state.isLoading -> LoadingScreen()
         state.isEmpty -> EmptyScreen(
-            SYMR.strings.feed_tab_empty,
+            // MIKO: R0.13, the feed is "Portada" (es), not "Novedades"
+            MKMR.strings.browse_feed_empty,
             modifier = Modifier.padding(contentPadding),
         )
         else -> {
@@ -220,7 +221,8 @@ fun FeedAddDialog(
     var selected by remember { mutableStateOf<Int?>(null) }
     AlertDialog(
         title = {
-            Text(text = stringResource(SYMR.strings.feed))
+            // MIKO: R0.13, "Portada" so it does not clash with the "Novedades" (Updates) tab
+            Text(text = stringResource(MKMR.strings.browse_feed_label))
         },
         text = {
             // KMK -->

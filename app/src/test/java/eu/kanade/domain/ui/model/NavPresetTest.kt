@@ -1,6 +1,8 @@
 package eu.kanade.domain.ui.model
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -18,20 +20,64 @@ class NavPresetTest {
     )
 
     @Test
-    fun `every preset keeps Library, Browse, Favorites and More, with More last`() {
+    fun `every preset keeps Library, Browse and More, with More last`() {
         NavPreset.entries.forEach { preset ->
             switchCombinations.forEach { (showUpdates, showHistory) ->
                 val tabs = resolveNavTabs(preset, showUpdates, showHistory)
 
                 assertTrue(NavTabId.LIBRARY in tabs, "$preset lost Library")
                 assertTrue(NavTabId.BROWSE in tabs, "$preset lost Browse")
-                // C18: Favorites is on every preset, right before More.
-                assertTrue(NavTabId.FAVORITES in tabs, "$preset lost Favorites")
                 assertEquals(NavTabId.MORE, tabs.last(), "$preset does not end with More")
-                assertEquals(NavTabId.FAVORITES, tabs[tabs.size - 2], "$preset moved Favorites away from More")
                 assertEquals(1, tabs.count { it == NavTabId.MORE }, "$preset repeats More")
             }
         }
+    }
+
+    @Test
+    fun `every preset but Standard keeps Favorites right before More`() {
+        NavPreset.entries
+            .filterNot { it == NavPreset.STANDARD }
+            .forEach { preset ->
+                switchCombinations.forEach { (showUpdates, showHistory) ->
+                    val tabs = resolveNavTabs(preset, showUpdates, showHistory)
+
+                    // C18: Favorites is on the bar, right before More.
+                    assertEquals(NavTabId.FAVORITES, tabs[tabs.size - 2], "$preset moved Favorites away from More")
+                }
+            }
+    }
+
+    @Test
+    fun `standard preset has five destinations and leaves Favorites to More`() {
+        switchCombinations.forEach { (showUpdates, showHistory) ->
+            val tabs = resolveNavTabs(NavPreset.STANDARD, showUpdates, showHistory)
+
+            assertEquals(
+                listOf(
+                    NavTabId.LIBRARY,
+                    NavTabId.UPDATES,
+                    NavTabId.HISTORY,
+                    NavTabId.BROWSE,
+                    NavTabId.MORE,
+                ),
+                tabs,
+            )
+            // R0.13 (C3-08): Material 3 allows at most five bar destinations.
+            assertTrue(tabs.size <= 5, "Standard has more than five tabs")
+            assertFalse(NavTabId.FAVORITES in tabs, "Standard put Favorites back on the bar")
+        }
+    }
+
+    @Test
+    fun `fresh installs get Standard while the legacy default stays Custom`() {
+        assertEquals(NavPreset.STANDARD, DEFAULT_NAV_PRESET)
+        assertEquals(NavPreset.CUSTOM, LEGACY_DEFAULT_NAV_PRESET)
+    }
+
+    @Test
+    fun `an upgrade pins the legacy default only when no preset was ever chosen`() {
+        assertEquals(NavPreset.CUSTOM, navPresetToPinOnUpgrade(presetIsSet = false))
+        assertNull(navPresetToPinOnUpgrade(presetIsSet = true))
     }
 
     @Test

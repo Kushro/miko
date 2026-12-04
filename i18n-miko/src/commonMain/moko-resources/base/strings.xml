@@ -591,4 +591,24 @@
     <string name="remote_status_requesting_batch_download">Asking the server to download %1$d images…</string>
     <string name="remote_status_receiving_batch">Receiving results…</string>
     <string name="remote_status_received_batch">Results received…</string>
+
+    <!-- R0.13: five-destination navigation bar and the Updates tab label -->
+    <string name="nav_preset_standard">Standard — Library · Updates · History · Browse · More</string>
+    <string name="label_updates_tab">Updates</string>
+
+    <!-- R0.12: built-in adult sources hidden by default -->
+    <string name="pref_show_adult_built_in_sources">Show built-in adult sources</string>
+    <string name="pref_show_adult_built_in_sources_summary">Built-in sources marked 18+ stay hidden unless you pin them or add them to a preset</string>
+
+    <!-- R0.13: Browse feed sub-tab, renamed so it does not clash with the Updates tab -->
+    <string name="browse_feed_label">Feed</string>
+    <string name="browse_feed_empty">You don\'t have any sources in your feed, navigate to the top right to add one</string>
+    <string name="browse_feed_add">Add %1$s to feed?</string>
+    <string name="browse_feed_delete">Delete feed item?</string>
+    <string name="pref_hide_browse_feed">Hide Feed tab</string>
+    <string name="pref_browse_feed_position">Feed tab position</string>
+    <string name="pref_browse_feed_position_summary">Do you want the feed tab to be the first tab in browse? This will make it the default tab when opening browse, not recommended if you\'re on data or a metered network</string>
+    <string name="browse_feed_sort">Sort feeds</string>
+    <string name="browse_feed_too_many">Too many sources in your feed, cannot add more than 20</string>
+    <string name="browse_feed_saved_searches_hint">Saved Searches (Hold to add to Feed)</string>
 </resources>

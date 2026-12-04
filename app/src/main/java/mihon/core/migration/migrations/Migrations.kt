@@ -58,4 +58,7 @@ val migrations: List<Migration>
         LibraryGroupingLayersMigration(),
         ChapterUrlHashMigration(),
         // KMK <--
+        // MIKO -->
+        NavPresetLegacyDefaultMigration(),
+        // MIKO <--
     )

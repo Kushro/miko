@@ -20,7 +20,7 @@ import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import tachiyomi.domain.source.model.FeedSavedSearch
 import tachiyomi.i18n.MR
-import tachiyomi.i18n.kmk.KMR
+import tachiyomi.i18n.miko.MKMR
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.components.material.topSmallPaddingValues
@@ -40,7 +40,7 @@ fun SourceFeedOrderScreen(
         topBar = { scrollBehavior ->
             AppBar(
                 titleContent = {
-                    AppBarTitle(stringResource(KMR.strings.action_sort_feed))
+                    AppBarTitle(stringResource(MKMR.strings.browse_feed_sort) /* MIKO: R0.13 */)
                 },
                 navigateUp = navigateUp,
                 isActionMode = false,

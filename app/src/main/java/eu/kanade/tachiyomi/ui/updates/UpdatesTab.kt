@@ -40,6 +40,7 @@ import mihon.feature.upcoming.UpcomingScreen
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.miko.MKMR
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 import uy.kohesive.injekt.Injekt
@@ -56,7 +57,8 @@ data object UpdatesTab : Tab {
             val image = AnimatedImageVector.animatedVectorResource(R.drawable.anim_updates_enter)
             return TabOptions(
                 index = 1u,
-                title = stringResource(MR.strings.label_recent_updates),
+                // MIKO: R0.13, "Novedades" fits the bar where "Actualizaciones" was cut
+                title = stringResource(MKMR.strings.label_updates_tab),
                 icon = rememberAnimatedVectorPainter(image, isSelected),
             )
         }

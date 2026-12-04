@@ -3,6 +3,7 @@ package eu.kanade.domain.ui
 import androidx.compose.material3.FabPosition
 import com.materialkolor.PaletteStyle
 import eu.kanade.domain.ui.model.AppTheme
+import eu.kanade.domain.ui.model.DEFAULT_NAV_PRESET
 import eu.kanade.domain.ui.model.NavPreset
 import eu.kanade.domain.ui.model.TabletUiMode
 import eu.kanade.domain.ui.model.ThemeMode
@@ -88,8 +89,11 @@ class UiPreferences(
     // SY <--
 
     // MIKO -->
-    /** Layout of the bottom navigation bar / rail; only [NavPreset.CUSTOM] honours the SY switches. */
-    fun bottomNavPreset() = preferenceStore.getEnum("pref_bottom_nav_preset", NavPreset.CUSTOM)
+    /**
+     * Layout of the bottom navigation bar / rail; only [NavPreset.CUSTOM] honours the SY switches.
+     * R0.13: the default only reaches fresh installs, upgrades are pinned to the old one.
+     */
+    fun bottomNavPreset() = preferenceStore.getEnum("pref_bottom_nav_preset", DEFAULT_NAV_PRESET)
 
     /**
      * C18: whether the Miko mascot (the chibi stickers) is drawn on the Favorites screens — the
