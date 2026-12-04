@@ -415,8 +415,8 @@ What R0.17 did not cover of C2-31 (proposal 4.9). The pure rules live in
 - **One screen.** `UpscalingHubScreen` (Miko-only, edited in place) is reached from a row in the
   root of Settings (`SettingsMainScreen`, `// MIKO` island; subtitle from
   `upscaleSettingsSummary()`, preferences only). The old first row of Settings › Reader is gone
-  (`SettingsReaderScreen`, `// MIKO` island). Settings search does not index the screen's
-  controls yet.
+  (`SettingsReaderScreen`, `// MIKO` island). Settings search indexes its sections and controls
+  (`UpscalingHubSections`, R3.4; see [Settings](../settings/en.md)).
 - **Validation.** `ServerAddress` (`util/waifu2x/UpscaleServerCheck.kt`, pure, unit-tested)
   splits pasted URLs (`splitHostInput`; `applyHostEdit` decides when: a complete paste at once,
   anything else on focus loss or save, never while typing; `insertedLength` tells a paste from a
@@ -502,9 +502,9 @@ references in `init()`, which already run inside `withIOContext`.
   the nearest keyed item of their group; unknown keys go to `OTHERS`. A group keeps its header
   only on the page that holds most of it. The rows that lived only in the old sheet
   (`smoothAutoScroll`, `showDownloadNotch`) are added by their subpage. The Settings root points
-  "Reader" at the cover in one island in `SettingsMainScreen.kt`. For the settings search
-  (R3.4): `ReaderSettingsPage.titleRes`, `ReaderSettingsPartition.keysOf(page)` and
-  `readerSettingsSearchScreens`; until then the search still opens the flat inherited screen.
+  "Reader" at the cover in one island in `SettingsMainScreen.kt`. The settings search
+  (R3.4) indexes the cover and every subpage through `readerSettingsSearchScreens`, so a reader
+  result opens its subpage, never the flat inherited screen ([Settings](../settings/en.md)).
   Inherited rows whose KMR/SYMR strings have no Spanish get Miko labels on the subpages through
   `readerRowLabelOverrides` (by preference key, in `ReaderSettingsScreens.kt`); the flat screen
   keeps the upstream text.

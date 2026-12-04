@@ -2,7 +2,7 @@
 
 **English** · [Español](./es.md) · [Documentation](../../README.md)
 
-Choose providers in **Settings → Advanced → Suggestion system**. Results appear
+Choose providers in **Settings → Explore and sources → Suggestions → Suggestion system**. Results appear
 as related titles in manga details. Use one provider or a prioritized combination.
 
 | Provider | Behavior |

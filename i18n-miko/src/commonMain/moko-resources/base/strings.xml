@@ -923,4 +923,27 @@
     <string name="reader_pref_zoom_double">Double zoom</string>
     <string name="reader_pref_webtoon_smart_scale">Smart scale on wide screens</string>
     <string name="reader_pref_webtoon_smart_scale_gaps">Also apply smart scale to the vertical strip with gaps</string>
+    <!-- R3.3: Settings tree, 11 root entries -->
+    <string name="settings_root_browse">Explore and sources</string>
+    <string name="settings_root_browse_summary">Sources, extensions, suggestions and adult content</string>
+    <string name="settings_root_tracking">Tracking and services</string>
+    <string name="settings_root_tracking_summary">Trackers and Discord</string>
+    <string name="settings_root_data">Data and backups</string>
+    <string name="settings_root_data_summary">Backup, restore, sync and storage usage</string>
+    <string name="settings_root_downloads_summary">Location, automatic downloads, schedule and quota</string>
+    <string name="settings_browse_sources">Sources and extensions</string>
+    <string name="settings_browse_sources_summary">Source groups, catalog and extension repositories</string>
+    <string name="settings_browse_enhancements">Source enhancements</string>
+    <string name="settings_browse_enhancements_summary">Extras for specific sources, such as chapter comments</string>
+    <string name="settings_browse_suggestions">Suggestions</string>
+    <string name="settings_browse_suggestions_summary">Suggestion system and related titles</string>
+    <string name="settings_browse_adult">Adult content</string>
+    <string name="settings_browse_adult_summary">Adult sources and E-Hentai features</string>
+    <string name="settings_browse_accounts">Sources with an account</string>
+    <string name="settings_group_extensions_catalog">Extensions and catalog</string>
+    <string name="settings_search_enhancement_keywords">upscaling, upscaler, waifu2x, Real-ESRGAN</string>
+    <string name="settings_search_theme_keywords">theme, dark mode, colours</string>
+    <string name="tracker_connected_as">Connected as %1$s</string>
+    <string name="tracker_connected">Connected</string>
+    <string name="tracker_not_connected">Not connected</string>
 </resources>

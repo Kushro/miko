@@ -46,6 +46,7 @@ import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.more.settings.screen.about.AboutScreen
 import eu.kanade.presentation.more.settings.screen.reader.ReaderSettingsCoverScreen
+import eu.kanade.presentation.more.settings.screen.tree.settingsRootEntries
 import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
 import eu.kanade.presentation.util.LocalBackPress
 import eu.kanade.presentation.util.Screen
@@ -117,7 +118,8 @@ object SettingsMainScreen : Screen() {
             content = { contentPadding ->
                 val state = rememberLazyListState()
                 // SY -->
-                val items = items.filter { it.screen !is SearchableSettings || it.screen.isEnabled() }
+                // MIKO: R3.3, the filter runs over the eleven entries of the new tree (mikoItems)
+                val items = mikoItems.filter { it.screen !is SearchableSettings || it.screen.isEnabled() }
                 // SY <--
                 val indexSelected = if (twoPane) {
                     items.indexOfFirst { it.screen::class == navigator.items.first()::class }
@@ -299,4 +301,17 @@ object SettingsMainScreen : Screen() {
             screen = AboutScreen(),
         ),
     )
+
+    // MIKO --> R3.3: Settings 13 → 11 (proposal §3.11). The list above stays as upstream has it;
+    // every screen in it is wrapped or linked by the tree (`SettingsTree.homeOf`), so nothing is lost.
+    private val mikoItems = settingsRootEntries.map {
+        Item(
+            titleRes = it.titleRes,
+            subtitleRes = it.titleRes,
+            formatSubtitle = it.formatSubtitle,
+            icon = it.icon,
+            screen = it.screen,
+        )
+    }
+    // MIKO <--
 }

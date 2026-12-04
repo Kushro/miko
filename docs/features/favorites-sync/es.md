@@ -8,7 +8,7 @@ reordena para imitar al sitio.
 
 ## Configurar el mapeo
 
-1. Inicia sesión en ExHentai y abre **Ajustes → E-Hentai → Sincronización de favoritos → Mapeo de categorías**.
+1. Inicia sesión en ExHentai y abre **Ajustes → Explorar y fuentes → Fuentes con cuenta → E-Hentai → Sincronización de favoritos → Mapeo de categorías**.
 2. Actualiza nombres y cantidades de las posiciones remotas.
 3. Asigna una categoría a cada posición deseada y actívala. **Mapear por orden** crea
    un mapeo inicial editable, no una regla posicional permanente.

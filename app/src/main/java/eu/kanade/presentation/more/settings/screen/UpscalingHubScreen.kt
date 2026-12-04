@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
@@ -104,7 +105,10 @@ import uy.kohesive.injekt.api.get
  * Sections keep a stable order and whatever a mode adds appears *below* the mode control, so
  * picking a mode never moves the control that was tapped.
  */
-class UpscalingHubScreen : Screen() {
+class UpscalingHubScreen(
+    /** R3.4: the [UpscalingHubSection.key] a settings search result opens the screen at. */
+    private val section: String? = null,
+) : Screen() {
 
     @Composable
     override fun Content() {
@@ -149,7 +153,19 @@ class UpscalingHubScreen : Screen() {
             }
         }
         var showCacheLimit by remember { mutableStateOf(false) }
-        var diagnosticsOpen by rememberSaveable { mutableStateOf(false) }
+        // R3.4: a search result scrolls to its section once (not again on coming back) and
+        // unfolds Diagnostics when that is where the control is.
+        val target = remember { UpscalingHubSection.fromKey(section) }
+        var diagnosticsOpen by rememberSaveable { mutableStateOf(target == UpscalingHubSection.DIAGNOSTICS) }
+        val listState = rememberLazyListState()
+        var scrolledToTarget by rememberSaveable { mutableStateOf(false) }
+        LaunchedEffect(target) {
+            if (target != null && !scrolledToTarget) {
+                withFrameNanos { }
+                listState.scrollToItem(UpscalingHubSections.scrollIndex(target, enhancementMode))
+                scrolledToTarget = true
+            }
+        }
 
         if (showClearConfirm) {
             ClearCacheDialog(
@@ -181,8 +197,10 @@ class UpscalingHubScreen : Screen() {
             },
         ) { contentPadding ->
             LazyColumn(
+                state = listState,
                 contentPadding = contentPadding + PaddingValues(bottom = 16.dp),
             ) {
+                // Item keys and order are UpscalingHubSections.visible(enhancementMode).
                 // 1. Status. Always shown, so turning a mode on never pushes the mode control down.
                 item(key = "status") {
                     StatusCard(
