@@ -193,7 +193,6 @@
     <string name="page_bookmark_delete_all">Delete all page bookmarks</string>
     <string name="page_bookmark_delete_all_confirm">Delete every page bookmark? This cannot be undone.</string>
     <string name="page_bookmark_note">Note</string>
-    <string name="page_bookmarks_count">%1$d bookmarked pages</string>
     <string name="page_bookmarks_of_manga">Bookmarked pages</string>
 
     <!-- Library tag filter/grouping, chapter bookmark types, Favorites section (C10) -->
@@ -216,7 +215,6 @@
     <string name="favorites_tab_chapters">Chapters</string>
     <string name="favorites_chapters_empty">No bookmarked chapters yet</string>
     <string name="favorites_chapters_empty_hint">Bookmark a chapter from the chapter list or from the reader</string>
-    <string name="favorites_chapters_count">%1$d bookmarked chapters</string>
     <string name="favorites_filter_all">All</string>
     <string name="favorites_open_chapter">Open chapter</string>
     <string name="page_bookmark_add_note">Add note</string>
@@ -991,4 +989,36 @@
     <string name="enhance_cover_blank">The enhanced cover came out blank, so the original stays</string>
     <string name="category_name_required">Write a name</string>
     <string name="source_preset_rename">Rename preset</string>
+    <!-- R4.5: library settings sheet -->
+    <string name="library_sheet_tab_filter">Filters</string>
+    <string name="library_sheet_tab_sort">Sort</string>
+    <string name="library_sheet_tab_display">View</string>
+    <string name="library_sheet_tab_group">Groups</string>
+    <string name="library_sheet_scope_special">Editing: %1$s (own settings)</string>
+    <string name="library_sheet_special_badge">Category with its own settings</string>
+    <string name="library_sheet_global_rows">Badges and tabs apply to every category</string>
+    <string name="library_filter_tristate_legend">Tap once to include, twice to exclude</string>
+    <string name="library_group_more_criteria">More criteria</string>
+    <string name="library_group_duplicates_summary">Same title, ignoring case and symbols</string>
+    <string name="library_group_ruiji_summary">Titles that look alike, by the threshold below</string>
+    <string name="group_ruiji_threshold_range">50 %: loose · 100 %: identical</string>
+    <string name="a11y_state_expanded">Expanded</string>
+    <string name="a11y_state_collapsed">Collapsed</string>
+    <!-- R4.4: downloads, Moments, history and statistics -->
+    <string name="download_row_paused">Paused</string>
+    <string name="download_row_paused_progress">Paused · %1$d of %2$d pages</string>
+    <string name="download_row_waiting">Waiting</string>
+    <string name="download_row_starting">Starting…</string>
+    <string name="download_row_failed">Failed</string>
+    <string name="download_move_series_to_top">Move whole series to top</string>
+    <string name="download_move_series_to_bottom">Move whole series to bottom</string>
+    <string name="download_queue_paused_banner">Downloads paused</string>
+    <string name="history_chapter_time">Ch. %1$s · %2$s</string>
+    <string name="history_unfinished_title">Not finished</string>
+    <string name="history_filter_unfinished_titles">Unfinished titles</string>
+    <string name="history_filter_unfinished_chapter">Unfinished chapter</string>
+    <string name="stats_titles_with_downloads">With downloads</string>
+    <string name="stats_titles_local_source">From the local source</string>
+    <string name="stats_titles_footnote">Started: at least one chapter opened. With downloads: at least one chapter on this device, even if the rest isn\'t.</string>
+    <string name="stats_chapters_footnote">Downloaded counts every chapter saved on this device, also those of titles outside your library.</string>
 </resources>

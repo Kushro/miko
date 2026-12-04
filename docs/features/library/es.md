@@ -282,6 +282,47 @@ pantallas vacías antiguas cambian también.
 Pruebas: `EmptyStateTest` (también `sliderValueForProgress`), `CategoryNamesTest`,
 `TitleDetailsPolishTest`, `WebLoadingBarTest`, `EnhancedImageCheckTest`.
 
+## La hoja de ajustes de la biblioteca (R4.5)
+
+La hoja (`LibrarySettingsDialog`) la dibuja `MikoTabbedSheet` mediante el parámetro opcional
+`TabbedDialog(mikoSheet = MikoTabbedSheetSpec(...))`; las otras cinco hojas con pestañas conservan
+el aspecto heredado porque el parámetro vale null por defecto.
+
+- **Una sola altura.** `fixedSheetHeightDp`: 70 % de la ventana (token `sheet-library`,
+  `LIBRARY_SHEET_HEIGHT_FRACTION`) en todas las pestañas, y la ventana entera por debajo de 480 dp
+  de alto.
+- **Cerrar.** Solo el asa arrastra la hoja para cerrarla (un toque en ella también la cierra y
+  TalkBack la lee como "Cerrar"); desplazar una página ya no la cierra. Tocar fuera y Atrás siguen
+  cerrándola.
+- **Pestañas.** Desplazables, nunca cortadas, con etiquetas cortas: Filtros, Orden, Vista, Grupos,
+  Especial (`MKMR.library_sheet_tab_*`).
+- **Alcance.** En una categoría "especial" cada página empieza con "Editando: Leyendo (ajustes
+  propios)" y la pestaña Especial lleva un glifo que se lee "Categoría con ajustes propios". La
+  página Vista avisa de que las insignias y las pestañas se aplican a todas las categorías.
+- **Filtros.** Una leyenda bajo las pestañas ("Toca una vez para incluir, dos para excluir"); las
+  filas son `TriStateItem` (`SettingRow`) y anuncian Incluido / Excluido. La fila del filtro de
+  categorías también es un `SettingRow`.
+- **Recuentos.** "Mostrar el número de elementos" está activo por defecto con más de cinco
+  categorías, solo mientras la preferencia no se haya tocado nunca
+  (`LibrarySheetRules.effectiveShowItemCount`, que usan la hoja y `LibraryScreenModel`). Un valor
+  guardado no se reescribe nunca.
+- **Insignias.** En cada página de la biblioteca se quitan la insignia de fuente y la de tipo
+  cuando todas las portadas vienen de una sola fuente, y la de idioma cuando comparten idioma
+  (`LibrarySheetRules.badgeVisibility`, aplicada en `LibraryPager`). No leídos, descargas y local
+  se quedan.
+- **Grupos.** Los 17 chips pasan a una lista de elección única: Ninguno, cinco criterios
+  (categoría, fuente, estado, progreso de lectura, títulos parecidos) y **Más criterios** plegado
+  (`LibrarySheetRules.splitGroupTypes`); un criterio elegido de la parte plegada aparece en la
+  lista corta. "Duplicados" y "Títulos parecidos" dicen cómo comparan. El deslizador de similitud
+  rotula sus extremos ("50 %: laxo · 100 %: idéntico"). El encabezado de un grupo de parecidos
+  muestra un solo recuento: el sufijo "(+4 parecidos)" ya no está.
+- **Quitar títulos.** "Quitar y borrar descargas" dice **Quitar y borrar** en color de error;
+  quitar sin más actúa al momento con **Deshacer** (fase 2).
+
+El código de Miko vive en `MikoTabbedSheet.kt`, `LibrarySheetParts.kt` y `LibrarySheetRules.kt`;
+los archivos heredados llevan las llamadas dentro de islas `// MIKO`. Pruebas:
+`LibrarySheetRulesTest`, `MikoTabbedSheetTest`.
+
 ## Verificación
 
 Las pruebas del algoritmo cubren Unicode, similitud, vacíos, transitividad y

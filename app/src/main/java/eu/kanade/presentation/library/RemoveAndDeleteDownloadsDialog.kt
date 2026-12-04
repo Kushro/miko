@@ -1,6 +1,8 @@
 package eu.kanade.presentation.library
 
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -33,6 +35,8 @@ fun RemoveAndDeleteDownloadsDialog(
                     onDismissRequest()
                     onConfirm()
                 },
+                // R4.5 (C1-36): the destructive verb in the error colour
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
             ) {
                 Text(text = stringResource(MKMR.strings.library_remove_delete_downloads_confirm))
             }

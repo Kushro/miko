@@ -59,6 +59,18 @@ Los campos `1002` y `1003` de `BackupManga` contienen páginas y tipos de capít
 Los campos `6`, `7` y `8` de `BackupPageBookmark` contienen desplazamiento, foco y
 captura. Las capturas se incluyen solo al elegir la opción de copia `momentCaptures`.
 
+## Recuentos, vista previa y filtro de fuentes (R4.4)
+
+- Los recuentos de los encabezados usan plurales: "1 página marcada", "3 capítulos marcados"
+  (`MKMR.plurals.page_bookmarks_total`, `favorites_chapters_total`).
+- La vista previa de página tiene un fondo casi opaco, así que la barra inferior de la app ya no se
+  ve debajo de "Página 7" ni de los botones; el número de página va en blanco en los dos temas.
+- El diálogo de visibilidad de fuentes (el ojo) de Momentos lista solo las fuentes que tienen
+  algún marcador de página o de capítulo, más las que están ocultas ahora para poder volver a
+  mostrarlas (`visibilitySourceIds`); Historial conserva la lista completa.
+- No se hace aquí: el lector sigue confirmando una página guardada con un aviso; un snackbar con
+  **Añadir nota** necesita islas en `ReaderActivity`/`ReaderViewModel` y queda para otra tanda.
+
 ## Verificación y limitaciones
 
 Las comprobaciones SQL de `scripts/checks/` cubren tipos, posiciones y capturas

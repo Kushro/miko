@@ -12,6 +12,9 @@ sealed interface StatsData {
         val globalUpdateItemCount: Int,
         val startedMangaCount: Int,
         val localMangaCount: Int,
+        // MIKO --> R4.4: titles with at least one downloaded chapter
+        val downloadedMangaCount: Int = 0,
+        // MIKO <--
     ) : StatsData
 
     data class Chapters(

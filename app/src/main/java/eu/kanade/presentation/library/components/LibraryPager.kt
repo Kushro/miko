@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
+import eu.kanade.tachiyomi.ui.library.LibrarySheetRules
 import eu.kanade.tachiyomi.ui.library.LibraryUiItem
 import tachiyomi.domain.category.model.Category
 import tachiyomi.domain.library.model.LibraryDisplayMode
@@ -59,7 +60,9 @@ fun LibraryPager(
             return@HorizontalPager
         }
         val category = getCategoryForPage(page)
-        val items = getItemsForCategory(category)
+        // MIKO --> R4.5: source and language badges only when they tell covers apart on this page
+        val items = getItemsForCategory(category).let { remember(it) { withDistinguishingBadges(it) } }
+        // MIKO <--
 
         if (items.isEmpty()) {
             LibraryPagerEmptyScreen(
@@ -189,3 +192,30 @@ private fun LibraryPagerEmptyScreen(
         )
     }
 }
+
+// MIKO -->
+/**
+ * C1-20: drops the source badges (icon and kind) when every cover on the page comes from the same
+ * source, and the language badge when they all share one language. The local badge, unread and
+ * download counts stay.
+ */
+private fun withDistinguishingBadges(items: List<LibraryUiItem>): List<LibraryUiItem> {
+    val entries = items.filterIsInstance<LibraryUiItem.Entry>()
+    val visibility = LibrarySheetRules.badgeVisibility(
+        sourceIds = entries.map { it.item.libraryManga.manga.source },
+        languages = entries.map { it.item.sourceLanguage },
+    )
+    if (visibility.source && visibility.language) return items
+    return items.map { uiItem ->
+        if (uiItem !is LibraryUiItem.Entry) return@map uiItem
+        val item = uiItem.item
+        uiItem.copy(
+            item = item.copy(
+                source = item.source.takeIf { visibility.source },
+                sourceKind = item.sourceKind.takeIf { visibility.source },
+                sourceLanguage = item.sourceLanguage.takeIf { visibility.language }.orEmpty(),
+            ),
+        )
+    }
+}
+// MIKO <--

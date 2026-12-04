@@ -471,7 +471,14 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
                                                 hasDownloads.store(true)
                                             }
 
-                                            libraryPreferences.newUpdatesCount().getAndSet { it + newChapters.size }
+                                            // MIKO --> R4.4 (C2-36): a title's first sync brings its whole back
+                                            // catalogue; that isn't news, so the badge doesn't count it
+                                            if (countsAsNewChapters(libraryManga.totalChapters)) {
+                                                // MIKO <--
+                                                libraryPreferences.newUpdatesCount().getAndSet { it + newChapters.size }
+                                                // MIKO -->
+                                            }
+                                            // MIKO <--
 
                                             // Convert to the manga that contains new chapters
                                             newUpdates.add(manga to newChapters.toTypedArray())

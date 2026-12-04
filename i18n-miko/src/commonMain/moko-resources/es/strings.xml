@@ -193,7 +193,6 @@
     <string name="page_bookmark_delete_all">Borrar todos los marcadores de página</string>
     <string name="page_bookmark_delete_all_confirm">¿Borrar todos los marcadores de página? No se puede deshacer.</string>
     <string name="page_bookmark_note">Nota</string>
-    <string name="page_bookmarks_count">%1$d páginas marcadas</string>
     <string name="page_bookmarks_of_manga">Páginas marcadas</string>
 
     <!-- Library tag filter/grouping, chapter bookmark types, Favorites section (C10) -->
@@ -216,7 +215,6 @@
     <string name="favorites_tab_chapters">Capítulos</string>
     <string name="favorites_chapters_empty">Todavía no hay capítulos marcados</string>
     <string name="favorites_chapters_empty_hint">Marca un capítulo desde la lista de capítulos o desde el lector</string>
-    <string name="favorites_chapters_count">%1$d capítulos marcados</string>
     <string name="favorites_filter_all">Todos</string>
     <string name="favorites_open_chapter">Abrir capítulo</string>
     <string name="page_bookmark_add_note">Agregar nota</string>
@@ -991,4 +989,36 @@
     <string name="enhance_cover_blank">La portada mejorada salió en blanco, así que se queda la original</string>
     <string name="category_name_required">Escribe un nombre</string>
     <string name="source_preset_rename">Renombrar preset</string>
+    <!-- R4.5: library settings sheet -->
+    <string name="library_sheet_tab_filter">Filtros</string>
+    <string name="library_sheet_tab_sort">Orden</string>
+    <string name="library_sheet_tab_display">Vista</string>
+    <string name="library_sheet_tab_group">Grupos</string>
+    <string name="library_sheet_scope_special">Editando: %1$s (ajustes propios)</string>
+    <string name="library_sheet_special_badge">Categoría con ajustes propios</string>
+    <string name="library_sheet_global_rows">Las insignias y las pestañas se aplican a todas las categorías</string>
+    <string name="library_filter_tristate_legend">Toca una vez para incluir, dos para excluir</string>
+    <string name="library_group_more_criteria">Más criterios</string>
+    <string name="library_group_duplicates_summary">Mismo título, sin contar mayúsculas ni símbolos</string>
+    <string name="library_group_ruiji_summary">Títulos que se parecen, según el umbral de abajo</string>
+    <string name="group_ruiji_threshold_range">50 %: laxo · 100 %: idéntico</string>
+    <string name="a11y_state_expanded">Desplegado</string>
+    <string name="a11y_state_collapsed">Plegado</string>
+    <!-- R4.4: downloads, Moments, history and statistics -->
+    <string name="download_row_paused">En pausa</string>
+    <string name="download_row_paused_progress">En pausa · %1$d de %2$d páginas</string>
+    <string name="download_row_waiting">En espera</string>
+    <string name="download_row_starting">Empezando…</string>
+    <string name="download_row_failed">Falló</string>
+    <string name="download_move_series_to_top">Mover toda la serie al principio</string>
+    <string name="download_move_series_to_bottom">Mover toda la serie al final</string>
+    <string name="download_queue_paused_banner">Descargas en pausa</string>
+    <string name="history_chapter_time">Cap. %1$s · %2$s</string>
+    <string name="history_unfinished_title">Sin terminar</string>
+    <string name="history_filter_unfinished_titles">Títulos sin terminar</string>
+    <string name="history_filter_unfinished_chapter">Capítulo sin terminar</string>
+    <string name="stats_titles_with_downloads">Con descargas</string>
+    <string name="stats_titles_local_source">De la fuente local</string>
+    <string name="stats_titles_footnote">Empezados: con al menos un capítulo abierto. Con descargas: con al menos un capítulo en este dispositivo, aunque falten otros.</string>
+    <string name="stats_chapters_footnote">Descargados cuenta todos los capítulos guardados en este dispositivo, también los de títulos fuera de tu biblioteca.</string>
 </resources>

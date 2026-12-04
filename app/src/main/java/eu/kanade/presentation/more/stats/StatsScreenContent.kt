@@ -4,7 +4,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.material.icons.Icons
@@ -12,6 +14,7 @@ import androidx.compose.material.icons.outlined.CollectionsBookmark
 import androidx.compose.material.icons.outlined.LocalLibrary
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -21,6 +24,7 @@ import eu.kanade.presentation.more.stats.components.StatsOverviewItem
 import eu.kanade.presentation.more.stats.data.StatsData
 import eu.kanade.presentation.util.toDurationString
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.miko.MKMR
 import tachiyomi.presentation.core.components.SectionCard
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
@@ -100,13 +104,39 @@ private fun LazyItemScope.TitlesStats(
                 data.startedMangaCount.toString(),
                 stringResource(MR.strings.label_started),
             )
+            // MIKO --> R4.4 (C2-37): titles with downloads next to "started"; local titles below
             StatsItem(
-                data.localMangaCount.toString(),
-                stringResource(MR.strings.label_local),
+                data.downloadedMangaCount.toString(),
+                stringResource(MKMR.strings.stats_titles_with_downloads),
             )
         }
+        if (data.localMangaCount > 0) {
+            Row {
+                StatsItem(
+                    data.localMangaCount.toString(),
+                    stringResource(MKMR.strings.stats_titles_local_source),
+                )
+            }
+        }
+        StatsFootnote(stringResource(MKMR.strings.stats_titles_footnote))
+        // MIKO <--
     }
 }
+
+// MIKO -->
+/** R4.4: one line under a card that says what its numbers count. */
+@Composable
+private fun StatsFootnote(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = MaterialTheme.padding.small),
+    )
+}
+// MIKO <--
 
 @Composable
 private fun LazyItemScope.ChapterStats(
@@ -127,6 +157,9 @@ private fun LazyItemScope.ChapterStats(
                 stringResource(MR.strings.label_downloaded),
             )
         }
+        // MIKO -->
+        StatsFootnote(stringResource(MKMR.strings.stats_chapters_footnote))
+        // MIKO <--
     }
 }
 

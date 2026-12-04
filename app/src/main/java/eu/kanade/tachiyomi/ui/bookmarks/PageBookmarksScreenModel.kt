@@ -147,7 +147,13 @@ class PageBookmarksScreenModel(
         val recordCounts = (pageCounts.keys + chapterCounts.keys).associateWith { sourceId ->
             (pageCounts[sourceId] ?: 0) + (chapterCounts[sourceId] ?: 0)
         }
-        val rows = buildSourceVisibilityRows(sourceManager, recordCounts)
+        // R4.4 (MOM-11): only the sources Moments has records of (plus the hidden ones), not ~375
+        val rows = buildSourceVisibilityRows(
+            sourceManager = sourceManager,
+            recordCounts = recordCounts,
+            onlyWithRecords = true,
+            alwaysInclude = state.value.hiddenSourceIds,
+        )
         mutableState.update { it.copy(dialog = Dialog.SourceVisibility(rows)) }
     }
 

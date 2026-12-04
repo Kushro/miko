@@ -21,6 +21,17 @@ class DownloadAdapter(
     true,
 ) {
 
+    // MIKO --> R4.4 (C2-33): rows say "Paused" with text while the queue is stopped
+    var isQueueRunning: Boolean = true
+        private set
+
+    fun setQueueRunning(running: Boolean) {
+        if (running == isQueueRunning) return
+        isQueueRunning = running
+        notifyDataSetChanged()
+    }
+    // MIKO <--
+
     override fun shouldMove(fromPosition: Int, toPosition: Int): Boolean {
         // Don't let sub-items changing group
         return getHeaderOf(getItem(fromPosition)) == getHeaderOf(getItem(toPosition))

@@ -6,6 +6,7 @@ import cafe.adriel.voyager.core.model.StateScreenModel
 import cafe.adriel.voyager.core.model.screenModelScope
 import eu.kanade.core.util.fastCountNot
 import eu.kanade.presentation.more.stats.StatsScreenState
+import eu.kanade.presentation.more.stats.data.StatsCounts
 import eu.kanade.presentation.more.stats.data.StatsData
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.track.TrackerManager
@@ -76,8 +77,15 @@ class StatsScreenModel(
 
             val titlesStatData = StatsData.Titles(
                 globalUpdateItemCount = getGlobalUpdateItemCount(libraryManga),
-                startedMangaCount = distinctLibraryManga.count { it.hasStarted },
+                // MIKO --> R4.4 (C2-37): an opened title is started even before a chapter is marked read
+                startedMangaCount = distinctLibraryManga.count { StatsCounts.isStarted(it.readCount, it.lastRead) },
+                // MIKO <--
                 localMangaCount = distinctLibraryManga.count { it.manga.isLocal() },
+                // MIKO -->
+                downloadedMangaCount = distinctLibraryManga.count {
+                    StatsCounts.hasDownloads(downloadManager.getDownloadCount(it.manga))
+                },
+                // MIKO <--
             )
 
             val chaptersStatData = StatsData.Chapters(
