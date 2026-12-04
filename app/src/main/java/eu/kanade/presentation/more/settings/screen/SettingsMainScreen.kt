@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ChromeReaderMode
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.CollectionsBookmark
 import androidx.compose.material.icons.outlined.Explore
@@ -204,6 +205,15 @@ object SettingsMainScreen : Screen() {
             icon = Icons.AutoMirrored.Outlined.ChromeReaderMode,
             screen = SettingsReaderScreen,
         ),
+        // MIKO --> R2.6: "Image enhancement" moves up from Settings › Reader, with its state
+        Item(
+            titleRes = MKMR.strings.upscaling_hub_title,
+            subtitleRes = MKMR.strings.upscaling_hub_title,
+            formatSubtitle = { upscaleSettingsSummary() },
+            icon = Icons.Outlined.AutoAwesome,
+            screen = UpscalingHubScreen(),
+        ),
+        // MIKO <--
         Item(
             titleRes = MR.strings.pref_category_downloads,
             subtitleRes = MR.strings.pref_downloads_summary,

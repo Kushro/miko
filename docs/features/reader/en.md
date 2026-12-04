@@ -3,10 +3,49 @@
 **English** · [Español](./es.md) · [Documentation](../../README.md)
 
 Miko provides configurable viewers, reading directions, double pages and autoscroll.
-Use reader settings to select image enhancement locally or through a companion server.
-The Upscaling Hub manages models, progress and enhanced chapters. Slider markers show
+Image enhancement runs on the device or on a companion server; **Settings › Image enhancement**
+holds its settings, server test, cache and history. Slider markers show
 download and enhancement progress. Scanlator priorities choose one version of each
 chapter while retaining reading progress for hidden duplicates.
+
+## Set up image enhancement
+
+Open **Settings › Image enhancement** (its row says the mode, and the server address when one is
+used). The sections keep their order; whatever a mode adds appears below the mode control:
+
+1. **Status**: the mode and, for a server, what the last test found ("On my server ·
+   connected"), with **Test** and **See progress**.
+2. **Mode**: Off, On this device or On my server, with what it costs underneath. Without Vulkan,
+   "On this device" is disabled and the screen says why (unless you already use it).
+3. **Server** (server mode): **Address** and **Port**, then **Save and test**. Nothing is saved
+   while you type. An empty address, spaces, an invalid address or a port outside 1–65535 is
+   explained under the field and not saved. Pasting `http://192.168.1.20:8282/` fills both
+   fields ("Address and port separated."); a `192.168.1.20:8282` typed by hand is split when
+   the field loses focus or on **Save and test**, never while typing, and a typed port is only
+   replaced by one with digits. A server that doesn't answer never marks a field as
+   wrong: the result row under the button says what happened, with an icon and text:
+   "Connected · model · 935 ms", "Nobody answers at 192.168.1.20:8283 … The usual port is
+   8282.", "192.168.1.20:8283 didn't answer in time. Check the address and the port… The usual
+   port is 8282." (a firewall that drops the port gives this one), "There's a service at that address, but it isn't
+   an image enhancement server.", "The server answered with an error (500)…". **Details** shows
+   the technical message.
+4. **How pages are sent** (server mode): what is sent (the image or the link) and how (one at a
+   time or in batches).
+5. **On this device** (on-device mode): model, denoise, scale, GPU use (the one recommended for
+   this device is marked) and maximum size.
+6. **While you read**: the progress indicator, the strip on the page slider, and the pages read
+   ahead (edited in Settings › Reader).
+7. **When downloading**: "Only enhance when downloading" and what it changes.
+8. **Storage**: cache size, its limit (a list) and **Clear cache**, which says how many files and
+   megabytes go.
+9. **History** and **Diagnostics** (folded): the 30-day totals, the server's uptime, requests and
+   model, and a test enhancement.
+
+The first time you tap the reader's enhancement button, a sheet explains the two modes, what
+this device can do (Vulkan, memory, heat, the recommended GPU use) and, for a server, shows the
+same address fields and test. Nothing turns on until you pick a mode and tap **Turn on**; **Not
+now** changes nothing. It appears once, and never to anyone who had already turned enhancement
+on or off.
 
 ## See enhancement progress while reading
 
@@ -71,7 +110,7 @@ Tap the status row or the floating indicator to open **Enhancement progress**. I
   with **At download** or the failed count when they apply. Tap a row for the model or server
   used, skipped pages and the last error.
 
-The same two tabs open full screen from **Settings › Reader › Image enhancement panel › View history**, where
+The same two tabs open full screen from **Settings › Image enhancement › View history**, where
 "In progress" lists every active job. The statistics on that screen are totals of the history
 (last 30 days, up to 100 chapters), so they always agree with it. The reader settings no longer
 have a fifth "Chapter progress" tab.
@@ -327,3 +366,67 @@ What R0.17 did not cover of C2-31 (proposal 4.9). The pure rules live in
   repetitions, the main-thread slices over 100 ms near `Requesting to preload chapter`, and
   whether `syncAndDrawFrame` still waits on a texture upload.
 
+### Image enhancement screen and server test (R2.6)
+
+- **One screen.** `UpscalingHubScreen` (Miko-only, edited in place) is reached from a row in the
+  root of Settings (`SettingsMainScreen`, `// MIKO` island; subtitle from
+  `upscaleSettingsSummary()`, preferences only). The old first row of Settings › Reader is gone
+  (`SettingsReaderScreen`, `// MIKO` island). Settings search does not index the screen's
+  controls yet.
+- **Validation.** `ServerAddress` (`util/waifu2x/UpscaleServerCheck.kt`, pure, unit-tested)
+  splits pasted URLs (`splitHostInput`; `applyHostEdit` decides when: a complete paste at once,
+  anything else on focus loss or save, never while typing; `insertedLength` tells a paste from a
+  key) and checks the host
+  (IPv4, host name, bracketed IPv6) and the port (1–65535). `UpscaleServerForm`
+  (`presentation/reader/settings/`) keeps the typed text and writes `pref_remote_upscaler_host` /
+  `pref_remote_upscaler_port` only from **Save and test** and only when both are valid. The keys
+  and their values are unchanged; a saved host that wouldn't pass today is kept until the user
+  saves again.
+- **Test.** `RemoteUpscaler.testServer` calls `/status` with the same 5 s connect timeout and a
+  10 s read cap, and `ServerTestRules.classify` turns the answer into `ServerTestResult`:
+  `Connected(model, latencyMs)`, `NotReady` (`upscaler_ready` or `binaries_ready` false),
+  or `Failed(FailCause, httpCode)`, where a non-JSON answer or JSON without any upscaler field is
+  `WRONG_SERVICE` and exceptions go through `classifyUpscaleFailure`. The result is pushed into
+  the progress store (`ServerTestRules.toServerState`), so the reader's indicator agrees.
+  `checkStatus` is unchanged for its other callers. The model shown is `model_display_name`,
+  else `model`.
+- **Sending.** `RemoteStrategyChoice` maps the two questions onto the same
+  `pref_remote_upscale_strategy` integer.
+- **Shared composables.** `ConnectedChoiceRow` (48 dp connected single choice with a check on the
+  selected option; labels wrap to two lines, and when one can't without cutting a word,
+  `ChoiceRowFit` stacks the options into full-width rows) and `UpscaleServerSection` are used by the screen, the first-run sheet and the
+  reader sheet's Enhancement tab, whose server fields are validated the same way now (its bare
+  red "!" is gone). `LocalUpscalerSettings` takes `showPreload` and `recommendedPerformance`.
+
+### First activation and device limits (R2.7)
+
+- `UpscaleDeviceCapabilities.read` checks Vulkan 1.0 (`FEATURE_VULKAN_HARDWARE_VERSION`),
+  `isLowRamDevice`, `memoryClass` and whether the thermal status is already severe (the threshold
+  `UpscaleProtection` pauses on). `UpscaleDeviceRules` (pure, unit-tested) decides: on-device
+  needs Vulkan; the recommended GPU use is Balanced, or Battery saver on low-memory devices
+  (`isLowRamDevice` or a memory class under 256 MB).
+- **Existing users keep what they have.** `applyFirstActivationDefaults` writes the recommended
+  `pref_realcugan_performance_mode` only when it was never set **and** enhancement was never
+  activated (`pref_enhancement_mode` and `pref_last_enhancement_mode` never written). It runs from
+  the sheet, from the screen's mode control and from the reader button.
+- **Shown once.** `ReaderBottomBar` (`// MIKO` island in the KMK toggle block) asks
+  `UpscaleDeviceRules.shouldShowFirstRun`: the new app-state preference
+  `miko_upscale_first_run_shown` (`Preference.appStateKey`, default false, not backed up) is
+  false, enhancement was never turned on or off, and it is off. The preference is set when the
+  sheet opens. After **Not now**, the next tap toggles as before (to the last mode, on-device by
+  default) with the recommended GPU use. The button is an `IconToggleButton`, so it announces
+  its on/off state.
+
+### Chapter list without runBlocking (R2.9)
+
+`ReaderViewModel.chapterList` was a `lazy` with `runBlocking` inside, computed by whichever
+thread read it first; `getChapters()` was called from composition (the chapter-list dialog). It
+is now loaded once by `init()` on the IO dispatcher (`loadChapterList()`, a suspend function with
+the same body, `runBlocking` replaced by `run`) into `chapterListState`; `chapterList` reads its
+value and `chapterListFlow` exposes it. The synchronous reads keep working unchanged:
+`init()` (`first { chapterId }`), `getChapters()` (dialog, now keyed on `chapterListFlow` in
+`ReaderActivity`), `loadChapter()` (neighbours), `loadNewChapterFromDialog()`,
+`deleteChapterIfNeeded()` and `toggleBookmark()`. `unfilteredChapterList` (E-Hentai
+"mark previous read" and duplicate marking, one caller on the main thread) became a suspend
+function with the same once-loaded cache. Not converted: the two `runBlocking` for merged
+references in `init()`, which already run inside `withIOContext`.

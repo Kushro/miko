@@ -4,29 +4,44 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import cafe.adriel.voyager.core.model.ScreenModel
 import cafe.adriel.voyager.core.model.rememberScreenModel
@@ -37,16 +52,25 @@ import eu.kanade.presentation.reader.UPSCALE_PROGRESS_TAB_HISTORY
 import eu.kanade.presentation.reader.UpscaleProgressScreen
 import eu.kanade.presentation.reader.causeText
 import eu.kanade.presentation.reader.downloadPhaseText
+import eu.kanade.presentation.reader.settings.ChoiceOption
+import eu.kanade.presentation.reader.settings.ConnectedChoiceRow
 import eu.kanade.presentation.reader.settings.EnhanceOnDownloadSetting
-import eu.kanade.presentation.reader.settings.EnhancementModeSetting
 import eu.kanade.presentation.reader.settings.LocalUpscalerSettings
-import eu.kanade.presentation.reader.settings.RemoteUpscalerSettings
+import eu.kanade.presentation.reader.settings.OverlaySettings
+import eu.kanade.presentation.reader.settings.ServerTestState
+import eu.kanade.presentation.reader.settings.SettingsInfoText
+import eu.kanade.presentation.reader.settings.UpscaleServerForm
+import eu.kanade.presentation.reader.settings.UpscaleServerSection
 import eu.kanade.presentation.util.Screen
 import eu.kanade.presentation.util.ioCoroutineScope
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.util.waifu2x.EnhancementMode
 import eu.kanade.tachiyomi.util.waifu2x.ImageEnhancementCache
+import eu.kanade.tachiyomi.util.waifu2x.RemoteStrategyChoice
 import eu.kanade.tachiyomi.util.waifu2x.RemoteUpscaler
+import eu.kanade.tachiyomi.util.waifu2x.ServerTestResult
+import eu.kanade.tachiyomi.util.waifu2x.UpscaleDeviceCapabilities
+import eu.kanade.tachiyomi.util.waifu2x.UpscaleDeviceRules
 import eu.kanade.tachiyomi.util.waifu2x.progress.DownloadEnhanceActivity
 import eu.kanade.tachiyomi.util.waifu2x.progress.DownloadUpscaleProgress
 import eu.kanade.tachiyomi.util.waifu2x.progress.UpscaleChapterSummary
@@ -61,13 +85,23 @@ import tachiyomi.domain.upscale.model.UpscaleHistoryStats
 import tachiyomi.domain.upscale.repository.UpscaleHistoryRepository
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.miko.MKMR
+import tachiyomi.i18n.sy.SYMR
+import tachiyomi.presentation.core.components.CheckboxItem
+import tachiyomi.presentation.core.components.RadioItem
+import tachiyomi.presentation.core.components.SettingsItemsPaddings
 import tachiyomi.presentation.core.components.material.Scaffold
+import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 import tachiyomi.presentation.core.util.plus
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 
+/**
+ * "Image enhancement" (MIKO R2.6, proposal 2.4.5): the one home of the enhancement settings.
+ * Sections keep a stable order and whatever a mode adds appears *below* the mode control, so
+ * picking a mode never moves the control that was tapped.
+ */
 class UpscalingHubScreen : Screen() {
 
     @Composable
@@ -75,9 +109,12 @@ class UpscalingHubScreen : Screen() {
         val context = LocalContext.current
         val navigator = LocalNavigator.currentOrThrow
         val screenModel = rememberScreenModel { HubScreenModel(context) }
+        val preferences = screenModel.preferences
 
         val enhancementMode by screenModel.enhancementMode.collectAsState()
-        val serverStatus by screenModel.serverStatus.collectAsState()
+        val serverForm by screenModel.serverForm.state.collectAsState()
+        val capabilities by screenModel.capabilities.collectAsState()
+        val serverDetails by screenModel.serverDetails.collectAsState()
         val testUpscaleResult by screenModel.testUpscaleResult.collectAsState()
         // MIKO --> R2.1: the same numbers the reader's indicator shows, from the progress store
         val progressStore = remember { Injekt.get<UpscaleProgressStore>() }
@@ -99,31 +136,39 @@ class UpscalingHubScreen : Screen() {
         }.collectAsState(UpscaleHistoryStats.EMPTY)
         // MIKO <--
 
+        // Choosing "On my server" with no address yet puts the caret in the address field.
+        val addressFocus = remember { FocusRequester() }
+        var focusAddress by remember { mutableStateOf(false) }
+        LaunchedEffect(focusAddress, enhancementMode) {
+            if (focusAddress && enhancementMode == EnhancementMode.REMOTE) {
+                withFrameNanos { }
+                runCatching { addressFocus.requestFocus() }
+                focusAddress = false
+            }
+        }
+        var showCacheLimit by remember { mutableStateOf(false) }
+        var diagnosticsOpen by rememberSaveable { mutableStateOf(false) }
+
         if (showClearConfirm) {
-            AlertDialog(
-                onDismissRequest = { screenModel.showClearConfirm.value = false },
-                title = { Text(stringResource(MKMR.strings.upscaling_hub_clear_cache)) },
-                text = {
-                    Text(
-                        stringResource(
-                            MKMR.strings.upscaling_hub_clear_cache_confirm,
-                            formatBytes(cacheSize),
-                        ),
-                    )
+            ClearCacheDialog(
+                cacheSize = cacheSize,
+                cacheFiles = cacheFiles,
+                onConfirm = { screenModel.clearCache() },
+                onDismiss = { screenModel.showClearConfirm.value = false },
+            )
+        }
+        if (showCacheLimit) {
+            CacheLimitDialog(
+                current = maxCacheMb,
+                onSelect = {
+                    preferences.enhancementCacheMaxSizeMb().set(it)
+                    showCacheLimit = false
                 },
-                confirmButton = {
-                    TextButton(onClick = { screenModel.clearCache() }) {
-                        Text(stringResource(MR.strings.action_ok))
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = { screenModel.showClearConfirm.value = false }) {
-                        Text(stringResource(MR.strings.action_cancel))
-                    }
-                },
+                onDismiss = { showCacheLimit = false },
             )
         }
 
+        val active = enhancementMode != EnhancementMode.NONE
         Scaffold(
             topBar = { scrollBehavior ->
                 AppBar(
@@ -134,122 +179,519 @@ class UpscalingHubScreen : Screen() {
             },
         ) { contentPadding ->
             LazyColumn(
-                contentPadding = contentPadding + PaddingValues(all = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                contentPadding = contentPadding + PaddingValues(bottom = 16.dp),
             ) {
-                if (enhancementMode == EnhancementMode.REMOTE) {
-                    item {
-                        ServerStatusCard(
-                            serverStatus = serverStatus,
-                            testUpscaleResult = testUpscaleResult,
-                            onTestConnection = { screenModel.testConnection() },
-                            onTestUpscale = { screenModel.testUpscale() },
-                        )
+                // 1. Status. Always shown, so turning a mode on never pushes the mode control down.
+                item(key = "status") {
+                    StatusCard(
+                        mode = enhancementMode,
+                        server = serverForm.test,
+                        summary = progressSummary,
+                        downloads = downloadActivity,
+                        onTest = screenModel.serverForm::test,
+                        onViewProgress = { navigator.push(UpscaleProgressScreen()) },
+                    )
+                }
+                // 2. Mode
+                item(key = "mode") {
+                    val localAvailable = capabilities?.let(UpscaleDeviceRules::localAvailable) ?: true
+                    SectionHeader(stringResource(MKMR.strings.upscale_setup_mode))
+                    ConnectedChoiceRow(
+                        options = listOf(
+                            ChoiceOption(EnhancementMode.NONE, stringResource(MKMR.strings.reader_enhancement_none)),
+                            ChoiceOption(
+                                EnhancementMode.LOCAL,
+                                stringResource(MKMR.strings.reader_enhancement_live),
+                                // Someone already using it keeps it selectable.
+                                enabled = localAvailable || enhancementMode == EnhancementMode.LOCAL,
+                            ),
+                            ChoiceOption(
+                                EnhancementMode.REMOTE,
+                                stringResource(MKMR.strings.reader_enhancement_remote),
+                            ),
+                        ),
+                        selected = enhancementMode,
+                        onSelect = { mode ->
+                            screenModel.setMode(mode)
+                            if (mode == EnhancementMode.REMOTE && serverForm.host.isBlank()) focusAddress = true
+                        },
+                        modifier = Modifier.padding(horizontal = SettingsItemsPaddings.Horizontal, vertical = 4.dp),
+                    )
+                    SettingsInfoText(modeConsequence(enhancementMode))
+                    if (!localAvailable) SettingsInfoText(MKMR.strings.upscale_setup_mode_local_unavailable)
+                }
+                when (enhancementMode) {
+                    EnhancementMode.REMOTE -> {
+                        // 3. Server
+                        item(key = "server") {
+                            SectionHeader(stringResource(MKMR.strings.upscale_setup_server))
+                            UpscaleServerSection(form = screenModel.serverForm, addressFocus = addressFocus)
+                        }
+                        // 4. How pages are sent
+                        item(key = "sending") {
+                            SendingSection(preferences)
+                        }
+                    }
+                    EnhancementMode.LOCAL -> {
+                        // 5. On this device
+                        item(key = "local") {
+                            SectionHeader(stringResource(MKMR.strings.reader_enhancement_live))
+                            LocalUpscalerSettings(
+                                preferences = preferences,
+                                showPreload = false,
+                                recommendedPerformance = capabilities?.let(UpscaleDeviceRules::recommendedPerformance),
+                            )
+                        }
                     }
                 }
-                item {
-                    ProgressCard(summary = progressSummary, downloads = downloadActivity)
+                if (active) {
+                    // 6. While you read
+                    item(key = "reading") {
+                        SectionHeader(stringResource(MKMR.strings.upscale_setup_while_reading))
+                        OverlaySettings(preferences)
+                        CheckboxItem(
+                            label = stringResource(MKMR.strings.pref_show_upscale_notch),
+                            pref = preferences.showUpscaleNotch(),
+                        )
+                        // The preload has its one home in Settings › Reader; here it is only shown.
+                        val preload by preferences.preloadSize().collectAsState()
+                        ValueRow(
+                            title = stringResource(MKMR.strings.upscale_setup_preload, preload),
+                            subtitle = stringResource(SYMR.strings.reader_preload_amount),
+                            onClick = { navigator.push(SettingsReaderScreen) },
+                        )
+                        SettingsInfoText(MKMR.strings.upscaling_follows_page_preload)
+                    }
+                    // 7. When downloading
+                    item(key = "download") {
+                        SectionHeader(stringResource(MKMR.strings.upscale_setup_on_download))
+                        EnhanceOnDownloadSetting(preferences)
+                        val onDownload by preferences.enhanceOnDownload().collectAsState()
+                        if (onDownload) SettingsInfoText(MKMR.strings.upscale_setup_on_download_consequence)
+                    }
                 }
-                item {
-                    StatsCard(
+                // 8. Storage
+                item(key = "storage") {
+                    StorageSection(
+                        cacheSize = cacheSize,
+                        cacheFiles = cacheFiles,
+                        maxCacheMb = maxCacheMb,
+                        onLimitClick = { showCacheLimit = true },
+                        onClearClick = { screenModel.showClearConfirm.value = true },
+                    )
+                }
+                // History summary, opening the R2.4 history
+                item(key = "history") {
+                    HistorySection(
                         stats = historyStats,
                         onOpenHistory = { navigator.push(UpscaleProgressScreen(UPSCALE_PROGRESS_TAB_HISTORY)) },
                     )
                 }
-                item {
-                    CacheCard(
-                        cacheSize = cacheSize,
-                        cacheFiles = cacheFiles,
-                        maxCacheMb = maxCacheMb,
-                        onClearClick = { screenModel.showClearConfirm.value = true },
-                        onLimitChange = { screenModel.preferences.enhancementCacheMaxSizeMb().set(it) },
+                // 9. Diagnostics, folded by default
+                item(key = "diagnostics") {
+                    DiagnosticsSection(
+                        open = diagnosticsOpen,
+                        onToggle = { diagnosticsOpen = !diagnosticsOpen },
+                        remote = enhancementMode == EnhancementMode.REMOTE,
+                        serverDetails = serverDetails,
+                        testUpscaleResult = testUpscaleResult,
+                        stats = historyStats,
+                        onTestUpscale = screenModel::testUpscale,
                     )
-                }
-                item {
-                    ConfigCard(preferences = screenModel.preferences)
+                    LaunchedEffect(diagnosticsOpen, enhancementMode, serverForm.test) {
+                        if (diagnosticsOpen && enhancementMode == EnhancementMode.REMOTE) {
+                            screenModel.refreshServerDetails()
+                        }
+                    }
                 }
             }
         }
     }
 
     @Composable
-    private fun ServerStatusCard(
-        serverStatus: HubScreenModel.ServerStatus,
-        testUpscaleResult: String?,
-        onTestConnection: () -> Unit,
-        onTestUpscale: () -> Unit,
+    private fun SectionHeader(text: String) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier
+                .padding(
+                    start = SettingsItemsPaddings.Horizontal,
+                    end = SettingsItemsPaddings.Horizontal,
+                    top = 24.dp,
+                    bottom = 4.dp,
+                )
+                .semantics { heading() },
+        )
+    }
+
+    /** A row that shows a value and opens where it is edited. */
+    @Composable
+    private fun ValueRow(title: String, subtitle: String?, onClick: () -> Unit) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .clickable(role = Role.Button, onClick = onClick)
+                .padding(horizontal = SettingsItemsPaddings.Horizontal, vertical = 12.dp),
+        ) {
+            Text(text = title, style = MaterialTheme.typography.bodyLarge)
+            if (subtitle != null) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+
+    @Composable
+    private fun StatusCard(
+        mode: Int,
+        server: ServerTestState,
+        summary: UpscaleChapterSummary?,
+        downloads: List<DownloadEnhanceActivity>,
+        onTest: () -> Unit,
+        onViewProgress: () -> Unit,
     ) {
-        Card(modifier = Modifier.fillMaxWidth()) {
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        ) {
             Column(
                 modifier = Modifier.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
-                    text = stringResource(MKMR.strings.upscaling_hub_server_section),
+                    text = stringResource(MKMR.strings.upscale_setup_status),
                     style = MaterialTheme.typography.titleMedium,
                 )
-
-                val (statusText, statusColor) = when (serverStatus) {
-                    HubScreenModel.ServerStatus.Loading -> "…" to MaterialTheme.colorScheme.onSurfaceVariant
-                    HubScreenModel.ServerStatus.Unreachable ->
-                        stringResource(MKMR.strings.upscaling_hub_server_unreachable) to MaterialTheme.colorScheme.error
-                    is HubScreenModel.ServerStatus.NotReady ->
-                        stringResource(MKMR.strings.upscaling_hub_server_not_ready) to MaterialTheme.colorScheme.error
-                    is HubScreenModel.ServerStatus.Ready -> {
-                        val binariesReady = serverStatus.statusMap["binaries_ready"] as? Boolean ?: true
-                        if (!binariesReady) {
-                            stringResource(MKMR.strings.upscaling_hub_binaries_missing) to MaterialTheme.colorScheme.error
-                        } else {
-                            stringResource(MKMR.strings.upscaling_hub_server_ready) to MaterialTheme.colorScheme.primary
+                Text(
+                    text = statusLine(mode, server),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                if (mode != EnhancementMode.NONE) {
+                    ProgressLines(summary = summary, downloads = downloads)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (mode == EnhancementMode.REMOTE) {
+                            OutlinedButton(
+                                onClick = onTest,
+                                enabled = server !is ServerTestState.Testing,
+                                modifier = Modifier.heightIn(min = 48.dp),
+                            ) {
+                                Text(stringResource(MKMR.strings.upscale_setup_test))
+                            }
+                        }
+                        OutlinedButton(onClick = onViewProgress, modifier = Modifier.heightIn(min = 48.dp)) {
+                            Text(stringResource(MKMR.strings.upscale_setup_view_progress))
                         }
                     }
                 }
-                Text(text = statusText, color = statusColor, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+    }
 
-                if (serverStatus is HubScreenModel.ServerStatus.Ready) {
-                    val map = serverStatus.statusMap
-                    val uptime = map["uptime_seconds"]
-                    val requests = map["requests_processed"]
-                    val model = map["model"]
-                    val scale = map["scale"]
-                    val noise = map["noise"]
-                    val gpu = map["gpu"]
+    /** "On my server · connected": the mode and, for a server, what the last test found. */
+    @Composable
+    private fun statusLine(mode: Int, server: ServerTestState): String {
+        val modeLabel = stringResource(modeLabel(mode))
+        if (mode != EnhancementMode.REMOTE) return modeLabel
+        val serverLabel = when (server) {
+            ServerTestState.NotConfigured -> MKMR.strings.upscale_setup_state_no_server
+            ServerTestState.Untested -> null
+            is ServerTestState.Testing -> MKMR.strings.upscale_setup_state_testing
+            is ServerTestState.Done -> when (val result = server.result) {
+                is ServerTestResult.Connected -> MKMR.strings.upscale_setup_state_connected
+                is ServerTestResult.NotReady -> MKMR.strings.upscale_setup_state_not_ready
+                is ServerTestResult.Failed -> if (result.cause.isServerUnreachable) {
+                    MKMR.strings.upscale_setup_state_offline
+                } else {
+                    MKMR.strings.upscale_setup_state_error
+                }
+            }
+        } ?: return modeLabel
+        return stringResource(MKMR.strings.upscale_setup_state_line, modeLabel, stringResource(serverLabel))
+    }
 
-                    if (uptime != null) {
-                        Text(
-                            text = stringResource(MKMR.strings.upscaling_hub_uptime, formatUptime(uptime)),
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                    }
-                    if (requests != null) {
-                        Text(
-                            text = stringResource(MKMR.strings.upscaling_hub_requests_processed, requests.toString()),
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                    }
-                    if (model != null || scale != null || noise != null || gpu != null) {
-                        // MIKO --> R0.14: translated labels; the server's GPU value may already say "GPU:"
-                        val gpuValue = gpu?.toString()?.trim()?.removePrefix("GPU:")?.trim()
-                        val gpuText = if (gpuValue.equals("not detected", ignoreCase = true)) {
-                            stringResource(MKMR.strings.upscaling_hub_gpu_not_detected)
-                        } else {
-                            gpuValue
-                        }
-                        val parts = listOfNotNull(
-                            model?.let { stringResource(MKMR.strings.upscaling_hub_server_model, it.toString()) },
-                            scale?.let { stringResource(MKMR.strings.upscaling_hub_server_scale, it.toString()) },
-                            noise?.let { stringResource(MKMR.strings.upscaling_hub_server_noise, it.toString()) },
-                            gpuText?.let { stringResource(MKMR.strings.upscaling_hub_server_gpu, it) },
-                        )
-                        // MIKO <--
-                        Text(
-                            text = parts.joinToString(" · "),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+    @Composable
+    private fun ProgressLines(summary: UpscaleChapterSummary?, downloads: List<DownloadEnhanceActivity>) {
+        // MIKO --> R2.5: chapters enhanced while downloading, one line each
+        downloads.forEach { activity ->
+            Text(
+                text = stringResource(
+                    MKMR.strings.upscaling_hub_download_line,
+                    activity.chapterName,
+                    downloadPhaseText(activity.phase),
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+        // MIKO <--
+        // MIKO --> R2.1: the chapter open in the reader, counted against all its pages
+        if (summary == null) {
+            if (downloads.isEmpty()) {
+                Text(
+                    text = stringResource(MKMR.strings.upscaling_hub_idle),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            return
+        }
+        Text(
+            text = stringResource(MKMR.strings.upscale_indicator_processing_title, summary.done, summary.total),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        val pending = summary.queued + summary.working
+        if (pending > 0) {
+            Text(
+                text = stringResource(MKMR.strings.upscaling_hub_queued, pending.toString()),
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        if (summary.skipped > 0) {
+            Text(
+                text = stringResource(MKMR.strings.upscale_indicator_skipped, summary.skipped),
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        if (summary.failed > 0) {
+            Text(
+                text = stringResource(MKMR.strings.upscaling_hub_failed, summary.failed.toString()),
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        summary.lastFailure?.let { failure ->
+            Text(
+                text = stringResource(MKMR.strings.upscaling_hub_last_error, causeText(failure.cause)),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+        // MIKO <--
+    }
+
+    /** The four strategies as two questions; both write `pref_remote_upscale_strategy`. */
+    @Composable
+    private fun SendingSection(preferences: ReaderPreferences) {
+        val strategy by preferences.remoteUpscaleStrategy().collectAsState()
+        val sendLink = RemoteStrategyChoice.sendsLink(strategy)
+        val batch = RemoteStrategyChoice.batched(strategy)
+        val rowModifier = Modifier.padding(horizontal = SettingsItemsPaddings.Horizontal, vertical = 4.dp)
+
+        SectionHeader(stringResource(MKMR.strings.reader_remote_strategy))
+        SubLabel(stringResource(MKMR.strings.upscale_setup_send_what))
+        ConnectedChoiceRow(
+            options = listOf(
+                ChoiceOption(false, stringResource(MKMR.strings.upscale_setup_send_image)),
+                ChoiceOption(true, stringResource(MKMR.strings.upscale_setup_send_link)),
+            ),
+            selected = sendLink,
+            onSelect = { preferences.remoteUpscaleStrategy().set(RemoteStrategyChoice.strategy(it, batch)) },
+            modifier = rowModifier,
+        )
+        SettingsInfoText(MKMR.strings.upscale_setup_send_what_hint)
+        SubLabel(stringResource(MKMR.strings.upscale_setup_send_how))
+        ConnectedChoiceRow(
+            options = listOf(
+                ChoiceOption(false, stringResource(MKMR.strings.upscale_setup_send_single)),
+                ChoiceOption(true, stringResource(MKMR.strings.upscale_setup_send_batch)),
+            ),
+            selected = batch,
+            onSelect = { preferences.remoteUpscaleStrategy().set(RemoteStrategyChoice.strategy(sendLink, it)) },
+            modifier = rowModifier,
+        )
+        SettingsInfoText(MKMR.strings.upscale_setup_send_how_hint)
+        SettingsInfoText(MKMR.strings.upscale_setup_model_on_server)
+    }
+
+    @Composable
+    private fun SubLabel(text: String) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelLarge,
+            modifier = Modifier.padding(
+                start = SettingsItemsPaddings.Horizontal,
+                end = SettingsItemsPaddings.Horizontal,
+                top = 8.dp,
+            ),
+        )
+    }
+
+    @Composable
+    private fun StorageSection(
+        cacheSize: Long,
+        cacheFiles: Int,
+        maxCacheMb: Int,
+        onLimitClick: () -> Unit,
+        onClearClick: () -> Unit,
+    ) {
+        SectionHeader(stringResource(MKMR.strings.upscale_setup_storage))
+        Text(
+            text = stringResource(
+                MKMR.strings.upscale_setup_cache_usage,
+                formatBytes(cacheSize),
+                stringResource(MKMR.strings.upscaling_hub_cache_files, cacheFiles.toString()),
+            ),
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.padding(horizontal = SettingsItemsPaddings.Horizontal, vertical = 4.dp),
+        )
+        ValueRow(
+            title = stringResource(MKMR.strings.upscaling_hub_cache_limit),
+            subtitle = formatBytes(maxCacheMb.toLong() * 1024L * 1024L),
+            onClick = onLimitClick,
+        )
+        OutlinedButton(
+            onClick = onClearClick,
+            enabled = cacheFiles > 0,
+            modifier = Modifier
+                .padding(horizontal = SettingsItemsPaddings.Horizontal)
+                .heightIn(min = 48.dp),
+        ) {
+            Text(stringResource(MKMR.strings.upscaling_hub_clear_cache))
+        }
+    }
+
+    @Composable
+    private fun ClearCacheDialog(cacheSize: Long, cacheFiles: Int, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+        AlertDialog(
+            onDismissRequest = onDismiss,
+            title = { Text(stringResource(MKMR.strings.upscale_setup_clear_title)) },
+            text = {
+                Text(
+                    pluralStringResource(
+                        MKMR.plurals.upscale_setup_clear_confirm,
+                        cacheFiles,
+                        cacheFiles,
+                        formatBytes(cacheSize),
+                    ),
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = onConfirm) {
+                    Text(stringResource(MKMR.strings.upscaling_hub_clear_cache))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = onDismiss) {
+                    Text(stringResource(MR.strings.action_cancel))
+                }
+            },
+        )
+    }
+
+    /** A list instead of seven chips (proposal 2.4.5, section 8). */
+    @Composable
+    private fun CacheLimitDialog(current: Int, onSelect: (Int) -> Unit, onDismiss: () -> Unit) {
+        AlertDialog(
+            onDismissRequest = onDismiss,
+            title = { Text(stringResource(MKMR.strings.upscaling_hub_cache_limit)) },
+            text = {
+                Column {
+                    CACHE_LIMITS_MB.forEach { mb ->
+                        RadioItem(
+                            label = formatBytes(mb.toLong() * 1024L * 1024L),
+                            selected = current == mb,
+                            onClick = { onSelect(mb) },
                         )
                     }
                 }
+            },
+            confirmButton = {
+                TextButton(onClick = onDismiss) {
+                    Text(stringResource(MR.strings.action_cancel))
+                }
+            },
+        )
+    }
 
+    // MIKO --> R2.4: the history's totals over its window (100 chapters / 30 days)
+    @Composable
+    private fun HistorySection(stats: UpscaleHistoryStats, onOpenHistory: () -> Unit) {
+        SectionHeader(stringResource(MKMR.strings.upscale_progress_tab_history))
+        Column(
+            modifier = Modifier.padding(horizontal = SettingsItemsPaddings.Horizontal, vertical = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                text = stringResource(MKMR.strings.upscale_stats_window),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = stringResource(MKMR.strings.upscale_stats_chapters, stats.sessions),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Text(
+                text = stringResource(
+                    MKMR.strings.upscale_stats_pages,
+                    stats.pagesDone,
+                    stats.pagesOnDevice,
+                    stats.pagesOnServer,
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            if (stats.pagesFailed > 0 || stats.pagesSkipped > 0) {
+                Text(
+                    text = stringResource(MKMR.strings.upscale_stats_failed, stats.pagesFailed, stats.pagesSkipped),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            OutlinedButton(onClick = onOpenHistory, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(MKMR.strings.upscale_stats_open_history))
+            }
+        }
+    }
+    // MIKO <--
+
+    @Composable
+    private fun DiagnosticsSection(
+        open: Boolean,
+        onToggle: () -> Unit,
+        remote: Boolean,
+        serverDetails: Map<String, Any?>?,
+        testUpscaleResult: String?,
+        stats: UpscaleHistoryStats,
+        onTestUpscale: () -> Unit,
+    ) {
+        val stateText = stringResource(
+            if (open) MKMR.strings.upscale_setup_expanded else MKMR.strings.upscale_setup_collapsed,
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .clickable(role = Role.Button, onClick = onToggle)
+                .semantics { stateDescription = stateText }
+                .padding(start = SettingsItemsPaddings.Horizontal, end = SettingsItemsPaddings.Horizontal, top = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(MKMR.strings.upscale_setup_diagnostics),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics { heading() },
+            )
+            Icon(
+                imageVector = if (open) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                contentDescription = null,
+            )
+        }
+        if (!open) return
+        Column(
+            modifier = Modifier.padding(horizontal = SettingsItemsPaddings.Horizontal, vertical = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            if (remote) {
+                serverDetails?.let { ServerDetails(it) }
+                OutlinedButton(onClick = onTestUpscale, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(MKMR.strings.upscaling_hub_test_upscale))
+                }
                 if (testUpscaleResult != null) {
                     Text(
                         text = testUpscaleResult,
@@ -257,247 +699,75 @@ class UpscalingHubScreen : Screen() {
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = onTestConnection) {
-                        Text(stringResource(MKMR.strings.upscaling_hub_test_connection))
-                    }
-                    if (serverStatus is HubScreenModel.ServerStatus.Ready) {
-                        OutlinedButton(onClick = onTestUpscale) {
-                            Text(stringResource(MKMR.strings.upscaling_hub_test_upscale))
-                        }
-                    }
-                }
             }
-        }
-    }
-
-    @Composable
-    private fun ProgressCard(summary: UpscaleChapterSummary?, downloads: List<DownloadEnhanceActivity>) {
-        Card(modifier = Modifier.fillMaxWidth()) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
+            stats.avgMsPerPage?.let { avg ->
                 Text(
-                    text = stringResource(MKMR.strings.upscaling_hub_progress_section),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-
-                // MIKO --> R2.5: chapters enhanced while downloading, one line each
-                downloads.forEach { activity ->
-                    Text(
-                        text = stringResource(
-                            MKMR.strings.upscaling_hub_download_line,
-                            activity.chapterName,
-                            downloadPhaseText(activity.phase),
-                        ),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                }
-                // MIKO <--
-                // MIKO --> R2.1: the chapter open in the reader, counted against all its pages
-                if (summary == null) {
-                    if (downloads.isEmpty()) {
-                        Text(
-                            text = stringResource(MKMR.strings.upscaling_hub_idle),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    return@Column
-                }
-                Text(
-                    text = stringResource(MKMR.strings.upscale_indicator_processing_title, summary.done, summary.total),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                val pending = summary.queued + summary.working
-                if (pending > 0) {
-                    Text(
-                        text = stringResource(MKMR.strings.upscaling_hub_queued, pending.toString()),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
-                if (summary.skipped > 0) {
-                    Text(
-                        text = stringResource(MKMR.strings.upscale_indicator_skipped, summary.skipped),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
-                Text(
-                    text = stringResource(MKMR.strings.upscaling_hub_failed, summary.failed.toString()),
+                    text = stringResource(MKMR.strings.upscaling_hub_stats_avg_time, avg.toString()),
                     style = MaterialTheme.typography.bodySmall,
                 )
-                summary.lastFailure?.let { failure ->
-                    Text(
-                        text = stringResource(MKMR.strings.upscaling_hub_last_error, causeText(failure.cause)),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
-                // MIKO <--
             }
-        }
-    }
-
-    // MIKO --> R2.4: the history's totals over its window (100 chapters / 30 days)
-    @Composable
-    private fun StatsCard(
-        stats: UpscaleHistoryStats,
-        onOpenHistory: () -> Unit,
-    ) {
-        Card(modifier = Modifier.fillMaxWidth()) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(
-                    text = stringResource(MKMR.strings.upscaling_hub_stats_section),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Text(
-                    text = stringResource(MKMR.strings.upscale_stats_window),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                Text(
-                    text = stringResource(MKMR.strings.upscale_stats_chapters, stats.sessions),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
+            // Real traffic only; nothing is shown until the server path reports it.
+            if (stats.bytesSent > 0L || stats.bytesReceived > 0L) {
                 Text(
                     text = stringResource(
-                        MKMR.strings.upscale_stats_pages,
-                        stats.pagesDone,
-                        stats.pagesOnDevice,
-                        stats.pagesOnServer,
+                        MKMR.strings.upscaling_hub_stats_bytes,
+                        formatBytes(stats.bytesSent),
+                        formatBytes(stats.bytesReceived),
                     ),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                if (stats.pagesFailed > 0 || stats.pagesSkipped > 0) {
-                    Text(
-                        text = stringResource(MKMR.strings.upscale_stats_failed, stats.pagesFailed, stats.pagesSkipped),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
-                stats.avgMsPerPage?.let { avg ->
-                    Text(
-                        text = stringResource(MKMR.strings.upscaling_hub_stats_avg_time, avg.toString()),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
-                // Real traffic only; nothing is shown until the server path reports it.
-                if (stats.bytesSent > 0L || stats.bytesReceived > 0L) {
-                    Text(
-                        text = stringResource(
-                            MKMR.strings.upscaling_hub_stats_bytes,
-                            formatBytes(stats.bytesSent),
-                            formatBytes(stats.bytesReceived),
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                OutlinedButton(onClick = onOpenHistory) {
-                    Text(stringResource(MKMR.strings.upscale_stats_open_history))
-                }
-            }
-        }
-    }
-    // MIKO <--
-
-    @Composable
-    private fun CacheCard(
-        cacheSize: Long,
-        cacheFiles: Int,
-        maxCacheMb: Int,
-        onClearClick: () -> Unit,
-        onLimitChange: (Int) -> Unit,
-    ) {
-        Card(modifier = Modifier.fillMaxWidth()) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(
-                    text = stringResource(MKMR.strings.upscaling_hub_cache_section),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Text(
-                    text = stringResource(MKMR.strings.upscaling_hub_cache_size, formatBytes(cacheSize)),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                Text(
-                    text = stringResource(MKMR.strings.upscaling_hub_cache_files, cacheFiles.toString()),
                     style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = stringResource(MKMR.strings.upscaling_hub_cache_limit),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                // MIKO --> wraps instead of scrolling sideways: the chips past the edge ("4.0 GB" on)
-                // were laid out at 0 px and could not be found or reached without a swipe
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    listOf(512, 1024, 2048, 3 * 1024, 4 * 1024, 6 * 1024, 8 * 1024).forEach { mb ->
-                        FilterChip(
-                            selected = maxCacheMb == mb,
-                            onClick = { onLimitChange(mb) },
-                            label = { Text(formatBytes(mb.toLong() * 1024L * 1024L)) },
-                        )
-                    }
-                }
-                // MIKO <--
-                Spacer(modifier = Modifier.height(4.dp))
-                OutlinedButton(onClick = onClearClick) {
-                    Text(stringResource(MKMR.strings.upscaling_hub_clear_cache))
-                }
             }
         }
     }
 
     @Composable
-    private fun ConfigCard(preferences: ReaderPreferences) {
-        val enhancementMode by preferences.enhancementMode().collectAsState()
+    private fun ServerDetails(map: Map<String, Any?>) {
+        val uptime = map["uptime_seconds"]
+        val requests = map["requests_processed"]
+        // One name for the model everywhere: the display name, else the id (C2-16).
+        val model = map["model_display_name"] ?: map["model"]
+        val scale = map["scale"]
+        val noise = map["noise"]
+        val gpu = map["gpu"]
 
-        Card(modifier = Modifier.fillMaxWidth()) {
-            // The shared settings composables carry their own horizontal padding, so the
-            // card only pads vertically and indents its title to match.
-            Column(modifier = Modifier.padding(vertical = 16.dp)) {
-                Text(
-                    text = stringResource(MKMR.strings.upscaling_hub_config_section),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                )
-
-                EnhancementModeSetting(preferences)
-
-                when (enhancementMode) {
-                    EnhancementMode.REMOTE -> RemoteUpscalerSettings(preferences)
-                    EnhancementMode.LOCAL -> LocalUpscalerSettings(preferences)
-                }
-
-                if (enhancementMode != EnhancementMode.NONE) {
-                    EnhanceOnDownloadSetting(preferences)
-                }
-            }
+        if (uptime != null) {
+            Text(
+                text = stringResource(MKMR.strings.upscaling_hub_uptime, formatUptime(uptime)),
+                style = MaterialTheme.typography.bodySmall,
+            )
         }
-    }
-
-    private fun formatBytes(bytes: Long): String = when {
-        bytes >= 1_073_741_824L -> "%.1f GB".format(bytes / 1_073_741_824.0)
-        bytes >= 1_048_576L -> "%.1f MB".format(bytes / 1_048_576.0)
-        bytes >= 1_024L -> "%.1f KB".format(bytes / 1_024.0)
-        else -> "$bytes B"
+        if (requests != null) {
+            Text(
+                text = stringResource(MKMR.strings.upscaling_hub_requests_processed, requests.toString()),
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        if (model != null || scale != null || noise != null || gpu != null) {
+            // MIKO --> R0.14: translated labels; the server's GPU value may already say "GPU:"
+            val gpuValue = gpu?.toString()?.trim()?.removePrefix("GPU:")?.trim()
+            val gpuText = if (gpuValue.equals("not detected", ignoreCase = true)) {
+                stringResource(MKMR.strings.upscaling_hub_gpu_not_detected)
+            } else {
+                gpuValue
+            }
+            val parts = listOfNotNull(
+                model?.let { stringResource(MKMR.strings.upscaling_hub_server_model, it.toString()) },
+                scale?.let { stringResource(MKMR.strings.upscaling_hub_server_scale, it.toString()) },
+                noise?.let { stringResource(MKMR.strings.upscaling_hub_server_noise, it.toString()) },
+                gpuText?.let { stringResource(MKMR.strings.upscaling_hub_server_gpu, it) },
+            )
+            // MIKO <--
+            Text(
+                text = parts.joinToString(" · "),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 
     private fun formatUptime(value: Any?): String {
         val secs = when (value) {
-            is Int -> value.toLong()
-            is Long -> value
-            is Double -> value.toLong()
             is Number -> value.toLong()
             else -> return value.toString()
         }
@@ -521,7 +791,9 @@ class UpscalingHubScreen : Screen() {
         val preferences by lazy { Injekt.get<ReaderPreferences>() }
 
         val enhancementMode = preferences.enhancementMode().stateIn(ioCoroutineScope)
-        val serverStatus = MutableStateFlow<ServerStatus>(ServerStatus.Loading)
+        val serverForm = UpscaleServerForm(preferences, ioCoroutineScope)
+        val serverDetails = MutableStateFlow<Map<String, Any?>?>(null)
+        val capabilities = MutableStateFlow<UpscaleDeviceCapabilities?>(null)
         val testUpscaleResult = MutableStateFlow<String?>(null)
         val cacheSize = MutableStateFlow(0L)
         val cacheFiles = MutableStateFlow(0)
@@ -531,12 +803,16 @@ class UpscalingHubScreen : Screen() {
         init {
             ImageEnhancementCache.init(appContext)
             ioCoroutineScope.launch {
+                capabilities.value = UpscaleDeviceCapabilities.read(appContext)
+            }
+            ioCoroutineScope.launch {
                 cacheSize.value = ImageEnhancementCache.cacheSizeBytes()
                 cacheFiles.value = ImageEnhancementCache.cacheFileCount()
             }
+            // Test the saved server on entry and whenever "On my server" is chosen.
             ioCoroutineScope.launch {
                 enhancementMode.collect { mode ->
-                    if (mode == EnhancementMode.REMOTE) probeServer()
+                    if (mode == EnhancementMode.REMOTE) serverForm.test()
                 }
             }
             // Apply cache-limit changes immediately (the trim itself runs on the next save).
@@ -545,9 +821,24 @@ class UpscalingHubScreen : Screen() {
             }
         }
 
-        fun testConnection() {
+        fun setMode(mode: Int) {
+            if (mode == preferences.enhancementMode().get()) return
+            // A first on-device activation starts at the device's recommended performance; read
+            // before the mode is written, which marks enhancement as activated.
+            if (mode == EnhancementMode.LOCAL) {
+                UpscaleDeviceRules.applyFirstActivationDefaults(
+                    preferences,
+                    capabilities.value ?: UpscaleDeviceCapabilities.read(appContext),
+                )
+            }
+            preferences.enhancementMode().set(mode)
+        }
+
+        fun refreshServerDetails() {
             ioCoroutineScope.launch {
-                probeServer()
+                val host = preferences.remoteUpscalerHost().get()
+                val port = preferences.remoteUpscalerPort().get()
+                serverDetails.value = if (host.isBlank()) null else RemoteUpscaler.checkStatus(host, port)
             }
         }
 
@@ -563,12 +854,18 @@ class UpscalingHubScreen : Screen() {
                     val result = RemoteUpscaler.process(bitmap, host, port)
                     val ms = System.currentTimeMillis() - start
                     testUpscaleResult.value = if (result != null) {
-                        "OK — ${ms}ms (${result.width}×${result.height})"
+                        appContext.stringResource(
+                            MKMR.strings.upscale_setup_test_upscale_ok,
+                            ms.toInt(),
+                            result.width,
+                            result.height,
+                        )
                     } else {
                         appContext.stringResource(MKMR.strings.remote_status_failed)
                     }
                 } catch (e: Exception) {
-                    testUpscaleResult.value = appContext.stringResource(MKMR.strings.upscaling_detail_error, e.message.orEmpty())
+                    testUpscaleResult.value =
+                        appContext.stringResource(MKMR.strings.upscaling_detail_error, e.message.orEmpty())
                 }
             }
         }
@@ -581,29 +878,49 @@ class UpscalingHubScreen : Screen() {
                 cacheFiles.value = ImageEnhancementCache.cacheFileCount()
             }
         }
-
-        private suspend fun probeServer() {
-            val host = preferences.remoteUpscalerHost().get()
-            val port = preferences.remoteUpscalerPort().get()
-            if (host.isBlank()) {
-                serverStatus.value = ServerStatus.Unreachable
-                return
-            }
-            serverStatus.value = ServerStatus.Loading
-            val statusMap = RemoteUpscaler.checkStatus(host, port)
-            serverStatus.value = when {
-                statusMap == null -> ServerStatus.Unreachable
-                // Only an explicit false counts as not ready — older servers omit the field.
-                statusMap["upscaler_ready"] as? Boolean == false -> ServerStatus.NotReady(statusMap)
-                else -> ServerStatus.Ready(statusMap)
-            }
-        }
-
-        sealed class ServerStatus {
-            object Loading : ServerStatus()
-            object Unreachable : ServerStatus()
-            data class NotReady(val statusMap: Map<String, Any?>) : ServerStatus()
-            data class Ready(val statusMap: Map<String, Any?>) : ServerStatus()
-        }
     }
+
+    companion object {
+        private val CACHE_LIMITS_MB = listOf(512, 1024, 2048, 3 * 1024, 4 * 1024, 6 * 1024, 8 * 1024)
+    }
+}
+
+private fun modeLabel(mode: Int) = when (mode) {
+    EnhancementMode.LOCAL -> MKMR.strings.reader_enhancement_live
+    EnhancementMode.REMOTE -> MKMR.strings.reader_enhancement_remote
+    else -> MKMR.strings.reader_enhancement_none
+}
+
+/** The line under the mode control: what the chosen mode costs. */
+internal fun modeConsequence(mode: Int) = when (mode) {
+    EnhancementMode.LOCAL -> MKMR.strings.upscale_setup_mode_local_hint
+    EnhancementMode.REMOTE -> MKMR.strings.upscale_setup_mode_remote_hint
+    else -> MKMR.strings.upscale_setup_mode_off_hint
+}
+
+internal fun formatBytes(bytes: Long): String = when {
+    bytes >= 1_073_741_824L -> "%.1f GB".format(bytes / 1_073_741_824.0)
+    bytes >= 1_048_576L -> "%.1f MB".format(bytes / 1_048_576.0)
+    bytes >= 1_024L -> "%.1f KB".format(bytes / 1_024.0)
+    else -> "$bytes B"
+}
+
+/**
+ * Subtitle of the "Image enhancement" row in the root of Settings: the mode and, for a server,
+ * its address. Reads preferences only; testing the server is the screen's job.
+ */
+@Composable
+internal fun upscaleSettingsSummary(): String {
+    val preferences = remember { Injekt.get<ReaderPreferences>() }
+    val mode by preferences.enhancementMode().collectAsState()
+    val host by preferences.remoteUpscalerHost().collectAsState()
+    val port by preferences.remoteUpscalerPort().collectAsState()
+    val modeText = stringResource(modeLabel(mode))
+    if (mode != EnhancementMode.REMOTE) return modeText
+    val serverText = if (host.isBlank()) {
+        stringResource(MKMR.strings.upscale_setup_state_no_server)
+    } else {
+        "$host:$port"
+    }
+    return stringResource(MKMR.strings.upscale_setup_state_line, modeText, serverText)
 }

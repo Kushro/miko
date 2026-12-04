@@ -594,7 +594,11 @@ class ReaderActivity : BaseActivity() {
                 }
 
                 is ReaderViewModel.Dialog.ChapterList -> {
-                    var chapters by remember {
+                    // MIKO --> R2.9: keyed on the loaded list, read as state; the dialog never
+                    // triggers the load (nor blocks on it) from composition
+                    val loadedChapters by viewModel.chapterListFlow.collectAsState()
+                    var chapters by remember(loadedChapters) {
+                        // MIKO <--
                         mutableStateOf(viewModel.getChapters().toImmutableList())
                     }
                     ChapterListDialog(

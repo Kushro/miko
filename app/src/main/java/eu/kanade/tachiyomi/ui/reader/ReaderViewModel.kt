@@ -75,6 +75,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
@@ -307,9 +308,14 @@ class ReaderViewModel @JvmOverloads constructor(
 
     private var chapterToDownload: Download? = null
 
-    private val unfilteredChapterList by lazy {
+    // MIKO --> R2.9: loaded on first use by the suspend callers, without runBlocking (one of them
+    // runs in viewModelScope, on the main thread). Kept once loaded, as the `lazy` did.
+    private var unfilteredChapterListCache: List<Chapter>? = null
+
+    private suspend fun unfilteredChapterList(): List<Chapter> = unfilteredChapterListCache ?: run {
+        // MIKO <--
         val manga = manga!!
-        runBlocking {
+        /* MIKO --> */run/* MIKO <-- */ {
             // KMK -->
             if (manga.source == MERGED_SOURCE_ID) {
                 getMergedChaptersByMangaId.await(manga.id, dedupe = false, applyFilter = false)
@@ -318,16 +324,31 @@ class ReaderViewModel @JvmOverloads constructor(
             }
             // KMK <--
         }
+            // MIKO -->
+            .also { unfilteredChapterListCache = it }
+        // MIKO <--
     }
 
+    // MIKO --> R2.9: the chapter list is loaded once by init() on the IO dispatcher and kept in a
+    // StateFlow, instead of a `lazy` that ran runBlocking on whichever thread read it first (the
+    // chapter-list dialog read it from composition, on the main thread). Every synchronous read
+    // below sees the loaded list; before init() it is empty, which no caller reaches (they all
+    // needed `manga!!` before, which init() sets first).
+    private val chapterListState = MutableStateFlow<List<ReaderChapter>>(emptyList())
+
+    /** The chapter list for composition: empty until init() loads it. */
+    val chapterListFlow: StateFlow<List<ReaderChapter>> = chapterListState.asStateFlow()
+
+    private val chapterList: List<ReaderChapter> get() = chapterListState.value
+
     /**
-     * Chapter list for the active manga. It's retrieved lazily and should be accessed for the first
-     * time in a background thread to avoid blocking the UI.
+     * Chapter list for the active manga. Computed once by init() on the IO dispatcher.
      */
-    private val chapterList by lazy {
+    private suspend fun loadChapterList(): List<ReaderChapter> = run {
+        // MIKO <--
         val manga = manga!!
         // SY -->
-        val (rawChapters, mangaMap) = runBlocking {
+        val (rawChapters, mangaMap) = /* MIKO --> */run/* MIKO <-- */ {
             if (manga.source == MERGED_SOURCE_ID) {
                 getMergedChaptersByMangaId.await(manga.id, applyFilter = true) to
                     state.value.mergedManga
@@ -352,7 +373,7 @@ class ReaderViewModel @JvmOverloads constructor(
 
         // KMK -->
         val chapters = if (manga.scanlatorPriorityMode) {
-            val priorities = runBlocking { getScanlatorPriorities.await(manga.id) }
+            val priorities = /* MIKO --> */getScanlatorPriorities.await(manga.id)/* MIKO <-- */
             rawChapters.deduplicateByScanlatorPriority(priorities).let { deduped ->
                 // The user may have manually opened a losing duplicate; keep it reachable.
                 if (deduped.any { it.id == selectedChapter.id }) deduped else deduped + selectedChapter
@@ -660,6 +681,9 @@ class ReaderViewModel @JvmOverloads constructor(
                         // SY <--
                     )
 
+                    // MIKO --> R2.9
+                    chapterListState.value = loadChapterList()
+                    // MIKO <--
                     loadChapter(
                         loader!!,
                         chapterList.first { chapterId == it.chapter.id },
@@ -1219,7 +1243,7 @@ class ReaderViewModel @JvmOverloads constructor(
         // SY -->
         if (manga?.isEhBasedManga() == true) {
             viewModelScope.launchNonCancellable {
-                val chapterUpdates = unfilteredChapterList
+                val chapterUpdates = unfilteredChapterList(/* MIKO R2.9 */)
                     .filter { it.sourceOrder > readerChapter.chapter.source_order }
                     .map { chapter ->
                         ChapterUpdate(id = chapter.id, read = true)
@@ -1240,7 +1264,7 @@ class ReaderViewModel @JvmOverloads constructor(
         if (!markDuplicateAsRead && manga?.scanlatorPriorityMode != true) return
         // KMK <--
 
-        val duplicateUnreadChapters = unfilteredChapterList
+        val duplicateUnreadChapters = unfilteredChapterList(/* MIKO R2.9 */)
             .mapNotNull { chapter ->
                 if (
                     !chapter.read &&

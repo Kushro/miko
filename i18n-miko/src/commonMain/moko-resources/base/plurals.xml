@@ -146,4 +146,9 @@
         <item quantity="one">%1$d page enhanced</item>
         <item quantity="other">%1$d pages enhanced</item>
     </plurals>
+    <!-- MIKO R2.6 -->
+    <plurals name="upscale_setup_clear_confirm">
+        <item quantity="one">%1$d file (%2$s) will be deleted. Pages will be enhanced again when you open them.</item>
+        <item quantity="other">%1$d files (%2$s) will be deleted. Pages will be enhanced again when you open them.</item>
+    </plurals>
 </resources>

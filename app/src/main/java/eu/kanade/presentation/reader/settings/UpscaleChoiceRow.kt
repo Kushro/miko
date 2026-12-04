@@ -1,0 +1,214 @@
+package eu.kanade.presentation.reader.settings
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+
+// MIKO --> R2.6: single choice among two or three short options as a connected group of 48 dp
+// buttons (DESIGN-target "Elección única"; the 37 dp mode chips were C3-46). The selected one
+// shows a check, so the state is never told by colour alone. Labels wrap to two lines; when a
+// label can't fit in two lines without breaking a word (a 360 dp phone at 1.3x font), the options
+// stack into full-width rows instead of ellipsizing.
+
+data class ChoiceOption<T>(val value: T, val label: String, val enabled: Boolean = true)
+
+private val SegmentGap = 2.dp
+private val SegmentPadding = 8.dp
+private val CheckSize = 18.dp
+
+@Composable
+internal fun <T> ConnectedChoiceRow(
+    options: List<ChoiceOption<T>>,
+    selected: T,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        val style = MaterialTheme.typography.labelLarge
+        val measurer = rememberTextMeasurer()
+        val density = LocalDensity.current
+        val labels = options.map { it.label }
+        val count = options.size.coerceAtLeast(1)
+        val available = maxWidth
+        val sideBySide = remember(labels, available, style, density) {
+            val segment = (available - SegmentGap * (count - 1)) / count
+            // Room for the check is kept on every segment, so selecting one never re-wraps it.
+            val textWidth = with(density) { (segment - SegmentPadding * 2 - CheckSize).roundToPx() }
+            ChoiceRowFit.fits(labels, textWidth, maxLines = 2) { text ->
+                measurer.measure(text, style, softWrap = false, maxLines = 1).size.width
+            }
+        }
+        if (sideBySide) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Min)
+                    .selectableGroup(),
+                horizontalArrangement = Arrangement.spacedBy(SegmentGap),
+            ) {
+                options.forEachIndexed { index, option ->
+                    ChoiceSegment(
+                        option = option,
+                        isSelected = option.value == selected,
+                        shape = segmentShape(index, options.lastIndex, stacked = false),
+                        onSelect = onSelect,
+                        maxLines = 2,
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
+                    )
+                }
+            }
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .selectableGroup(),
+                verticalArrangement = Arrangement.spacedBy(SegmentGap),
+            ) {
+                options.forEachIndexed { index, option ->
+                    ChoiceSegment(
+                        option = option,
+                        isSelected = option.value == selected,
+                        shape = segmentShape(index, options.lastIndex, stacked = true),
+                        onSelect = onSelect,
+                        maxLines = Int.MAX_VALUE,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Rounded outer ends, square-ish joins: left/right in a row, top/bottom when stacked. */
+private fun segmentShape(index: Int, lastIndex: Int, stacked: Boolean): RoundedCornerShape = when {
+    lastIndex == 0 -> RoundedCornerShape(50)
+    index == 0 -> if (stacked) {
+        RoundedCornerShape(topStartPercent = 50, topEndPercent = 50, bottomEndPercent = 8, bottomStartPercent = 8)
+    } else {
+        RoundedCornerShape(topStartPercent = 50, topEndPercent = 8, bottomEndPercent = 8, bottomStartPercent = 50)
+    }
+    index == lastIndex -> if (stacked) {
+        RoundedCornerShape(topStartPercent = 8, topEndPercent = 8, bottomEndPercent = 50, bottomStartPercent = 50)
+    } else {
+        RoundedCornerShape(topStartPercent = 8, topEndPercent = 50, bottomEndPercent = 50, bottomStartPercent = 8)
+    }
+    else -> RoundedCornerShape(8)
+}
+
+@Composable
+private fun <T> ChoiceSegment(
+    option: ChoiceOption<T>,
+    isSelected: Boolean,
+    shape: RoundedCornerShape,
+    onSelect: (T) -> Unit,
+    maxLines: Int,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier
+            .heightIn(min = 48.dp)
+            .alpha(if (option.enabled) 1f else 0.38f)
+            .selectable(
+                selected = isSelected,
+                enabled = option.enabled,
+                role = Role.RadioButton,
+                onClick = { onSelect(option.value) },
+            ),
+        shape = shape,
+        color = if (isSelected) {
+            MaterialTheme.colorScheme.secondaryContainer
+        } else {
+            MaterialTheme.colorScheme.surface
+        },
+        contentColor = if (isSelected) {
+            MaterialTheme.colorScheme.onSecondaryContainer
+        } else {
+            MaterialTheme.colorScheme.onSurface
+        },
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .padding(horizontal = SegmentPadding, vertical = 6.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (isSelected) {
+                    Icon(
+                        imageVector = Icons.Filled.Check,
+                        contentDescription = null,
+                        modifier = Modifier
+                            .size(CheckSize)
+                            .padding(end = 4.dp),
+                    )
+                }
+                Text(
+                    text = option.label,
+                    style = MaterialTheme.typography.labelLarge,
+                    textAlign = TextAlign.Center,
+                    maxLines = maxLines,
+                )
+            }
+        }
+    }
+}
+
+/** Whether the labels fit side by side. Pure: [measure] gives a one-line text width in pixels. */
+internal object ChoiceRowFit {
+
+    /** True when every label wraps into at most [maxLines] lines of [width] without breaking a word. */
+    fun fits(labels: List<String>, width: Int, maxLines: Int, measure: (String) -> Int): Boolean =
+        labels.all { label -> linesNeeded(label, width, measure)?.let { it <= maxLines } ?: false }
+
+    /** Lines a greedy word wrap needs, or null when a single word is wider than [width]. */
+    fun linesNeeded(label: String, width: Int, measure: (String) -> Int): Int? {
+        val words = label.split(' ').filter(String::isNotEmpty)
+        var lines = 1
+        var line = ""
+        for (word in words) {
+            if (measure(word) > width) return null
+            val candidate = if (line.isEmpty()) word else "$line $word"
+            if (measure(candidate) <= width) {
+                line = candidate
+            } else {
+                lines++
+                line = word
+            }
+        }
+        return lines
+    }
+}
+// MIKO <--

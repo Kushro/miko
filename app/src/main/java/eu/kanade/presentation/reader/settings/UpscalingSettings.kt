@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -89,28 +90,12 @@ internal fun RemoteUpscalerSettings(
     SettingsInfoText(MKMR.strings.reader_remote_strategy_summary)
     SettingsInfoText(MKMR.strings.reader_remote_upscaler_model_info)
 
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = SettingsItemsPaddings.Horizontal, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        val remoteHost by preferences.remoteUpscalerHost().collectAsState()
-        OutlinedTextField(
-            modifier = Modifier.weight(2f),
-            value = remoteHost,
-            onValueChange = { preferences.remoteUpscalerHost().set(it.trim()) },
-            label = { Text(stringResource(MKMR.strings.reader_remote_upscaler_host)) },
-            placeholder = { Text("192.168.1.42") },
-            singleLine = true,
-        )
-        IntPreferenceTextField(
-            pref = preferences.remoteUpscalerPort(),
-            label = stringResource(MKMR.strings.reader_remote_upscaler_port),
-            modifier = Modifier.weight(1f),
-            range = 1..65535,
-        )
-    }
+    // MIKO --> R2.6: validated fields saved by "Save and test" instead of on every keystroke,
+    // with a result row in words (the reader showed a bare red "!", UPS-30)
+    val scope = rememberCoroutineScope()
+    val form = remember(preferences) { UpscaleServerForm(preferences, scope) }
+    UpscaleServerSection(form)
+    // MIKO <--
 
     extraContent()
 
@@ -119,7 +104,14 @@ internal fun RemoteUpscalerSettings(
 
 /** Local (on-device NCNN) mode controls: model, denoise, scale, preload, GPU and resolution. */
 @Composable
-internal fun LocalUpscalerSettings(preferences: ReaderPreferences) {
+internal fun LocalUpscalerSettings(
+    preferences: ReaderPreferences,
+    // MIKO --> R2.6: the Image enhancement screen shows the preload as a value row elsewhere and
+    // marks the performance this device should use
+    showPreload: Boolean = true,
+    recommendedPerformance: Int? = null,
+    // MIKO <--
+) {
     val realCuganModel by preferences.realCuganModel().collectAsState()
 
     SettingsChipRow(MKMR.strings.reader_model) {
@@ -134,8 +126,8 @@ internal fun LocalUpscalerSettings(preferences: ReaderPreferences) {
 
     DenoiseLevelSetting(preferences, realCuganModel)
     ScaleFactorSetting(preferences, realCuganModel)
-    PagePreloadSetting(preferences)
-    PerformanceModeSetting(preferences)
+    if (/* MIKO --> */showPreload/* MIKO <-- */) PagePreloadSetting(preferences)
+    PerformanceModeSetting(preferences/* MIKO --> */, recommendedPerformance/* MIKO <-- */)
     TargetResolutionSetting(preferences)
 }
 
@@ -227,7 +219,12 @@ internal fun PagePreloadSetting(preferences: ReaderPreferences) {
 }
 
 @Composable
-private fun PerformanceModeSetting(preferences: ReaderPreferences) {
+private fun PerformanceModeSetting(
+    preferences: ReaderPreferences,
+    // MIKO -->
+    recommended: Int? = null,
+    // MIKO <--
+) {
     val performanceMode by preferences.realCuganPerformanceMode().collectAsState()
     SettingsChipRow(MKMR.strings.reader_gpu_performance_mode) {
         listOf(
@@ -238,7 +235,17 @@ private fun PerformanceModeSetting(preferences: ReaderPreferences) {
             FilterChip(
                 selected = performanceMode == value,
                 onClick = { preferences.realCuganPerformanceMode().set(value) },
-                label = { Text(name) },
+                // MIKO --> R2.6
+                label = {
+                    Text(
+                        if (value == recommended) {
+                            stringResource(MKMR.strings.upscale_setup_recommended, name)
+                        } else {
+                            name
+                        },
+                    )
+                },
+                // MIKO <--
             )
         }
     }
