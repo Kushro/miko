@@ -462,7 +462,13 @@ private fun ExtensionItemContent(
                     hasAlreadyShownAnElement = true
                     Text(
                         text = stringResource(warning).uppercase(),
-                        color = MaterialTheme.colorScheme.error,
+                        // MIKO --> R4.1: "+18" is a label, not an error.
+                        color = if (warning == MR.strings.ext_nsfw_short) {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        } else {
+                            MaterialTheme.colorScheme.error
+                        },
+                        // MIKO <--
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )

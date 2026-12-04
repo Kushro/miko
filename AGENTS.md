@@ -287,6 +287,8 @@ Package roots: `eu.kanade.tachiyomi.*` (legacy UI), `tachiyomi.*` (domain/data),
   (`torii_path.txt`) and the build-type mark SVGs. Regenerate icons from here, never by hand.
 - `docs/features/downloads/en.md` – download restrictions, speed limit and storage quota
 - `docs/features/navigation/en.md` – navigation bar presets (`NavPreset`, `resolveNavTabs`)
+- `docs/features/theme/en.md` – default theme, the `success`/`warning` roles (`MikoColors`,
+  `MaterialTheme.mikoColors`) and their contrast ratios; read before adding a status colour
 - `docs/features/settings/en.md` – Settings tree (`SettingsTree`, wrapper pages) and settings search
 - `docs/features/sources/en.md` – `SourceKind`, `SourceFeature`, `SourceEnhancement` and the
   dedicated-Kotatsu-parser seam

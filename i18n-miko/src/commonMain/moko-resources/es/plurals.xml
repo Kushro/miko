@@ -180,4 +180,9 @@
         <item quantity="one">%1$d capítulo marcado</item>
         <item quantity="other">%1$d capítulos marcados</item>
     </plurals>
+    <!-- Fase 4c: grupos de fuentes (§3.11) -->
+    <plurals name="num_source_groups">
+        <item quantity="one">%1$d grupo</item>
+        <item quantity="other">%1$d grupos</item>
+    </plurals>
 </resources>

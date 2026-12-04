@@ -711,7 +711,9 @@ fun SourceOptionsDialog(
                 // SY -->
                 if (onClickSetCategories != null) {
                     Text(
-                        text = stringResource(MR.strings.categories),
+                        // MIKO --> §3.11: source categories are "Source groups"
+                        text = stringResource(MKMR.strings.source_group_add_to),
+                        // MIKO <--
                         modifier = Modifier
                             .clickable(onClick = onClickSetCategories)
                             .fillMaxWidth()

@@ -39,6 +39,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
@@ -48,6 +49,7 @@ import eu.kanade.presentation.manga.components.MangaCover
 import eu.kanade.presentation.theme.TachiyomiTheme
 import tachiyomi.core.common.preference.InMemoryPreferenceStore
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.miko.MKMR
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.secondaryItemAlpha
@@ -111,13 +113,22 @@ private fun AppThemesList(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
-                    text = stringResource(appTheme.titleRes!!),
+                    // MIKO --> C3-40: "Custom" under the card, so it no longer repeats the style row
+                    text = if (appTheme == AppTheme.CUSTOM) {
+                        stringResource(MKMR.strings.theme_custom_short)
+                    } else {
+                        stringResource(appTheme.titleRes!!)
+                    },
+                    // MIKO <--
                     modifier = Modifier
                         .fillMaxWidth()
                         .secondaryItemAlpha(),
                     textAlign = TextAlign.Center,
                     maxLines = 2,
                     minLines = 2,
+                    // MIKO -->
+                    overflow = TextOverflow.Ellipsis,
+                    // MIKO <--
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }

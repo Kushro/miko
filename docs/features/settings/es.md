@@ -92,9 +92,31 @@ Toca la lupa en Ajustes y escribe parte de una palabra.
   hasta que tenga hogar), `SettingsSearchMatcherTest`, `TrackerAccountNameTest`, `SettingsSearchTreeTest` (toda clave del
   lector es alcanzable, ninguna página dos veces) y `UpscalingHubSectionsTest` (las claves de
   sección coinciden con el `LazyColumn` de la pantalla).
+- **Filas que el árbol dibuja distinto (fase 4c).** `SettingsTreeRows.kt` asocia un id de fila
+  (clave guardada, o un id de título para filas sin clave) a un reemplazo que se aplica en
+  `settingsTreeSections`, así que las páginas y la búsqueda ven las mismas filas y las pantallas
+  heredadas no se tocan:
+  - Datos › Copia de seguridad: botones "Crear copia" (relleno) y "Restaurar" (tonal) en lugar de
+    un botón segmentado (C3-26, `title:label_backup`; las comprobaciones de restaurar son las
+    heredadas).
+  - Datos › Sincronización: con WebDAV elegido, "Sincronizar ahora" está deshabilitado con
+    "Configura el servidor primero…" hasta que la dirección sea una URL `http`/`https` con
+    servidor (C3-36, `title:pref_sync_now`, `isUsableWebDavUrl`).
+  - Apariencia: "Colores de la portada" y "Estilo de colores" para el interruptor del tema según la
+    portada y su estilo, y "Estilo del tema personalizado" para la fila de estilo del tema
+    personalizado, que repetía "Tema personalizado" (C3-40, por clave). El carrusel de temas llama
+    "Personalizado" al tema personalizado, en dos líneas como mucho y con puntos suspensivos
+    (`AppThemePreferenceWidget.kt`, isla).
+  - Apariencia › Diseño de la barra de navegación: un diálogo de filas de opción con el nombre como
+    título y las pestañas como texto de apoyo, separadas 8 dp (C3-41, `NavPresetPreferenceWidget`;
+    `splitChoiceLabel` corta la etiqueta en " — "). El resumen de la fila es solo el nombre.
+- **En otros sitios.** Las opciones de copia dicen "Búsquedas guardadas y novedades" (C3-35, una
+  clave `MKMR` en `BackupOptions.kt`, `RestoreOptions.kt` y `BackupRestorer.kt`; la lista se
+  desplaza por encima de la barra de Crear, no queda tapada). La lista de idiomas no lleva banderas
+  (Català, Euskara y Español compartían una, y TalkBack leía el código) y tiene un campo de búsqueda
+  que ignora acentos (`AppLanguageSearch.kt`, `languageMatches`); cada fila es una sola parada de
+  opción (C3-42). Límites de descarga: ver [Descargas](../downloads/es.md#velocidad-y-almacenamiento)
+  (C3-43). Las categorías de fuentes se llaman "Grupos de fuentes" (ver [Fuentes](../sources/es.md)).
 - **Límites.** La página Descargas construye entera la pantalla heredada de Datos para tomar su
-  primera fila, lo que cuesta una consulta de favoritos al abrirla. No entra en este paso: los
-  renombres de Apariencia (C3-40), los botones de copia, el texto de las opciones de copia y la
-  guarda de WebDAV (C3-26, C3-35, C3-36), el espaciado del diálogo de diseños de la barra (C3-41),
-  la lista de idiomas (C3-42), los valores de límite de descargas (C3-43) ni el nombre "Grupos de
-  fuentes" para los presets.
+  primera fila, lo que cuesta una consulta de favoritos al abrirla. El diálogo de renombrar un
+  grupo de fuentes sigue usando el título del diálogo compartido de categorías.

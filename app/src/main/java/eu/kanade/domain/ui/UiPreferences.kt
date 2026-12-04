@@ -2,7 +2,7 @@ package eu.kanade.domain.ui
 
 import androidx.compose.material3.FabPosition
 import com.materialkolor.PaletteStyle
-import eu.kanade.domain.ui.model.AppTheme
+import eu.kanade.domain.ui.model.DEFAULT_APP_THEME
 import eu.kanade.domain.ui.model.DEFAULT_NAV_PRESET
 import eu.kanade.domain.ui.model.NavPreset
 import eu.kanade.domain.ui.model.TabletUiMode
@@ -21,7 +21,9 @@ class UiPreferences(
 
     fun appTheme() = preferenceStore.getEnum(
         "pref_app_theme",
-        AppTheme.MONET,
+        // MIKO --> R4.1: new installs start in "Original"; upgrades are pinned to MONET by a migration.
+        DEFAULT_APP_THEME,
+        // MIKO <--
     )
 
     fun themeDarkAmoled() = preferenceStore.getBoolean("pref_theme_dark_amoled_key", false)

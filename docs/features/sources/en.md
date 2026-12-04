@@ -9,8 +9,8 @@ features depend on each website; a listed source does not guarantee that its sit
 
 1. In **Settings → Explore and sources → Sources and extensions**, choose extensions, built-in parsers or both.
 2. Open the Sources tab. Use its display settings to group, sort or switch between list and grid.
-3. Long-press a source to configure it, assign categories or open its information dialog.
-4. Use the preset menu to activate a named source category. Clear the preset to restore all sources.
+3. Long-press a source to configure it, add it to a source group ("Add to group…") or open its information dialog.
+4. Use the group menu to activate a source group. Clear it to restore all sources.
 
 A preset filters Sources and global search, not the library or downloads. In global
 search, **Pinned** and **All** still respect the active preset. Selecting a specific
@@ -58,9 +58,10 @@ never chosen (`CatalogLongPressLegacyDefaultMigration`, version 4, key `pref_cat
 The same applies to the Feed tab, related titles, recommendations and MangaDex follows. The
 first selection shows "Long-press another title to select the range" under the count once.
 
-Since phase 4a the presets screen, its dialogs and its empty state say "preset" (`MKMR.source_presets`,
-`source_preset_add`, `source_preset_delete`, `source_preset_rename` for the rename dialog
-title and the edit button), not "category". Saved searches: see
+Presets are called **source groups** on screen since phase 4c (proposal §3.11): "Source groups",
+"New group", "Add to group…", "Group: …" (`MKMR.source_presets`, `source_preset_*`,
+`source_group_add_to`, `source_preset_rename` for the rename dialog title and the edit button, plural `num_source_groups`). The code, the keys and the stored preference
+(`active_source_preset`) keep the word "preset". This text calls them presets below. Saved searches: see
 [Library › Empty and error states](../library/en.md#one-empty-and-error-state-r42).
 
 ## Source kinds and capabilities
@@ -74,7 +75,9 @@ title and the edit button), not "category". Saved searches: see
 | `EXTENSION_ENHANCED` | An extension with a delegate or matching enhancement. |
 | `NOT_INSTALLED` | A missing source or stub. |
 
-Badges appear in browsing, library covers, search, details and migration. Capabilities
+Badges appear in browsing, library covers, search, details and migration. Their colours
+follow [Theme and colours](../theme/en.md): no kind uses the brand red or the error colour,
+and NOT_INSTALLED carries an amber warning icon. Capabilities
 describe supported operations such as search, tags, login, alternative domains and
 comments. They are detected from interfaces, metadata and filter definitions, not
 by testing the website. Classification prioritizes local/app-native IDs, missing

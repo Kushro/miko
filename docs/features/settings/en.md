@@ -88,8 +88,28 @@ Tap the magnifier in Settings and type part of a word.
   are real; reads `SettingsMainScreen.kt` so a root row added upstream fails until it has a home),
   `SettingsSearchMatcherTest`, `TrackerAccountNameTest`, `SettingsSearchTreeTest` (every reader
   key reachable, no page twice) and `UpscalingHubSectionsTest` (section keys match the screen's `LazyColumn`).
+- **Rows the tree draws differently (phase 4c).** `SettingsTreeRows.kt` maps a row id (stored
+  key, or a title id for keyless rows) to a replacement, applied in `settingsTreeSections`, so the
+  pages and the search see the same rows and the inherited screens stay untouched:
+  - Data › Backup: "Create backup" (filled) and "Restore" (tonal) buttons instead of a segmented
+    button (C3-26, `title:label_backup`; the restore checks are the inherited ones).
+  - Data › Sync: with WebDAV chosen, "Sync now" is disabled with "Set up the server first…" until
+    the address is an `http`/`https` URL with a host (C3-36, `title:pref_sync_now`,
+    `isUsableWebDavUrl`).
+  - Appearance: "Cover colors" and "Color style" for the cover-theme switch and its style, and
+    "Custom theme style" for the custom theme's style row, which used to repeat "Custom theme"
+    (C3-40, by key). The theme carousel labels the custom theme "Custom", in two lines at most
+    with an ellipsis (`AppThemePreferenceWidget.kt`, island).
+  - Appearance › Navigation bar layout: a dialog of radio rows with the name as title and the
+    tabs as supporting text, 8 dp apart (C3-41, `NavPresetPreferenceWidget`; the label is split
+    at " — " by `splitChoiceLabel`). The row's summary is the name only.
+- **Elsewhere.** Backup options say "Saved searches and feeds" (C3-35, a `MKMR` key in
+  `BackupOptions.kt`, `RestoreOptions.kt` and `BackupRestorer.kt`; the options list scrolls above
+  the Create bar, it is not covered by it). The app language list has no flags (Català, Euskara and
+  Español shared one, and TalkBack read the tag) and a search field that ignores accents
+  (`AppLanguageSearch.kt`, `languageMatches`), and each row is one radio stop (C3-42). Download
+  limits: see [Downloads](../downloads/en.md#speed-and-storage) (C3-43). Source categories are
+  "Source groups" (see [Sources](../sources/en.md)).
 - **Limits.** The Downloads page builds the whole inherited Data screen to take its first row,
-  which costs one favourites query when it opens. Not done in this step: Appearance renames
-  (C3-40), backup buttons, backup options copy and WebDAV guard (C3-26, C3-35, C3-36), the
-  navigation preset dialog spacing (C3-41), the language list (C3-42), download limit presets
-  (C3-43) and the "Source groups" name for presets.
+  which costs one favourites query when it opens. The rename dialog of a source group still uses
+  the shared category dialog title.

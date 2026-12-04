@@ -25,13 +25,13 @@
     <string name="kotatsu_source_badge">Built-in source</string>
 
     <!-- Source presets (a preset is a source category selected as an exclusive filter) -->
-    <string name="source_presets">Source presets</string>
+    <string name="source_presets">Source groups</string>
     <string name="source_preset_all">All sources</string>
-    <string name="source_preset_manage">Manage presets…</string>
-    <string name="source_preset_active">Preset: %1$s</string>
-    <string name="source_preset_add_to_new">Add to new preset…</string>
-    <string name="source_preset_empty">This preset has no sources</string>
-    <string name="source_preset_created_and_added">Preset created and source added</string>
+    <string name="source_preset_manage">Manage groups…</string>
+    <string name="source_preset_active">Group: %1$s</string>
+    <string name="source_preset_add_to_new">Add to new group…</string>
+    <string name="source_preset_empty">This group has no sources</string>
+    <string name="source_preset_created_and_added">Group created and source added</string>
 
     <!-- Downloads: scheduling, limits and quota (ported from Futon) -->
     <string name="pref_category_download_scheduling">Scheduling and limits</string>
@@ -44,7 +44,7 @@
     <string name="pref_download_speed_limit">Download speed limit</string>
     <string name="pref_download_speed_limit_summary">Shared by all concurrent downloads. 0 = unlimited</string>
     <string name="download_speed_limit_unlimited">Unlimited</string>
-    <string name="download_speed_limit_value">%1$s KiB/s</string>
+    <string name="download_speed_limit_value">%1$s KB/s</string>
     <string name="pref_download_storage_quota">Storage quota for downloads</string>
     <string name="pref_download_storage_quota_summary">In MiB. When exceeded, the oldest downloaded chapters are deleted first. 0 = no quota</string>
     <string name="download_storage_quota_dialog_hint">MiB (0 = no quota)</string>
@@ -294,7 +294,7 @@
     <string name="comments_open_image">Open image</string>
 
     <!-- C12: global search source-preset chips -->
-    <string name="source_preset_search_stale">The preset “%1$s” no longer exists — showing all sources</string>
+    <string name="source_preset_search_stale">The group “%1$s” no longer exists — showing all sources</string>
 
     <!-- C12: library "Special" tab (independent settings per category) -->
     <string name="action_special">Special</string>
@@ -661,7 +661,7 @@
 
     <!-- R0.12: built-in adult sources hidden by default -->
     <string name="pref_show_adult_built_in_sources">Show built-in adult sources</string>
-    <string name="pref_show_adult_built_in_sources_summary">Built-in sources marked 18+ stay hidden unless you pin them or add them to a preset</string>
+    <string name="pref_show_adult_built_in_sources_summary">Built-in sources marked 18+ stay hidden unless you pin them or add them to a group</string>
 
     <!-- R0.13: Browse feed sub-tab, renamed so it does not clash with the Updates tab -->
     <string name="browse_feed_label">Feed</string>
@@ -952,7 +952,7 @@
     <string name="categories_empty_hint">You don\'t have categories yet. Tap Add to create one and organize your library.</string>
     <string name="sort_tags_empty_hint">You don\'t have sort tags yet. Tap Add to create one and sort your library by tags.</string>
     <string name="biometric_times_empty_hint">You don\'t have lock times yet. Tap Add to choose when the app locks.</string>
-    <string name="source_presets_empty_hint">You don\'t have presets yet. A preset groups sources so the Sources tab and global search show only those. Tap Add to create one.</string>
+    <string name="source_presets_empty_hint">You don\'t have source groups yet. A group gathers sources so the Sources tab and global search show only those. Tap Add to create one.</string>
     <string name="saved_searches_hold_to_delete">Hold a search to delete it.</string>
     <string name="saved_search_delete_title">Delete this saved search?</string>
     <string name="locked_title">%1$s is locked</string>
@@ -965,9 +965,9 @@
     <string name="category_default_name">Default</string>
     <string name="category_show">Show category</string>
     <string name="category_delete_no_titles">«%1$s» has no titles. Only the category is deleted.</string>
-    <string name="source_preset_add">Add preset</string>
-    <string name="source_preset_delete">Delete preset</string>
-    <string name="source_preset_delete_confirm">Delete the preset «%1$s»? Its sources stay installed.</string>
+    <string name="source_preset_add">New group</string>
+    <string name="source_preset_delete">Delete group</string>
+    <string name="source_preset_delete_confirm">Delete the group «%1$s»? Its sources stay installed.</string>
     <string name="filter_bookmarked_chapters">Bookmarked</string>
     <string name="download_bookmarked_chapters">Bookmarked chapters</string>
     <!-- Phase 4a, R4.8 and R4.3: title details -->
@@ -988,7 +988,7 @@
     <!-- Phone test of 4a -->
     <string name="enhance_cover_blank">The enhanced cover came out blank, so the original stays</string>
     <string name="category_name_required">Write a name</string>
-    <string name="source_preset_rename">Rename preset</string>
+    <string name="source_preset_rename">Rename group</string>
     <!-- R4.5: library settings sheet -->
     <string name="library_sheet_tab_filter">Filters</string>
     <string name="library_sheet_tab_sort">Sort</string>
@@ -1021,4 +1021,21 @@
     <string name="stats_titles_local_source">From the local source</string>
     <string name="stats_titles_footnote">Started: at least one chapter opened. With downloads: at least one chapter on this device, even if the rest isn\'t.</string>
     <string name="stats_chapters_footnote">Downloaded counts every chapter saved on this device, also those of titles outside your library.</string>
+    <!-- Phase 4c: R3.3 leftovers (settings copy) -->
+    <string name="backup_saved_searches_feeds">Saved searches and feeds</string>
+    <string name="backup_action_create">Create backup</string>
+    <string name="backup_action_restore">Restore</string>
+    <string name="sync_now_needs_server">Set up the server first: add the WebDAV address (https://…)</string>
+    <string name="pref_cover_colors">Cover colors</string>
+    <string name="pref_cover_colors_style">Color style</string>
+    <string name="pref_custom_theme_style_row">Custom theme style</string>
+    <string name="theme_custom_short">Custom</string>
+    <string name="source_group_add_to">Add to group…</string>
+    <string name="app_language_search_hint">Search languages</string>
+    <string name="download_quota_none">No quota</string>
+    <string name="download_quota_gb">%1$d GB</string>
+    <string name="download_quota_dialog_body">When downloads reach the quota, the oldest downloaded chapters are deleted first.</string>
+    <string name="download_quota_in_use">Downloads use %1$s now</string>
+    <string name="download_quota_below_usage">Less than downloads use now</string>
+    <string name="download_speed_limit_value_mb">%1$s MB/s</string>
 </resources>

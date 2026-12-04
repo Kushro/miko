@@ -12,6 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,11 +35,17 @@ import tachiyomi.presentation.core.components.HeadingItem
 import tachiyomi.presentation.core.components.SettingsChipRow
 import tachiyomi.presentation.core.components.SettingsItemsPaddings
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.theme.mikoColors
 import tachiyomi.presentation.core.util.collectAsState
 
 // KMK -->
-/** Success green shared by the upscaling status UI (Material 3 has no semantic success color). */
-internal val UpscalingSuccessColor = Color(0xFF4CAF50)
+/** Success colour shared by the upscaling status UI. */
+// MIKO --> R4.1: the theme's success role; #4CAF50 gave 2.15:1 on the sheet (C2-11).
+internal val UpscalingSuccessColor: Color
+    @Composable
+    @ReadOnlyComposable
+    get() = MaterialTheme.mikoColors.success
+// MIKO <--
 
 // MIKO --> R4.8: every chip here is a 48 dp target; they measured 37 dp on the phone (C3-46).
 private val ChipTarget = Modifier.heightIn(min = 48.dp)

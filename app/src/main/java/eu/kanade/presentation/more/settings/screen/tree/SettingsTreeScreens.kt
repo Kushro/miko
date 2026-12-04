@@ -184,9 +184,17 @@ internal fun ownSearchableScreen(entry: LegacySettingsEntry): SearchableSettings
 /** One merged screen, split over the pages its rows now belong to. */
 @Composable
 internal fun settingsTreeSections(entry: LegacySettingsEntry): Map<SettingsPage, List<Section<SettingsRow>>> {
-    val titleIds = settingsTreeTitleIds()
+    val titleIds = settingsTreeTitleIds() + settingsTreeRowTitleIds()
     val retitles = settingsTreeRetitles()
-    val groups = toSourceGroups(legacyPreferences(entry), titleIds, retitles)
+    val overrides = settingsTreeRowOverrides()
+    val groups = toSourceGroups(legacyPreferences(entry), titleIds, retitles).map { group ->
+        group.copy(
+            slots = group.slots.map { slot ->
+                val override = slot.id?.let(overrides::get) ?: return@map slot
+                slot.copy(item = override(slot.item))
+            },
+        )
+    }
     return SettingsTree.partition(entry, groups)
 }
 

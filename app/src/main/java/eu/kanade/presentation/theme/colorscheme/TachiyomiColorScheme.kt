@@ -3,6 +3,7 @@ package eu.kanade.presentation.theme.colorscheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
+import tachiyomi.presentation.core.theme.MikoPalette
 
 // MIKO -->
 /**
@@ -17,6 +18,10 @@ import androidx.compose.ui.graphics.Color
  * Secondary #775652
  * Tertiary #705C2E
  * Neutral #857371
+ *
+ * R4.1 (2026-12): four dark values moved away from the error roles, which they used to equal
+ * (primary and error were both #FFB4AB, both containers #93000A). Values and contrasts live in
+ * [MikoPalette] and `docs/features/theme/en.md`.
  */
 // MIKO <--
 internal object TachiyomiColorScheme : BaseColorScheme() {
@@ -24,9 +29,9 @@ internal object TachiyomiColorScheme : BaseColorScheme() {
     override val darkScheme = darkColorScheme(
         primary = Color(0xFFFFB4AB),
         onPrimary = Color(0xFF690005),
-        primaryContainer = Color(0xFF93000A),
+        primaryContainer = Color(MikoPalette.PRIMARY_CONTAINER_DARK), // MIKO: was #93000A = errorContainer
         onPrimaryContainer = Color(0xFFFFDAD6),
-        inversePrimary = Color(0xFFC62828),
+        inversePrimary = Color(MikoPalette.INVERSE_PRIMARY_DARK), // MIKO: #C62828 gave 4.34:1 on inverseSurface
         secondary = Color(0xFFE7BDB8), // Unread badge
         onSecondary = Color(0xFF442926), // Unread badge text
         secondaryContainer = Color(0xFF5D3F3B), // Navigation bar selector pill & pro
@@ -44,8 +49,8 @@ internal object TachiyomiColorScheme : BaseColorScheme() {
         surfaceTint = Color(0xFFFFB4AB),
         inverseSurface = Color(0xFFF1DEDC),
         inverseOnSurface = Color(0xFF362F2E),
-        error = Color(0xFFFFB4AB),
-        onError = Color(0xFF690005),
+        error = Color(MikoPalette.ERROR_DARK), // MIKO: was #FFB4AB = primary
+        onError = Color(MikoPalette.ON_ERROR_DARK),
         errorContainer = Color(0xFF93000A),
         onErrorContainer = Color(0xFFFFDAD6),
         outline = Color(0xFFA08C8A),

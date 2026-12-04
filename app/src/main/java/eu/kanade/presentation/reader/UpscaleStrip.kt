@@ -33,7 +33,6 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalInspectionMode
@@ -56,6 +55,7 @@ import eu.kanade.tachiyomi.util.waifu2x.progress.activeStrip
 import tachiyomi.i18n.miko.MKMR
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.theme.mikoColors
 import tachiyomi.presentation.core.util.collectAsState
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -82,11 +82,10 @@ data class UpscaleStateColors(
 @Composable
 fun upscaleStateColors(): UpscaleStateColors {
     val scheme = MaterialTheme.colorScheme
-    val dark = scheme.surface.luminance() < 0.5f
     return UpscaleStateColors(
         rail = scheme.surfaceContainerHighest,
-        // No "success" role in Material 3: the values measured in the design (4.97:1 / 7.30:1).
-        done = if (dark) Color(0xFF8FD7A0) else Color(0xFF2E6B3A),
+        // R4.1: the shared success role (4.97:1 / 7.30:1 on the rail in "Original").
+        done = MaterialTheme.mikoColors.success,
         working = scheme.primary,
         queued = scheme.onSurfaceVariant,
         failed = scheme.error,

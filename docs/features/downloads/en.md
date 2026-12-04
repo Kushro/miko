@@ -19,11 +19,16 @@ pure scheduling rules.
 
 ## Speed and storage
 
-- Speed is a global limit in KiB/s; zero means unlimited. `DownloadThrottle` uses
+- Speed is a global limit picked from a list: No limit, 256 or 512 KB/s, 1, 2, 4 or 8 MB/s
+  (stored in KiB/s, 0 = no limit). The row shows the chosen value only. `DownloadThrottle` uses
   one process-wide token bucket with a one-second burst, shared by concurrent downloads.
   Preference changes apply live. Throttling wraps image-body copying in 8 KiB chunks,
   not the shared OkHttp client, so reader requests are unaffected.
-- Storage quota is in MiB; zero disables it. Usage includes chapter directories and
+- Storage quota: the dialog says what happens when it is reached, shows what downloads use
+  now and offers No quota, 1, 2, 5, 10, 20, 50 and 100 GB. A size below the current use is
+  shown but cannot be picked. A quota typed before the presets existed keeps its own row, so
+  nobody loses it. It is stored in MiB (`download_storage_quota_mb`, 1 GB = 1024 MiB, 0 = no
+  quota; `DownloadLimitChoices`, tested by `DownloadLimitChoicesTest`). Usage includes chapter directories and
   CBZ archives. `DownloadCache` memoizes sizes and invalidates them on mutations.
 - `DownloadQuotaEnforcer` selects oldest downloads first, using file modification
   time or chapter fetch time, with chapter ID as tie-break. It deletes only enough
@@ -34,7 +39,7 @@ pure scheduling rules.
 Enforcement runs before a chapter starts and after completion with a five-second
 debounce. Deletion is asynchronous; the enforcer waits a bounded period for the
 index. Changing the quota alone does not purge files. The settings usage card is
-not live download progress, and the quota dialog rejects values below current usage.
+not live download progress.
 
 ## Download unread library chapters
 

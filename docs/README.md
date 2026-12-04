@@ -16,6 +16,7 @@ For installation and build requirements, start with the [project README](../READ
 | [Downloads](./features/downloads/en.md) | Set charging, schedule, speed and storage restrictions. |
 | [Moments](./features/moments/en.md) | Save pages, notes, captures and typed chapter bookmarks. |
 | [Navigation](./features/navigation/en.md) | Choose tab presets and launcher shortcuts. |
+| [Theme and colours](./features/theme/en.md) | Pick a colour scheme and see what each colour means. |
 | [Settings](./features/settings/en.md) | Find each setting in the eleven Settings entries and search them. |
 | [History](./features/history/en.md) | Filter and sort reading history. |
 | [Recommendations](./features/recommendations/en.md) | Configure related-title providers and their priority. |

@@ -29,7 +29,7 @@ import tachiyomi.core.common.util.lang.withNonCancellableContext
 import tachiyomi.domain.journal.ActionJournal
 import tachiyomi.domain.journal.model.ActionEffect
 import tachiyomi.i18n.MR
-import tachiyomi.i18n.kmk.KMR
+import tachiyomi.i18n.miko.MKMR
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import java.io.File
@@ -190,7 +190,9 @@ class BackupRestorer(
         restoreProgress += 1
         with(notifier) {
             showRestoreProgress(
-                context.stringResource(KMR.strings.saved_searches_feeds),
+                // MIKO --> C3-35
+                context.stringResource(MKMR.strings.backup_saved_searches_feeds),
+                // MIKO <--
                 restoreProgress,
                 restoreAmount,
                 isSync,
