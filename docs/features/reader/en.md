@@ -17,7 +17,7 @@ against every page of the chapter ("12/40"), so the total never moves while you 
 |---|---|
 | **Queued** | Pages are waiting; nothing has started yet. |
 | **12/40** with a ring | Pages enhanced so far. A red badge with a number means that many pages failed while others are still in progress. |
-| **Done** | Every page is enhanced or skipped. Hides after about 4 seconds. Skipped pages (too large) are listed apart and never count as enhanced. |
+| **Done** | Every page is enhanced or skipped. Hides after about 4 seconds. Skipped pages (too large) are listed apart and never count as enhanced. A chapter opened at a saved page is done once every page from there on is: the pages before it say "not requested" (neither failed nor waiting) and have their own chip in **Enhancement progress**. Read back into them and they are enhanced as usual. |
 | **3 failed** | Work has finished and some pages failed. Stays until you tap it. |
 | **Offline** | The server refused the connection or timed out. Stays until it answers again. |
 | **Set up server** | Server mode is on but no address is set. Tap to open the setting. |
@@ -127,9 +127,19 @@ when the reader opens a chapter (`ReaderUpscaleProgress`) and again after an inv
   request marks every page it carried.
 - **Server state.** A refused or timed-out request sets `ServerState.Offline(host)`; a page the
   server enhances sets it back to `Ok`; a blank host is `NotConfigured`.
-- **Invalidation.** Changing mode, model, scale, server or strategy calls `onConfigChanged`, and
+- **Invalidation.** Changing mode, model, scale or server calls `onConfigChanged`, and
   `ImageEnhancementCache.onInvalidated` reports `clear`, `clearChapterCache`, `clearForChapter`
   and `trimIfNeeded`; the affected pages lose their finished state until the next scan.
+- **Strategy and rebuilds.** The remote strategy is not part of the configuration: it sends the
+  same pages to the same server and writes the same cache, so changing it only moves the pacing
+  (`onPacingChanged`, `UpscaleProgressReducer.paced`). It used to rebuild the entry from scratch:
+  the decoder reports a page done before writing it, the rebuild's scan ran before the file was
+  there, and the page's retry was swallowed because its request was still pending, so the count
+  stayed one short ("12 of 18") and then said "No progress". Two guards remain for any rebuild:
+  `onChapterOpened` keeps an entry with the same origin, config hash and pages
+  (`UpscaleProgressReducer.reopen`), and `onPageSettled` on a page that already had no state
+  (its result went to an entry that was replaced) scans the disk again, so a page that finished
+  meanwhile still counts.
 - **Stalled.** The store's own timer marks an entry stalled when work is due
   (`ChapterUpscaleProgress.awaitsWork`: a page queued or running, or, for the reader, a page
   from `focusPage` on with no state) and no event came for
@@ -141,11 +151,23 @@ when the reader opens a chapter (`ReaderUpscaleProgress`) and again after an inv
   clears a stall when nothing is owed from the new position. Pages behind `focusPage` are never
   queued (`isFarBehind`), so they don't count as owed and the time left (`owedPages`) leaves
   them out. Download entries are only stalled with work queued or running.
+- **Not requested.** Pages before `focusPage` with no state are `ChapterUpscaleProgress.notRequested`
+  (reader entries only). The indicator counts them as settled: with no failure and every other
+  page done or skipped it is `IndicatorState.Done(…, notRequested)`, with failures and nothing
+  owed it is an error. A chapter opened at a saved page and read to the end used to stay on
+  "Enhancing · 13 of 18 · Working" with a spinner forever. The strip counts them
+  (`StripCounts.notRequested`), the rows carry `UpscalePageRow.notRequested`, and the sheet's
+  `PageFilter.NOT_REQUESTED` chip lists them; moving the focus back makes them owed again.
 - **Following the chapter.** `ReaderViewModel.onPageSelected` calls `followEnhancementChapter`
   before it queues anything: the first page selected of another chapter resets the enhancer
   with that page as the initial target and moves the store's entry (and so the indicator, the
   sheet and the history row) to that chapter. This covers opening the reader at a saved page,
-  the next/previous buttons, the chapter list and scrolling across a transition. It used to run
+  the next/previous buttons, the chapter list and scrolling across a transition. After a chapter
+  picked in the chapter list loads, `ReaderActivity` moves the viewer to the page it was loaded at
+  (`moveToRequestedPage`, as the buttons move to page 1): the webtoon viewer keeps its scroll
+  position across `setChapters`, so picking the next chapter kept showing, reporting and
+  enhancing the previous chapter's page while the toolbar named the new one. That part was
+  inherited (`loadNewChapterFromDialog` never moved the viewer). `followEnhancementChapter` used to run
   from `init` and `loadNewChapter` only, after the viewer had already selected the page (so the
   reset dropped what was just queued and set the target to page 0), and never for the buttons
   and the dialog, which load through `loadAdjacent`. `ImageEnhancer.enhance` also opens its
@@ -205,7 +227,8 @@ when the reader opens a chapter (`ReaderUpscaleProgress`) and again after an inv
 - **History table.** `upscale_history` (migration `56.sqm`, same DDL in `upscale_history.sq`)
   holds one row per chapter session: chapter and manga ids, titles, origin (0 reader, 1
   download), mode, model (local model name or `host:port`), page counts, bytes, `started_at`,
-  `updated_at`, `finished_at` (null while open) and `last_error` (a `FailCause` name). No
+  `updated_at`, `finished_at` (null while open), `active_ms` and `last_error` (a `FailCause`
+  name). No
   foreign keys, so rows outlive their chapters. Not part of backups.
   `UpscaleHistoryRepository` / `UpscaleHistoryRepositoryImpl` follow the action-journal pattern.
 - **Writing.** `UpscaleHistoryRecorder` follows the store's snapshot (attached when the store is
@@ -217,8 +240,17 @@ when the reader opens a chapter (`ReaderUpscaleProgress`) and again after an inv
   changes. Its `finished_at` is when its last page settled (done, failed or skipped,
   `historySettledAt`), not when the reader closed, so reading on after the chapter is enhanced
   doesn't inflate the hub's time per page. A continued row that gets no new page keeps its old
-  end. At start, rows a dead process left open are closed at their `updated_at`, then the
-  table is pruned to 100 rows and 30 days.
+  end. At start, rows a dead process left open are closed at their `updated_at` (the last save,
+  within 2 s of the last page event), then the table is pruned to 100 rows and 30 days. The
+  store, and with it this cleanup, is created when the app starts (`App.onCreate`), not when the
+  reader or the hub first needs it.
+- **Duration.** `active_ms` adds up the spans in which the entry had a page queued or running
+  (`HistoryActiveTime`); a continued row keeps its earlier total and the gap before it is not
+  added, and a span still open when the session ends counts up to its last settled page. The
+  row's duration and the hub's time per page come from it (`UpscaleHistoryEntry.durationMs`,
+  `UpscaleHistoryStats.avgMsPerPage`, rows without active time left out). A row continued after
+  20 minutes of reading used to last 20 minutes, so the hub said 26 s per page instead of
+  10–20 s.
 - **Statistics.** `UpscaleHistoryStats.from(rows)` gives the hub's totals; the old session and
   "all time" counters are no longer shown. `UpscaleStats` still feeds the lifetime preferences,
   now with atomic updates.

@@ -132,8 +132,9 @@ class UpscaleProgressStore(
             now = clock(),
         )
         state.update { s ->
-            // A rebuilt entry keeps the reading position (see focusPage).
-            val opened = s.chapters[chapterId]?.let { entry.copy(focusPage = it.focusPage) } ?: entry
+            // A rebuilt entry keeps the reading position (see focusPage); with the same settings
+            // it keeps its pages too (UpscaleProgressReducer.reopen).
+            val opened = UpscaleProgressReducer.reopen(s.chapters[chapterId], entry)
             s.copy(
                 chapters = s.chapters.toPersistentMap().put(chapterId, opened),
                 activeChapterId = if (origin == UpscaleOrigin.READER) chapterId else s.activeChapterId,
@@ -174,9 +175,19 @@ class UpscaleProgressStore(
         }
     }
 
-    /** The work on [page] ended without a result; harmless when a result was already reported. */
-    fun onPageSettled(chapterId: Long, page: Int) =
+    /**
+     * The work on [page] ended without a result; harmless when a result was already reported.
+     * When the page had no state already, its work outlived a rebuild of the entry (settings
+     * change, queue reset) and its result went to the entry that was replaced: the disk is read
+     * again, so a page that finished meanwhile still counts instead of staying owed forever.
+     */
+    fun onPageSettled(chapterId: Long, page: Int) {
+        val before = state.value.chapters[chapterId]
         updateChapter(chapterId) { UpscaleProgressReducer.settled(it, page, clock()) }
+        if (before?.origin == UpscaleOrigin.READER && before.pages.getOrNull(page) == PageState.NONE) {
+            rescan(chapterId)
+        }
+    }
 
     /** The reader shows [page] of [chapterId]; see [ChapterUpscaleProgress.focusPage]. */
     fun onFocusChanged(chapterId: Long, page: Int) =
@@ -185,6 +196,10 @@ class UpscaleProgressStore(
     /** R2.4: the device's texture limit shrank [page]'s result; the sheet says so (C2-23). */
     fun onEffectiveScale(chapterId: Long, page: Int, scale: Float) =
         updateChapter(chapterId) { UpscaleProgressReducer.limited(it, page, scale) }
+
+    /** The remote strategy changed: only the reader's pacing moves (see [UpscaleProgressReducer.paced]). */
+    fun onPacingChanged(pacing: UpscalePacing) =
+        updateChapters { if (it.origin == UpscaleOrigin.READER) UpscaleProgressReducer.paced(it, pacing) else it }
 
     /** The enhancer queue dropped everything (reset or release). Downloads have no queue there. */
     fun onQueueDropped() {

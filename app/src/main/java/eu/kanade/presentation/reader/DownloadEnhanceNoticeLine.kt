@@ -13,6 +13,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -175,33 +176,26 @@ fun DownloadEnhanceNoticeLine(
                         )
                     }
                 }
+                // Only the button starts the work: with the whole notice as the target, a tap on
+                // the text meant to dismiss it rewrote the download. The button is 48 dp tall.
                 if (enhance != null) {
-                    Text(
-                        text = stringResource(MKMR.strings.download_enhance_notice_action),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
+                    TextButton(onClick = enhance, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(
+                            text = stringResource(MKMR.strings.download_enhance_notice_action),
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                    }
                 }
             }
         }
-        // The whole notice is the target (at least 48 dp tall): a small text button inside it
-        // was easy to miss, and a missed tap turned the page instead.
-        if (enhance != null) {
-            Surface(
-                onClick = enhance,
-                shape = shape,
-                color = color,
-                modifier = Modifier.widthIn(max = NOTICE_MAX_WIDTH),
-                content = body,
-            )
-        } else {
-            Surface(
-                shape = shape,
-                color = color,
-                modifier = Modifier.widthIn(max = NOTICE_MAX_WIDTH),
-                content = body,
-            )
-        }
+        // Not clickable, but it takes the touches over it: a tap that misses the button doesn't
+        // turn the page either.
+        Surface(
+            shape = shape,
+            color = color,
+            modifier = Modifier.widthIn(max = NOTICE_MAX_WIDTH),
+            content = body,
+        )
     }
 }
 

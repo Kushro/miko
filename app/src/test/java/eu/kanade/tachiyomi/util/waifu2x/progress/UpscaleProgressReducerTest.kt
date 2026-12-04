@@ -248,9 +248,10 @@ class UpscaleProgressReducerTest {
         // Reading page 6: pages 0-5 are behind and never queued; 7, 8 and 9 are owed (9 s).
         p = r.focused(p, 6)
         (p.indicator() as IndicatorState.Processing).etaMs shouldBe 10_000L
-        // Everything from the reading position done: no time left to show.
+        // Everything from the reading position done: the pages behind were never requested, so
+        // the chapter is finished instead of waiting on them.
         (7..9).forEach { p = r.result(p, it, UpscaleResult.Done(cacheHit = true), 4_000) }
-        (p.indicator() as IndicatorState.Processing).etaMs shouldBe null
+        p.indicator() shouldBe IndicatorState.Done(done = 4, total = 10, skipped = 0, notRequested = 6)
     }
 
     @Test
@@ -400,5 +401,102 @@ class UpscaleProgressReducerTest {
         classifyUpscaleFailure(IllegalStateException()) shouldBe FailCause.SERVER_ERROR
         failCauseForHttpStatus(404) shouldBe FailCause.WRONG_SERVICE
         failCauseForHttpStatus(500) shouldBe FailCause.SERVER_ERROR
+    }
+
+    // --- pages behind where the reader started (phone retest, bug 4) ---
+
+    /** Opened at page [from] and enhanced from there to the end. */
+    private fun openedAt(from: Int, pages: Int = 18): ChapterUpscaleProgress {
+        var p = r.focused(entry(pages = pages), from)
+        for (page in from until pages) {
+            p = r.queued(p, page, 1)
+            p = r.started(p, page, 2)
+            p = r.result(p, page, UpscaleResult.Done(), 3)
+        }
+        return p
+    }
+
+    @Test
+    fun `a chapter opened at a saved page and finished is done, the pages before not requested`() {
+        val p = r.focused(openedAt(from = 5), 17)
+        p.notRequested shouldBe 5
+        p.awaitsWork shouldBe false
+        p.indicator() shouldBe IndicatorState.Done(done = 13, total = 18, skipped = 0, notRequested = 5)
+        // Nothing owed: never "No progress".
+        r.checkStalled(p, 10_000_000).stalled shouldBe false
+    }
+
+    @Test
+    fun `reading back into pages never requested makes them owed again`() {
+        val p = r.focused(openedAt(from = 5), 3)
+        p.notRequested shouldBe 3
+        p.awaitsWork shouldBe true
+        p.indicator().shouldBeInstanceOf<IndicatorState.Processing>()
+    }
+
+    @Test
+    fun `failures with only pages never requested left are an error, not work in progress`() {
+        var p = r.focused(entry(pages = 8), 5)
+        p = r.result(p, 5, UpscaleResult.Done(), 1)
+        p = r.result(p, 6, UpscaleResult.Done(), 2)
+        p = r.started(p, 7, 3)
+        p = r.result(p, 7, UpscaleResult.Failed(FailCause.TIMEOUT), 4)
+        p.indicator().shouldBeInstanceOf<IndicatorState.Error>()
+    }
+
+    @Test
+    fun `a download has no reading position, so nothing is "not requested"`() {
+        val download = r.open(
+            chapterId = 8L,
+            mangaId = 1L,
+            mangaTitle = "Title",
+            chapterName = "Ch. 2",
+            origin = UpscaleOrigin.DOWNLOAD,
+            mode = EnhancementMode.REMOTE,
+            variants = List(4) { "" },
+            configHash = "hash-a",
+            pacing = UpscalePacing.SINGLE,
+            now = 0,
+        )
+        r.focused(download, 3).notRequested shouldBe 0
+        r.focused(download, 3).isNotRequested(0) shouldBe false
+    }
+
+    // --- strategy change and rebuilds (phone retest, bug 3) ---
+
+    @Test
+    fun `a strategy change only moves the pacing`() {
+        var p = entry()
+        p = r.result(p, 0, UpscaleResult.Done(), 1)
+        p = r.started(p, 1, 2)
+        val paced = r.paced(p, UpscalePacing.BATCH)
+        paced.pages shouldBe p.pages
+        paced.pacing shouldBe UpscalePacing.BATCH
+        r.paced(paced, UpscalePacing.BATCH) shouldBeSameInstanceAs paced
+    }
+
+    @Test
+    fun `reopening with the same settings keeps the pages, finished and in flight`() {
+        var p = r.focused(entry(), 1)
+        p = r.result(p, 1, UpscaleResult.Done(), 1)
+        p = r.started(p, 2, 2)
+        val fresh = entry().copy(pacing = UpscalePacing.BATCH)
+        val reopened = r.reopen(p, fresh)
+        reopened.pages shouldBe listOf(PageState.NONE, PageState.DONE, PageState.WORKING, PageState.NONE)
+        reopened.pacing shouldBe UpscalePacing.BATCH
+        reopened.focusPage shouldBe 1
+        // The page in flight still lands in it.
+        r.result(reopened, 2, UpscaleResult.Done(), 3).count(PageState.DONE) shouldBe 2
+    }
+
+    @Test
+    fun `reopening with other settings starts over and keeps the reading position`() {
+        var p = r.focused(entry(), 2)
+        p = r.result(p, 2, UpscaleResult.Done(), 1)
+        val fresh = entry().copy(configHash = "hash-b")
+        val reopened = r.reopen(p, fresh)
+        reopened.pages.all { it == PageState.NONE } shouldBe true
+        reopened.focusPage shouldBe 2
+        r.reopen(null, fresh) shouldBeSameInstanceAs fresh
     }
 }

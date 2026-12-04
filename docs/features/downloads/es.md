@@ -59,9 +59,12 @@ dentro de la descarga y el capítulo se lee mejorado sin conexión. Ese trabajo 
   lugar, durante unos segundos al abrir el capítulo, una línea explica por qué las páginas son las
   originales: se descargó con la mejora desactivada, *n* de *m* páginas fallaron (con el motivo,
   por ejemplo que el servidor no respondía) o se lee desde la fuente (solo se mejoran las
-  descargas). En una descarga, **Mejorar ahora** (toca en cualquier parte de la línea) mejora sus
-  archivos en el sitio y muestra "Mejorando 4 de 16 páginas" hasta terminar; vuelve a abrir el
-  capítulo para ver el resultado. La línea va arriba al centro, o abajo al centro por encima del
+  descargas). En una descarga, el botón **Mejorar ahora** (solo el botón: tocar el texto no hace
+  nada) mejora en el sitio los archivos que aún no lo están y muestra "Mejorando 4 de 16 páginas"
+  hasta terminar; vuelve a abrir el capítulo para ver el resultado. En un capítulo mejorado a
+  medias, las páginas y partes ya mejoradas se quedan como están: antes una segunda pasada las
+  volvía a ampliar (4× en vez de 2×, un CBZ dos veces y media más grande). La línea va arriba al
+  centro, o abajo al centro por encima del
   número de página si el indicador está en una esquina de arriba, así que nunca tapa el número de
   página ni el indicador. No aparece si el indicador está desactivado.
 - **Historial.** El historial de mejora muestra estas tandas con la etiqueta "Al descargar".
@@ -74,7 +77,8 @@ todos los archivos de imagen del capítulo estén mejorados, o dejados como esta
 límite de tamaño. Antes solo se mejoraba la primera parte de una página dividida (con **Dividir
 imágenes altas**, 24 de 41 archivos de un capítulo de prueba quedaron originales) y el capítulo
 recibía la insignia igual. Los capítulos descargados antes de
-esta versión conservan su marca y no muestran la insignia.
+esta versión conservan su marca y no muestran la insignia. Al borrar una descarga también se
+olvida cómo fue su mejora, así que una descarga posterior del capítulo empieza de cero.
 
 ## Referencia técnica
 
@@ -97,7 +101,19 @@ Al terminar, `DownloadEnhancementLedger` guarda un `DownloadEnhancementRecord` (
 estado de la app, fuera de las copias, últimos 2000 capítulos); la insignia y el aviso del lector
 lo leen. Va aparte de `upscale_history` (R2.4), que se recorta a 100 filas / 30 días; ese
 historial igualmente recibe una fila con origen DOWNLOAD ("Al descargar") porque
-`UpscaleHistoryRecorder` sigue todas las entradas del almacén. Una descarga sin mejora borra el registro del capítulo.
+`UpscaleHistoryRecorder` sigue todas las entradas del almacén. Una descarga sin mejora borra el registro del capítulo,
+y también lo borra eliminar la descarga (`DownloadManager.deleteChapters` y la limpieza de capítulos leídos).
+
+Cada archivo mejorado en disco se añade a `.miko_enhanced_files` (`DownloadEnhancer.ENHANCED_FILES`)
+en la carpeta del capítulo, un nombre por línea, en cuanto se reescribe; viaja dentro del CBZ e
+`isDownloadSuccessful` no lo cuenta (ni a la marca) como página. `enhancePage(…, alreadyEnhanced,
+chapterDir)` da por hecho (`cacheHit`) un archivo de esa lista sin tocarlo, así que ni una descarga
+reanudada ni "Mejorar ahora" amplían dos veces un archivo. `DownloadUpscaleRules.alreadyEnhanced`
+decide qué está ya mejorado: la marca significa todos los archivos; si no, la lista; si no, sin
+registro o con un registro sin nada hecho, ninguno; un registro mejorado entero, todos; y un
+registro parcial de antes de que existiera la lista recurre al ancho (`enhancedByWidth`: un archivo
+al menos 1,5 veces más ancho que el más estrecho, o ilegible, cuenta como mejorado, así que un
+archivo dudoso se deja como está). La lista que sale de ahí se escribe para la siguiente pasada.
 `DownloadReenhancer` es "Mejorar ahora": una carpeta se mejora en su sitio; un CBZ se extrae en la
 caché de la app y se vuelve a empaquetar como `<nombre>_tmp` antes de reemplazar el original.
 Agrupa los archivos en páginas con `groupByPage`, así que cuenta las mismas páginas que la

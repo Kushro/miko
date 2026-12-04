@@ -17,7 +17,7 @@ sobre todas las páginas del capítulo ("12/40"), así que el total no cambia mi
 |---|---|
 | **En cola** | Hay páginas esperando; todavía no ha empezado nada. |
 | **12/40** con anillo | Páginas mejoradas hasta ahora. Una insignia roja con un número indica cuántas fallaron mientras otras siguen en curso. |
-| **Listo** | Todas las páginas están mejoradas u omitidas. Se oculta a los 4 segundos aprox. Las páginas omitidas (demasiado grandes) se cuentan aparte y nunca como mejoradas. |
+| **Listo** | Todas las páginas están mejoradas u omitidas. Se oculta a los 4 segundos aprox. Las páginas omitidas (demasiado grandes) se cuentan aparte y nunca como mejoradas. Un capítulo que abriste en una página guardada queda listo cuando lo están todas las páginas desde ahí: las anteriores salen como "sin pedir" (ni con error ni esperando) y tienen su propio chip en **Progreso de mejora**. Si vuelves a leerlas, se mejoran como siempre. |
 | **3 con error** | Ya no queda trabajo y algunas páginas fallaron. Se queda hasta que lo tocas. |
 | **Sin conexión** | El servidor rechazó la conexión o no respondió a tiempo. Se queda hasta que vuelva a responder. |
 | **Configura el servidor** | El modo servidor está activo pero no hay dirección. Tócalo para abrir el ajuste. |
@@ -132,10 +132,21 @@ vez al abrir el capítulo en el lector (`ReaderUpscaleProgress`) y otra tras cad
   la imagen original. Un lote fallido marca todas sus páginas.
 - **Estado del servidor.** Una conexión rechazada o agotada pone `ServerState.Offline(host)`;
   una página que el servidor mejora lo devuelve a `Ok`; sin dirección es `NotConfigured`.
-- **Invalidación.** Cambiar modo, modelo, escala, servidor o estrategia llama a
-  `onConfigChanged`, y `ImageEnhancementCache.onInvalidated` avisa de `clear`,
-  `clearChapterCache`, `clearForChapter` y `trimIfNeeded`; las páginas afectadas dejan de
-  contar como hechas hasta la siguiente lectura de la caché.
+- **Invalidación.** Cambiar modo, modelo, escala o servidor llama a `onConfigChanged`, y
+  `ImageEnhancementCache.onInvalidated` avisa de `clear`, `clearChapterCache`,
+  `clearForChapter` y `trimIfNeeded`; las páginas afectadas dejan de contar como hechas hasta la
+  siguiente lectura de la caché.
+- **Estrategia y reconstrucciones.** La estrategia remota no forma parte de la configuración:
+  manda las mismas páginas al mismo servidor y escribe la misma caché, así que cambiarla solo
+  mueve el ritmo (`onPacingChanged`, `UpscaleProgressReducer.paced`). Antes reconstruía la
+  entrada desde cero: el decodificador da una página por hecha antes de escribirla, la lectura de
+  la reconstrucción llegaba antes que el archivo y el reintento de la página se perdía porque su
+  petición seguía pendiente, así que el recuento se quedaba en una menos ("12 de 18") y luego
+  decía "Sin avance". Quedan dos protecciones para cualquier reconstrucción: `onChapterOpened`
+  conserva una entrada con el mismo origen, hash de configuración y páginas
+  (`UpscaleProgressReducer.reopen`), y `onPageSettled` sobre una página que ya no tenía estado
+  (su resultado fue a una entrada que se reemplazó) vuelve a leer el disco, así que una página
+  que terminó entretanto sigue contando.
 - **Sin avance.** El temporizador del propio almacén marca una entrada como detenida cuando hay
   trabajo debido (`ChapterUpscaleProgress.awaitsWork`: una página en cola o en curso o, en el
   lector, una página sin estado desde `focusPage`) y no llega ningún evento en
@@ -148,12 +159,26 @@ vez al abrir el capítulo en el lector (`ReaderUpscaleProgress`) y otra tras cad
   posición no se debe nada. Las páginas anteriores a `focusPage` nunca entran en la cola
   (`isFarBehind`), así que no cuentan como debidas y el tiempo restante (`owedPages`) las deja
   fuera. Las entradas de descarga solo se detienen con trabajo en cola o en curso.
+- **Sin pedir.** Las páginas sin estado anteriores a `focusPage` son
+  `ChapterUpscaleProgress.notRequested` (solo en entradas del lector). El indicador las cuenta
+  como resueltas: sin errores y con el resto hechas u omitidas es `IndicatorState.Done(…,
+  notRequested)`, y con errores y nada debido es un error. Un capítulo abierto en una página
+  guardada y leído hasta el final se quedaba para siempre en "Mejorando · 13 de 18 · Trabajando"
+  con el círculo girando. La franja las cuenta (`StripCounts.notRequested`), las filas llevan
+  `UpscalePageRow.notRequested` y el chip `PageFilter.NOT_REQUESTED` de la hoja las lista; si el
+  foco vuelve atrás, se vuelven a deber.
 - **Seguir al capítulo.** `ReaderViewModel.onPageSelected` llama a `followEnhancementChapter`
   antes de poner nada en cola: la primera página que se selecciona de otro capítulo reinicia el
   mejorador con esa página como objetivo inicial y lleva la entrada del almacén (y con ella el
   indicador, la hoja y la fila del historial) a ese capítulo. Cubre abrir el lector en una
   página guardada, los botones de anterior y siguiente, la lista de capítulos y pasar una
-  transición desplazándote. Antes corría solo desde `init` y `loadNewChapter`, cuando el visor ya
+  transición desplazándote. Cuando carga un capítulo elegido en la lista de capítulos,
+  `ReaderActivity` lleva el visor a la página con la que se cargó (`moveToRequestedPage`, igual
+  que los botones van a la página 1): el visor webtoon conserva su desplazamiento en
+  `setChapters`, así que al elegir el capítulo siguiente seguía mostrando, informando y mejorando
+  la página del anterior mientras la barra nombraba el nuevo. Esa parte venía heredada
+  (`loadNewChapterFromDialog` nunca movía el visor). `followEnhancementChapter` antes corría solo desde `init` y
+  `loadNewChapter`, cuando el visor ya
   había seleccionado la página (el reinicio tiraba lo que acababa de entrar en cola y ponía el
   objetivo en la página 0), y nunca con los botones ni el diálogo, que cargan por
   `loadAdjacent`. Además, `ImageEnhancer.enhance` abre su compuerta de objetivo inicial con
@@ -222,7 +247,7 @@ vez al abrir el capítulo en el lector (`ReaderUpscaleProgress`) y otra tras cad
   `upscale_history.sq`) guarda una fila por sesión de capítulo: ids de capítulo y manga,
   títulos, origen (0 lector, 1 descarga), modo, modelo (nombre del modelo local o `host:puerto`),
   recuentos de páginas, bytes, `started_at`, `updated_at`, `finished_at` (nulo mientras sigue
-  abierta) y `last_error` (el nombre de un `FailCause`). Sin claves foráneas, para que las filas
+  abierta), `active_ms` y `last_error` (el nombre de un `FailCause`). Sin claves foráneas, para que las filas
   sobrevivan a sus capítulos. No entra en las copias de seguridad.
   `UpscaleHistoryRepository` / `UpscaleHistoryRepositoryImpl` siguen el patrón del diario de
   acciones.
@@ -235,8 +260,18 @@ vez al abrir el capítulo en el lector (`ReaderUpscaleProgress`) y otra tras cad
   cambia su hash de configuración. Su `finished_at` es cuando se resolvió su última página
   (hecha, con error u omitida, `historySettledAt`), no cuando se cerró el lector, así que seguir
   leyendo con el capítulo ya mejorado no infla el tiempo por página del centro. Una fila
-  continuada que no recibe ninguna página nueva conserva su final anterior. Al arrancar se cierran, en su `updated_at`, las filas que dejó
-  abiertas un proceso muerto, y después se poda a 100 filas y 30 días.
+  continuada que no recibe ninguna página nueva conserva su final anterior. Al arrancar se
+  cierran, en su `updated_at` (el último guardado, a menos de 2 s del último evento de página),
+  las filas que dejó abiertas un proceso muerto, y después se poda a 100 filas y 30 días. El
+  almacén, y con él esta limpieza, se crea al arrancar la app (`App.onCreate`), no cuando el
+  lector o el centro lo necesitan por primera vez.
+- **Duración.** `active_ms` suma los tramos en que la entrada tenía alguna página en cola o en
+  curso (`HistoryActiveTime`); una fila continuada conserva su total anterior y no se le suma el
+  hueco, y un tramo aún abierto al cerrar la sesión cuenta hasta su última página resuelta. La
+  duración de la fila y el tiempo por página del centro salen de ahí
+  (`UpscaleHistoryEntry.durationMs`, `UpscaleHistoryStats.avgMsPerPage`, sin las filas que no
+  tienen tiempo activo). Una fila continuada tras 20 minutos de lectura duraba 20 minutos, y el
+  centro decía 26 s por página en vez de 10–20 s.
 - **Estadísticas.** `UpscaleHistoryStats.from(rows)` da los totales del centro; los contadores
   de sesión y "de siempre" ya no se muestran. `UpscaleStats` sigue alimentando las preferencias
   acumuladas, ahora con actualizaciones atómicas.

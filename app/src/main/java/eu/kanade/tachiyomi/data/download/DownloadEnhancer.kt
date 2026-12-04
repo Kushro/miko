@@ -49,6 +49,15 @@ object DownloadEnhancer {
      * already upscaled before the rebrand are not re-processed on first open.
      */
     private const val LEGACY_ENHANCED_MARKER = ".komikkup_enhanced"
+
+    /**
+     * R2.5: the image files of a chapter already enhanced, one name per line, written as each one
+     * is. "Enhance now" and a resumed download skip them, so no file is upscaled twice.
+     */
+    const val ENHANCED_FILES = ".miko_enhanced_files"
+
+    /** Guards the read-modify-write of [ENHANCED_FILES]: a download enhances pages in parallel. */
+    private val enhancedFilesLock = Any()
     // MIKO <--
 
     /**
@@ -76,6 +85,10 @@ object DownloadEnhancer {
         preferences: ReaderPreferences,
         pageIndex: Int,
         chapterId: Long? = null,
+        /** Names of files enhanced already: counted as done, never upscaled again. */
+        alreadyEnhanced: Set<String> = emptySet(),
+        /** The chapter folder: each file enhanced here is added to its [ENHANCED_FILES]. */
+        chapterDir: UniFile? = null,
         /** Called for each file rewritten, even when another part of the page then fails. */
         onFileEnhanced: () -> Unit = {},
     ): Boolean {
@@ -83,9 +96,17 @@ object DownloadEnhancer {
         val result = try {
             val parts = mutableListOf<UpscaleResult>()
             for (file in files) {
+                val name = file.name
+                if (name != null && name in alreadyEnhanced) {
+                    parts += UpscaleResult.Done(cacheHit = true)
+                    continue
+                }
                 val part = enhanceImageResult(context, file, preferences, pageIndex)
                 parts += part
-                if (part is UpscaleResult.Done) onFileEnhanced()
+                if (part is UpscaleResult.Done) {
+                    onFileEnhanced()
+                    if (chapterDir != null && name != null) addEnhancedFiles(chapterDir, setOf(name))
+                }
                 // The page has failed already; the next parts would only wait out the same error.
                 if (part is UpscaleResult.Failed) break
             }
@@ -394,6 +415,39 @@ object DownloadEnhancer {
     // MIKO --> R2.5
     /** True for the "enhanced" marker files, current or legacy. */
     fun isMarker(name: String?): Boolean = name == ENHANCED_MARKER || name == LEGACY_ENHANCED_MARKER
+
+    /** The marker or the list of enhanced files: bookkeeping, not a page. */
+    fun isBookkeeping(name: String?): Boolean = isMarker(name) || name == ENHANCED_FILES
+
+    /** The enhanced files [ENHANCED_FILES] lists among [listing] (a chapter folder), or null without one. */
+    fun readEnhancedFiles(listing: List<UniFile>): Set<String>? {
+        val file = listing.firstOrNull { it.name == ENHANCED_FILES } ?: return null
+        return try {
+            file.openInputStream().bufferedReader().use { DownloadUpscaleRules.parseEnhancedFiles(it.readText()) }
+        } catch (e: Exception) {
+            logcat(LogPriority.WARN, e) { "DownloadEnhancer: could not read the list of enhanced files" }
+            null
+        }
+    }
+
+    /** Adds [names] to the list of enhanced files of [chapterDir]. The list only ever grows. */
+    fun addEnhancedFiles(chapterDir: UniFile, names: Set<String>) {
+        if (names.isEmpty()) return
+        synchronized(enhancedFilesLock) {
+            try {
+                val existing = chapterDir.findFile(ENHANCED_FILES)
+                val current = existing?.let { readEnhancedFiles(listOf(it)) }.orEmpty()
+                val next = current + names
+                if (next.size == current.size && existing != null) return
+                val file = existing ?: chapterDir.createFile(ENHANCED_FILES) ?: return
+                // Never shorter than what was there: a provider that opens "w" without truncating
+                // can't leave a stale tail behind.
+                file.openOutputStream().bufferedWriter().use { it.write(DownloadUpscaleRules.encodeEnhancedFiles(next)) }
+            } catch (e: Exception) {
+                logcat(LogPriority.ERROR, e) { "DownloadEnhancer: could not update the list of enhanced files" }
+            }
+        }
+    }
 
     private fun readArchiveMarker(archive: UniFile): String? = try {
         archive.archiveReader(Injekt.get<Application>()).use { reader ->

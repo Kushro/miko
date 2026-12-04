@@ -328,4 +328,82 @@ class DownloadUpscaleRulesTest {
         entry.configHash shouldBe "hash-a"
         probe.scans shouldBe 0
     }
+
+    // --- "Enhance now" on a partly enhanced download (phone retest, bug 2) ---
+
+    private fun record(done: Int, failed: Int, total: Int = 16) = DownloadEnhancementRecord(
+        chapterId = 9L,
+        total = total,
+        done = done,
+        skipped = 0,
+        failed = failed,
+        cause = if (failed > 0) FailCause.TIMEOUT.name else null,
+        at = 1L,
+    )
+
+    private val names = listOf("001__001.jpg", "001__002.jpg", "002.jpg", "003.jpg")
+
+    @Test
+    fun `the list of enhanced files decides, part by part`() {
+        val enhanced = rules.alreadyEnhanced(
+            names = names,
+            manifest = setOf("001__001.jpg", "003.jpg", "gone.jpg"),
+            hasMarker = false,
+            record = record(done = 1, failed = 2),
+            widthOf = { error("the list is enough") },
+        )
+        enhanced shouldBe setOf("001__001.jpg", "003.jpg")
+        // What "Enhance now" still sends: part 2 of page 1, and page 2.
+        names.filterNot { it in enhanced } shouldBe listOf("001__002.jpg", "002.jpg")
+    }
+
+    @Test
+    fun `the marker means every file is enhanced`() {
+        rules.alreadyEnhanced(names, manifest = null, hasMarker = true, record = null) { null } shouldBe names.toSet()
+    }
+
+    @Test
+    fun `without a list or a record, or with nothing enhanced, every file is an original`() {
+        rules.alreadyEnhanced(names, manifest = null, hasMarker = false, record = null) { 1800 } shouldBe emptySet()
+        rules.alreadyEnhanced(names, null, false, record(done = 0, failed = 16)) { 1800 } shouldBe emptySet()
+    }
+
+    @Test
+    fun `a record enhanced in full whose marker went missing keeps every file`() {
+        rules.alreadyEnhanced(names, null, false, record(done = 16, failed = 0)) { 900 } shouldBe names.toSet()
+    }
+
+    @Test
+    fun `a partial download without a list is decided by width, never upscaling a file twice`() {
+        // Ch. 333 as the phone left it: parts at 900 (original) and 1800 (2×), the credits page
+        // 1532 wide as an original.
+        val widths = mapOf(
+            "001__001.jpg" to 1800,
+            "001__002.jpg" to 900,
+            "002.jpg" to 1800,
+            "016.jpg" to 1532,
+            "017.jpg" to null,
+        )
+        val enhanced = rules.alreadyEnhanced(widths.keys.toList(), null, false, record(done = 13, failed = 3)) { widths[it] }
+        // The credits page and an unreadable file stay as they are: the safe side.
+        enhanced shouldBe setOf("001__001.jpg", "002.jpg", "016.jpg", "017.jpg")
+        rules.enhancedByWidth(mapOf("a.jpg" to null)) shouldBe setOf("a.jpg")
+        rules.enhancedByWidth(emptyMap()) shouldBe emptySet()
+    }
+
+    @Test
+    fun `the list of enhanced files reads back what was written`() {
+        val text = rules.encodeEnhancedFiles(setOf("002.jpg", "001__001.jpg"))
+        text shouldBe "001__001.jpg\n002.jpg\n"
+        rules.parseEnhancedFiles(text) shouldBe setOf("001__001.jpg", "002.jpg")
+        rules.parseEnhancedFiles(" 003.jpg \r\n\n") shouldBe setOf("003.jpg")
+        rules.parseEnhancedFiles("") shouldBe emptySet()
+    }
+
+    @Test
+    fun `a page whose parts were all enhanced before is a cache hit`() {
+        val before = UpscaleResult.Done(cacheHit = true)
+        rules.pageResult(listOf(before, before)) shouldBe UpscaleResult.Done(cacheHit = true)
+        rules.pageResult(listOf(before, UpscaleResult.Done())) shouldBe UpscaleResult.Done(cacheHit = false)
+    }
 }

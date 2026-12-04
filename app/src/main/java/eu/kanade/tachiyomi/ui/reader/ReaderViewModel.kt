@@ -773,12 +773,14 @@ class ReaderViewModel @JvmOverloads constructor(
         }
     }
 
-    fun loadNewChapterFromDialog(chapter: Chapter) {
-        viewModelScope.launchIO {
-            val newChapter = chapterList.firstOrNull { it.chapter.id == chapter.id } ?: return@launchIO
-            loadAdjacent(newChapter)
-        }
+    // MIKO --> returns whether the chapter was loaded, like loadNextChapter: the activity then
+    // moves the viewer to it. The webtoon viewer keeps its scroll position across setChapters, so
+    // a jump to the next chapter kept showing (and reporting) the previous chapter's page.
+    suspend fun loadNewChapterFromDialog(chapter: Chapter): Boolean {
+        val newChapter = chapterList.firstOrNull { it.chapter.id == chapter.id } ?: return false
+        return loadAdjacent(newChapter)
     }
+    // MIKO <--
 
     /**
      * Called when the user is going to load the prev/next chapter through the toolbar buttons.

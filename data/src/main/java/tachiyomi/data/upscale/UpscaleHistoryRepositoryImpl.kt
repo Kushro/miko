@@ -37,6 +37,7 @@ class UpscaleHistoryRepositoryImpl(
                 pagesSkipped = entry.counts.skipped.toLong(),
                 bytesSent = entry.counts.bytesSent,
                 bytesReceived = entry.counts.bytesReceived,
+                activeMs = 0L,
                 startedAt = entry.startedAt,
             )
             upscale_historyQueries.selectLastInsertedRowId().executeAsOne()
@@ -46,6 +47,7 @@ class UpscaleHistoryRepositoryImpl(
     override suspend fun update(
         id: Long,
         counts: UpscaleHistoryCounts,
+        activeMs: Long,
         updatedAt: Long,
         finishedAt: Long?,
         lastError: String?,
@@ -58,6 +60,7 @@ class UpscaleHistoryRepositoryImpl(
                 pagesSkipped = counts.skipped.toLong(),
                 bytesSent = counts.bytesSent,
                 bytesReceived = counts.bytesReceived,
+                activeMs = activeMs,
                 updatedAt = updatedAt,
                 finishedAt = finishedAt,
                 lastError = lastError,
@@ -92,6 +95,7 @@ class UpscaleHistoryRepositoryImpl(
         pagesSkipped: Long,
         bytesSent: Long,
         bytesReceived: Long,
+        activeMs: Long,
         startedAt: Long,
         updatedAt: Long,
         finishedAt: Long?,
@@ -113,6 +117,7 @@ class UpscaleHistoryRepositoryImpl(
             bytesSent = bytesSent,
             bytesReceived = bytesReceived,
         ),
+        activeMs = activeMs,
         startedAt = startedAt,
         updatedAt = updatedAt,
         finishedAt = finishedAt,

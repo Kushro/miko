@@ -21,8 +21,18 @@ interface UpscaleHistoryRepository {
     /** Returns the new row id. */
     suspend fun insert(entry: NewUpscaleHistory): Long
 
-    /** Saves the counters of an open or reopened row; [finishedAt] null keeps (or makes) it open. */
-    suspend fun update(id: Long, counts: UpscaleHistoryCounts, updatedAt: Long, finishedAt: Long?, lastError: String?)
+    /**
+     * Saves the counters and the active time ([UpscaleHistoryEntry.activeMs]) of an open or
+     * reopened row; [finishedAt] null keeps (or makes) it open.
+     */
+    suspend fun update(
+        id: Long,
+        counts: UpscaleHistoryCounts,
+        activeMs: Long,
+        updatedAt: Long,
+        finishedAt: Long?,
+        lastError: String?,
+    )
 
     /** Closes rows a dead process left open, at the time of their last saved counts. */
     suspend fun closeAbandoned()

@@ -178,4 +178,46 @@ class UpscaleStripModelTest {
         p.historyKey() shouldBe HistorySessionKey(UpscaleOrigin.READER, EnhancementMode.REMOTE, "hash-a")
         (r.configChanged(p, "hash-b", 1).historyKey() == p.historyKey()) shouldBe false
     }
+
+    // --- pages never requested (phone retest, bug 4) ---
+
+    @Test
+    fun `pages before the reading position with no state are counted and listed as not requested`() {
+        var p = r.focused(entry(pages = 6), 3)
+        p = r.result(p, 1, UpscaleResult.Done(), 1)
+        p = r.result(p, 3, UpscaleResult.Done(), 2)
+        val strip = p.toStripState(ServerState.Ok)!!
+        // Pages 0 and 2: behind page 3, never asked for. Pages 4 and 5 are still owed.
+        strip.counts.notRequested shouldBe 2
+        filterPageRows(p.toRows(), PageFilter.NOT_REQUESTED).map { it.index } shouldBe listOf(0, 2)
+        // Neither failed nor waiting: the default list leaves them out.
+        filterPageRows(p.toRows(), PageFilter.NEEDS_ATTENTION) shouldBe emptyList()
+        stripCounts(p.pages) shouldBe stripCounts(p.pages, notRequestedBefore = 0)
+        stripCounts(p.pages).notRequested shouldBe 0
+    }
+
+    // --- active time of a history row (phone retest, bug 5) ---
+
+    @Test
+    fun `active time counts only the spans with work, not the idle gaps`() {
+        var t = HistoryActiveTime()
+        t = t.advance(active = true, now = 1_000L)
+        t = t.advance(active = true, now = 50_000L)
+        t = t.advance(active = false, now = 151_000L)
+        t.totalAt(1_000_000L) shouldBe 150_000L
+        // Twenty minutes of reading later, two more pages.
+        t = t.advance(active = true, now = 1_351_000L)
+        t.totalAt(1_371_000L) shouldBe 170_000L
+        t = t.advance(active = false, now = 1_381_000L)
+        t shouldBe HistoryActiveTime(closedMs = 180_000L, since = null)
+    }
+
+    @Test
+    fun `a session closed while work was open ends its time at the last settled page`() {
+        val t = HistoryActiveTime(closedMs = 10_000L).advance(active = true, now = 100_000L)
+        t.endedAt(settledAt = 130_000L) shouldBe 40_000L
+        // Nothing settled since the span opened: the open span adds nothing.
+        t.endedAt(settledAt = 90_000L) shouldBe 10_000L
+        HistoryActiveTime(closedMs = 5L).endedAt(settledAt = 99L) shouldBe 5L
+    }
 }

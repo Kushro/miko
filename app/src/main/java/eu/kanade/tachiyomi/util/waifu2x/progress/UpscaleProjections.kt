@@ -28,7 +28,8 @@ sealed interface IndicatorState {
         val etaMs: Long?,
     ) : IndicatorState
 
-    data class Done(val done: Int, val total: Int, val skipped: Int) : IndicatorState
+    /** [notRequested]: pages behind where the reader started, never asked for (not a failure). */
+    data class Done(val done: Int, val total: Int, val skipped: Int, val notRequested: Int = 0) : IndicatorState
     data class Error(val failed: Int, val total: Int, val cause: FailCause) : IndicatorState
     data class ServerOffline(val host: String) : IndicatorState
     data class Paused(val reason: PauseReason, val done: Int, val total: Int) : IndicatorState
@@ -57,9 +58,13 @@ fun ChapterUpscaleProgress?.toIndicatorState(server: ServerState): IndicatorStat
     val total = progress.total
 
     progress.paused?.let { return IndicatorState.Paused(it, done, total) }
-    if (failed == 0 && done + skipped == total) return IndicatorState.Done(done, total, skipped)
+    // Pages behind the reading position that were never asked for are settled too: a chapter
+    // opened at a saved page and read to the end used to stay "Working" forever.
+    val notRequested = progress.notRequested
+    val settled = done + skipped + failed + notRequested
+    if (failed == 0 && settled == total) return IndicatorState.Done(done, total, skipped, notRequested)
     // No work left means nothing queued, running or still waiting for its download.
-    val workLeft = done + skipped + failed < total
+    val workLeft = settled < total
     if (failed > 0 && !workLeft) return IndicatorState.Error(failed, total, progress.dominantCause())
     if (progress.stalled) return IndicatorState.Stalled(progress.lastEventAt, done, total)
     val working = progress.count(PageState.WORKING)
@@ -114,6 +119,7 @@ fun ChapterUpscaleProgress.toRows(): ImmutableList<UpscalePageRow> =
             failure = failures[index],
             skip = skips[index],
             effectiveScale = limitedScales[index],
+            notRequested = isNotRequested(index),
         )
     }.toImmutableList()
 

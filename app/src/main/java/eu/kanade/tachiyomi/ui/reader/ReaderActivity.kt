@@ -602,7 +602,12 @@ class ReaderActivity : BaseActivity() {
                         screenModel = settingsScreenModel,
                         chapters = chapters,
                         onClickChapter = {
-                            viewModel.loadNewChapterFromDialog(it)
+                            // MIKO --> move to the picked chapter once it is loaded, as the
+                            // next/previous buttons do; the viewer stayed on the old page before
+                            lifecycleScope.launch {
+                                if (viewModel.loadNewChapterFromDialog(it)) moveToRequestedPage()
+                            }
+                            // MIKO <--
                             onDismissRequest()
                         },
                         onBookmark = { chapter ->
@@ -1346,6 +1351,19 @@ class ReaderActivity : BaseActivity() {
         val page = currentChapter.pages?.getOrNull(index) ?: return
         viewer.moveToPage(page)
     }
+
+    // MIKO -->
+    /**
+     * Moves the viewer to the page the current chapter was loaded at (its saved reading position,
+     * or the first page), for a chapter picked in the chapter list.
+     */
+    private fun moveToRequestedPage() {
+        val chapter = viewModel.state.value.currentChapter ?: return
+        val lastIndex = chapter.pages?.lastIndex ?: return
+        if (lastIndex < 0) return
+        moveToPageIndex(chapter.requestedPage.coerceIn(0, lastIndex))
+    }
+    // MIKO <--
 
     /**
      * Tells the presenter to load the next chapter and mark it as active. The progress dialog

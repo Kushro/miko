@@ -118,6 +118,22 @@ data class ChapterUpscaleProgress(
 
     /** Work is due: something queued or running, or pages ahead still waiting for it. */
     val awaitsWork: Boolean get() = hasActiveWork || hasPendingAhead
+
+    /**
+     * Pages behind the reading position that nothing ever asked for (no state): a chapter opened
+     * at a saved page never queues the pages before it. They are not owed, so they don't keep the
+     * chapter "in progress"; reading back into them makes them owed again ([focusPage] moves).
+     */
+    val notRequested: Int
+        get() = if (origin != UpscaleOrigin.READER) {
+            0
+        } else {
+            (0 until focusPage.coerceIn(0, pages.size)).count { pages[it] == PageState.NONE }
+        }
+
+    /** See [notRequested]. */
+    fun isNotRequested(page: Int): Boolean =
+        origin == UpscaleOrigin.READER && page < focusPage && pages.getOrNull(page) == PageState.NONE
 }
 
 /** Everything the store knows, emitted as one value so projections stay consistent. */
@@ -139,6 +155,8 @@ data class UpscalePageRow(
     val skip: SkipReason?,
     /** R2.4: set when the device's texture limit shrank this page's result. */
     val effectiveScale: Float? = null,
+    /** No state and behind the reading position: never requested (see [ChapterUpscaleProgress.notRequested]). */
+    val notRequested: Boolean = false,
 )
 
 /** Chapter summary for screens that show counts (hub, reader sheet header). */

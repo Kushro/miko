@@ -555,6 +555,9 @@ class Downloader(
                     readerPreferences,
                     page.index,
                     chapterId = download.chapter.id,
+                    // A resumed download finds files it enhanced before: never upscale them again.
+                    alreadyEnhanced = DownloadEnhancer.readEnhancedFiles(listing.toList()).orEmpty(),
+                    chapterDir = tmpDir,
                 )
                 // MIKO <--
             }
@@ -697,6 +700,9 @@ class Downloader(
             when {
                 fileName in listOf(COMIC_INFO_FILE, NOMEDIA_FILE) -> false
                 fileName.endsWith(".tmp") -> false
+                // MIKO --> R2.5: the enhancement bookkeeping is not a page
+                DownloadEnhancer.isBookkeeping(fileName) -> false
+                // MIKO <--
                 // Only count the first split page and not the others
                 fileName.contains("__") && !fileName.endsWith("__001.jpg") -> false
                 else -> true

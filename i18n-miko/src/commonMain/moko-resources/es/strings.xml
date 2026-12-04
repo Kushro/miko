@@ -520,6 +520,7 @@
     <string name="upscale_indicator_done_title">Capítulo mejorado</string>
     <string name="upscale_indicator_done_detail">%1$d de %2$d páginas</string>
     <string name="upscale_indicator_done_skipped">%1$d mejoradas · %2$d omitidas (demasiado grandes)</string>
+    <string name="upscale_indicator_done_not_requested">%1$d mejoradas · %2$d sin pedir (antes de donde empezaste)</string>
     <string name="upscale_indicator_failed_short">%1$d con error</string>
     <string name="upscale_indicator_error_title">Páginas sin mejorar: %1$d</string>
     <string name="upscale_indicator_tap_details">Toca para ver detalles</string>
@@ -544,6 +545,7 @@
     <string name="upscale_cause_decode">No se pudo procesar la imagen</string>
     <string name="upscale_page_not_started">Sin empezar</string>
     <string name="upscale_page_skipped">Omitida (demasiado grande)</string>
+    <string name="upscale_page_not_requested">Sin pedir: está antes de donde empezaste a leer</string>
     <string name="pref_show_download_notch">Marcador de descarga en la barra de páginas</string>
     <string name="pref_show_upscale_notch">Marca de mejora en la barra de páginas</string>
     <string name="upscaling_chapter_progress">Progreso del capítulo</string>
@@ -570,6 +572,7 @@
     <string name="upscale_progress_chip_queued">En cola %1$d</string>
     <string name="upscale_progress_chip_failed">Error %1$d</string>
     <string name="upscale_progress_chip_skipped">Omitidas %1$d</string>
+    <string name="upscale_progress_chip_not_requested">Sin pedir %1$d</string>
     <string name="upscale_progress_no_problems">Ninguna página necesita atención</string>
     <string name="upscale_progress_nothing">Ahora no se está mejorando nada</string>
     <string name="upscale_progress_effective_scale">Escala efectiva %1$s×, limitada por el dispositivo</string>

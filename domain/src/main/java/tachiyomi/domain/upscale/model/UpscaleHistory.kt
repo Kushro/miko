@@ -23,13 +23,22 @@ data class UpscaleHistoryEntry(
     /** What did the work: the local model's name, or the server's address. */
     val model: String?,
     val counts: UpscaleHistoryCounts,
+    /**
+     * Time pages were queued or being enhanced, summed over the session and the sessions it
+     * continues. The idle time between them (reading, waiting for a download, the reader closed
+     * before a continued row) is not in it.
+     */
+    val activeMs: Long,
     val startedAt: Long,
     val updatedAt: Long,
     val finishedAt: Long?,
     val lastError: String?,
 ) {
-    /** Wall time the session lasted (or has lasted so far). */
-    val durationMs: Long get() = ((finishedAt ?: updatedAt) - startedAt).coerceAtLeast(0L)
+    /**
+     * How long the enhancement worked. It used to be the wall time from the first page to the
+     * end, so a row continued after 20 minutes of reading counted those 20 minutes as work.
+     */
+    val durationMs: Long get() = activeMs.coerceAtLeast(0L)
 }
 
 /** The page counters of one session. Skipped pages are never counted as done. */
@@ -108,7 +117,7 @@ data class UpscaleHistoryStats(
     val pagesOnServer: Int,
     val bytesSent: Long,
     val bytesReceived: Long,
-    /** Average wall time per finished page over finished sessions, or null with no data. */
+    /** Average active time per finished page over finished sessions, or null with no data. */
     val avgMsPerPage: Long?,
 ) {
     companion object {
@@ -119,7 +128,8 @@ data class UpscaleHistoryStats(
             var timedMs = 0L
             var timedPages = 0
             entries.forEach { entry ->
-                if (entry.finishedAt != null && entry.counts.done > 0) {
+                // A row with no active time recorded says nothing about the time per page.
+                if (entry.finishedAt != null && entry.counts.done > 0 && entry.activeMs > 0) {
                     timedMs += entry.durationMs
                     timedPages += entry.counts.done
                 }

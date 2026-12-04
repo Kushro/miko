@@ -15,6 +15,7 @@ CREATE TABLE upscale_history(
     pages_skipped INTEGER NOT NULL,
     bytes_sent INTEGER NOT NULL DEFAULT 0,
     bytes_received INTEGER NOT NULL DEFAULT 0,
+    active_ms INTEGER NOT NULL DEFAULT 0,
     started_at INTEGER NOT NULL,
     updated_at INTEGER NOT NULL,
     finished_at INTEGER,
@@ -41,12 +42,12 @@ insert:
 INSERT INTO upscale_history(
     chapter_id, manga_id, manga_title, chapter_name, origin, mode, model,
     pages_total, pages_done, pages_failed, pages_skipped, bytes_sent, bytes_received,
-    started_at, updated_at, finished_at, last_error
+    active_ms, started_at, updated_at, finished_at, last_error
 )
 VALUES (
     :chapterId, :mangaId, :mangaTitle, :chapterName, :origin, :mode, :model,
     :pagesTotal, :pagesDone, :pagesFailed, :pagesSkipped, :bytesSent, :bytesReceived,
-    :startedAt, :startedAt, NULL, NULL
+    :activeMs, :startedAt, :startedAt, NULL, NULL
 );
 
 selectLastInsertedRowId:
@@ -60,6 +61,7 @@ SET pages_total = :pagesTotal,
     pages_skipped = :pagesSkipped,
     bytes_sent = :bytesSent,
     bytes_received = :bytesReceived,
+    active_ms = :activeMs,
     updated_at = :updatedAt,
     finished_at = :finishedAt,
     last_error = :lastError

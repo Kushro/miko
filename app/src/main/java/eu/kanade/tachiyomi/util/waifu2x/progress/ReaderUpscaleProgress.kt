@@ -38,7 +38,6 @@ class ReaderUpscaleProgress(
                     preferences.enhanceOnDownload().changes(),
                     preferences.remoteUpscalerHost().changes(),
                     preferences.remoteUpscalerPort().changes(),
-                    preferences.remoteUpscaleStrategy().changes(),
                     preferences.realCuganNoiseLevel().changes(),
                     preferences.realCuganScale().changes(),
                     preferences.realCuganModel().changes(),
@@ -56,6 +55,18 @@ class ReaderUpscaleProgress(
                     store.onConfigChanged(enhancementConfigHash(preferences))
                     // The rebuilt entry starts with no state: the reader queues it again at once.
                     open(requeue = true)
+                }
+        }
+        // The strategy sends the same pages to the same server and writes the same cache: it
+        // only changes the pacing. It used to rebuild the entry, which lost the page in flight.
+        scope.launch {
+            preferences.remoteUpscaleStrategy().changes()
+                .distinctUntilChanged()
+                .drop(1)
+                .collect { strategy ->
+                    store.onPacingChanged(
+                        UpscaleProgressReducer.pacingFor(preferences.enhancementMode().get(), strategy),
+                    )
                 }
         }
     }
@@ -109,10 +120,10 @@ class ReaderUpscaleProgress(
         )
     }
 
+    /** What the entry describes; the remote strategy is not part of it (see init). */
     private fun settingsKey(): String = buildString {
         append(preferences.enhancementMode().get())
         append('|').append(preferences.enhanceOnDownload().get())
-        append('|').append(preferences.remoteUpscaleStrategy().get())
         append('|').append(enhancementConfigHash(preferences))
     }
 

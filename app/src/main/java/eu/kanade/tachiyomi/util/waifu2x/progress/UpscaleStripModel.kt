@@ -37,6 +37,8 @@ data class StripCounts(
     val working: Int,
     val failed: Int,
     val skipped: Int,
+    /** Behind the reading position and never asked for (see [ChapterUpscaleProgress.notRequested]). */
+    val notRequested: Int = 0,
 )
 
 @Immutable
@@ -61,23 +63,32 @@ fun buildStripRuns(pages: List<PageState>): ImmutableList<StripRun> {
     return runs.toImmutableList()
 }
 
-fun stripCounts(pages: List<PageState>): StripCounts {
+/** [notRequestedBefore]: pages before this index with no state count as not requested. */
+fun stripCounts(pages: List<PageState>, notRequestedBefore: Int = 0): StripCounts {
     var done = 0
     var queued = 0
     var working = 0
     var failed = 0
     var skipped = 0
-    pages.forEach {
-        when (it) {
+    var notRequested = 0
+    pages.forEachIndexed { index, state ->
+        when (state) {
             PageState.DONE -> done++
             PageState.QUEUED -> queued++
             PageState.WORKING -> working++
             PageState.FAILED -> failed++
             PageState.SKIPPED -> skipped++
-            PageState.NONE -> Unit
+            PageState.NONE -> if (index < notRequestedBefore) notRequested++
         }
     }
-    return StripCounts(done = done, queued = queued + working, working = working, failed = failed, skipped = skipped)
+    return StripCounts(
+        done = done,
+        queued = queued + working,
+        working = working,
+        failed = failed,
+        skipped = skipped,
+        notRequested = notRequested,
+    )
 }
 
 /** Pure: one chapter entry plus the server state to what the strip draws; null hides it. */
@@ -94,7 +105,7 @@ fun ChapterUpscaleProgress?.toStripState(server: ServerState): UpscaleStripState
         total = progress.total,
         runs = if (rail == StripRail.NOT_CONFIGURED) persistentListOf() else buildStripRuns(progress.pages),
         rail = rail,
-        counts = stripCounts(progress.pages),
+        counts = stripCounts(progress.pages, if (progress.origin == UpscaleOrigin.READER) progress.focusPage else 0),
     )
 }
 
@@ -108,6 +119,9 @@ enum class PageFilter {
     QUEUED,
     FAILED,
     SKIPPED,
+
+    /** Behind the reading position and never asked for; told apart by the row, not the state. */
+    NOT_REQUESTED,
 }
 
 fun PageFilter.matches(state: PageState): Boolean = when (this) {
@@ -116,10 +130,14 @@ fun PageFilter.matches(state: PageState): Boolean = when (this) {
     PageFilter.QUEUED -> state == PageState.QUEUED || state == PageState.WORKING
     PageFilter.FAILED -> state == PageState.FAILED
     PageFilter.SKIPPED -> state == PageState.SKIPPED
+    PageFilter.NOT_REQUESTED -> false
 }
 
+fun PageFilter.matches(row: UpscalePageRow): Boolean =
+    if (this == PageFilter.NOT_REQUESTED) row.notRequested else matches(row.state)
+
 fun filterPageRows(rows: List<UpscalePageRow>, filter: PageFilter): ImmutableList<UpscalePageRow> =
-    rows.filter { filter.matches(it.state) }.toImmutableList()
+    rows.filter { filter.matches(it) }.toImmutableList()
 
 /** The strip of the chapter the reader shows now. */
 fun UpscaleProgressStore.activeStrip(): Flow<UpscaleStripState?> =

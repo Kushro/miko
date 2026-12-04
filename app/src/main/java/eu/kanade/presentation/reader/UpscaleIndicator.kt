@@ -346,7 +346,9 @@ private fun indicatorText(state: IndicatorState): IndicatorText {
         }
         is IndicatorState.Done -> {
             val title = stringResource(MKMR.strings.upscale_indicator_done_title)
-            val detail = if (state.skipped > 0) {
+            val detail = if (state.notRequested > 0) {
+                stringResource(MKMR.strings.upscale_indicator_done_not_requested, state.done, state.notRequested)
+            } else if (state.skipped > 0) {
                 stringResource(MKMR.strings.upscale_indicator_done_skipped, state.done, state.skipped)
             } else {
                 stringResource(MKMR.strings.upscale_indicator_done_detail, state.done, state.total)

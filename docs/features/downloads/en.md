@@ -58,8 +58,11 @@ enhanced inside the download, so the chapter reads enhanced offline. That work i
   Instead, for a few seconds after a chapter opens, one line says why its pages are original:
   downloaded with enhancement off, *n* of *m* pages that failed (with the cause, e.g. the server
   could not be reached), or read from the source (only downloads are enhanced). For a download,
-  **Enhance now** (tap anywhere on the line) enhances its files in place and shows "Enhancing 4 of
-  16 pages" until it ends; open the chapter again to see the result. The line sits at the top
+  the **Enhance now** button (only the button: a tap on the text does nothing) enhances the files
+  that are not enhanced yet, in place, and shows "Enhancing 4 of 16 pages" until it ends; open the
+  chapter again to see the result. On a chapter that was partly enhanced, the pages and parts
+  already enhanced are left as they are: before, a second pass upscaled them again (4× instead of
+  2×, a CBZ two and a half times as big). The line sits at the top
   centre, or at the bottom centre above the page number when the indicator is in a top corner, so
   it never covers the page number or the indicator. It is hidden when the indicator is set to off.
 - **History.** The enhancement history lists these runs with the "When downloading" label.
@@ -71,7 +74,8 @@ enhancement back on later still enhances its pages. The mark and the ✦ badge n
 of the chapter enhanced, or left as it was because it was larger than the size limit. Before, only
 the first part of a split page was enhanced (with **Split tall images**, 24 of 41 files of a test
 chapter stayed original) while the chapter got the badge. Chapters downloaded before this version keep
-their marker and show no badge.
+their marker and show no badge. Deleting a download also forgets how its enhancement went, so a
+later download of the chapter starts clean.
 
 ## Technical reference
 
@@ -93,7 +97,20 @@ queue events a download entry. When the download ends, `DownloadEnhancementLedge
 `DownloadEnhancementRecord` (app-state preference, not backed up, last 2,000 chapters); the badge
 and the reader notice read it. It is separate from `upscale_history` (R2.4), which is pruned to
 100 rows / 30 days; that history still gets a row with origin DOWNLOAD ("When downloading")
-because `UpscaleHistoryRecorder` follows every store entry. A download without enhancement drops the chapter's record.
+because `UpscaleHistoryRecorder` follows every store entry. A download without enhancement drops the chapter's record,
+and so does deleting the download (`DownloadManager.deleteChapters` and the read-chapter cleanup).
+
+Each file enhanced on disk is added to `.miko_enhanced_files` (`DownloadEnhancer.ENHANCED_FILES`)
+in the chapter folder, one name per line, as soon as it is rewritten; it travels inside the CBZ and
+`isDownloadSuccessful` does not count it (nor the marker) as a page. `enhancePage(…,
+alreadyEnhanced, chapterDir)` reports a file on that list as done (`cacheHit`) without touching
+it, so neither a resumed download nor "Enhance now" upscales a file twice.
+`DownloadUpscaleRules.alreadyEnhanced` decides what is enhanced already: the marker means every
+file; else the list; else no record, or a record with nothing done, means none; a record enhanced
+in full means every file; and a partial record from before the list existed falls back to width
+(`enhancedByWidth`: a file at least 1.5× as wide as the narrowest one, or unreadable, counts as
+enhanced, so a doubtful file is left as it is). A list built that way is written for the next
+pass.
 `DownloadReenhancer` is "Enhance now": a folder is enhanced in place; a CBZ is unpacked into the
 app cache and repacked as `<name>_tmp` before replacing the original. It groups the files into
 pages with `groupByPage`, so it counts the same pages as the download (it used to count files: 16

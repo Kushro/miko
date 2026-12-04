@@ -104,13 +104,14 @@ object DownloadUpscaleRules {
     /**
      * One page's result from the results of its image files. A page counts as enhanced only when
      * every part is: one failed part fails the page (its cause is the page's), and a page with a
-     * part left as it was (too large) is skipped, never done. No file at all is a failure.
+     * part left as it was (too large) is skipped, never done. No file at all is a failure. A page
+     * whose parts were all enhanced before (`cacheHit`) is one too, so it adds no time sample.
      */
     fun pageResult(parts: List<UpscaleResult>): UpscaleResult {
         if (parts.isEmpty()) return UpscaleResult.Failed(FailCause.DECODE, "no image file")
         parts.firstOrNull { it is UpscaleResult.Failed }?.let { return it }
         parts.firstOrNull { it is UpscaleResult.Skipped }?.let { return it }
-        return UpscaleResult.Done()
+        return UpscaleResult.Done(cacheHit = parts.all { it is UpscaleResult.Done && it.cacheHit })
     }
 
     /**
@@ -120,6 +121,53 @@ object DownloadUpscaleRules {
      * number. It used to share the indicator's corner, 320 dp wide, and covered "1 / 40".
      */
     fun noticeAtTop(indicatorPosition: Int): Boolean = indicatorPosition != 2 && indicatorPosition != 3
+
+    /**
+     * The image files among [names] (one downloaded chapter) that are enhanced already, so
+     * "Enhance now" only does the rest and never upscales a file twice (a second pass made the
+     * enhanced parts of a partial download 4×). In order of trust:
+     * 1. the "enhanced" marker: every file is;
+     * 2. the list of enhanced files written next to them ([manifest], see
+     *    `DownloadEnhancer.ENHANCED_FILES`): exactly those;
+     * 3. no list and no [record], or a record with nothing enhanced: none (downloaded without
+     *    enhancement, or every page failed);
+     * 4. a record of a chapter enhanced in full whose marker went missing: every file;
+     * 5. a partial record from before the list existed: by width ([enhancedByWidth]).
+     */
+    fun alreadyEnhanced(
+        names: List<String>,
+        manifest: Set<String>?,
+        hasMarker: Boolean,
+        record: DownloadEnhancementRecord?,
+        widthOf: (String) -> Int?,
+    ): Set<String> = when {
+        hasMarker -> names.toSet()
+        manifest != null -> names.filterTo(LinkedHashSet()) { it in manifest }
+        record == null || record.done == 0 -> emptySet()
+        record.isFullyEnhanced -> names.toSet()
+        else -> enhancedByWidth(names.associateWith(widthOf))
+    }
+
+    /** An enhanced file is at least this many times as wide as the chapter's narrowest file. */
+    const val ENHANCED_WIDTH_RATIO = 1.5
+
+    /**
+     * Fallback of [alreadyEnhanced] for a partly enhanced download without a list: originals and
+     * enhanced files sit side by side, and the narrowest file is an original. A file at least
+     * [ENHANCED_WIDTH_RATIO] times as wide counts as enhanced. A file that is just wide (a credits
+     * page) or whose size can't be read counts as enhanced too: it then stays as it is, which is
+     * the safe side, since upscaling an enhanced file again is what this prevents.
+     */
+    fun enhancedByWidth(widths: Map<String, Int?>): Set<String> {
+        val narrowest = widths.values.filterNotNull().filter { it > 0 }.minOrNull() ?: return widths.keys
+        return widths.filterValues { it == null || it <= 0 || it >= narrowest * ENHANCED_WIDTH_RATIO }.keys
+    }
+
+    /** The list of enhanced files as stored: one file name per line. */
+    fun parseEnhancedFiles(text: String): Set<String> =
+        text.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+
+    fun encodeEnhancedFiles(names: Set<String>): String = names.sorted().joinToString(separator = "\n", postfix = "\n")
 
     /** The record a finished download leaves behind. */
     fun record(progress: ChapterUpscaleProgress, at: Long): DownloadEnhancementRecord {

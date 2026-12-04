@@ -520,6 +520,7 @@
     <string name="upscale_indicator_done_title">Chapter enhanced</string>
     <string name="upscale_indicator_done_detail">%1$d of %2$d pages</string>
     <string name="upscale_indicator_done_skipped">%1$d enhanced · %2$d skipped (too large)</string>
+    <string name="upscale_indicator_done_not_requested">%1$d enhanced · %2$d not requested (before where you started)</string>
     <string name="upscale_indicator_failed_short">%1$d failed</string>
     <string name="upscale_indicator_error_title">Pages not enhanced: %1$d</string>
     <string name="upscale_indicator_tap_details">Tap for details</string>
@@ -544,6 +545,7 @@
     <string name="upscale_cause_decode">Couldn\'t process the image</string>
     <string name="upscale_page_not_started">Not started</string>
     <string name="upscale_page_skipped">Skipped (too large)</string>
+    <string name="upscale_page_not_requested">Not requested: it comes before where you started reading</string>
     <string name="pref_show_download_notch">Download marker on the page slider</string>
     <string name="pref_show_upscale_notch">Enhancement marker on the page slider</string>
     <string name="upscaling_chapter_progress">Chapter progress</string>
@@ -570,6 +572,7 @@
     <string name="upscale_progress_chip_queued">Queued %1$d</string>
     <string name="upscale_progress_chip_failed">Error %1$d</string>
     <string name="upscale_progress_chip_skipped">Skipped %1$d</string>
+    <string name="upscale_progress_chip_not_requested">Not requested %1$d</string>
     <string name="upscale_progress_no_problems">No pages need attention</string>
     <string name="upscale_progress_nothing">Nothing is being enhanced right now</string>
     <string name="upscale_progress_effective_scale">Effective scale %1$s×, limited by the device</string>

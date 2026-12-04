@@ -68,6 +68,31 @@ fun historySettledAt(previous: UpscaleHistoryCounts, current: UpscaleHistoryCoun
         settledAt
     }
 
+/**
+ * The active time of one history session: spans while the entry had pages queued or being
+ * enhanced ([ChapterUpscaleProgress.hasActiveWork]). [closedMs] holds the finished spans (and
+ * what a continued row already had); [since] is when the open span started, if one is open.
+ * Reading, waiting for downloads and the gap before a row is continued are not in it: a row
+ * continued after 20 minutes used to store those 20 minutes as work (26 s per page in the hub).
+ */
+data class HistoryActiveTime(val closedMs: Long = 0L, val since: Long? = null) {
+    /** The entry has active work ([active]) at [now]: opens or closes the span. */
+    fun advance(active: Boolean, now: Long): HistoryActiveTime = when {
+        active && since == null -> copy(since = now)
+        !active && since != null -> HistoryActiveTime(closedMs + (now - since).coerceAtLeast(0L), null)
+        else -> this
+    }
+
+    /** The total so far, with the open span counted up to [now]: what a flush saves. */
+    fun totalAt(now: Long): Long = closedMs + (since?.let { (now - it).coerceAtLeast(0L) } ?: 0L)
+
+    /**
+     * The total when the session ends: an open span counts up to [settledAt], since work after
+     * the last page settled (cancelled when the reader closed) produced nothing.
+     */
+    fun endedAt(settledAt: Long): Long = closedMs + (since?.let { (settledAt - it).coerceAtLeast(0L) } ?: 0L)
+}
+
 fun UpscaleOrigin.toHistoryOrigin(): Int = when (this) {
     UpscaleOrigin.READER -> UpscaleHistoryOrigin.READER
     UpscaleOrigin.DOWNLOAD -> UpscaleHistoryOrigin.DOWNLOAD
@@ -77,8 +102,9 @@ fun UpscaleOrigin.toHistoryOrigin(): Int = when (this) {
  * Follows [UpscaleProgressStore.snapshot] and keeps one history row per chapter session: inserted
  * (or continued, within 30 minutes and with the same settings) at the first page event, its
  * counts saved at most every 2 s, closed when the entry is evicted or its settings change, with
- * the time its last page settled as the end ([historySettledAt]). At
- * start it closes the rows a dead process left open and prunes to 100 rows / 30 days.
+ * the time its last page settled as the end ([historySettledAt]) and only the time pages were
+ * queued or enhanced as its duration ([HistoryActiveTime]). At start it closes the rows a dead
+ * process left open and prunes to 100 rows / 30 days.
  *
  * Every database call runs on one collector coroutine, so [sessions] needs no lock. A failing
  * write is logged and never reaches the reader.
@@ -98,6 +124,8 @@ class UpscaleHistoryRecorder(
         var writtenAt: Long,
         /** See [historySettledAt]; the session's end time. */
         var settledAt: Long,
+        /** See [HistoryActiveTime]; the session's duration. */
+        var active: HistoryActiveTime,
     )
 
     private val sessions = mutableMapOf<Long, Session>()
@@ -132,7 +160,8 @@ class UpscaleHistoryRecorder(
                     repository.update(
                         session.rowId,
                         session.seen,
-                        now,
+                        activeMs = session.active.endedAt(session.settledAt),
+                        updatedAt = now,
                         finishedAt = session.settledAt,
                         lastError = session.seenError,
                     )
@@ -146,6 +175,7 @@ class UpscaleHistoryRecorder(
                 return@forEach
             }
             val counts = entry.historyCounts()
+            session.active = session.active.advance(entry.hasActiveWork, now)
             session.settledAt = historySettledAt(session.seen, counts, session.settledAt, now)
             session.seen = counts
             session.seenError = entry.historyError() ?: session.seenError
@@ -154,7 +184,8 @@ class UpscaleHistoryRecorder(
                     repository.update(
                         session.rowId,
                         session.seen,
-                        now,
+                        activeMs = session.active.totalAt(now),
+                        updatedAt = now,
                         finishedAt = null,
                         lastError = session.seenError,
                     )
@@ -174,7 +205,14 @@ class UpscaleHistoryRecorder(
         val continued = shouldContinueSession(previous, entry.chapterId, origin, entry.mode, model, now)
         val rowId = if (continued) {
             // Continue the earlier row: reopen it with what the chapter has now.
-            repository.update(previous!!.id, counts, now, finishedAt = null, lastError = error ?: previous.lastError)
+            repository.update(
+                previous!!.id,
+                counts,
+                activeMs = previous.activeMs,
+                updatedAt = now,
+                finishedAt = null,
+                lastError = error ?: previous.lastError,
+            )
             previous.id
         } else {
             repository.insert(
@@ -193,7 +231,19 @@ class UpscaleHistoryRecorder(
         }
         // A continued row that gets no new page keeps the end it had.
         val settledAt = if (continued) previous?.finishedAt ?: now else now
-        Session(entry.historyKey(), rowId, counts, error, written = counts, writtenAt = now, settledAt = settledAt)
+        // A continued row keeps the active time it had; the gap since then is not added.
+        val active = HistoryActiveTime(closedMs = if (continued) previous?.activeMs ?: 0L else 0L)
+            .advance(entry.hasActiveWork, now)
+        Session(
+            entry.historyKey(),
+            rowId,
+            counts,
+            error,
+            written = counts,
+            writtenAt = now,
+            settledAt = settledAt,
+            active = active,
+        )
     }
 
     private fun modelLabel(mode: Int): String? = when (mode) {

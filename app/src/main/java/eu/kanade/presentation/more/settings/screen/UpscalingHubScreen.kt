@@ -4,9 +4,9 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
@@ -437,8 +436,9 @@ class UpscalingHubScreen : Screen() {
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary,
                 )
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                // MIKO --> wraps instead of scrolling sideways: the chips past the edge ("4.0 GB" on)
+                // were laid out at 0 px and could not be found or reached without a swipe
+                FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     listOf(512, 1024, 2048, 3 * 1024, 4 * 1024, 6 * 1024, 8 * 1024).forEach { mb ->
@@ -449,6 +449,7 @@ class UpscalingHubScreen : Screen() {
                         )
                     }
                 }
+                // MIKO <--
                 Spacer(modifier = Modifier.height(4.dp))
                 OutlinedButton(onClick = onClearClick) {
                     Text(stringResource(MKMR.strings.upscaling_hub_clear_cache))

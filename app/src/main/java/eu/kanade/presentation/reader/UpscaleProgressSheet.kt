@@ -402,6 +402,13 @@ private fun CountChips(strip: UpscaleStripState, filter: PageFilter, onFilter: (
             Triple(PageState.QUEUED, PageFilter.QUEUED, stringResource(MKMR.strings.upscale_progress_chip_queued, c.queued)),
             Triple(PageState.FAILED, PageFilter.FAILED, stringResource(MKMR.strings.upscale_progress_chip_failed, c.failed)),
             Triple(PageState.SKIPPED, PageFilter.SKIPPED, stringResource(MKMR.strings.upscale_progress_chip_skipped, c.skipped)),
+        ) + listOfNotNull(
+            // Only when the chapter was opened past its first pages: those were never asked for.
+            Triple(
+                PageState.NONE,
+                PageFilter.NOT_REQUESTED,
+                stringResource(MKMR.strings.upscale_progress_chip_not_requested, c.notRequested),
+            ).takeIf { c.notRequested > 0 },
         )
         chips.forEach { (state, chipFilter, label) ->
             CountChip(state, label, selected = filter == chipFilter) { onFilter(chipFilter) }
@@ -458,7 +465,11 @@ private fun PageRow(row: UpscalePageRow, onRetry: (() -> Unit)?) {
 /** Text first: every state reads without its color. */
 @Composable
 private fun pageDetail(row: UpscalePageRow): Pair<String, Boolean> = when (row.state) {
-    PageState.NONE -> stringResource(MKMR.strings.upscale_page_not_started) to false
+    PageState.NONE -> if (row.notRequested) {
+        stringResource(MKMR.strings.upscale_page_not_requested) to false
+    } else {
+        stringResource(MKMR.strings.upscale_page_not_started) to false
+    }
     PageState.QUEUED -> stringResource(MKMR.strings.upscaling_status_queued) to false
     PageState.WORKING -> stringResource(MKMR.strings.upscaling_status_processing) to false
     PageState.SKIPPED -> stringResource(MKMR.strings.upscale_page_skipped) to false

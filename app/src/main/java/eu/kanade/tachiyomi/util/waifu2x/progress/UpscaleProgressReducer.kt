@@ -49,6 +49,33 @@ object UpscaleProgressReducer {
         pacing = pacing,
     )
 
+    /**
+     * MIKO: a chapter opened again while it still has an entry (the reader re-opens it after a
+     * settings change). With the same origin, settings and pages it describes the same disk, so
+     * [existing] is kept: pages finished or in flight keep their state, and a result still on its
+     * way lands in it. Otherwise [fresh] replaces it, keeping the reading position.
+     */
+    fun reopen(existing: ChapterUpscaleProgress?, fresh: ChapterUpscaleProgress): ChapterUpscaleProgress {
+        if (existing == null) return fresh
+        val sameDisk = existing.origin == fresh.origin &&
+            existing.configHash == fresh.configHash &&
+            existing.variants == fresh.variants
+        if (!sameDisk) return fresh.copy(focusPage = existing.focusPage)
+        return existing.copy(
+            mangaTitle = fresh.mangaTitle,
+            chapterName = fresh.chapterName,
+            mode = fresh.mode,
+            pacing = fresh.pacing,
+        )
+    }
+
+    /**
+     * MIKO: the remote strategy changed. It sends the same pages to the same server and writes the
+     * same cache, so only the pacing (the "no progress" threshold) moves; no page changes state.
+     */
+    fun paced(progress: ChapterUpscaleProgress, pacing: UpscalePacing): ChapterUpscaleProgress =
+        if (progress.pacing == pacing) progress else progress.copy(pacing = pacing)
+
     /** The one disk read at open (and after an invalidation): only pages without a state move. */
     fun applyCacheScan(progress: ChapterUpscaleProgress, done: Set<Int>, skipped: Set<Int>): ChapterUpscaleProgress {
         if (done.isEmpty() && skipped.isEmpty()) return progress

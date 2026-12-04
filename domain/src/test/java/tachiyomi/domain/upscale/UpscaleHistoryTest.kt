@@ -27,6 +27,7 @@ class UpscaleHistoryTest {
         startedAt: Long = 0L,
         updatedAt: Long = startedAt,
         finishedAt: Long? = startedAt + 72_000L,
+        activeMs: Long = (finishedAt ?: updatedAt) - startedAt,
     ) = UpscaleHistoryEntry(
         id = id,
         chapterId = chapterId,
@@ -37,6 +38,7 @@ class UpscaleHistoryTest {
         mode = mode,
         model = model,
         counts = UpscaleHistoryCounts(total = 18, done = done, failed = failed, skipped = skipped),
+        activeMs = activeMs,
         startedAt = startedAt,
         updatedAt = updatedAt,
         finishedAt = finishedAt,
@@ -87,9 +89,25 @@ class UpscaleHistoryTest {
     // --- duration and stats ---
 
     @Test
-    fun `duration uses the last saved time while a row is open`() {
-        row(startedAt = 1_000L, finishedAt = 73_000L).durationMs shouldBe 72_000L
-        row(startedAt = 1_000L, updatedAt = 11_000L, finishedAt = null).durationMs shouldBe 10_000L
+    fun `duration is the active time, not the wall time the row spans`() {
+        // A row continued after 20 minutes of reading: 2.5 min of work, not 20.
+        row(startedAt = 0L, finishedAt = 20.minutes.inWholeMilliseconds, activeMs = 150_000L).durationMs shouldBe 150_000L
+        row(startedAt = 1_000L, updatedAt = 11_000L, finishedAt = null, activeMs = 4_000L).durationMs shouldBe 4_000L
+        row(activeMs = -5L).durationMs shouldBe 0L
+    }
+
+    @Test
+    fun `the time per page averages active time only`() {
+        val stats = UpscaleHistoryStats.from(
+            listOf(
+                // 13 pages in 2.5 min of work, inside a row that spans 20 min.
+                row(id = 1, done = 13, startedAt = 0L, finishedAt = 20.minutes.inWholeMilliseconds, activeMs = 130_000L),
+                // No active time recorded: says nothing about the time per page.
+                row(id = 2, done = 5, startedAt = 0L, finishedAt = 60_000L, activeMs = 0L),
+            ),
+        )
+        stats.avgMsPerPage shouldBe 10_000L
+        stats.pagesDone shouldBe 18
     }
 
     @Test
