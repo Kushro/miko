@@ -60,7 +60,9 @@ private fun DialogContent(
                 ReaderOrientation.DEFAULT,
             )
         }.takeIf { orientation != ReaderOrientation.DEFAULT },
-        onApply = { onChangeOrientation(selected) },
+        // MIKO --> a tap applies, as in the reader sheet (C2-28)
+        onApply = null,
+        // MIKO <--
     ) {
         SettingsIconGrid(MR.strings.rotation_type) {
             items(ReaderOrientationsWithoutDefault) { mode ->
@@ -68,6 +70,9 @@ private fun DialogContent(
                     checked = mode == selected,
                     onCheckedChange = {
                         selected = mode
+                        // MIKO -->
+                        onChangeOrientation(mode)
+                        // MIKO <--
                     },
                     modifier = Modifier.fillMaxWidth(),
                     imageVector = mode.icon,

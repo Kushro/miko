@@ -208,6 +208,12 @@
             android:configChanges="uiMode|orientation|screenSize"
             android:exported="false" />
 
+        <!-- MIKO -> : R3.1, Settings › Reader opened from the reader's quick sheet -->
+        <activity
+            android:name=".ui.reader.setting.ReaderSettingsActivity"
+            android:exported="false" />
+        <!-- MIKO <- -->
+
         <activity
             android:name=".extension.util.ExtensionInstallActivity"
             android:exported="false"

@@ -58,7 +58,9 @@ private fun DialogContent(
 
     ModeSelectionDialog(
         onUseDefault = { onChangeReadingMode(ReadingMode.DEFAULT) }.takeIf { readingMode != ReadingMode.DEFAULT },
-        onApply = { onChangeReadingMode(selected) },
+        // MIKO --> a tap applies, as in the reader sheet (C2-28)
+        onApply = null,
+        // MIKO <--
     ) {
         SettingsIconGrid(MR.strings.pref_category_reading_mode) {
             items(ReadingModesWithoutDefault) { mode ->
@@ -66,6 +68,9 @@ private fun DialogContent(
                     checked = mode == selected,
                     onCheckedChange = {
                         selected = mode
+                        // MIKO -->
+                        onChangeReadingMode(mode)
+                        // MIKO <--
                     },
                     modifier = Modifier.fillMaxWidth(),
                     imageVector = ImageVector.vectorResource(mode.iconRes),

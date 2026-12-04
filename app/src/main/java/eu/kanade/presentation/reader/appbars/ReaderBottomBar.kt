@@ -9,8 +9,6 @@ import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -70,6 +68,17 @@ fun ReaderBottomBar(
     // KMK -->
     val iconColor = MaterialTheme.colorScheme.primary
     // KMK <--
+    // MIKO --> §2.5.2: labels under the icons when five or fewer fit, tooltips otherwise
+    val showLabels = readerBottomBarButtonCount(
+        enabledButtons = enabledButtons,
+        hasWebView = onClickWebView != null,
+        hasBrowser = onClickBrowser != null,
+        hasShare = onClickShare != null,
+        currentReadingMode = currentReadingMode,
+        dualPageSplitEnabled = dualPageSplitEnabled,
+        doublePages = doublePages,
+    ) <= READER_BAR_MAX_LABELLED
+    // MIKO <--
     Row(
         modifier = modifier
             .pointerInput(Unit) {},
@@ -78,7 +87,13 @@ fun ReaderBottomBar(
     ) {
         // SY -->
         if (ReaderBottomButton.ViewChapters.isIn(enabledButtons)) {
-            IconButton(onClick = onClickChapterList) {
+            // MIKO -->
+            ReaderBarAction(
+                label = stringResource(MR.strings.chapters),
+                showLabel = showLabels,
+                // MIKO <--
+                onClick = onClickChapterList,
+            ) {
                 Icon(
                     imageVector = Icons.Outlined.FormatListNumbered,
                     contentDescription = stringResource(MR.strings.chapters),
@@ -90,7 +105,13 @@ fun ReaderBottomBar(
         }
 
         if (ReaderBottomButton.WebView.isIn(enabledButtons) && onClickWebView != null) {
-            IconButton(onClick = onClickWebView) {
+            // MIKO -->
+            ReaderBarAction(
+                label = stringResource(MKMR.strings.reader_bar_web),
+                showLabel = showLabels,
+                // MIKO <--
+                onClick = onClickWebView,
+            ) {
                 Icon(
                     imageVector = Icons.Outlined.Public,
                     contentDescription = stringResource(MR.strings.action_open_in_web_view),
@@ -102,7 +123,13 @@ fun ReaderBottomBar(
         }
 
         if (ReaderBottomButton.Browser.isIn(enabledButtons) && onClickBrowser != null) {
-            IconButton(onClick = onClickBrowser) {
+            // MIKO -->
+            ReaderBarAction(
+                label = stringResource(MKMR.strings.reader_bar_browser),
+                showLabel = showLabels,
+                // MIKO <--
+                onClick = onClickBrowser,
+            ) {
                 Icon(
                     imageVector = Icons.Outlined.Explore,
                     contentDescription = stringResource(MR.strings.action_open_in_browser),
@@ -114,7 +141,13 @@ fun ReaderBottomBar(
         }
 
         if (ReaderBottomButton.Share.isIn(enabledButtons) && onClickShare != null) {
-            IconButton(onClick = onClickShare) {
+            // MIKO -->
+            ReaderBarAction(
+                label = stringResource(MR.strings.action_share),
+                showLabel = showLabels,
+                // MIKO <--
+                onClick = onClickShare,
+            ) {
                 Icon(
                     imageVector = Icons.Outlined.Share,
                     contentDescription = stringResource(MR.strings.action_share),
@@ -126,7 +159,13 @@ fun ReaderBottomBar(
         }
 
         if (ReaderBottomButton.ReadingMode.isIn(enabledButtons)) {
-            IconButton(onClick = onClickReadingMode) {
+            // MIKO -->
+            ReaderBarAction(
+                label = stringResource(MKMR.strings.reader_bar_mode),
+                showLabel = showLabels,
+                // MIKO <--
+                onClick = onClickReadingMode,
+            ) {
                 Icon(
                     painter = painterResource(readingMode.iconRes),
                     contentDescription = stringResource(MR.strings.viewer),
@@ -138,7 +177,13 @@ fun ReaderBottomBar(
         }
 
         if (ReaderBottomButton.Rotation.isIn(enabledButtons)) {
-            IconButton(onClick = onClickOrientation) {
+            // MIKO -->
+            ReaderBarAction(
+                label = stringResource(MKMR.strings.reader_bar_rotation),
+                showLabel = showLabels,
+                // MIKO <--
+                onClick = onClickOrientation,
+            ) {
                 Icon(
                     imageVector = orientation.icon,
                     contentDescription = stringResource(MR.strings.pref_rotation_type),
@@ -155,7 +200,13 @@ fun ReaderBottomBar(
             else -> ReaderBottomButton.CropBordersPager
         }
         if (cropBorders.isIn(enabledButtons)) {
-            IconButton(onClick = onClickCropBorder) {
+            // MIKO -->
+            ReaderBarAction(
+                label = stringResource(MKMR.strings.reader_bar_crop),
+                showLabel = showLabels,
+                // MIKO <--
+                onClick = onClickCropBorder,
+            ) {
                 Icon(
                     painter = painterResource(
                         if (cropEnabled) R.drawable.ic_crop_24dp else R.drawable.ic_crop_off_24dp,
@@ -171,12 +222,15 @@ fun ReaderBottomBar(
         // KMK --> Image enhancement toggle
         // MIKO --> R2.7: the first tap opens the first-run sheet instead of turning on-device
         // enhancement on in silence (C2-21); the button reads as a toggle with its state.
+        // §2.5.2: labelled like the other bar buttons.
         val readerPreferences = remember { Injekt.get<ReaderPreferences>() }
         val context = LocalContext.current
         var showUpscaleFirstRun by remember { mutableStateOf(false) }
-        IconToggleButton(
+        ReaderBarAction(
+            label = stringResource(MKMR.strings.reader_bar_enhance),
+            showLabel = showLabels,
             checked = imageEnhancementEnabled,
-            onCheckedChange = {
+            onClick = {
                 if (UpscaleDeviceRules.shouldShowFirstRun(readerPreferences)) {
                     readerPreferences.upscaleFirstRunShown().set(true)
                     showUpscaleFirstRun = true
@@ -211,7 +265,13 @@ fun ReaderBottomBar(
             ReaderBottomButton.PageLayout.isIn(enabledButtons) &&
             ReadingMode.isPagerType(currentReadingMode.flagValue)
         ) {
-            IconButton(onClick = onClickPageLayout) {
+            // MIKO -->
+            ReaderBarAction(
+                label = stringResource(MKMR.strings.reader_bar_layout),
+                showLabel = showLabels,
+                // MIKO <--
+                onClick = onClickPageLayout,
+            ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_book_open_variant_24dp),
                     contentDescription = stringResource(SYMR.strings.page_layout),
@@ -223,7 +283,13 @@ fun ReaderBottomBar(
         }
 
         if (doublePages) {
-            IconButton(onClick = onClickShiftPage) {
+            // MIKO -->
+            ReaderBarAction(
+                label = stringResource(MKMR.strings.reader_bar_shift),
+                showLabel = showLabels,
+                // MIKO <--
+                onClick = onClickShiftPage,
+            ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_page_next_outline_24dp),
                     contentDescription = stringResource(SYMR.strings.shift_double_pages),
@@ -234,7 +300,13 @@ fun ReaderBottomBar(
             }
         }
 
-        IconButton(onClick = onClickSettings) {
+        // MIKO -->
+        ReaderBarAction(
+            label = stringResource(MR.strings.action_settings),
+            showLabel = showLabels,
+            // MIKO <--
+            onClick = onClickSettings,
+        ) {
             Icon(
                 imageVector = Icons.Outlined.Settings,
                 contentDescription = stringResource(MR.strings.action_settings),

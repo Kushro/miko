@@ -65,7 +65,7 @@ sobre todas las páginas del capítulo ("12/40"), así que el total no cambia mi
 | **En pausa** | La mejora en el dispositivo se detuvo un momento para que la lectura siga fluida: el lector tardaba en responder a tu dedo, o el teléfono está muy caliente. Se reanuda sola tras unos segundos sin tirones. En modo servidor nunca se pausa por esto: el trabajo lo hace el servidor. |
 
 Toca el indicador para abrir **Progreso de mejora** (más abajo), con las páginas que
-necesitan atención y la causa de cada fallo. En **Ajustes del lector › Mejora › Indicador de progreso** eliges **Compacto**
+necesitan atención y la causa de cada fallo. En **Ajustes › Mejora de imagen › Mientras lees** eliges **Compacto**
 (una píldora), **Detallado** (dos líneas y una barra, por encima del número de página) o
 **Desactivado**, además de la esquina y la opacidad. El indicador se oculta mientras el menú
 del lector está abierto. Los lectores de pantalla oyen el estado completo al enfocar el
@@ -73,7 +73,7 @@ indicador, y un aviso corto solo cuando el estado cambia.
 
 Tras actualizar, la elección del overlay anterior se traslada una sola vez: el panel detallado
 pasa a **Detallado**; la barra, el contador, el anillo y "Desactivado" pasan a **Compacto**.
-Para apagarlo otra vez, elige **Desactivado** en esa pestaña Mejora.
+Para apagarlo otra vez, elige **Desactivado** en **Mientras lees**.
 
 ## Franja de mejora y "Progreso de mejora"
 
@@ -119,6 +119,49 @@ Las mismas dos pestañas se abren a pantalla completa desde **Ajustes › Mejora
 pantalla son totales del historial (últimos 30 días, hasta 100 capítulos), así que siempre
 coinciden con él. Los ajustes del lector ya no tienen una quinta pestaña "Progreso del
 capítulo".
+
+## Opciones del lector mientras lees
+
+Toca el centro de la página y luego **Ajustes** (el engranaje) para abrir la hoja rápida del
+lector. Tiene una sola altura que nunca cambia (el 60 % de la pantalla; toda la altura con el
+teléfono en horizontal, y la página se sigue viendo a los lados) y tres pestañas que no se
+mueven:
+
+| Pestaña | Qué contiene |
+|---|---|
+| **Lectura** | Arriba, **Esta serie** / **Todas las series** decide adónde van el tipo, la dirección y la rotación: solo este título o el predeterminado de todos. **Tipo** (Páginas / Tira) y después la **dirección** (→ ← ↓) para páginas o **Con separación entre páginas** para la tira. **Usar el predeterminado** dice cuál es ahora ("Predeterminado: Tira vertical (automático)" cuando lo eligió el modo webtoon automático). **Rotación** abre la lista de orientaciones. Debajo, las cinco opciones del modo en uso (zonas de toque, escala, recortar bordes, página doble y zoom en horizontal para páginas; zonas de toque, margen lateral, recortar bordes, zoom con doble toque y ancho para la tira) y **Todos los ajustes del lector**. |
+| **Pantalla** | Color de fondo, brillo personalizado, filtro de color (sus deslizadores se abren dentro de la hoja sin que salte, y la página no se oscurece para que veas el resultado), escala de grises, colores invertidos, mantener la pantalla encendida y el número de página. Se aplican a todas las series. |
+| **Mejora** | El estado de la mejora de este capítulo, el modo (No mejorar / En este dispositivo / En mi servidor), con servidor, los mismos **Dirección**, **Puerto** y **Guardar y probar** que la pantalla Mejora de imagen, **Ver progreso**, **Volver a mejorar este capítulo** (pregunta antes) y **Configurar mejora de imagen** (las opciones del indicador y de la franja están en esa pantalla, en **Mientras lees**). |
+
+Solo el asa de arriba arrastra la hoja para cerrarla; desplazarte dentro nunca la cierra. La
+hoja vuelve a abrirse en la última pestaña que usaste mientras lees el capítulo. El indicador
+de mejora sigue abriendo **Progreso de mejora** directamente, o la pestaña Mejora si el
+servidor no está configurado.
+
+**Todos los ajustes del lector** y **Configurar mejora de imagen** abren Ajustes encima del
+lector; al volver sigues en la página.
+
+La barra inferior muestra una etiqueta bajo cada botón cuando hay cinco o menos, y un aviso
+con el nombre cuando hay más. **Modo de lectura** y **Rotación** se aplican en cuanto tocas una
+opción; ya no hay botón "Aplicar".
+
+## Ajustes › Lector
+
+Ajustes › Lector es una portada con **Modo de lectura predeterminado**, una fila por página con
+un adelanto de lo que contiene, y un enlace a **Mejora de imagen** con su modo actual (su fila propia
+está en la raíz de Ajustes):
+
+| Página | Qué contiene |
+|---|---|
+| **Modo y orientación** | Animación del doble toque, aviso del modo de lectura, superposición de zonas de toque, rotación predeterminada, saltar capítulos leídos, filtrados o duplicados, transiciones entre capítulos, webtoon automático, conservar la posición de lectura |
+| **Páginas** | Todo lo de la lectura por páginas, más el diseño de página doble, invertir páginas dobles y el margen central |
+| **Tira vertical** | Todo lo de la tira y la tira con separación, más el desplazamiento automático suave |
+| **Controles y gestos** | Zonas de toque más pequeñas, la barra de páginas (horizontal, vertical en horizontal, para zurdos), teclas de volumen, pulsación prolongada, carpeta por título y los botones de la barra inferior |
+| **Pantalla** | Fondo, pantalla completa, zona recortada, mantener la pantalla encendida, número de página, destellos E-Ink y el grupo **Barra de páginas** (marca de descarga, franja de mejora) |
+| **Carga y caché** | Páginas precargadas, hilos de descarga, tamaño de la caché, carga agresiva, reintento inmediato y modo de archivo |
+
+Ninguna página pasa de 18 filas. Si una actualización añade una opción del lector que aún no
+tiene página, aparece en la portada una fila **Otros ajustes** con ella, así que nada se pierde.
 
 ## Mejorar una portada
 
@@ -280,8 +323,8 @@ vez al abrir el capítulo en el lector (`ReaderUpscaleProgress`) y otra tras cad
   que abra la hoja. Los colores son los tokens `upscale-state-*` (`upscaleStateColors()`);
   "hecha" usa verdes fijos (#2E6B3A claro, #8FD7A0 oscuro) porque Material 3 no tiene rol de
   éxito.
-- **Hoja.** `UpscaleProgressSheet.kt` sustituye a `UpscalingProgressPage`. `ReaderSettingsDialog`
-  la muestra (un `AdaptiveSheet` del 75 % del alto de pantalla, alto completo por debajo de
+- **Hoja.** `UpscaleProgressSheet.kt` sustituye a `UpscalingProgressPage`. `MikoReaderSheet`
+  (antes `ReaderSettingsDialog`) la muestra (un `AdaptiveSheet` del 75 % del alto de pantalla, alto completo por debajo de
   480 dp) cuando se abre en `READER_SETTINGS_UPSCALE_PROGRESS_TAB`; el diálogo queda con cuatro
   pestañas. Reintentar recarga el visor (`onRequestReload`): las páginas fallidas vuelven a
   procesarse y las terminadas salen de la caché. "Volver a mejorar el capítulo" llama a
@@ -457,3 +500,59 @@ valor y `chapterListFlow` lo expone. Las lecturas síncronas siguen funcionando 
 leídos en E-Hentai y marcar duplicados, con un llamador en el hilo principal) pasa a ser una
 función suspendida con la misma caché de una sola carga. Sin convertir: los dos `runBlocking` de
 las referencias fusionadas en `init()`, que ya corren dentro de `withIOContext`.
+
+### Hoja rápida, páginas de ajustes y la fila de ajuste (R3.1, R3.2, R3.5)
+
+- **`SettingRow`** (`presentation-core/.../components/SettingRow.kt`) es la única fila para
+  cualquier tipo de preferencia. `SettingRowControl` (`Switch`, `Checkbox`, `Radio`, `TriState`,
+  `Slider`, `Navigation`, `Action`) decide el contrato de accesibilidad en
+  `Modifier.settingRowSemantics`: la fila entera es un solo foco con el rol y el estado
+  (`toggleable` / `selectable` / `triStateToggleable`, con `stateDescription` explícito para los
+  filtros de tres estados y los valores de deslizador), el control de dentro es pasivo y la fila
+  mide al menos 48 dp. Anatomía: hueco inicial, título, resumen, una línea con el motivo que solo
+  sale si está deshabilitada, control final y un hueco inferior (el deslizador).
+  `SettingRowStyle` lleva las medidas: `preferenceStyle` conserva los márgenes de 16 dp y el
+  título de 16 sp de Ajustes, `sheetStyle` conserva los márgenes de 24 dp de las hojas con el
+  control delante, y `style()` es la anatomía objetivo para superficies nuevas. Pasan por ella
+  `BasePreferenceWidget` (así, todas las filas de Ajustes) y `BaseSettingsItem`, `TriStateItem`
+  y `BaseSliderItem` de `SettingsItems.kt` (así, `CheckboxItem`, `RadioItem`, `SortItem`,
+  `IconItem`, `SliderItem`). Las filas de los diálogos de lista
+  (`ListPreferenceWidget.DialogRow`) usan `settingRowSemantics` directamente y ahora anuncian el
+  rol de opción.
+- **Ajustes › Lector** son `ReaderSettingsCoverScreen` y `ReaderSettingsSubpageScreen(page)`
+  (`presentation/more/settings/screen/reader/`). `SettingsReaderScreen.kt` no se edita:
+  `ReaderSettingsPartition` aplana su `getPreferences()` y asigna cada ítem a una
+  `ReaderSettingsPage` por clave de preferencia (`pageOfKey`). Los ítems sin clave (deslizadores)
+  toman la página del ítem con clave más cercano de su grupo; las claves desconocidas van a
+  `OTHERS`. Un grupo conserva su encabezado solo en la página que tiene la mayoría de sus filas.
+  Las filas que solo estaban en la hoja antigua (`smoothAutoScroll`, `showDownloadNotch`) las
+  añade su subpágina. La raíz de Ajustes apunta "Lector" a la portada con una isla en
+  `SettingsMainScreen.kt`. Para la búsqueda de ajustes (R3.4): `ReaderSettingsPage.titleRes`,
+  `ReaderSettingsPartition.keysOf(page)` y `readerSettingsSearchScreens`; hasta entonces la
+  búsqueda sigue abriendo la pantalla heredada plana. `ReaderSettingsPartitionTest` lee el código
+  de la pantalla heredada y falla cuando una fila no tiene página, así que un merge que añada una
+  no pasa desapercibido.
+- **Hoja rápida.** `MikoReaderSheet.kt` sustituye a `ReaderSettingsDialog` con una isla en
+  `ReaderActivity.kt` (`Dialog.Settings` y `Dialog.UpscaleSettings`); `ReadingModePage`,
+  `GeneralSettingsPage`, `UpscalingPage` y `ReaderSettingsDialog` siguen en el árbol sin uso, y
+  `ColorFilterPage` se reutiliza tal cual. Las partes puras están en `MikoReaderSheetModel.kt`:
+  `readerSheetEntryFor` traduce los números de página de la fase 2
+  (`READER_SETTINGS_UPSCALING_TAB` → Mejora, `READER_SETTINGS_UPSCALE_PROGRESS_TAB` →
+  `UpscaleProgressSheet`), `ReaderSheetWriter` escribe "Esta serie" a través del lector y "Todas
+  las series" en `defaultReadingMode` / `defaultOrientationType`, `ReadingModeChoice` traduce
+  tipo/dirección/separación a los cinco modos guardados y `readerSheetHeightDp` es la regla de
+  altura (60 %, toda la altura por debajo de 480 dp). La hoja es un `AdaptiveSheet` sin cierre
+  por deslizamiento y con asa propia. `ReaderSettingsActivity` muestra Ajustes › Lector (o la
+  pantalla Mejora de imagen encima) sobre el lector. Desde R2.6 la pestaña Mejora no tiene opciones
+  del indicador propias (están en "Mientras lees" de esa pantalla); en modo servidor muestra
+  `UpscaleServerSection` con su propio `UpscaleServerForm`, y elegir "En este dispositivo" aplica
+  `UpscaleDeviceRules.applyFirstActivationDefaults` como la pantalla. El enlace de la portada a la
+  pantalla muestra `upscaleSettingsSummary()`; la fila de precarga de la pantalla abre la subpágina
+  "Carga y caché".
+- **Comprobación en cada merge.** Si upstream añade una opción del lector a `ReadingModePage`,
+  `GeneralSettingsPage` o `ColorFilterPage`, llega sola a Ajustes › Lector (por la partición) pero
+  no a la hoja rápida; compara esas tres páginas en cada merge.
+- **Barra inferior.** `ReaderBarAction` envuelve cada botón de `ReaderBottomBar`;
+  `readerBottomBarButtonCount` repite las condiciones de la barra para decidir etiquetas (≤ 5) o
+  avisos. `ModeSelectionDialog` acepta `onApply` nulo para ocultar "Aplicar"; las hojas de modo
+  de lectura y de rotación se aplican al tocar.

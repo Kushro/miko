@@ -64,14 +64,14 @@ against every page of the chapter ("12/40"), so the total never moves while you 
 | **Paused** | Enhancement on the device stopped for a moment so reading stays smooth: the reader was slow to respond to your finger, or the phone is very hot. It resumes by itself after a few seconds without stutter. Server mode never pauses for this: the work runs on the server. |
 
 Tap the indicator to open **Enhancement progress** (below), with the pages that need
-attention and the cause of each failure. In **Reader settings › Enhancement › Progress indicator**, choose **Compact**
+attention and the cause of each failure. In **Settings › Image enhancement › While you read**, choose **Compact**
 (a pill), **Detailed** (two lines and a bar, kept above the page number) or **Off**, plus its
 corner and opacity. The indicator hides while the reader menu is open. Screen readers hear the
 full state when the indicator is focused, and a short announcement only when the state changes.
 
 After an update, the old overlay choice is mapped once: the detailed panel becomes
 **Detailed**; the bar, counter, ring and "Off" become **Compact**. To turn it off again, pick
-**Off** on that Enhancement tab.
+**Off** under **While you read**.
 
 ## Enhancement strip and "Enhancement progress"
 
@@ -114,6 +114,47 @@ The same two tabs open full screen from **Settings › Image enhancement › Vie
 "In progress" lists every active job. The statistics on that screen are totals of the history
 (last 30 days, up to 100 chapters), so they always agree with it. The reader settings no longer
 have a fifth "Chapter progress" tab.
+
+## Reader options while reading
+
+Tap the centre of the page and then **Settings** (the gear) to open the reader's quick sheet.
+It has one height that never changes (60 % of the screen; the whole height on a landscape
+phone, with the page still visible at the sides) and three tabs that stay where they are:
+
+| Tab | What it holds |
+|---|---|
+| **Reading** | **This series** / **All series** at the top decides where the type, direction and rotation go: this title only, or the default for every title. **Type** (Pages / Strip), then the **direction** (→ ← ↓) for pages or **With a gap between pages** for a strip. **Use the default** says what the default is right now ("Default: Vertical strip (automatic)" when auto webtoon picked it). **Rotation** opens the list of orientations. Below, the five options of the mode in use (tap zones, scale, crop borders, double page and landscape zoom for pages; tap zones, side padding, crop borders, double-tap zoom and width for a strip), and **All reader settings**. |
+| **Display** | Background colour, custom brightness, colour filter (its sliders open inside the sheet without it jumping, and the page stays undimmed so you see the result), grayscale, inverted colours, keep screen on and the page number. These apply to every series. |
+| **Enhance** | The enhancement status of this chapter, the mode (Off / On this device / On my server), for a server the same **Address**, **Port** and **Save and test** as the Image enhancement screen, **View progress**, **Enhance this chapter again** (asks first), and **Set up image enhancement** (the indicator and strip options are on that screen, under **While you read**). |
+
+Only the handle at the top drags the sheet closed; scrolling inside it never does. The sheet
+reopens on the tab you used last while you read the chapter. The enhancement indicator still
+opens **Enhancement progress** directly, or the Enhance tab when the server is not set up.
+
+**All reader settings** and **Set up image enhancement** open Settings over the reader; back
+returns to the page.
+
+The bottom bar shows a label under each button when there are five or fewer, and a tooltip
+with the name when there are more. **Reading mode** and **Rotation** apply as soon as you tap
+a choice; there is no "Apply" button any more.
+
+## Settings › Reader
+
+Settings › Reader is a cover with **Default reading mode**, one row per page with a preview
+of what is inside, and a link to **Image enhancement** with its current mode (its own row is at the
+root of Settings):
+
+| Page | What it holds |
+|---|---|
+| **Mode and orientation** | Double-tap animation, reading-mode toast, tap-zone overlay, default rotation, skipping read, filtered or duplicate chapters, chapter transitions, auto webtoon, keep reading position |
+| **Paged** | Everything for paged reading, plus double-page layout, invert double pages and centre margin |
+| **Vertical strip** | Everything for the strip and the strip with gaps, plus smooth autoscroll |
+| **Controls and gestures** | Smaller tap zones, the page slider (horizontal, vertical in landscape, left-handed), volume keys, long tap, folder per title and the bottom-bar buttons |
+| **Display** | Background, fullscreen, cutout, keep screen on, page number, E-Ink flashes, and the **Page bar** group (download marker, enhancement strip) |
+| **Loading and cache** | Preloaded pages, download threads, cache size, aggressive loading, instant retry and archive mode |
+
+No page has more than 18 rows. If an update adds a reader option that has no page yet, an
+**Other settings** row appears on the cover with it, so nothing disappears.
 
 ## Enhance a cover
 
@@ -261,8 +302,8 @@ when the reader opens a chapter (`ReaderUpscaleProgress`) and again after an inv
   column; `ReaderActivity` provides `LocalUpscaleProgressOpener` around the app bars so it
   opens the sheet. Colors are the `upscale-state-*` tokens (`upscaleStateColors()`); "done"
   uses fixed greens (#2E6B3A light, #8FD7A0 dark) because Material 3 has no success role.
-- **Sheet.** `UpscaleProgressSheet.kt` replaces `UpscalingProgressPage`. `ReaderSettingsDialog`
-  shows it (an `AdaptiveSheet`, 75 % of the screen height, full height under 480 dp) when opened
+- **Sheet.** `UpscaleProgressSheet.kt` replaces `UpscalingProgressPage`. `MikoReaderSheet`
+  (formerly `ReaderSettingsDialog`) shows it (an `AdaptiveSheet`, 75 % of the screen height, full height under 480 dp) when opened
   on `READER_SETTINGS_UPSCALE_PROGRESS_TAB`; the dialog itself is down to four tabs. Retry
   reloads the viewer (`onRequestReload`), so failed pages run again and finished ones come from
   the cache. "Enhance chapter again" calls `forceReupscale`, which now clears the chapter with
@@ -430,3 +471,55 @@ value and `chapterListFlow` exposes it. The synchronous reads keep working uncha
 "mark previous read" and duplicate marking, one caller on the main thread) became a suspend
 function with the same once-loaded cache. Not converted: the two `runBlocking` for merged
 references in `init()`, which already run inside `withIOContext`.
+
+### Quick sheet, settings pages and the setting row (R3.1, R3.2, R3.5)
+
+- **`SettingRow`** (`presentation-core/.../components/SettingRow.kt`) is the one row for every
+  preference kind. `SettingRowControl` (`Switch`, `Checkbox`, `Radio`, `TriState`, `Slider`,
+  `Navigation`, `Action`) decides the accessibility contract in `Modifier.settingRowSemantics`:
+  the whole row is one focus stop with the role and the state (`toggleable` / `selectable` /
+  `triStateToggleable`, an explicit `stateDescription` for tri-state filters and slider values),
+  the control drawn inside is passive, and the row is at least 48 dp. Anatomy: leading slot,
+  title, summary, a disabled-reason line shown only while disabled, trailing control, and a
+  bottom slot (the slider). `SettingRowStyle` carries the metrics: `preferenceStyle` keeps the
+  Settings screens' 16 dp insets and 16 sp title, `sheetStyle` keeps the sheets' 24 dp insets
+  with the control first, and `style()` is the target anatomy for new surfaces. Routed through
+  it: `BasePreferenceWidget` (so every Settings row), and `BaseSettingsItem`, `TriStateItem` and
+  `BaseSliderItem` in `SettingsItems.kt` (so `CheckboxItem`, `RadioItem`, `SortItem`,
+  `IconItem`, `SliderItem`). The list dialog rows (`ListPreferenceWidget.DialogRow`) use
+  `settingRowSemantics` directly and now announce the radio role.
+- **Settings › Reader** is `ReaderSettingsCoverScreen` plus `ReaderSettingsSubpageScreen(page)`
+  (`presentation/more/settings/screen/reader/`). `SettingsReaderScreen.kt` is not edited:
+  `ReaderSettingsPartition` flattens its `getPreferences()` and assigns each item to a
+  `ReaderSettingsPage` by preference key (`pageOfKey`). Keyless items (sliders) take the page of
+  the nearest keyed item of their group; unknown keys go to `OTHERS`. A group keeps its header
+  only on the page that holds most of it. The rows that lived only in the old sheet
+  (`smoothAutoScroll`, `showDownloadNotch`) are added by their subpage. The Settings root points
+  "Reader" at the cover in one island in `SettingsMainScreen.kt`. For the settings search
+  (R3.4): `ReaderSettingsPage.titleRes`, `ReaderSettingsPartition.keysOf(page)` and
+  `readerSettingsSearchScreens`; until then the search still opens the flat inherited screen.
+  `ReaderSettingsPartitionTest` reads the inherited screen's source and fails when a row has no
+  page, so a merge that adds one is noticed.
+- **Quick sheet.** `MikoReaderSheet.kt` replaces `ReaderSettingsDialog` behind one island in
+  `ReaderActivity.kt` (both `Dialog.Settings` and `Dialog.UpscaleSettings`); `ReadingModePage`,
+  `GeneralSettingsPage`, `UpscalingPage` and `ReaderSettingsDialog` stay in the tree unused, and
+  `ColorFilterPage` is reused as is. Pure parts are in `MikoReaderSheetModel.kt`:
+  `readerSheetEntryFor` maps the phase-2 page numbers (`READER_SETTINGS_UPSCALING_TAB` → Enhance,
+  `READER_SETTINGS_UPSCALE_PROGRESS_TAB` → `UpscaleProgressSheet`), `ReaderSheetWriter` writes
+  "This series" through the reader and "All series" to `defaultReadingMode` /
+  `defaultOrientationType`, `ReadingModeChoice` maps type/direction/gap to the five stored modes,
+  and `readerSheetHeightDp` is the height rule (60 %, full height under 480 dp). The sheet is an
+  `AdaptiveSheet` with swipe-dismiss off and its own handle. `ReaderSettingsActivity` hosts
+  Settings › Reader (or the Image enhancement screen on top of it) over the reader. Since R2.6 the
+  Enhance tab has no indicator options of its own (they are in "While you read" on that screen);
+  in server mode it shows `UpscaleServerSection` with its own `UpscaleServerForm`, and picking
+  "On this device" applies `UpscaleDeviceRules.applyFirstActivationDefaults` like the screen does.
+  The cover's link to the screen shows `upscaleSettingsSummary()`; the screen's preload row opens
+  the "Loading and cache" subpage.
+- **Merge check.** When upstream adds a reader option to `ReadingModePage`,
+  `GeneralSettingsPage` or `ColorFilterPage`, it reaches Settings › Reader by itself (through
+  the partition) but not the quick sheet; compare those three pages on every merge.
+- **Bottom bar.** `ReaderBarAction` wraps each button of `ReaderBottomBar`;
+  `readerBottomBarButtonCount` repeats the bar's conditions to decide labels (≤ 5) or tooltips.
+  `ModeSelectionDialog` takes a null `onApply` to hide "Apply"; the reading-mode and rotation
+  sheets apply on tap.
