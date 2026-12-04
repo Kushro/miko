@@ -273,6 +273,12 @@
             android:name=".data.notification.NotificationReceiver"
             android:exported="false" />
 
+        <!-- MIKO -> : F-04, "Pause" / "Cancel" on the long-job notification -->
+        <receiver
+            android:name=".data.activity.RunningJobsReceiver"
+            android:exported="false" />
+        <!-- MIKO <- -->
+
         <receiver
             android:name=".data.updater.AppUpdateBroadcast"
             android:exported="false">

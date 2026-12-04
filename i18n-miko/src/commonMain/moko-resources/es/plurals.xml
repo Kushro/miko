@@ -251,4 +251,9 @@
         <item quantity="one">%1$d trabajo en curso</item>
         <item quantity="other">%1$d trabajos en curso</item>
     </plurals>
+    <!-- fix/fidelity-activity (batch E): source variants, legend, job notification -->
+    <plurals name="source_variant_actions_apply">
+        <item quantity="one">Fijar, desactivar y los grupos se aplican a su %1$d idioma.</item>
+        <item quantity="other">Fijar, desactivar y los grupos se aplican a sus %1$d idiomas.</item>
+    </plurals>
 </resources>

@@ -103,8 +103,10 @@ En las listas una fuente muestra como mucho tres glifos de capacidad y «+n» pa
 hacer más alta la fila (`tallTouchTarget`) que abre la leyenda (`SourceFeatureLegendDialog`: cada
 glifo con su nombre; los que la fuente no tiene, atenuados y marcados «no disponible»). TalkBack lo
 lee como un botón que nombra todas las capacidades. Un toque y no un tooltip: el tooltip se abre
-manteniendo pulsado, y mantener pulsada una fila de fuente ya abre su menú. La leyenda aún no se
-abre desde el encabezado de la lista (§3.2 punto 7): ese encabezado vive en `SourcesScreen`.
+manteniendo pulsado, y mantener pulsada una fila de fuente ya abre su menú. El encabezado de la
+lista también la abre (§3.2 punto 7): un chip «Iconos» al final de los chips de tipo muestra la misma
+leyenda con todos los glifos (lote E); la fila aparece siempre que los iconos de capacidad estén
+activos, aunque haya un solo tipo.
 
 ## Barra de Explorar (F-07)
 
@@ -231,15 +233,30 @@ borde de la pantalla.
 
 ### Variantes de un mismo sitio (F-25)
 
-En la vista de lista, las variantes de un sitio (mismo nombre y mismo `SourceKind`, por ejemplo
+En la lista y en la cuadrícula, las variantes de un sitio (mismo nombre y mismo `SourceKind`, por ejemplo
 cinco "MangaDex") comparten una fila dentro de cada grupo (`mergeSourceVariants`,
 `SourceVariants.kt`). La fila abre la variante en el idioma del dispositivo, después "all" y
 después inglés (`pickSourceVariant`; un código exacto gana a uno regional), y un botón "+4" con el
 icono de traducir muestra todos los idiomas y abre el elegido. Las cabeceras de grupo siguen
-contando todas las fuentes. Las fuentes con el mismo nombre y el mismo idioma no se agrupan, la
-cuadrícula mantiene una casilla por variante y las agrupaciones por idioma no cambian (cada variante
-está en su grupo). Fijar, la pulsación larga y "Recientes" actúan sobre la variante que muestra la
-fila.
+contando todas las fuentes. Las fuentes con el mismo nombre y el mismo idioma no se agrupan y las
+agrupaciones por idioma no cambian (cada variante está en su grupo).
+
+Lote E (propuesta §3.2 (1)):
+- **Primer uso.** Al abrir por primera vez un sitio agrupado se pregunta su idioma
+  (`SourceVariantLanguageDialog`, «Abrir»); la respuesta se guarda en `source_variant_choices`
+  («clave del sitio=id de fuente», `parseVariantChoices`/`withVariantChoice`) y desde entonces la
+  fila abre ese. Abrir otro idioma desde «+4» pasa a ser la elección. No se reescribe nada: un sitio
+  sin entrada solo pregunta una vez.
+- **Todos los idiomas.** Fijar, desactivar, ahorro de datos, «Añadir al grupo…» y «Añadir a un grupo
+  nuevo…» actúan sobre todos los idiomas del sitio; el menú de pulsación larga lo dice («…se aplican
+  a sus 4 idiomas») y tiene «Idioma: Español» para cambiar la elección.
+- **Cuadrícula.** También agrupa; la casilla dice «EN · +4» y el menú de pulsación larga cambia el
+  idioma.
+- **Búsqueda global**: pregunta a cada sitio una vez, en el idioma que abre su fila
+  (`collapseVariantsBy`); una búsqueda dentro de una extensión sigue preguntando todos sus idiomas.
+- **Selector de migración.** Una fila por sitio con el mismo selector «+4», que cambia el idioma de
+  la fila y conserva su selección; un idioma ya seleccionado conserva su propia fila
+  (`keepSelectedVariants`).
 
 ## Limitaciones
 
@@ -248,7 +265,5 @@ incluye el solucionador automático de Cloudflare de Kotatsu. Los iconos son com
 y falta medir en dispositivos el rendimiento de listas grandes. La pertenencia a un
 preset se actualiza al buscar, no continuamente en una búsqueda abierta. Los cambios
 de API de un sitio pueden romper sus mejoras independientemente de la extensión.
-Las variantes de un mismo sitio solo se agrupan en la lista de Fuentes: la búsqueda
-global, el selector de migración y la cuadrícula aún las muestran una a una, e instalar
-una extensión multilingüe aún activa todos sus idiomas. Solo empieza plegada la sección de integradas de la agrupación por
+Instalar una extensión multilingüe no se acota más allá de los idiomas activos. Solo empieza plegada la sección de integradas de la agrupación por
 tipo, no sus grupos por idioma.

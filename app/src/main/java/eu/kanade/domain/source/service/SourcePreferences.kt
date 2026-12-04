@@ -249,6 +249,12 @@ class SourcePreferences(
         Preference.appStateKey("miko_selection_range_hint_shown"),
         false,
     )
+
+    /**
+     * F-25 (batch E): the language chosen for each site whose languages share one row, as
+     * "site key=source id" (`SourceVariants.kt`). A site with no entry asks the first time it opens.
+     */
+    fun sourceVariantChoices() = preferenceStore.getStringSet("source_variant_choices", emptySet())
     // MIKO <--
 
     // KMK -->

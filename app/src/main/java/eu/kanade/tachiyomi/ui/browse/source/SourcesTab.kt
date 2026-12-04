@@ -26,6 +26,7 @@ import eu.kanade.presentation.browse.SourceOptionsDialog
 import eu.kanade.presentation.browse.SourcesScreen
 import eu.kanade.presentation.browse.SourcesSettingsDialog
 import eu.kanade.presentation.browse.components.SourceInfoDialog
+import eu.kanade.presentation.browse.components.SourceVariantLanguageDialog
 import eu.kanade.presentation.browse.components.SourcesOverflowMenu
 import eu.kanade.presentation.category.components.CategoryCreateDialog
 import eu.kanade.presentation.components.AppBar
@@ -117,11 +118,24 @@ fun Screen.sourcesTab(
             // Local state on purpose: the "Source info" entry is owned by this file, so it does not
             // add a variant to SourcesScreenModel.Dialog.
             var sourceInfoFor by remember { mutableStateOf<Source?>(null) }
+
+            // F-25 (batch E): what opening a source pushes, shared with the language sheet
+            fun openSource(source: Source, listing: Listing) {
+                val screen = when {
+                    smartSearchConfig != null -> SmartSearchScreen(source.id, smartSearchConfig)
+                    listing == Listing.Popular && screenModel.useNewSourceNavigation -> SourceFeedScreen(source.id)
+                    else -> BrowseSourceScreen(source.id, listing.query)
+                }
+                navigator.push(screen)
+            }
             // MIKO <--
             SourcesScreen(
                 state = state,
                 contentPadding = contentPadding,
                 onClickItem = { source, listing ->
+                    // MIKO --> F-25 (batch E): a merged site asks for its language the first time
+                    if (screenModel.askLanguageBeforeOpening(source, listing)) return@SourcesScreen
+                    // MIKO <--
                     // SY -->
                     val screen = when {
                         // Search selected source for entries to merge or for the recommending entry
@@ -188,6 +202,10 @@ fun Screen.sourcesTab(
                             screenModel.closeDialog()
                             sourceInfoFor = source
                         },
+                        // F-25 (batch E): pin, disable and groups act on every language of the site
+                        variantCount = screenModel.variantCount(source),
+                        onClickLanguage = { screenModel.showVariantPicker(source) }
+                            .takeIf { screenModel.variantCount(source) > 1 },
                         // MIKO <--
                         onDismiss = screenModel::closeDialog,
                         // KMK -->
@@ -222,6 +240,19 @@ fun Screen.sourcesTab(
                         title = stringResource(MKMR.strings.source_preset_add_to_new),
                         alreadyExistsError = MKMR.strings.source_preset_exists,
                         allowAddAnother = false,
+                    )
+                }
+                is SourcesScreenModel.Dialog.ChooseVariant -> {
+                    SourceVariantLanguageDialog(
+                        siteName = dialog.shown.name,
+                        variants = dialog.variants,
+                        current = dialog.shown,
+                        opensCatalogue = dialog.listing != null,
+                        onConfirm = { chosen ->
+                            screenModel.chooseVariant(dialog, chosen)
+                            dialog.listing?.let { openSource(chosen, it) }
+                        },
+                        onDismissRequest = screenModel::closeDialog,
                     )
                 }
                 // MIKO <--

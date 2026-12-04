@@ -251,4 +251,9 @@
         <item quantity="one">%1$d job in progress</item>
         <item quantity="other">%1$d jobs in progress</item>
     </plurals>
+    <!-- fix/fidelity-activity (batch E): source variants, legend, job notification -->
+    <plurals name="source_variant_actions_apply">
+        <item quantity="one">Pin, disable and groups apply to its %1$d language.</item>
+        <item quantity="other">Pin, disable and groups apply to its %1$d languages.</item>
+    </plurals>
 </resources>

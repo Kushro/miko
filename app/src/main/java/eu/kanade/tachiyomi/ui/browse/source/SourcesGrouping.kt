@@ -56,6 +56,7 @@ private class SourceGroup(
  * @param mergeVariants F-25: same-site variants of a group share one row ([mergeSourceVariants]);
  * the header still counts every source.
  * @param preferredLangs languages a merged row opens first, most wanted first.
+ * @param chosenVariants the language the user chose per site ([sourceVariantKey] to source id).
  */
 fun groupAndSortSources(
     sources: List<Pair<Source, SourceKind>>,
@@ -66,6 +67,7 @@ fun groupAndSortSources(
     collapsedKeys: Set<String>,
     mergeVariants: Boolean = false,
     preferredLangs: List<String> = emptyList(),
+    chosenVariants: Map<String, Long> = emptyMap(),
 ): List<SourceUiModel> {
     val comparator = sourceComparator(sortMode, descending, features)
 
@@ -105,7 +107,7 @@ fun groupAndSortSources(
             if (collapsed) return@forEach
             val sorted = group.sources.sortedWith(comparator)
             if (mergeVariants) {
-                mergeSourceVariants(sorted, preferredLangs).forEach { row ->
+                mergeSourceVariants(sorted, preferredLangs, chosenVariants).forEach { row ->
                     add(
                         SourceUiModel.Item(
                             source = row.source,

@@ -1146,4 +1146,10 @@
     <string name="source_features_legend_lacks">no disponible</string>
     <string name="source_features_legend_line">%1$s · %2$s</string>
     <string name="possible_duplicate_label">Posible duplicado</string>
+    <!-- fix/fidelity-activity (batch E): source variants, legend, job notification -->
+    <string name="source_features_legend_chip">Iconos</string>
+    <string name="source_variant_language_title">Idioma de %1$s</string>
+    <string name="source_variant_language_body">A partir de ahora se abre en este idioma. Para cambiarlo, mantén pulsada la fuente.</string>
+    <string name="source_variant_language_open">Abrir</string>
+    <string name="source_variant_language_item">Idioma: %1$s</string>
 </resources>

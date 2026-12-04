@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.outlined.Bookmarks
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material3.AlertDialog
@@ -66,6 +67,7 @@ import eu.kanade.domain.source.model.SourceKind
 import eu.kanade.domain.source.model.SourcesDisplayMode
 import eu.kanade.domain.source.model.installedExtension
 import eu.kanade.presentation.browse.components.BaseSourceItem
+import eu.kanade.presentation.browse.components.SourceFeatureLegendDialog
 import eu.kanade.presentation.browse.components.SourceGridItem
 import eu.kanade.presentation.browse.components.SourceKindBadge
 import eu.kanade.presentation.browse.components.icon
@@ -82,6 +84,7 @@ import exh.source.EXH_SOURCE_ID
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentMapOf
 import tachiyomi.domain.source.model.Pin
 import tachiyomi.domain.source.model.Source
 import tachiyomi.i18n.MR
@@ -306,14 +309,16 @@ private fun LazyListScope.sourcesListContent(
             )
         }
     }
-    if (state.showKindFilter) {
+    // F-23 (batch E): the row also carries the capability legend, so it shows when either is on
+    if (state.showKindFilter || state.showFeatureChips) {
         item(key = "miko-source-kind-filter", contentType = "kind-filter") {
             SourceKindFilterRow(
-                counts = state.kindCounts,
+                counts = state.kindCounts.takeIf { state.showKindFilter } ?: persistentMapOf(),
                 selected = state.kindFilter,
                 onSelect = onSetKindFilter,
                 bleed = gutter,
                 modifier = Modifier.animateItemFastScroll(),
+                showLegend = state.showFeatureChips,
             )
         }
     }
@@ -416,17 +421,19 @@ private fun LazyGridScope.sourcesGridContent(
             )
         }
     }
-    if (state.showKindFilter) {
+    // F-23 (batch E): the row also carries the capability legend, so it shows when either is on
+    if (state.showKindFilter || state.showFeatureChips) {
         item(
             key = "miko-source-kind-filter",
             span = { GridItemSpan(maxLineSpan) },
             contentType = "kind-filter",
         ) {
             SourceKindFilterRow(
-                counts = state.kindCounts,
+                counts = state.kindCounts.takeIf { state.showKindFilter } ?: persistentMapOf(),
                 selected = state.kindFilter,
                 onSelect = onSetKindFilter,
                 bleed = gutter,
+                showLegend = state.showFeatureChips,
             )
         }
     }
@@ -457,6 +464,8 @@ private fun LazyGridScope.sourcesGridContent(
                     features = model.features.takeIf { state.showFeatureChips },
                     onClickItem = { onClickItem(model.source, Listing.Popular) },
                     onLongClickItem = { onLongClickItem(model.source) },
+                    // MIKO F-25 (batch E): the grid merges same-site variants too
+                    otherLanguages = model.variants.size,
                 )
             }
         }
@@ -516,7 +525,9 @@ private fun SourceKindFilterRow(
     onSelect: (SourceKind?) -> Unit,
     modifier: Modifier = Modifier,
     bleed: Dp = 0.dp,
+    showLegend: Boolean = false,
 ) {
+    var legendOpen by remember { mutableStateOf(false) }
     Row(
         modifier = modifier
             .bleedHorizontally(bleed)
@@ -530,11 +541,13 @@ private fun SourceKindFilterRow(
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        FilterChip(
-            selected = selected == null,
-            onClick = { onSelect(null) },
-            label = { Text(text = stringResource(MKMR.strings.source_kind_all), maxLines = 1) },
-        )
+        if (counts.isNotEmpty()) {
+            FilterChip(
+                selected = selected == null,
+                onClick = { onSelect(null) },
+                label = { Text(text = stringResource(MKMR.strings.source_kind_all), maxLines = 1) },
+            )
+        }
         counts.forEach { (kind, count) ->
             FilterChip(
                 selected = selected == kind,
@@ -549,6 +562,23 @@ private fun SourceKindFilterRow(
                 },
             )
         }
+        // F-23 (batch E, proposal §3.2 (7)): what the capability glyphs mean, one tap from the list
+        if (showLegend) {
+            AssistChip(
+                onClick = { legendOpen = true },
+                label = { Text(text = stringResource(MKMR.strings.source_features_legend_chip), maxLines = 1) },
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Outlined.Info,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                },
+            )
+        }
+    }
+    if (legendOpen) {
+        SourceFeatureLegendDialog(features = null, onDismissRequest = { legendOpen = false })
     }
 }
 
@@ -575,7 +605,7 @@ private fun Modifier.bleedHorizontally(bleed: Dp): Modifier {
  * the one the row opens checked. Picking a language opens that variant's catalogue.
  */
 @Composable
-private fun SourceVariantLanguageButton(
+internal fun SourceVariantLanguageButton(
     current: Source,
     variants: List<Source>,
     onSelect: (Source) -> Unit,
@@ -811,6 +841,9 @@ fun SourceOptionsDialog(
     // MIKO -->
     onClickAddToNewPreset: (() -> Unit)?,
     onClickSourceInfo: (() -> Unit)?,
+    // F-25 (batch E): languages of a merged site; the actions below apply to all of them
+    variantCount: Int = 1,
+    onClickLanguage: (() -> Unit)? = null,
     // MIKO <--
     onDismiss: () -> Unit,
     // KMK -->
@@ -823,6 +856,31 @@ fun SourceOptionsDialog(
         },
         text = {
             Column {
+                // MIKO -->
+                if (variantCount > 1) {
+                    Text(
+                        text = pluralStringResource(
+                            MKMR.plurals.source_variant_actions_apply,
+                            count = variantCount,
+                            variantCount,
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (onClickLanguage != null) {
+                    Text(
+                        text = stringResource(
+                            MKMR.strings.source_variant_language_item,
+                            LocaleHelper.getSourceDisplayName(source.lang, LocalContext.current),
+                        ),
+                        modifier = Modifier
+                            .clickable(onClick = onClickLanguage)
+                            .fillMaxWidth()
+                            .padding(vertical = 16.dp),
+                    )
+                }
+                // MIKO <--
                 val textId = if (Pin.Pinned in source.pin) MR.strings.action_unpin else MR.strings.action_pin
                 Text(
                     text = stringResource(textId),

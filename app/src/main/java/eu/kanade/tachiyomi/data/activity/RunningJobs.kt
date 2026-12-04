@@ -64,6 +64,25 @@ class RunningJobs(private val context: Context) {
     fun attachRecommendations(helper: RecommendationSearchHelper, cancel: () -> Unit) {
         cancelRecommendation = cancel
         recommendationHelper.value = helper
+        startNotifications()
+    }
+
+    private val notifier by lazy { RunningJobsNotifier(context) }
+
+    @Volatile
+    private var notifying = false
+
+    /**
+     * Batch E (§2.2.5 d): the search gets a notification with "Pause" and "Cancel" while it runs,
+     * so it can be followed and stopped from outside the app. Started once, for the process.
+     */
+    @Synchronized
+    private fun startNotifications() {
+        if (notifying) return
+        notifying = true
+        scope.launch {
+            recommendationJob().distinctUntilChanged().collect { notifier.update(it) }
+        }
     }
 
     /** Called by the library update notifier each time it shows "current of total". */

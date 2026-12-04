@@ -145,9 +145,12 @@ una búsqueda sale un snackbar con «Ver» que abre Actividad; solo un error sig
 Mientras corre un trabajo, el icono de Más lleva un punto de estado de 6 dp
 (`rememberStatusDotPainter` envuelve el icono de la pestaña, así que `HomeScreen` no cambia) y la
 fila Actividad dice «1 trabajo en curso». Cada fila es un solo nodo de TalkBack con los botones
-como acciones personalizadas. Falta: una notificación con «Pausar»/«Cancelar» para la búsqueda de
-recomendaciones (la actualización y las descargas conservan la suya) y los trabajos de metadatos
-por lotes y de migración de §2.2.1, que hoy no existen como trabajos.
+como acciones personalizadas. La búsqueda de recomendaciones tiene además notificación (lote E,
+§2.2.5 d, `RunningJobsNotifier` en el canal de progreso de la biblioteca): título, «1 de 2 títulos ·
+K - Return of Kings», barra y «Pausar»/«Reanudar» y «Cancelar» (`RunningJobsReceiver`, no
+exportado); al tocarla abre Actividad (`ACTION_OPEN_ACTIVITY` en `MainActivity`) y, con resultados,
+dice «Recomendaciones listas». La actualización y las descargas conservan su notificación. Falta:
+los trabajos de metadatos por lotes y de migración de §2.2.1, que no existen como trabajos.
 
 **Migraciones (F-19, §3.3 punto 5).** `MigrateMangaUseCase` registra cada migración terminada con
 `ActionJournal.recordMigration`: una entrada `MIGRATE`, origen `MIGRATION`, que nace «No se puede

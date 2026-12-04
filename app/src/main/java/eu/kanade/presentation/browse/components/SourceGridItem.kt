@@ -37,6 +37,8 @@ fun SourceGridItem(
     onClickItem: () -> Unit,
     onLongClickItem: () -> Unit,
     modifier: Modifier = Modifier,
+    /** F-25 (batch E): other languages of a merged site, said as "+3" after the language. */
+    otherLanguages: Int = 0,
 ) {
     Column(
         modifier = modifier
@@ -68,7 +70,8 @@ fun SourceGridItem(
         )
         if (source.lang.isNotEmpty()) {
             Text(
-                text = FlagEmoji.getEmojiLangFlag(source.lang) + " " + source.lang.uppercase(),
+                text = FlagEmoji.getEmojiLangFlag(source.lang) + " " + source.lang.uppercase() +
+                    if (otherLanguages > 0) " · +$otherLanguages" else "",
                 style = MaterialTheme.typography.labelSmall,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

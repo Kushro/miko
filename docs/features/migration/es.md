@@ -41,5 +41,6 @@ Si está desactivada, eliges tú entre todos los resultados.
 
 ## Limitaciones
 
-Las variantes del mismo sitio ("MangaDex" en cinco idiomas) siguen apareciendo como
-filas separadas en el selector; la lista de Fuentes las agrupa (F-25), el selector todavía no.
+Las variantes del mismo sitio ("MangaDex" en cinco idiomas) comparten una fila en el selector, con
+un selector «+4» que cambia el idioma de la fila (F-25, lote E); un idioma ya seleccionado conserva
+su propia fila y «Seleccionar todo» selecciona los idiomas que se ven.

@@ -133,9 +133,12 @@ buttons: it follows its download). A finished search stays as "Recommendations r
 opens Activity; only an error is still a dialog. While a job runs, More's icon carries a 6 dp
 status dot (`rememberStatusDotPainter` wraps the tab's own icon, so `HomeScreen` is untouched) and
 the Activity row says "1 job in progress". Each row is one TalkBack node with the buttons as
-custom actions. Not done yet: a notification with "Pause"/"Cancel" for the recommendation search
-(the library update and downloads keep their own), and the batch metadata and migration jobs of
-§2.2.1, which don't exist as jobs.
+custom actions. The recommendation search also gets a notification (batch E, §2.2.5 d,
+`RunningJobsNotifier` on the library progress channel): title, "1 of 2 titles · K - Return of
+Kings", a bar and "Pause"/"Resume" and "Cancel" (`RunningJobsReceiver`, not exported); tapping it
+opens Activity (`ACTION_OPEN_ACTIVITY` in `MainActivity`), and when results are ready it says
+"Recommendations ready". The library update and downloads keep their own notifications. Not done:
+the batch metadata and migration jobs of §2.2.1, which don't exist as jobs.
 
 **Migrations (F-19, §3.3 item 5).** `MigrateMangaUseCase` records each finished migration with
 `ActionJournal.recordMigration`: a `MIGRATE` entry, origin `MIGRATION`, born "Can't be undone",

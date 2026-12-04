@@ -124,4 +124,60 @@ class SourceVariantsTest {
         items.map { it.source.id } shouldBe listOf(1L, 2L)
         items.all { it.variants.isEmpty() } shouldBe true
     }
+
+    // --- batch E: the chosen language, search and pick lists -------------------------------------
+
+    private val ext = SourceKind.EXTENSION
+
+    @Test
+    fun `a chosen language wins over the device language`() {
+        val key = sourceVariantKey(mangaDexEn, ext)
+        val rows = mergeSourceVariants(
+            listOf(mangaDexEn to ext, mangaDexEs to ext),
+            preferredLangs = listOf("es"),
+            chosen = mapOf(key to mangaDexEn.id),
+        )
+        rows.single().source shouldBe mangaDexEn
+        rows.single().variants shouldBe listOf(mangaDexEs)
+    }
+
+    @Test
+    fun `a stale choice falls back to the usual pick`() {
+        val key = sourceVariantKey(mangaDexEn, ext)
+        mergeSourceVariants(
+            listOf(mangaDexEn to ext, mangaDexEs to ext),
+            preferredLangs = listOf("es"),
+            chosen = mapOf(key to 999L),
+        ).single().source shouldBe mangaDexEs
+    }
+
+    @Test
+    fun `choices round-trip and a new one replaces the old`() {
+        val key = sourceVariantKey(mangaDexEn, ext)
+        val first = withVariantChoice(emptySet(), key, 1L)
+        val second = withVariantChoice(first + "broken", key, 2L)
+        parseVariantChoices(second) shouldBe mapOf(key to 2L)
+    }
+
+    @Test
+    fun `global search asks each site once`() {
+        collapseToShownVariants(
+            listOf(mangaDexEn to ext, asura to ext, mangaDexEs to ext),
+            preferredLangs = listOf("es"),
+            chosen = emptyMap(),
+        ) shouldBe listOf(mangaDexEs, asura)
+    }
+
+    @Test
+    fun `selected variants keep their own rows in a pick list`() {
+        val rows = mergeSourceVariants(
+            listOf(mangaDexEn to ext, mangaDexEs to ext, mangaDexAll to ext),
+            preferredLangs = listOf("es"),
+        )
+        keepSelectedVariants(rows) { false } shouldBe rows
+        val kept = keepSelectedVariants(rows) { it == mangaDexEn.id || it == mangaDexAll.id }
+        kept.map { it.source } shouldBe listOf(mangaDexAll, mangaDexEn)
+        kept.first().variants shouldBe listOf(mangaDexEs)
+        kept.last().variants shouldBe emptyList()
+    }
 }

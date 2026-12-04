@@ -257,10 +257,13 @@ internal fun splitInlineFeatures(features: List<SourceFeature>, max: Int): Pair<
     return shown to (features.size - shown.size)
 }
 
-/** Every inline glyph and its name; the ones this source lacks are dimmed and say so. */
+/**
+ * Every inline glyph and its name; the ones this source lacks are dimmed and say so. With null
+ * [features] (the list header's legend, batch E) every glyph is listed plainly.
+ */
 @Composable
 fun SourceFeatureLegendDialog(
-    features: Set<SourceFeature>,
+    features: Set<SourceFeature>?,
     onDismissRequest: () -> Unit,
 ) {
     AlertDialog(
@@ -274,16 +277,20 @@ fun SourceFeatureLegendDialog(
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 SourceFeature.inlineFeatures.forEach { feature ->
-                    val has = feature in features
+                    val has = features == null || feature in features
                     val name = stringResource(feature.titleRes)
-                    val state = stringResource(
-                        if (has) MKMR.strings.source_features_legend_has else MKMR.strings.source_features_legend_lacks,
-                    )
+                    val state = when {
+                        features == null -> null
+                        has -> stringResource(MKMR.strings.source_features_legend_has)
+                        else -> stringResource(MKMR.strings.source_features_legend_lacks)
+                    }
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 40.dp)
-                            .clearAndSetSemantics { contentDescription = "$name, $state" },
+                            .clearAndSetSemantics {
+                                contentDescription = listOfNotNull(name, state).joinToString(", ")
+                            },
                         horizontalArrangement = Arrangement.spacedBy(16.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -299,7 +306,7 @@ fun SourceFeatureLegendDialog(
                             modifier = Modifier.size(20.dp),
                         )
                         Text(
-                            text = if (has) {
+                            text = if (has || state == null) {
                                 name
                             } else {
                                 stringResource(MKMR.strings.source_features_legend_line, name, state)

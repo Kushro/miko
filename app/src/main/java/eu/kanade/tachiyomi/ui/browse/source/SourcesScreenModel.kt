@@ -28,6 +28,7 @@ import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.browse.SourceUiModel
 import eu.kanade.presentation.components.SEARCH_DEBOUNCE_MILLIS
 import eu.kanade.tachiyomi.extension.ExtensionManager
+import eu.kanade.tachiyomi.ui.browse.source.browse.BrowseSourceScreenModel.Listing
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.persistentListOf
@@ -56,7 +57,6 @@ import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.source.kotatsu.KotatsuSource
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
-import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 
 class SourcesScreenModel(
@@ -232,6 +232,7 @@ class SourcesScreenModel(
                     collapsedKeys = prefs.effectiveCollapsedGroups,
                     mergeVariants = prefs.mergeVariants,
                     preferredLangs = preferredVariantLanguages(),
+                    chosenVariants = variantChoices(),
                 ).toImmutableList(),
                 // SY -->
                 categories = categories
@@ -278,12 +279,64 @@ class SourcesScreenModel(
         }
     }
 
+    /** F-25 (batch E): the language the user chose for each merged site. */
+    private fun variantChoices(): Map<String, Long> =
+        parseVariantChoices(sourcePreferences.sourceVariantChoices().get())
+
+    /** The merged row showing or listing [source], if it belongs to one. */
+    private fun mergedRowOf(source: Source): SourceUiModel.Item? = state.value.items
+        .filterIsInstance<SourceUiModel.Item>()
+        .firstOrNull { item ->
+            item.variants.isNotEmpty() &&
+                (item.source.id == source.id || item.variants.any { it.id == source.id })
+        }
+
+    /** Every language of [source]'s site when it is a merged row, else just [source]. */
+    private fun variantsOf(source: Source): List<Source> {
+        val row = mergedRowOf(source) ?: return listOf(source)
+        return listOf(row.source) + row.variants
+    }
+
     /**
-     * F-25: the language a merged row opens: the device's, then the multilingual "all" variant,
-     * then English.
+     * F-25 (batch E, proposal §3.2 (1)): opening a merged site for the first time asks for its
+     * language; later it opens the one chosen. Opening another language from the row's selector
+     * becomes the choice. Returns true when the language sheet was shown instead.
      */
-    private fun preferredVariantLanguages(): List<String> =
-        listOf(Locale.getDefault().language, "all", "en")
+    fun askLanguageBeforeOpening(source: Source, listing: Listing): Boolean {
+        val row = mergedRowOf(source) ?: return false
+        val key = sourceVariantKey(row.source, row.kind)
+        if (row.source.id != source.id) {
+            rememberVariant(key, source.id)
+            return false
+        }
+        if (key in variantChoices()) return false
+        mutableState.update {
+            it.copy(dialog = Dialog.ChooseVariant(row.source, listOf(row.source) + row.variants, row.kind, listing))
+        }
+        return true
+    }
+
+    /** The language picker of a merged site, from its long-press menu (no catalogue opens). */
+    fun showVariantPicker(source: Source) {
+        val row = mergedRowOf(source) ?: return
+        mutableState.update {
+            it.copy(dialog = Dialog.ChooseVariant(row.source, listOf(row.source) + row.variants, row.kind, null))
+        }
+    }
+
+    fun chooseVariant(dialog: Dialog.ChooseVariant, chosen: Source) {
+        rememberVariant(sourceVariantKey(dialog.shown, dialog.kind), chosen.id)
+        closeDialog()
+    }
+
+    private fun rememberVariant(key: String, sourceId: Long) {
+        val pref = sourcePreferences.sourceVariantChoices()
+        pref.set(withVariantChoice(pref.get(), key, sourceId))
+        screenModelScope.launchIO { rebuildItems() }
+    }
+
+    /** How many languages [source]'s site has in the list (1 when it is not merged). */
+    fun variantCount(source: Source): Int = variantsOf(source).size
 
     private fun isAdultBuiltIn(sourceId: Long): Boolean =
         (sourceManager.get(sourceId) as? KotatsuSource)?.isNsfw == true
@@ -315,6 +368,7 @@ class SourcesScreenModel(
                     collapsedKeys = prefs.effectiveCollapsedGroups,
                     mergeVariants = prefs.mergeVariants,
                     preferredLangs = preferredVariantLanguages(),
+                    chosenVariants = variantChoices(),
                 ).toImmutableList(),
                 features = features.toImmutableMap(),
             )
@@ -396,20 +450,36 @@ class SourcesScreenModel(
     // MIKO <--
 
     fun toggleSource(source: Source) {
-        toggleSource.await(source)
+        // MIKO --> F-25 (batch E): disabling a merged site disables every language of it
+        variantsOf(source).forEach { toggleSource.await(it) }
+        // MIKO <--
     }
 
     fun togglePin(source: Source) {
-        toggleSourcePin.await(source)
+        // MIKO --> F-25 (batch E): a merged site is pinned or unpinned in every language, following
+        // the language the row shows
+        val pinned = sourcePreferences.pinnedSources().get()
+        val pin = "${source.id}" !in pinned
+        variantsOf(source)
+            .filter { ("${it.id}" in pinned) != pin }
+            .forEach { toggleSourcePin.await(it) }
+        // MIKO <--
     }
 
     // SY -->
     fun toggleExcludeFromDataSaver(source: Source) {
-        toggleExcludeFromDataSaver.await(source)
+        // MIKO --> F-25 (batch E): every language of a merged site
+        val exclude = !source.isExcludedFromDataSaver
+        variantsOf(source)
+            .filter { it.id == source.id || it.isExcludedFromDataSaver != exclude }
+            .forEach { toggleExcludeFromDataSaver.await(it) }
+        // MIKO <--
     }
 
     fun setSourceCategories(source: Source, categories: List<String>) {
-        setSourceCategories.await(source, categories)
+        // MIKO --> F-25 (batch E): every language of a merged site joins the same groups
+        variantsOf(source).forEach { setSourceCategories.await(it, categories) }
+        // MIKO <--
     }
 
     fun showSourceCategoriesDialog(source: Source) {
@@ -444,7 +514,10 @@ class SourcesScreenModel(
             when (createSourceCategory.await(preset)) {
                 CreateSourceCategory.Result.InvalidName -> _events.send(Event.InvalidPresetName)
                 CreateSourceCategory.Result.Success -> {
-                    setSourceCategories.await(source, (source.categories + preset).toList())
+                    // F-25 (batch E): every language of a merged site
+                    variantsOf(source).forEach { variant ->
+                        setSourceCategories.await(variant, (variant.categories + preset).toList())
+                    }
                     _events.send(Event.PresetCreatedAndSourceAdded)
                 }
             }
@@ -489,6 +562,17 @@ class SourcesScreenModel(
 
         // MIKO -->
         data class CreatePresetForSource(val source: Source) : Dialog()
+
+        /**
+         * F-25 (batch E): which language a merged site opens. [listing] is the catalogue to open
+         * after the choice; null when the long-press menu asked only to change it.
+         */
+        data class ChooseVariant(
+            val shown: Source,
+            val variants: List<Source>,
+            val kind: SourceKind,
+            val listing: Listing?,
+        ) : Dialog()
         // MIKO <--
     }
 
@@ -558,11 +642,11 @@ class SourcesScreenModel(
             get() = if (collapsibleGroups) collapsedGroups else emptySet()
 
         /**
-         * F-25: same-site variants share one row in the list view; the grid has no room for the
-         * language selector, so it keeps one tile per variant.
+         * F-25: same-site variants share one row. Batch E: the grid merges too; its tile says
+         * "+N" and the long-press menu picks the language.
          */
         val mergeVariants: Boolean
-            get() = displayMode == SourcesDisplayMode.LIST
+            get() = true
 
         /**
          * With a kind filter active every remaining source shares the same kind, so the kind level

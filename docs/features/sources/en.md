@@ -96,8 +96,9 @@ In lists a source shows at most three capability glyphs and "+n" for the rest (F
 the row taller (`tallTouchTarget`), that opens the legend (`SourceFeatureLegendDialog`: every
 glyph and its name, the ones the source lacks dimmed and marked "not available"). TalkBack reads
 it as one button naming every feature. A tap, not a tooltip: tooltips open on a long-press, and a
-long-press on a source row already opens its menu. The legend is not yet reachable from the list
-header (§3.2 item 7): that header lives in `SourcesScreen`.
+long-press on a source row already opens its menu. The list header has it too (§3.2 item 7): an
+"Icons" chip at the end of the kind chips opens the same legend with every glyph (batch E); the
+row shows whenever feature icons are on, even with a single kind.
 
 ## Explore toolbar (F-07)
 
@@ -216,13 +217,28 @@ gutter (`bleedHorizontally`) and scrolls out to the screen edge.
 
 ### Same-site variants (F-25)
 
-In the list view, variants of one site (same name and same `SourceKind`, e.g. five "MangaDex")
+In the list and the grid, variants of one site (same name and same `SourceKind`, e.g. five "MangaDex")
 share one row inside each group (`mergeSourceVariants`, `SourceVariants.kt`). The row opens the
 variant in the device language, then "all", then English (`pickSourceVariant`; an exact code beats
 a regional one), and a "+4" translate button after it lists every language and opens the one picked.
 Group headers still count every source. Same-name sources that share a language are left apart,
-the grid keeps one tile per variant, and the language groupings are unaffected (every variant is in
-its own group). Pinning, long-press and "Latest" act on the variant the row shows.
+and the language groupings are unaffected (every variant is in its own group).
+
+Batch E (proposal §3.2 (1)):
+- **First use.** Opening a merged site for the first time asks for its language
+  (`SourceVariantLanguageDialog`, "Open"); the answer is stored in `source_variant_choices`
+  ("site key=source id", `parseVariantChoices`/`withVariantChoice`) and the row opens it from then
+  on. Opening another language from "+4" becomes the choice. Nothing existing is rewritten: a site
+  with no entry just asks once.
+- **Every language.** Pin, disable, data saver, "Add to group…" and "Add to a new group…" act on
+  every language of the site; the long-press menu says so ("…apply to its 4 languages") and has
+  "Language: Español" to change the choice.
+- **Grid.** Merged too; the tile says "EN · +4", and the long-press menu changes the language.
+- **Global search** asks each site once, in the language its row opens (`collapseVariantsBy`); a
+  search inside one extension still asks all its languages.
+- **Migration picker.** One row per site with the same "+4" selector, which swaps the row's
+  language and keeps its selection; a language already selected keeps its own row
+  (`keepSelectedVariants`).
 
 ## Limitations
 
@@ -230,7 +246,6 @@ Some parsers require unsupported WebView interception. This integration does not
 include Kotatsu's automatic Cloudflare solver. Source icons are shared, and listing
 many parsers needs device performance checks. Preset membership is refreshed when
 searching, not continuously within an already-open search. Site API changes can
-break enhancements independently of the source extension. Same-site variants are merged
-in the Sources list only: global search, the migration picker and the grid still list
-them one by one, and installing a multilingual extension still enables every language. Only the
+break enhancements independently of the source extension. Installing a multilingual
+extension is not narrowed further than the enabled languages. Only the
 built-in section of the kind grouping starts folded, not its per-language groups.

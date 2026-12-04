@@ -52,6 +52,7 @@ import cafe.adriel.voyager.navigator.currentOrThrow
 import eu.kanade.domain.source.model.SourceKind
 import eu.kanade.domain.source.model.sourceKindOf
 import eu.kanade.domain.source.service.SourcePreferences
+import eu.kanade.presentation.browse.SourceVariantLanguageButton
 import eu.kanade.presentation.browse.components.SourceIcon
 import eu.kanade.presentation.browse.components.SourceKindBadge
 import eu.kanade.presentation.components.AnimatedFloatingSearchBox
@@ -62,7 +63,13 @@ import eu.kanade.presentation.components.SOURCE_SEARCH_BOX_HEIGHT
 import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.ui.browse.source.AdultSourceFilter
+import eu.kanade.tachiyomi.ui.browse.source.keepSelectedVariants
+import eu.kanade.tachiyomi.ui.browse.source.mergeSourceVariants
+import eu.kanade.tachiyomi.ui.browse.source.parseVariantChoices
+import eu.kanade.tachiyomi.ui.browse.source.preferredVariantLanguages
 import eu.kanade.tachiyomi.ui.browse.source.sourceIdsInPreset
+import eu.kanade.tachiyomi.ui.browse.source.sourceVariantKey
+import eu.kanade.tachiyomi.ui.browse.source.withVariantChoice
 import eu.kanade.tachiyomi.util.system.LocaleHelper
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.update
@@ -279,6 +286,9 @@ class MigrationConfigScreen(private val mangaIds: Collection<Long>) : Screen() {
                                 state = reorderableState,
                                 key = { if (selectedSourceList) it.id else "available-${it.id}" },
                                 onClick = { screenModel.toggleSelection(item.id) },
+                                // MIKO --> F-25 (batch E)
+                                onSwitchVariant = { screenModel.switchVariant(item.id, it) },
+                                // MIKO <--
                             )
                         }
                     }
@@ -330,6 +340,9 @@ class MigrationConfigScreen(private val mangaIds: Collection<Long>) : Screen() {
         state: ReorderableLazyListState,
         key: (MigrationSource) -> Any,
         onClick: () -> Unit,
+        // MIKO -->
+        onSwitchVariant: (Source) -> Unit,
+        // MIKO <--
     ) {
         val shape = remember(firstItem, lastItem) {
             val top = if (firstItem) 12.dp else 0.dp
@@ -354,6 +367,9 @@ class MigrationConfigScreen(private val mangaIds: Collection<Long>) : Screen() {
                     dragEnabled = dragEnabled,
                     scope = this@ReorderableItem,
                     onClick = onClick,
+                    // MIKO -->
+                    onSwitchVariant = onSwitchVariant,
+                    // MIKO <--
                 )
             }
         }
@@ -370,6 +386,9 @@ class MigrationConfigScreen(private val mangaIds: Collection<Long>) : Screen() {
         dragEnabled: Boolean,
         scope: ReorderableCollectionItemScope,
         onClick: () -> Unit,
+        // MIKO -->
+        onSwitchVariant: (Source) -> Unit,
+        // MIKO <--
     ) {
         ListItem(
             headlineContent = {
@@ -396,6 +415,15 @@ class MigrationConfigScreen(private val mangaIds: Collection<Long>) : Screen() {
                             style = MaterialTheme.typography.bodySmall,
                         )
                     }
+                    // MIKO --> F-25 (batch E): the site's other languages
+                    if (source.variants.isNotEmpty()) {
+                        SourceVariantLanguageButton(
+                            current = source.source,
+                            variants = source.variants,
+                            onSelect = { if (it.id != source.id) onSwitchVariant(it) },
+                        )
+                    }
+                    // MIKO <--
                 }
             },
             trailingContent = if (dragEnabled) {
@@ -505,11 +533,47 @@ class MigrationConfigScreen(private val mangaIds: Collection<Long>) : Screen() {
                     )
                 }
                 .toList()
+                // MIKO --> F-25 (batch E): one row per site; a language already chosen keeps its row
+                .let(::mergeVariants)
+            // MIKO <--
 
             mutableState.update { state ->
                 state.copy(sources = sources.sortedWith(sourcesComparator(includedSources)))
             }
         }
+
+        // MIKO -->
+        /** F-25 (batch E): same-site languages share a row, with "+N" to switch (see SourceVariants). */
+        private fun mergeVariants(sources: List<MigrationSource>): List<MigrationSource> {
+            val byId = sources.associateBy { it.id }
+            val rows = mergeSourceVariants(
+                sorted = sources.map { it.source to it.kind },
+                preferredLangs = preferredVariantLanguages(),
+                chosen = parseVariantChoices(sourcePreferences.sourceVariantChoices().get()),
+            )
+            return keepSelectedVariants(rows) { id -> byId[id]?.isSelected == true }
+                .mapNotNull { row -> byId[row.source.id]?.copy(variants = row.variants) }
+        }
+
+        /** The row showing [currentId] switches to [variant], keeping its selection; remembered. */
+        fun switchVariant(currentId: Long, variant: Source) {
+            updateSources { sources ->
+                sources.map { item ->
+                    if (item.id != currentId) return@map item
+                    item.copy(
+                        source = variant,
+                        shortLanguage = LocaleHelper.getShortDisplayName(variant.lang),
+                        upperShortLanguage = LocaleHelper.getShortDisplayName(variant.lang).uppercase(),
+                        variants = (item.variants.filterNot { it.id == variant.id } + item.source).sortedBy { it.lang },
+                    )
+                }
+            }
+            val pref = sourcePreferences.sourceVariantChoices()
+            val kind = state.value.sources.firstOrNull { it.id == variant.id }?.kind ?: return
+            pref.set(withVariantChoice(pref.get(), sourceVariantKey(variant, kind), variant.id))
+            saveSources()
+        }
+        // MIKO <--
 
         fun toggleSelection(id: Long) {
             updateSources { sources ->
@@ -570,6 +634,8 @@ class MigrationConfigScreen(private val mangaIds: Collection<Long>) : Screen() {
         val isSelected: Boolean,
         // MIKO -->
         val kind: SourceKind,
+        /** F-25 (batch E): the same site in other languages, behind the row's "+N". */
+        val variants: List<Source> = emptyList(),
         // MIKO <--
         // KMK -->
         val shortLanguage: String = LocaleHelper.getShortDisplayName(source.lang),
