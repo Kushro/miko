@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.state.ToggleableState
@@ -56,7 +57,12 @@ sealed interface SettingRowControl {
     /** Include / exclude / off filters; pass the spoken state ("Included", …) as `stateDescription`. */
     data class TriState(val state: ToggleableState) : SettingRowControl
 
-    /** A slider row: not tappable itself; the merged node exposes the value and the slider's adjust actions. */
+    /**
+     * A slider row: not tappable itself. The slider in the `bottom` slot is the one focus stop and
+     * must carry the title and value (`contentDescription` / `stateDescription`); the row hides its
+     * texts from TalkBack so they are not read twice. A merged row can't be the stop: the slider is
+     * focusable and keeps its own node, which TalkBack visits on its own, without a label.
+     */
     data object Slider : SettingRowControl
 }
 
@@ -190,7 +196,8 @@ fun Modifier.settingRowSemantics(
             role = Role.Checkbox,
             onClick = { onClick?.invoke() },
         )
-        SettingRowControl.Slider -> Modifier.semantics(mergeDescendants = true) {}
+        // The slider itself is the stop (see SettingRowControl.Slider).
+        SettingRowControl.Slider -> Modifier
         SettingRowControl.Action, SettingRowControl.Navigation -> Modifier.clickable(
             enabled = active,
             onClick = { onClick?.invoke() },
@@ -247,7 +254,10 @@ fun SettingRow(
         verticalArrangement = Arrangement.spacedBy(style.bottomSpacing, Alignment.CenterVertically),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                // The slider in [bottom] reads title and value itself.
+                .then(if (control == SettingRowControl.Slider) Modifier.clearAndSetSemantics {} else Modifier),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(style.slotSpacing),
         ) {

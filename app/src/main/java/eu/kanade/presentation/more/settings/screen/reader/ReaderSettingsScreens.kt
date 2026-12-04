@@ -18,6 +18,7 @@ import eu.kanade.presentation.more.settings.screen.upscaleSettingsSummary
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toImmutableMap
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.miko.MKMR
 import tachiyomi.i18n.sy.SYMR
@@ -54,16 +55,76 @@ private fun readerSettingsPages(): Map<ReaderSettingsPage, List<Section<ReaderSe
         when (preference) {
             is Preference.PreferenceGroup -> SourceGroup(
                 title = preference.title,
-                slots = preference.preferenceItems.map { Slot<ReaderSettingsItem>(it, it.preferenceKey()) },
+                slots = preference.preferenceItems.map {
+                    val key = it.preferenceKey()
+                    Slot<ReaderSettingsItem>(it.withMikoLabels(key), key)
+                },
             )
             is Preference.PreferenceItem<*, *> -> {
                 @Suppress("UNCHECKED_CAST")
                 val item = preference as ReaderSettingsItem
-                SourceGroup(title = null, slots = listOf(Slot(item, item.preferenceKey())))
+                val key = item.preferenceKey()
+                SourceGroup(title = null, slots = listOf(Slot(item.withMikoLabels(key), key)))
             }
         }
     }
     return ReaderSettingsPartition.partition(groups)
+}
+
+/** Miko labels for an inherited row whose title or summary has no Spanish upstream. */
+internal data class ReaderRowLabels(val title: StringResource, val subtitle: StringResource? = null)
+
+/**
+ * Inherited rows whose KMR/SYMR strings exist only in English (the phone test of phase 3 saw them
+ * in English on a Spanish phone), by preference key. `SettingsReaderScreen` stays untouched: the
+ * subpages swap the labels when they flatten it.
+ */
+internal val readerRowLabelOverrides: Map<String, ReaderRowLabels> = mapOf(
+    "reader_navigation_smaller_tap_zone" to ReaderRowLabels(MKMR.strings.reader_pref_smaller_tap_zones),
+    "pref_force_horz_seekbar" to ReaderRowLabels(
+        MKMR.strings.reader_pref_force_horizontal_seekbar,
+        MKMR.strings.reader_pref_force_horizontal_seekbar_summary,
+    ),
+    "pref_show_vert_seekbar_landscape" to ReaderRowLabels(
+        MKMR.strings.reader_pref_vertical_seekbar_landscape,
+        MKMR.strings.reader_pref_vertical_seekbar_landscape_summary,
+    ),
+    "pref_left_handed_vertical_seekbar" to ReaderRowLabels(
+        MKMR.strings.reader_pref_left_handed_seekbar,
+        MKMR.strings.reader_pref_left_handed_seekbar_summary,
+    ),
+    KEY_LANDSCAPE_ZOOM_TYPE to ReaderRowLabels(MKMR.strings.reader_pref_wide_images_zoom),
+    "pref_webtoon_scale_type_key" to ReaderRowLabels(MKMR.strings.reader_pref_webtoon_smart_scale),
+    "pref_webtoon_smart_scale_long_strip_gap" to ReaderRowLabels(MKMR.strings.reader_pref_webtoon_smart_scale_gaps),
+)
+
+private const val KEY_LANDSCAPE_ZOOM_TYPE = "landscape_zoom_type"
+
+/** The row with its Miko labels when [readerRowLabelOverrides] has its key; otherwise unchanged. */
+@Composable
+private fun ReaderSettingsItem.withMikoLabels(key: String?): ReaderSettingsItem {
+    val labels = key?.let(readerRowLabelOverrides::get) ?: return this
+    val title = stringResource(labels.title)
+    val subtitle = labels.subtitle?.let { stringResource(it) }
+    return when (this) {
+        is Preference.PreferenceItem.SwitchPreference -> copy(title = title, subtitle = subtitle ?: this.subtitle)
+        is Preference.PreferenceItem.ListPreference<*> -> if (key == KEY_LANDSCAPE_ZOOM_TYPE) {
+            // Its "Double zoom" entry (KMR.scale_type_double) has no Spanish either.
+            @Suppress("UNCHECKED_CAST")
+            val list = this as Preference.PreferenceItem.ListPreference<ReaderPreferences.LandscapeZoomScaleType>
+            val double = stringResource(MKMR.strings.reader_pref_zoom_double)
+            list.copy(
+                title = title,
+                entries = list.entries.mapValues { (type, label) ->
+                    if (type == ReaderPreferences.LandscapeZoomScaleType.DOUBLE) double else label
+                }.toImmutableMap(),
+            )
+        } else {
+            @Suppress("UNCHECKED_CAST")
+            (this as Preference.PreferenceItem.ListPreference<Any>).copy(title = title)
+        }
+        else -> this
+    }
 }
 
 /** The stored key of an item that has one; sliders, text rows and custom rows have none. */

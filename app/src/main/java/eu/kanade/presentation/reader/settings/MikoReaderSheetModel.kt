@@ -64,6 +64,27 @@ fun resolveDefaultReadingMode(defaultMode: ReadingMode, viewerIsWebtoon: Boolean
 }
 
 /**
+ * The mode a series reads in right now: its own, or what "Default" stands for. The bottom-bar
+ * reading-mode dialog highlights it, so a series on "Default" still shows one mode as selected.
+ */
+fun effectiveReadingMode(seriesMode: ReadingMode, defaultMode: ReadingMode, viewerIsWebtoon: Boolean?): ReadingMode =
+    if (seriesMode != ReadingMode.DEFAULT) {
+        seriesMode
+    } else {
+        resolveDefaultReadingMode(defaultMode, viewerIsWebtoon).first
+    }
+
+/** As [effectiveReadingMode], for the rotation dialog; the global default falls back to "Free". */
+fun effectiveOrientation(
+    seriesOrientation: ReaderOrientation,
+    defaultOrientation: ReaderOrientation,
+): ReaderOrientation = when {
+    seriesOrientation != ReaderOrientation.DEFAULT -> seriesOrientation
+    defaultOrientation != ReaderOrientation.DEFAULT -> defaultOrientation
+    else -> ReaderOrientation.FREE
+}
+
+/**
  * Writes the Reading tab's choices: "This series" goes through the reader (the series' own flags,
  * as the old sheet did), "All series" writes `defaultReadingMode` / `defaultOrientationType`.
  * "Default" only exists for a series; the global defaults can't point at themselves.

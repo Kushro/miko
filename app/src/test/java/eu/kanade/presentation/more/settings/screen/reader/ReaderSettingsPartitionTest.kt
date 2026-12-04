@@ -153,6 +153,13 @@ class ReaderSettingsPartitionTest {
         assertTrue(ReaderSettingsPartition.KEY_DOWNLOAD_NOTCH in display)
     }
 
+    @Test
+    fun `every relabelled row is still in the inherited screen`() {
+        // A key renamed upstream would silently bring the English label back.
+        val missing = readerRowLabelOverrides.keys - inheritedKeys.toSet()
+        assertTrue(missing.isEmpty(), "Relabelled keys no longer in SettingsReaderScreen: $missing")
+    }
+
     private companion object {
         const val SCREEN_PATH = "eu/kanade/presentation/more/settings/screen/SettingsReaderScreen.kt"
     }

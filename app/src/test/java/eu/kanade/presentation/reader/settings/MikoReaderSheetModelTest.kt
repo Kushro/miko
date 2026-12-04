@@ -137,4 +137,41 @@ class MikoReaderSheetModelTest {
         assertEquals(288, readerSheetHeightDp(480))
         assertFalse(readerSheetHeightDp(900) > 900)
     }
+
+    @Test
+    fun `the mode dialog highlights the series mode, else what Default stands for`() {
+        assertEquals(
+            ReadingMode.VERTICAL,
+            effectiveReadingMode(ReadingMode.VERTICAL, ReadingMode.LEFT_TO_RIGHT, viewerIsWebtoon = true),
+        )
+        assertEquals(
+            ReadingMode.LEFT_TO_RIGHT,
+            effectiveReadingMode(ReadingMode.DEFAULT, ReadingMode.LEFT_TO_RIGHT, viewerIsWebtoon = false),
+        )
+        // Auto webtoon opened a pages default as a strip: the strip is what the reader shows.
+        assertEquals(
+            ReadingMode.WEBTOON,
+            effectiveReadingMode(ReadingMode.DEFAULT, ReadingMode.LEFT_TO_RIGHT, viewerIsWebtoon = true),
+        )
+        assertEquals(
+            ReadingMode.RIGHT_TO_LEFT,
+            effectiveReadingMode(ReadingMode.DEFAULT, ReadingMode.DEFAULT, viewerIsWebtoon = null),
+        )
+    }
+
+    @Test
+    fun `the rotation dialog highlights the series rotation, else the global default`() {
+        assertEquals(
+            ReaderOrientation.LANDSCAPE,
+            effectiveOrientation(ReaderOrientation.LANDSCAPE, ReaderOrientation.PORTRAIT),
+        )
+        assertEquals(
+            ReaderOrientation.PORTRAIT,
+            effectiveOrientation(ReaderOrientation.DEFAULT, ReaderOrientation.PORTRAIT),
+        )
+        assertEquals(
+            ReaderOrientation.FREE,
+            effectiveOrientation(ReaderOrientation.DEFAULT, ReaderOrientation.DEFAULT),
+        )
+    }
 }

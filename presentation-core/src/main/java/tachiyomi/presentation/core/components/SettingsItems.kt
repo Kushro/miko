@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -47,6 +48,9 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -254,13 +258,13 @@ fun BaseSliderItem(
 ) {
     val haptic = LocalHapticFeedback.current
     // MIKO -->
-    // One focus stop that reads title and value; the slider's adjust actions merge into it.
+    // One focus stop: the slider, labelled with the title (and subtitle) and read with the value.
+    val sliderLabel = listOfNotNull(title, subtitle?.takeIf { it.isNotBlank() }).joinToString(", ")
     SettingRow(
         title = title,
         modifier = modifier,
         summary = subtitle,
         control = SettingRowControl.Slider,
-        stateDescription = valueString,
         style = SettingRowDefaults.sheetStyle(slotSpacing = MaterialTheme.padding.small).copy(
             rowPadding = PaddingValues(0.dp),
             titleStyle = titleStyle,
@@ -286,6 +290,14 @@ fun BaseSliderItem(
                 },
                 valueRange = valueRange,
                 steps = steps,
+                // MIKO -->
+                modifier = Modifier
+                    .heightIn(min = SettingRowDefaults.MinHeight)
+                    .semantics {
+                        contentDescription = sliderLabel
+                        stateDescription = valueString
+                    },
+                // MIKO <--
             )
             // MIKO -->
         },

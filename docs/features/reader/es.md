@@ -133,7 +133,8 @@ mueven:
 | **Pantalla** | Color de fondo, brillo personalizado, filtro de color (sus deslizadores se abren dentro de la hoja sin que salte, y la página no se oscurece para que veas el resultado), escala de grises, colores invertidos, mantener la pantalla encendida y el número de página. Se aplican a todas las series. |
 | **Mejora** | El estado de la mejora de este capítulo, el modo (No mejorar / En este dispositivo / En mi servidor), con servidor, los mismos **Dirección**, **Puerto** y **Guardar y probar** que la pantalla Mejora de imagen, **Ver progreso**, **Volver a mejorar este capítulo** (pregunta antes) y **Configurar mejora de imagen** (las opciones del indicador y de la franja están en esa pantalla, en **Mientras lees**). |
 
-Solo el asa de arriba arrastra la hoja para cerrarla; desplazarte dentro nunca la cierra. La
+Solo el asa de arriba cierra la hoja, tocándola o arrastrándola hacia abajo (TalkBack la lee
+como "Cerrar las opciones del lector"); desplazarte dentro nunca la cierra. La
 hoja vuelve a abrirse en la última pestaña que usaste mientras lees el capítulo. El indicador
 de mejora sigue abriendo **Progreso de mejora** directamente, o la pestaña Mejora si el
 servidor no está configurado.
@@ -143,7 +144,9 @@ lector; al volver sigues en la página.
 
 La barra inferior muestra una etiqueta bajo cada botón cuando hay cinco o menos, y un aviso
 con el nombre cuando hay más. **Modo de lectura** y **Rotación** se aplican en cuanto tocas una
-opción; ya no hay botón "Aplicar".
+opción; ya no hay botón "Aplicar". Las dos marcan como elegido el modo o la rotación en uso
+(si la serie usa el predeterminado, el del predeterminado), y **Restablecer vista** está siempre;
+sale atenuado mientras la serie ya usa el predeterminado.
 
 ## Ajustes › Lector
 
@@ -516,7 +519,11 @@ las referencias fusionadas en `init()`, que ya corren dentro de `withIOContext`.
   control delante, y `style()` es la anatomía objetivo para superficies nuevas. Pasan por ella
   `BasePreferenceWidget` (así, todas las filas de Ajustes) y `BaseSettingsItem`, `TriStateItem`
   y `BaseSliderItem` de `SettingsItems.kt` (así, `CheckboxItem`, `RadioItem`, `SortItem`,
-  `IconItem`, `SliderItem`). Las filas de los diálogos de lista
+  `IconItem`, `SliderItem`). La fila de deslizador es la excepción a "la fila es el foco": el foco
+  único es el propio deslizador, con el título como nombre y el valor como estado, de al menos
+  48 dp, y los textos de la fila se ocultan a TalkBack (un deslizador enfocable conserva su propio
+  nodo, así que una fila fusionada se leería dos veces y dejaría el deslizador sin nombre). La
+  fila del filtro "Mis tags" de la biblioteca también pasa por `SettingRow`. Las filas de los diálogos de lista
   (`ListPreferenceWidget.DialogRow`) usan `settingRowSemantics` directamente y ahora anuncian el
   rol de opción.
 - **Ajustes › Lector** son `ReaderSettingsCoverScreen` y `ReaderSettingsSubpageScreen(page)`
@@ -529,7 +536,10 @@ las referencias fusionadas en `init()`, que ya corren dentro de `withIOContext`.
   añade su subpágina. La raíz de Ajustes apunta "Lector" a la portada con una isla en
   `SettingsMainScreen.kt`. Para la búsqueda de ajustes (R3.4): `ReaderSettingsPage.titleRes`,
   `ReaderSettingsPartition.keysOf(page)` y `readerSettingsSearchScreens`; hasta entonces la
-  búsqueda sigue abriendo la pantalla heredada plana. `ReaderSettingsPartitionTest` lee el código
+  búsqueda sigue abriendo la pantalla heredada plana. Las filas heredadas cuyas cadenas de KMR/SYMR
+  no tienen español llevan etiquetas de Miko en las subpáginas mediante `readerRowLabelOverrides`
+  (por clave de preferencia, en `ReaderSettingsScreens.kt`); la pantalla plana conserva el texto
+  de upstream. `ReaderSettingsPartitionTest` lee el código
   de la pantalla heredada y falla cuando una fila no tiene página, así que un merge que añada una
   no pasa desapercibido.
 - **Hoja rápida.** `MikoReaderSheet.kt` sustituye a `ReaderSettingsDialog` con una isla en
@@ -542,7 +552,9 @@ las referencias fusionadas en `init()`, que ya corren dentro de `withIOContext`.
   las series" en `defaultReadingMode` / `defaultOrientationType`, `ReadingModeChoice` traduce
   tipo/dirección/separación a los cinco modos guardados y `readerSheetHeightDp` es la regla de
   altura (60 %, toda la altura por debajo de 480 dp). La hoja es un `AdaptiveSheet` sin cierre
-  por deslizamiento y con asa propia. `ReaderSettingsActivity` muestra Ajustes › Lector (o la
+  por deslizamiento y con asa propia (tocarla o arrastrarla la cierra). El modo de la pestaña Mejora
+  usa `ConnectedChoiceRow`, el control de la pantalla Mejora de imagen, así que sus etiquetas
+  pasan a otra línea en vez de cortarse. `ReaderSettingsActivity` muestra Ajustes › Lector (o la
   pantalla Mejora de imagen encima) sobre el lector. Desde R2.6 la pestaña Mejora no tiene opciones
   del indicador propias (están en "Mientras lees" de esa pantalla); en modo servidor muestra
   `UpscaleServerSection` con su propio `UpscaleServerForm`, y elegir "En este dispositivo" aplica
@@ -555,4 +567,6 @@ las referencias fusionadas en `init()`, que ya corren dentro de `withIOContext`.
 - **Barra inferior.** `ReaderBarAction` envuelve cada botón de `ReaderBottomBar`;
   `readerBottomBarButtonCount` repite las condiciones de la barra para decidir etiquetas (≤ 5) o
   avisos. `ModeSelectionDialog` acepta `onApply` nulo para ocultar "Aplicar"; las hojas de modo
-  de lectura y de rotación se aplican al tocar.
+  de lectura y de rotación se aplican al tocar, marcan `effectiveReadingMode` /
+  `effectiveOrientation` (el valor de la serie o, si no, lo que vale "Predeterminado") y pasan
+  `useDefaultEnabled` para que el restablecer siga visible.

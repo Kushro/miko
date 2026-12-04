@@ -911,4 +911,16 @@
     <string name="reader_bar_enhance">Mejora</string>
     <string name="reader_bar_layout">Diseño</string>
     <string name="reader_bar_shift">Desplazar</string>
+    <!-- Phase 3 fix: reader settings rows whose KMR/SYMR strings have no Spanish -->
+    <string name="reader_pref_smaller_tap_zones">Zonas de toque más pequeñas</string>
+    <string name="reader_pref_force_horizontal_seekbar">Usar siempre la barra de páginas horizontal</string>
+    <string name="reader_pref_force_horizontal_seekbar_summary">Quita la barra de páginas vertical y deja la horizontal</string>
+    <string name="reader_pref_vertical_seekbar_landscape">Barra de páginas vertical en horizontal</string>
+    <string name="reader_pref_vertical_seekbar_landscape_summary">Muestra la barra de páginas en vertical cuando el teléfono está en horizontal</string>
+    <string name="reader_pref_left_handed_seekbar">Barra de páginas vertical a la izquierda</string>
+    <string name="reader_pref_left_handed_seekbar_summary">Cambia el lado en el que aparece la barra de páginas vertical</string>
+    <string name="reader_pref_wide_images_zoom">Cómo ampliar las imágenes anchas</string>
+    <string name="reader_pref_zoom_double">Zoom doble</string>
+    <string name="reader_pref_webtoon_smart_scale">Ajuste inteligente en pantallas anchas</string>
+    <string name="reader_pref_webtoon_smart_scale_gaps">Aplicar también el ajuste inteligente a la tira vertical discontinua</string>
 </resources>

@@ -127,7 +127,8 @@ phone, with the page still visible at the sides) and three tabs that stay where 
 | **Display** | Background colour, custom brightness, colour filter (its sliders open inside the sheet without it jumping, and the page stays undimmed so you see the result), grayscale, inverted colours, keep screen on and the page number. These apply to every series. |
 | **Enhance** | The enhancement status of this chapter, the mode (Off / On this device / On my server), for a server the same **Address**, **Port** and **Save and test** as the Image enhancement screen, **View progress**, **Enhance this chapter again** (asks first), and **Set up image enhancement** (the indicator and strip options are on that screen, under **While you read**). |
 
-Only the handle at the top drags the sheet closed; scrolling inside it never does. The sheet
+Only the handle at the top closes the sheet, with a tap or a drag down (TalkBack reads it as
+"Close reader options"); scrolling inside it never does. The sheet
 reopens on the tab you used last while you read the chapter. The enhancement indicator still
 opens **Enhancement progress** directly, or the Enhance tab when the server is not set up.
 
@@ -136,7 +137,9 @@ returns to the page.
 
 The bottom bar shows a label under each button when there are five or fewer, and a tooltip
 with the name when there are more. **Reading mode** and **Rotation** apply as soon as you tap
-a choice; there is no "Apply" button any more.
+a choice; there is no "Apply" button any more. Both show the mode or rotation in use as
+selected (when the series follows the default, the default's), and **Revert to default** is
+always there; it is greyed out while the series already uses the default.
 
 ## Settings › Reader
 
@@ -486,7 +489,11 @@ references in `init()`, which already run inside `withIOContext`.
   with the control first, and `style()` is the target anatomy for new surfaces. Routed through
   it: `BasePreferenceWidget` (so every Settings row), and `BaseSettingsItem`, `TriStateItem` and
   `BaseSliderItem` in `SettingsItems.kt` (so `CheckboxItem`, `RadioItem`, `SortItem`,
-  `IconItem`, `SliderItem`). The list dialog rows (`ListPreferenceWidget.DialogRow`) use
+  `IconItem`, `SliderItem`). A slider row is the exception to "the row is the stop": the slider
+  itself is the one stop, labelled with the title and read with the value, at least 48 dp tall,
+  and the row's texts are hidden from TalkBack (a focusable slider keeps its own node, so a merged
+  row would read twice and leave the slider unlabelled). The library's "My tags" filter row goes
+  through `SettingRow` too. The list dialog rows (`ListPreferenceWidget.DialogRow`) use
   `settingRowSemantics` directly and now announce the radio role.
 - **Settings › Reader** is `ReaderSettingsCoverScreen` plus `ReaderSettingsSubpageScreen(page)`
   (`presentation/more/settings/screen/reader/`). `SettingsReaderScreen.kt` is not edited:
@@ -498,6 +505,9 @@ references in `init()`, which already run inside `withIOContext`.
   "Reader" at the cover in one island in `SettingsMainScreen.kt`. For the settings search
   (R3.4): `ReaderSettingsPage.titleRes`, `ReaderSettingsPartition.keysOf(page)` and
   `readerSettingsSearchScreens`; until then the search still opens the flat inherited screen.
+  Inherited rows whose KMR/SYMR strings have no Spanish get Miko labels on the subpages through
+  `readerRowLabelOverrides` (by preference key, in `ReaderSettingsScreens.kt`); the flat screen
+  keeps the upstream text.
   `ReaderSettingsPartitionTest` reads the inherited screen's source and fails when a row has no
   page, so a merge that adds one is noticed.
 - **Quick sheet.** `MikoReaderSheet.kt` replaces `ReaderSettingsDialog` behind one island in
@@ -509,7 +519,9 @@ references in `init()`, which already run inside `withIOContext`.
   "This series" through the reader and "All series" to `defaultReadingMode` /
   `defaultOrientationType`, `ReadingModeChoice` maps type/direction/gap to the five stored modes,
   and `readerSheetHeightDp` is the height rule (60 %, full height under 480 dp). The sheet is an
-  `AdaptiveSheet` with swipe-dismiss off and its own handle. `ReaderSettingsActivity` hosts
+  `AdaptiveSheet` with swipe-dismiss off and its own handle (tap or drag closes it). The Enhance
+  tab's mode uses `ConnectedChoiceRow`, the Image enhancement screen's control, so its labels wrap
+  instead of being cut. `ReaderSettingsActivity` hosts
   Settings › Reader (or the Image enhancement screen on top of it) over the reader. Since R2.6 the
   Enhance tab has no indicator options of its own (they are in "While you read" on that screen);
   in server mode it shows `UpscaleServerSection` with its own `UpscaleServerForm`, and picking
@@ -522,4 +534,5 @@ references in `init()`, which already run inside `withIOContext`.
 - **Bottom bar.** `ReaderBarAction` wraps each button of `ReaderBottomBar`;
   `readerBottomBarButtonCount` repeats the bar's conditions to decide labels (≤ 5) or tooltips.
   `ModeSelectionDialog` takes a null `onApply` to hide "Apply"; the reading-mode and rotation
-  sheets apply on tap.
+  sheets apply on tap, highlight `effectiveReadingMode` / `effectiveOrientation` (the series'
+  value, else what "Default" stands for) and pass `useDefaultEnabled` so the reset stays visible.

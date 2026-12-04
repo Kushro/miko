@@ -31,6 +31,9 @@ fun ModeSelectionDialog(
     onApply: (() -> Unit)?,
     // MIKO <--
     onUseDefault: (() -> Unit)? = null,
+    // MIKO --> false: the reset stays visible but disabled (the series already uses the default)
+    useDefaultEnabled: Boolean = true,
+    // MIKO <--
     content: @Composable () -> Unit,
 ) {
     Box(modifier = Modifier.padding(vertical = 16.dp)) {
@@ -43,7 +46,12 @@ fun ModeSelectionDialog(
                 ),
             ) {
                 onUseDefault?.let {
-                    OutlinedButton(onClick = it) {
+                    OutlinedButton(
+                        onClick = it,
+                        // MIKO -->
+                        enabled = useDefaultEnabled,
+                        // MIKO <--
+                    ) {
                         Text(text = stringResource(MR.strings.action_revert_to_default))
                     }
                 }

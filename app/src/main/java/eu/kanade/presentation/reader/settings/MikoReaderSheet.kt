@@ -1,6 +1,7 @@
 package eu.kanade.presentation.reader.settings
 
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
@@ -41,10 +42,12 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -77,7 +80,6 @@ import eu.kanade.tachiyomi.util.waifu2x.progress.IndicatorState
 import eu.kanade.tachiyomi.util.waifu2x.progress.UpscaleProgressStore
 import eu.kanade.tachiyomi.util.waifu2x.progress.activeIndicator
 import tachiyomi.i18n.MR
-import tachiyomi.i18n.kmk.KMR
 import tachiyomi.i18n.miko.MKMR
 import tachiyomi.i18n.sy.SYMR
 import tachiyomi.presentation.core.components.CheckboxItem
@@ -202,12 +204,16 @@ private object ReaderSheetMemory {
     }
 }
 
-/** The only place that drags the sheet closed; TalkBack gets a "close" button instead. */
+/**
+ * The only place that drags the sheet closed, and a tap on it closes it too (the phone test of
+ * phase 3 found that only the drag worked). TalkBack gets a "close" button with the same action.
+ */
 @Composable
 private fun SheetHandle(onDismiss: () -> Unit) {
     val threshold = with(LocalDensity.current) { HANDLE_DISMISS_DISTANCE.toPx() }
     var dragged by remember { mutableFloatStateOf(0f) }
     val closeLabel = stringResource(MKMR.strings.reader_sheet_close)
+    val currentOnDismiss by rememberUpdatedState(onDismiss)
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -219,6 +225,8 @@ private fun SheetHandle(onDismiss: () -> Unit) {
                     if (dragged > threshold || velocity > HANDLE_DISMISS_VELOCITY) onDismiss()
                 },
             )
+            // A tap that turns into a drag is cancelled by the draggable above, so both coexist.
+            .pointerInput(Unit) { detectTapGestures(onTap = { currentOnDismiss() }) }
             .clearAndSetSemantics {
                 contentDescription = closeLabel
                 role = Role.Button
@@ -473,7 +481,7 @@ private fun StripRows(preferences: ReaderPreferences, continuousVertical: Boolea
 
     val scaleType by preferences.webtoonScaleType().collectAsState()
     SheetChoiceRow(
-        title = stringResource(KMR.strings.pref_webtoon_scale_type),
+        title = stringResource(MKMR.strings.reader_pref_webtoon_smart_scale),
         options = ReaderPreferences.WebtoonScaleType.entries.map { it to stringResource(it.titleRes) },
         selected = scaleType,
         onSelect = preferences.webtoonScaleType()::set,
@@ -544,11 +552,13 @@ private fun EnhanceTab(
         modifier = Modifier.padding(horizontal = SettingsItemsPaddings.Horizontal, vertical = 8.dp),
     )
 
-    SheetSegmentedRow(
+    // The Image enhancement screen's connected row: its labels wrap (or stack) instead of the
+    // segmented buttons' one ellipsized line ("En este dispos…" at 1.0x).
+    ConnectedChoiceRow(
         options = listOf(
-            EnhancementMode.NONE to stringResource(MKMR.strings.reader_enhancement_none),
-            EnhancementMode.LOCAL to stringResource(MKMR.strings.reader_enhancement_live),
-            EnhancementMode.REMOTE to stringResource(MKMR.strings.reader_enhancement_remote),
+            ChoiceOption(EnhancementMode.NONE, stringResource(MKMR.strings.reader_enhancement_none)),
+            ChoiceOption(EnhancementMode.LOCAL, stringResource(MKMR.strings.reader_enhancement_live)),
+            ChoiceOption(EnhancementMode.REMOTE, stringResource(MKMR.strings.reader_enhancement_remote)),
         ),
         selected = mode,
         onSelect = { newMode ->
@@ -564,6 +574,7 @@ private fun EnhanceTab(
                 preferences.enhancementMode().set(newMode)
             }
         },
+        modifier = Modifier.padding(horizontal = SettingsItemsPaddings.Horizontal, vertical = 8.dp),
     )
 
     if (mode == EnhancementMode.REMOTE) {
