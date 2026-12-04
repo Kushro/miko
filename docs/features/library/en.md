@@ -120,6 +120,12 @@ as a custom action. The pure parts (`ActivityModels.kt`: day grouping, row title
 detail lines) are covered by `ActivityModelsTest`. The list ends with the retention line "The
 last 100 actions are kept for 14 days." (from `ActionJournalConfig`, F-18).
 
+**Row wording (batch G, mockup 02).** Rows say "10 titles moved to Action" / "1 title added to
+Action" (`activity_titles_*`), and the supporting line names what the entry is about
+(`ActivitySubject`, from its items, read once per entry): one title's name, "From Reading" when
+every title left one category, "Asura Scans catalogue" for adds from one catalogue, else the
+screen. The snackbar keeps its short copy.
+
 **In progress (F-04, §2.2.5 b–c).** While a long job runs, Activity opens with an "In progress"
 section: icon, title, "1 of 2 titles · K - Return of Kings", a linear bar and labelled buttons
 ("Pause"/"Resume", "Cancel"), then a divider and the journal. `RunningJobs`

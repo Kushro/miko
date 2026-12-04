@@ -25,17 +25,19 @@ import androidx.compose.material.icons.outlined.Brightness6
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LeadingIconTab
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -64,6 +66,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.graphics.alpha
+import androidx.core.graphics.blue
+import androidx.core.graphics.green
+import androidx.core.graphics.red
 import eu.kanade.domain.manga.model.readerOrientation
 import eu.kanade.domain.manga.model.readingMode
 import eu.kanade.presentation.components.AdaptiveSheet
@@ -75,15 +81,16 @@ import eu.kanade.tachiyomi.ui.reader.setting.ReaderSettingsScreenModel
 import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
 import eu.kanade.tachiyomi.ui.reader.viewer.webtoon.WebtoonViewer
 import tachiyomi.core.common.preference.Preference
+import tachiyomi.core.common.preference.getAndSet
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.miko.MKMR
 import tachiyomi.i18n.sy.SYMR
-import tachiyomi.presentation.core.components.CheckboxItem
 import tachiyomi.presentation.core.components.HeadingItem
 import tachiyomi.presentation.core.components.RadioItem
 import tachiyomi.presentation.core.components.SettingRow
 import tachiyomi.presentation.core.components.SettingRowControl
 import tachiyomi.presentation.core.components.SettingRowDefaults
+import tachiyomi.presentation.core.components.SettingsChipRow
 import tachiyomi.presentation.core.components.SettingsItemsPaddings
 import tachiyomi.presentation.core.components.SliderItem
 import tachiyomi.presentation.core.i18n.stringResource
@@ -108,6 +115,26 @@ fun MikoReaderSheet(
     onHideMenus: () -> Unit,
     screenModel: ReaderSettingsScreenModel,
     legacyPage: Int? = null,
+) {
+    // Batch G (mockups 15-17): the reader's overlay theme maps `bodyLarge` to `bodySmall` (KMK,
+    // for its own captions), which made every row label smaller than its value. The sheet gets
+    // the standard `bodyLarge` back.
+    MaterialTheme(
+        colorScheme = MaterialTheme.colorScheme,
+        shapes = MaterialTheme.shapes,
+        typography = MaterialTheme.typography.copy(bodyLarge = Typography().bodyLarge),
+    ) {
+        MikoReaderSheetContent(onDismissRequest, onShowMenus, onHideMenus, screenModel, legacyPage)
+    }
+}
+
+@Composable
+private fun MikoReaderSheetContent(
+    onDismissRequest: () -> Unit,
+    onShowMenus: () -> Unit,
+    onHideMenus: () -> Unit,
+    screenModel: ReaderSettingsScreenModel,
+    legacyPage: Int?,
 ) {
     val entry = remember(legacyPage) { legacyPage?.let(::readerSheetEntryFor) }
     // L18: saveable, so a rotation reopens the same sheet on the same tab
@@ -134,7 +161,11 @@ fun MikoReaderSheet(
         dismiss()
         context.startActivity(ReaderSettingsActivity.newIntent(context, enhancement))
     }
-    val heightDp = readerSheetHeightDp(LocalConfiguration.current.screenHeightDp)
+    val configuration = LocalConfiguration.current
+    val heightDp = readerSheetHeightDp(
+        screenHeightDp = configuration.screenHeightDp,
+        landscape = configuration.screenWidthDp > configuration.screenHeightDp,
+    )
 
     AdaptiveSheet(
         onDismissRequest = dismiss,
@@ -248,7 +279,8 @@ private fun SheetTabs(selected: MikoReaderSheetTab, onSelect: (MikoReaderSheetTa
         divider = {},
     ) {
         MikoReaderSheetTab.entries.forEach { tab ->
-            Tab(
+            // Batch G (mockups 15-17): icon and label side by side
+            LeadingIconTab(
                 selected = tab == selected,
                 onClick = { onSelect(tab) },
                 text = {
@@ -585,17 +617,88 @@ private fun DisplayTab(screenModel: ReaderSettingsScreenModel) {
     )
 
     // Brightness, colour filter (its sliders open inside the fixed height), grayscale, invert.
-    ColorFilterPage(screenModel)
+    // Batch G (mockup 17): trailing switches and the mockup's short labels; the upstream
+    // ColorFilterPage stays as it is for the classic dialog.
+    DisplayFilterRows(preferences)
 
-    CheckboxItem(
+    SheetSwitchRow(
         label = stringResource(MR.strings.pref_keep_screen_on),
         pref = preferences.keepScreenOn(),
     )
-    CheckboxItem(
+    SheetSwitchRow(
         label = stringResource(MR.strings.pref_show_page_number),
         pref = preferences.showPageNumber(),
     )
 }
+
+/** Batch G (mockup 17): "Brillo personalizado", "Filtro de color" with its sliders, grayscale, invert. */
+@Composable
+private fun DisplayFilterRows(preferences: ReaderPreferences) {
+    val sliderPill = MaterialTheme.colorScheme.surfaceContainerHighest
+    val customBrightness by preferences.customBrightness().collectAsState()
+    SheetSwitchRow(
+        label = stringResource(MKMR.strings.reader_sheet_custom_brightness),
+        pref = preferences.customBrightness(),
+    )
+    // Range [-75, 100]: below 0 a black veil, above 0 that brightness, 0 the system's.
+    if (customBrightness) {
+        val brightness by preferences.customBrightnessValue().collectAsState()
+        SliderItem(
+            value = brightness,
+            valueRange = -75..100,
+            steps = 0,
+            label = stringResource(MKMR.strings.reader_sheet_custom_brightness),
+            onChange = { preferences.customBrightnessValue().set(it) },
+            pillColor = sliderPill,
+        )
+    }
+
+    val colorFilter by preferences.colorFilter().collectAsState()
+    SheetSwitchRow(
+        label = stringResource(MKMR.strings.reader_sheet_color_filter),
+        pref = preferences.colorFilter(),
+    )
+    if (colorFilter) {
+        val value by preferences.colorFilterValue().collectAsState()
+        val channels = listOf(
+            Triple(MR.strings.color_filter_r_value, value.red, 16),
+            Triple(MR.strings.color_filter_g_value, value.green, 8),
+            Triple(MR.strings.color_filter_b_value, value.blue, 0),
+            Triple(MR.strings.color_filter_a_value, value.alpha, 24),
+        )
+        channels.forEach { (label, current, shift) ->
+            SliderItem(
+                value = current,
+                valueRange = 0..255,
+                steps = 0,
+                label = stringResource(label),
+                onChange = { new ->
+                    preferences.colorFilterValue().getAndSet { withChannel(it, new, shift) }
+                },
+                pillColor = sliderPill,
+            )
+        }
+        val mode by preferences.colorFilterMode().collectAsState()
+        SettingsChipRow(MR.strings.pref_color_filter_mode) {
+            ReaderPreferences.ColorFilterMode.mapIndexed { index, it ->
+                FilterChip(
+                    selected = mode == index,
+                    onClick = { preferences.colorFilterMode().set(index) },
+                    label = { Text(stringResource(it.first)) },
+                )
+            }
+        }
+    }
+
+    SheetSwitchRow(label = stringResource(MR.strings.pref_grayscale), pref = preferences.grayscale())
+    SheetSwitchRow(label = stringResource(MR.strings.pref_inverted_colors), pref = preferences.invertedColors())
+}
+
+/** [color] with its 8-bit channel at [shift] (16 red, 8 green, 0 blue, 24 alpha) set to [value]. */
+internal fun withChannel(color: Int, value: Int, shift: Int): Int =
+    ((value and CHANNEL_MASK) shl shift) or (color and (CHANNEL_MASK shl shift).inv())
+
+private const val CHANNEL_MASK = 0xFF
 
 // endregion
 

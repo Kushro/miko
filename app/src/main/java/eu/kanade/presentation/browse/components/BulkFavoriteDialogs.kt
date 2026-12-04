@@ -203,13 +203,15 @@ private fun AddToCategoriesSheet(
     onDismiss: () -> Unit,
     onConfirm: (CategoryAssignment) -> Unit,
 ) {
-    val single = dialog.mangas.singleOrNull()
+    // Batch G (mockup 04): the title counts the titles that will be added, the new ones
+    val fresh = dialog.mangas.filterNot(Manga::favorite).ifEmpty { dialog.mangas }
+    val single = fresh.singleOrNull()
     val saved = dialog.mangas.count(Manga::favorite)
     CategorySheet(
         title = if (single != null) {
             stringResource(MKMR.strings.category_sheet_title_add_one, single.title)
         } else {
-            val count = dialog.mangas.size
+            val count = fresh.size
             pluralStringResource(MKMR.plurals.category_sheet_title_add, count, count)
         },
         supportingText = if (saved > 0) {

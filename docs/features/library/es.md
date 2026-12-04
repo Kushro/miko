@@ -131,6 +131,12 @@ día, título y estado de la fila, líneas del detalle) las cubre `ActivityModel
 termina con la línea de retención «Se guardan las últimas 100 acciones durante 14 días.»
 (de `ActionJournalConfig`, F-18).
 
+**Texto de las filas (lote G, mockup 02).** Las filas dicen «10 títulos movidos a Acción» / «1
+título añadido a Acción» (`activity_titles_*`) y la línea de apoyo nombra de qué trata la entrada
+(`ActivitySubject`, a partir de sus títulos, leídos una vez por entrada): el nombre de un título,
+«Desde Leyendo» si todos salieron de una categoría, «Catálogo de Asura Scans» si se añadieron desde
+un catálogo, y si no, la pantalla. El snackbar conserva su texto corto.
+
 **En curso (F-04, §2.2.5 b–c).** Mientras corre un trabajo largo, Actividad empieza con la
 sección «En curso»: icono, título, «1 de 2 títulos · K - Return of Kings», barra lineal y botones
 con texto («Pausar»/«Reanudar», «Cancelar»), y después un divisor y el diario. `RunningJobs`

@@ -261,4 +261,21 @@
         <item quantity="one">Reintentar %1$d fallida</item>
         <item quantity="other">Reintentar %1$d fallidas</item>
     </plurals>
+    <!-- fix/fidelity-activity (batch G): tablet review against the artifact -->
+    <plurals name="activity_titles_added_to">
+        <item quantity="one">%1$d título añadido a %2$s</item>
+        <item quantity="other">%1$d títulos añadidos a %2$s</item>
+    </plurals>
+    <plurals name="activity_titles_added_to_library">
+        <item quantity="one">%1$d título añadido a la biblioteca</item>
+        <item quantity="other">%1$d títulos añadidos a la biblioteca</item>
+    </plurals>
+    <plurals name="activity_titles_moved_to">
+        <item quantity="one">%1$d título movido a %2$s</item>
+        <item quantity="other">%1$d títulos movidos a %2$s</item>
+    </plurals>
+    <plurals name="activity_titles_removed">
+        <item quantity="one">%1$d título quitado de la biblioteca</item>
+        <item quantity="other">%1$d títulos quitados de la biblioteca</item>
+    </plurals>
 </resources>

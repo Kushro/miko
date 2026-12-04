@@ -261,4 +261,21 @@
         <item quantity="one">Retry %1$d failed</item>
         <item quantity="other">Retry %1$d failed</item>
     </plurals>
+    <!-- fix/fidelity-activity (batch G): tablet review against the artifact -->
+    <plurals name="activity_titles_added_to">
+        <item quantity="one">%1$d title added to %2$s</item>
+        <item quantity="other">%1$d titles added to %2$s</item>
+    </plurals>
+    <plurals name="activity_titles_added_to_library">
+        <item quantity="one">%1$d title added to the library</item>
+        <item quantity="other">%1$d titles added to the library</item>
+    </plurals>
+    <plurals name="activity_titles_moved_to">
+        <item quantity="one">%1$d title moved to %2$s</item>
+        <item quantity="other">%1$d titles moved to %2$s</item>
+    </plurals>
+    <plurals name="activity_titles_removed">
+        <item quantity="one">%1$d title removed from the library</item>
+        <item quantity="other">%1$d titles removed from the library</item>
+    </plurals>
 </resources>

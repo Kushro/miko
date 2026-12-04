@@ -834,7 +834,7 @@
     <string name="upscale_setup_send_image">The image</string>
     <string name="upscale_setup_send_link">The link</string>
     <string name="upscale_setup_send_what_hint">Sending the link saves this device\'s data. If the server can\'t download the page, the image is sent.</string>
-    <string name="upscale_setup_send_how">How</string>
+    <string name="upscale_setup_send_how">How many at a time</string>
     <string name="upscale_setup_send_single">One at a time</string>
     <string name="upscale_setup_send_batch">In batches</string>
     <string name="upscale_setup_send_how_hint">In batches groups the preloaded pages into a single request.</string>
@@ -1157,4 +1157,13 @@
     <string name="reader_sheet_tap_zones_default">Default</string>
     <string name="settings_reader_title">Reader</string>
     <string name="reader_settings_default_mode">Default reading mode</string>
+    <!-- fix/fidelity-activity (batch G): tablet review against the artifact -->
+    <string name="activity_support_catalog_of">%1$s catalogue</string>
+    <string name="move_sheet_tap_hint">Tap a category to move them. You can undo it.</string>
+    <string name="upscale_setup_address_helper">The IP or name of the computer the enhancement server runs on.</string>
+    <string name="upscale_setup_test_again">Test again</string>
+    <string name="upscale_status_last_attempt_now">Last attempt: just now</string>
+    <string name="reader_sheet_custom_brightness">Custom brightness</string>
+    <string name="reader_sheet_color_filter">Color filter</string>
+    <string name="upscale_indicator_eta_min_only">about %1$d min left</string>
 </resources>

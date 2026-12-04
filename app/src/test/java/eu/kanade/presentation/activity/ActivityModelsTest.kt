@@ -181,6 +181,48 @@ class ActivityModelsTest {
         lines.single().after shouldBe LibrarySide.Source("MangaDex")
     }
 
+    // --- batch G: what the supporting line names (mockup 02) ---------------------------------
+
+    @Test
+    fun `one title is named by its title`() {
+        val items = listOf(item(1, "/a", snapshot(false), snapshot(true, CategoryRef(3, "Action"))))
+        activitySubject(record(1, kind = ActionKind.ADD_TO_LIBRARY, itemCount = 1), items) shouldBe
+            ActivitySubject.Title("Title 1")
+    }
+
+    @Test
+    fun `titles moved out of one category name it`() {
+        val reading = CategoryRef(1, "Reading")
+        val action = CategoryRef(3, "Action")
+        val items = listOf(
+            item(1, "/a", snapshot(true, reading), snapshot(true, action)),
+            item(2, "/b", snapshot(true, reading), snapshot(true, action)),
+        )
+        activitySubject(record(1, kind = ActionKind.MOVE_CATEGORIES), items) shouldBe
+            ActivitySubject.FromCategory("Reading")
+    }
+
+    @Test
+    fun `titles from mixed categories fall back to the screen`() {
+        val items = listOf(
+            item(1, "/a", snapshot(true, CategoryRef(1, "Reading")), snapshot(true)),
+            item(2, "/b", snapshot(true, CategoryRef(2, "Later")), snapshot(true)),
+        )
+        activitySubject(record(1, kind = ActionKind.SET_CATEGORIES), items) shouldBe ActivitySubject.None
+    }
+
+    @Test
+    fun `titles added from one catalogue name the source`() {
+        val items = listOf(
+            item(1, "/a", snapshot(false), snapshot(true)),
+            item(2, "/b", snapshot(false), snapshot(true)),
+        )
+        val added = record(1, kind = ActionKind.ADD_TO_LIBRARY, itemCount = 2, label = null)
+            .copy(origin = ActionOrigin.CATALOG)
+        activitySubject(added, items) shouldBe ActivitySubject.FromSource(1L)
+        activitySubject(added.copy(origin = ActionOrigin.LIBRARY), items) shouldBe ActivitySubject.None
+    }
+
     private fun chapter(id: Long, url: String, read: Boolean, bookmark: Boolean = false) = ChapterSnapshot(
         chapterId = id,
         chapterUrl = url,

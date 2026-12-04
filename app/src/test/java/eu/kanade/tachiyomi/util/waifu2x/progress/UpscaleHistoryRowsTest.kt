@@ -96,6 +96,17 @@ class UpscaleHistoryRowsTest {
     }
 
     @Test
+    fun `batch G the summary adds up only the rows the list shows`() {
+        val newest = entry(id = 1, done = 16, finishedAt = now - 1_000L)
+        val earlier = entry(id = 2, done = 16, finishedAt = now - 60_000L).copy(chapterId = 1L)
+
+        val rows = visibleHistoryRows(listOf(newest, earlier), now, zone)
+
+        rows.map { it.id } shouldBe listOf(1L)
+        historySummaries(rows).single().pages shouldBe 16
+    }
+
+    @Test
     fun `the summary counts pages per mode and averages only timed finished sessions`() {
         val summaries = historySummaries(
             listOf(

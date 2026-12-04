@@ -19,6 +19,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -61,6 +62,7 @@ import kotlinx.coroutines.launch
 import tachiyomi.i18n.miko.MKMR
 import tachiyomi.presentation.core.components.SettingsItemsPaddings
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.theme.mikoColors
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 
@@ -175,69 +177,79 @@ internal fun UpscaleServerSection(
         modifier = modifier.padding(horizontal = SettingsItemsPaddings.Horizontal, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        // Stacked, not side by side: at 1.3x font a port error under a third-width field wrapped
-        // to five lines.
-        OutlinedTextField(
-            modifier = Modifier
-                .fillMaxWidth()
-                .focusRequester(addressFocus)
-                .onFocusChanged { focus ->
-                    if (addressFocused && !focus.isFocused) form.onHostCommit()
-                    addressFocused = focus.isFocused
-                },
-            value = state.host,
-            onValueChange = form::onHostChange,
-            label = { Text(stringResource(MKMR.strings.upscale_setup_address)) },
-            placeholder = { Text("192.168.1.20") },
-            singleLine = true,
-            isError = hostError != null,
-            trailingIcon = if (hostError != null) {
-                { Icon(Icons.Outlined.Error, contentDescription = null) }
-            } else {
-                null
-            },
-            supportingText = if (hostError != null || state.split) {
-                {
-                    Text(
-                        if (hostError != null) {
-                            hostProblemText(hostError)
-                        } else {
-                            stringResource(MKMR.strings.upscale_setup_address_split)
-                        },
-                    )
-                }
-            } else {
-                null
-            },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
-        )
-        OutlinedTextField(
+        // Batch G (mockups 11/12): "Dirección" and "Puerto" side by side; the helper, or the
+        // problem of either field, is one line under both (at 1.3x font a port error under the
+        // narrow field used to wrap to five lines, so neither field carries its own).
+        Row(
             modifier = Modifier.fillMaxWidth(),
-            value = state.port,
-            onValueChange = form::onPortChange,
-            label = { Text(stringResource(MKMR.strings.upscale_setup_port)) },
-            placeholder = { Text(ServerAddress.DEFAULT_PORT.toString()) },
-            singleLine = true,
-            isError = portError != null,
-            trailingIcon = if (portError != null) {
-                { Icon(Icons.Outlined.Error, contentDescription = null) }
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            OutlinedTextField(
+                modifier = Modifier
+                    .weight(ADDRESS_WEIGHT)
+                    .focusRequester(addressFocus)
+                    .onFocusChanged { focus ->
+                        if (addressFocused && !focus.isFocused) form.onHostCommit()
+                        addressFocused = focus.isFocused
+                    },
+                value = state.host,
+                onValueChange = form::onHostChange,
+                label = { Text(stringResource(MKMR.strings.upscale_setup_address)) },
+                placeholder = { Text("192.168.1.20") },
+                singleLine = true,
+                isError = hostError != null,
+                trailingIcon = if (hostError != null) {
+                    { Icon(Icons.Outlined.Error, contentDescription = null) }
+                } else {
+                    null
+                },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
+            )
+            OutlinedTextField(
+                modifier = Modifier.weight(1f),
+                value = state.port,
+                onValueChange = form::onPortChange,
+                label = { Text(stringResource(MKMR.strings.upscale_setup_port)) },
+                placeholder = { Text(ServerAddress.DEFAULT_PORT.toString()) },
+                singleLine = true,
+                isError = portError != null,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { form.saveAndTest() }),
+            )
+        }
+        val fieldProblem = when {
+            hostError != null -> hostProblemText(hostError)
+            portError != null -> portProblemText(portError)
+            else -> null
+        }
+        Text(
+            text = fieldProblem
+                ?: if (state.split) {
+                    stringResource(MKMR.strings.upscale_setup_address_split)
+                } else {
+                    stringResource(MKMR.strings.upscale_setup_address_helper)
+                },
+            style = MaterialTheme.typography.bodySmall,
+            color = if (fieldProblem != null) {
+                MaterialTheme.colorScheme.error
             } else {
-                null
+                MaterialTheme.colorScheme.onSurfaceVariant
             },
-            supportingText = if (portError != null) {
-                { Text(portProblemText(portError)) }
-            } else {
-                null
-            },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { form.saveAndTest() }),
         )
+        // Batch G (mockup 12): after a failed test the button says "Volver a probar"
+        val lastFailed = (state.test as? ServerTestState.Done)?.result.let {
+            it is ServerTestResult.Failed || it is ServerTestResult.NotReady
+        }
         Button(
             onClick = { form.saveAndTest() },
             enabled = state.test !is ServerTestState.Testing,
             modifier = Modifier.heightIn(min = 48.dp),
         ) {
-            Text(stringResource(MKMR.strings.upscale_setup_save_test))
+            Text(
+                stringResource(
+                    if (lastFailed) MKMR.strings.upscale_setup_test_again else MKMR.strings.upscale_setup_save_test,
+                ),
+            )
         }
         val connected = (state.test as? ServerTestState.Done)?.result is ServerTestResult.Connected
         if (showSuccess || !connected) ServerTestResultRow(state.test)
@@ -300,50 +312,75 @@ internal fun serverTestText(test: ServerTestState): String? = when (test) {
     }
 }
 
-/** Icon and text, in a fixed row under the fields, announced when it changes. */
+/**
+ * Icon and text, in a fixed row under the fields, announced when it changes. Batch G (mockups
+ * 11/12): a success sits in the success container with the address under it, a failure in the
+ * error container; the status card above says only "Conectado" or "Sin conexión".
+ */
 @Composable
 private fun ServerTestResultRow(test: ServerTestState) {
     val text = serverTestText(test) ?: return
     var showDetails by rememberSaveable { mutableStateOf(false) }
-    val failed = (test as? ServerTestState.Done)?.result as? ServerTestResult.Failed
-    Column {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            if (test is ServerTestState.Testing) {
-                CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-            } else {
-                val (icon, tint) = resultIcon(test)
-                Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
+    val result = (test as? ServerTestState.Done)?.result
+    val failed = result as? ServerTestResult.Failed
+    val problem = result is ServerTestResult.NotReady ||
+        (failed != null && failed.cause != FailCause.NOT_CONFIGURED)
+    val (container, content) = when {
+        result is ServerTestResult.Connected ->
+            MaterialTheme.mikoColors.successContainer to MaterialTheme.mikoColors.onSuccessContainer
+        problem -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
+        else -> MaterialTheme.colorScheme.surfaceContainerHighest to MaterialTheme.colorScheme.onSurface
+    }
+    Surface(
+        shape = MaterialTheme.shapes.medium,
+        color = container,
+        contentColor = content,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                if (test is ServerTestState.Testing) {
+                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                } else {
+                    val (icon, tint) = resultIcon(test)
+                    Icon(
+                        icon,
+                        contentDescription = null,
+                        tint = if (result is ServerTestResult.Connected || problem) content else tint,
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(text = text, style = MaterialTheme.typography.bodyMedium)
+                    val done = test as? ServerTestState.Done
+                    if (result is ServerTestResult.Connected && done != null) {
+                        Text(text = done.hostPort, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
             }
-            Text(
-                text = text,
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.weight(1f),
-            )
-        }
-        // The technical message never replaces the sentence; it is only there on request.
-        val details = failed?.let {
-            listOfNotNull(it.cause.name, it.httpCode?.toString(), it.detail).joinToString(" · ")
-        }
-        if (details != null) {
-            TextButton(onClick = { showDetails = !showDetails }) {
-                Text(stringResource(MKMR.strings.upscale_setup_details))
+            // The technical message never replaces the sentence; it is only there on request.
+            val details = failed?.let {
+                listOfNotNull(it.cause.name, it.httpCode?.toString(), it.detail).joinToString(" · ")
             }
-            if (showDetails) {
-                Text(
-                    text = details,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            if (details != null) {
+                TextButton(onClick = { showDetails = !showDetails }) {
+                    Text(stringResource(MKMR.strings.upscale_setup_details), color = content)
+                }
+                if (showDetails) {
+                    Text(text = details, style = MaterialTheme.typography.bodySmall)
+                }
             }
         }
     }
 }
+
+private const val ADDRESS_WEIGHT = 2.4f
 
 @Composable
 private fun resultIcon(test: ServerTestState): Pair<ImageVector, Color> {

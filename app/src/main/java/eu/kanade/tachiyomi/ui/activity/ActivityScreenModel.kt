@@ -6,9 +6,11 @@ import cafe.adriel.voyager.core.model.screenModelScope
 import eu.kanade.presentation.activity.ActivityDayGroup
 import eu.kanade.presentation.activity.ActivityDetail
 import eu.kanade.presentation.activity.ActivityEntry
+import eu.kanade.presentation.activity.ActivitySubject
 import eu.kanade.presentation.activity.JobAction
 import eu.kanade.presentation.activity.RunningJob
 import eu.kanade.presentation.activity.RunningJobKind
+import eu.kanade.presentation.activity.activitySubject
 import eu.kanade.presentation.activity.buildActivityEntries
 import eu.kanade.presentation.activity.buildDetailLines
 import eu.kanade.presentation.activity.groupActivityByDay
@@ -41,6 +43,7 @@ import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * MIKO — state of the Activity screen (R1.3): the action journal grouped by day, the detail of
@@ -103,6 +106,8 @@ class ActivityScreenModel(
         loadJob = screenModelScope.launchIO {
             journal.subscribeRecent()
                 .map(::buildActivityEntries)
+                // Batch G (mockup 02): each row names its title, source category or catalogue
+                .map { entries -> withSubjects(entries) }
                 .catch { e ->
                     logcat(LogPriority.ERROR, e) { "Could not load the action journal" }
                     mutableState.update { it.copy(isLoading = false, loadFailed = true) }
@@ -116,6 +121,24 @@ class ActivityScreenModel(
                     refreshDetail(entries)
                 }
         }
+    }
+
+    /** Subjects by entry id: an entry's items never change, so each is read once. */
+    private val subjects = ConcurrentHashMap<Long, ActivitySubject>()
+
+    private suspend fun withSubjects(entries: List<ActivityEntry>): List<ActivityEntry> = entries.map { entry ->
+        val id = entry.record.id
+        val subject = subjects[id] ?: readSubject(entry).also { subjects[id] = it }
+        entry.copy(subject = subject)
+    }
+
+    private suspend fun readSubject(entry: ActivityEntry): ActivitySubject = try {
+        activitySubject(entry.record, journal.items(entry.record.id))
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        logcat(LogPriority.WARN, e) { "Could not read the titles of journal entry ${entry.record.id}" }
+        ActivitySubject.None
     }
 
     fun undo(actionId: Long) {

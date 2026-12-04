@@ -67,6 +67,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.AdaptiveSheet
 import eu.kanade.presentation.components.AppBar
+import eu.kanade.presentation.journal.ReceiptCopy
 import eu.kanade.presentation.journal.receiptCopyText
 import eu.kanade.presentation.util.formatChapterNumber
 import kotlinx.collections.immutable.ImmutableList
@@ -78,6 +79,7 @@ import tachiyomi.domain.journal.ActionJournalConfig
 import tachiyomi.domain.journal.model.ActionEffect
 import tachiyomi.domain.journal.model.ActionKind
 import tachiyomi.domain.journal.model.ActionOrigin
+import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.miko.MKMR
 import tachiyomi.presentation.core.components.material.Scaffold
@@ -87,6 +89,8 @@ import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.screens.EmptyScreenAction
 import tachiyomi.presentation.core.screens.LoadingScreen
+import uy.kohesive.injekt.Injekt
+import uy.kohesive.injekt.api.get
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Date
@@ -421,8 +425,9 @@ private fun ActivityRow(
     // MIKO: mockup 02 — "Desde Asura Scans · 21:58 · No se puede deshacer" on one line, and
     // "Deshecho" as a label where the button was; other states keep their own line.
     val inlineStatus = entry.status is ActivityStatus.NotUndoable
-    val support = remember(entry.record.origin, entry.title, time, statusText) {
-        val origin = context.originText(entry.record.origin, entry.title)
+    val support = remember(entry.record.origin, entry.title, entry.subject, time, statusText) {
+        // Batch G (mockup 02): the title, source category or catalogue, else the screen
+        val origin = context.subjectText(entry.subject) ?: context.originText(entry.record.origin, entry.title)
         val line = context.stringResource(MKMR.strings.activity_support_line, origin, time)
         if (inlineStatus && statusText != null) {
             context.stringResource(MKMR.strings.activity_support_line, line, statusText)
@@ -557,7 +562,8 @@ fun ActivityDetailSheet(
                     Text(
                         text = context.stringResource(
                             MKMR.strings.activity_support_line,
-                            context.originText(entry.record.origin, entry.title),
+                            context.subjectText(entry.subject)
+                                ?: context.originText(entry.record.origin, entry.title),
                             context.timeText(entry.record.createdAt),
                         ),
                         style = MaterialTheme.typography.bodyMedium,
@@ -697,11 +703,40 @@ private fun ActionKind.icon(): ImageVector = when (this) {
 }
 
 internal fun Context.activityTitleText(title: ActivityTitle): String = when (title) {
-    is ActivityTitle.Receipt -> receiptCopyText(title.copy)
+    // Batch G (mockup 02): rows say "10 títulos movidos a Acción", the snackbar keeps its short copy
+    is ActivityTitle.Receipt -> activityReceiptText(title.copy) ?: receiptCopyText(title.copy)
     is ActivityTitle.Undid -> pluralStringResource(MKMR.plurals.activity_undid_n, title.count, title.count)
     is ActivityTitle.Changed -> pluralStringResource(MKMR.plurals.activity_changed_n, title.count, title.count)
     is ActivityTitle.Migrated ->
         pluralStringResource(MKMR.plurals.activity_migrated_n, title.count, title.count, title.to)
+}
+
+/** Batch G: the row wording of mockup 02 for titles; null keeps the snackbar's copy. */
+private fun Context.activityReceiptText(copy: ReceiptCopy): String? = when (copy) {
+    is ReceiptCopy.Added -> if (copy.label != null) {
+        pluralStringResource(MKMR.plurals.activity_titles_added_to, copy.count, copy.count, copy.label)
+    } else {
+        pluralStringResource(MKMR.plurals.activity_titles_added_to_library, copy.count, copy.count)
+    }
+    is ReceiptCopy.Moved -> pluralStringResource(
+        MKMR.plurals.activity_titles_moved_to,
+        copy.count,
+        copy.count,
+        copy.label ?: stringResource(MKMR.strings.category_default_name),
+    )
+    is ReceiptCopy.Removed -> pluralStringResource(MKMR.plurals.activity_titles_removed, copy.count, copy.count)
+    else -> null
+}
+
+/** Batch G: what the supporting line names before the time; null when the entry has nothing in common. */
+private fun Context.subjectText(subject: ActivitySubject): String? = when (subject) {
+    is ActivitySubject.Title -> subject.name
+    is ActivitySubject.FromCategory -> stringResource(MKMR.strings.activity_origin_migration_from, subject.name)
+    is ActivitySubject.FromSource -> stringResource(
+        MKMR.strings.activity_support_catalog_of,
+        Injekt.get<SourceManager>().getOrStub(subject.sourceId).name,
+    )
+    ActivitySubject.None -> null
 }
 
 private fun Context.timeText(millis: Long): String = DateFormat.getTimeFormat(this).format(Date(millis))

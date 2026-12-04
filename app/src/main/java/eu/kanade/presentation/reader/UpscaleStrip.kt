@@ -2,20 +2,22 @@ package eu.kanade.presentation.reader
 
 import android.util.DisplayMetrics
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -274,48 +276,57 @@ fun UpscaleStatusRow(modifier: Modifier = Modifier) {
     val opener = LocalUpscaleProgressOpener.current
     val a11y = stringResource(MKMR.strings.upscale_indicator_a11y, text)
 
-    Box(
+    // Batch G (mockup 07): a full-width band in the bars' tone with the state glyph and two lines,
+    // "Mejorando · 12 de 40" over "2 con error · falta 1 min 30 s aprox.", instead of a pill.
+    val lines = indicatorText(current)
+    val band = MaterialTheme.colorScheme
+        .surfaceColorAtElevation(3.dp)
+        .copy(alpha = if (isSystemInDarkTheme()) BAND_ALPHA_DARK else BAND_ALPHA_LIGHT)
+    Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 8.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Surface(
-            shape = RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            modifier = Modifier
-                .heightIn(min = 48.dp)
-                .let { m -> if (opener != null) m.clickable(onClick = opener) else m }
-                .clearAndSetSemantics {
-                    contentDescription = a11y
-                    if (opener != null) role = Role.Button
-                },
-        ) {
-            Row(
-                modifier = Modifier
-                    .heightIn(min = 48.dp)
-                    .padding(start = 16.dp, end = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = text,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = if (isProblem) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-                if (opener != null) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+            .background(band)
+            .heightIn(min = 56.dp)
+            .let { m -> if (opener != null) m.clickable(onClick = opener) else m }
+            .clearAndSetSemantics {
+                contentDescription = a11y
+                if (opener != null) role = Role.Button
             }
+            .padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        StateGlyph(current)
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = lines.title.ifBlank { text },
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (isProblem) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (lines.detail.isNotBlank()) {
+                Text(
+                    text = lines.detail,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        if (opener != null) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
+
+private const val BAND_ALPHA_DARK = 0.9f
+private const val BAND_ALPHA_LIGHT = 0.95f
 
 /** "Enhancing · 12 of 40 · about 1 min 30 s left" and its siblings, one line each. */
 @Composable
@@ -339,8 +350,9 @@ internal fun statusLine(state: IndicatorState): String = when (state) {
     is IndicatorState.Error -> "${stringResource(MKMR.strings.upscale_indicator_error_title, state.failed)} · " +
         causeText(state.cause)
     is IndicatorState.ServerOffline -> stringResource(MKMR.strings.upscale_indicator_offline_title)
+    // Batch G: "Mejora en pausa · 14 de 20", not "… · Mejorando · 14 de 20"
     is IndicatorState.Paused -> "${stringResource(MKMR.strings.upscale_indicator_paused_title)} · " +
-        stringResource(MKMR.strings.upscale_indicator_processing_title, state.done, state.total)
+        stringResource(MKMR.strings.upscale_history_count, state.done, state.total)
     is IndicatorState.Stalled -> "${stringResource(MKMR.strings.upscale_indicator_stalled)} · " +
         stringResource(MKMR.strings.upscale_indicator_stalled_hint)
 }
@@ -350,7 +362,10 @@ internal fun etaLine(etaMs: Long): String {
     val totalSeconds = (etaMs / 1000L).toInt()
     val minutes = totalSeconds / 60
     val seconds = totalSeconds % 60
-    return if (minutes > 0) {
+    return if (minutes > 0 && seconds == 0) {
+        // Batch G: "falta 1 min aprox.", not "falta 1 min 0 s aprox."
+        stringResource(MKMR.strings.upscale_indicator_eta_min_only, minutes)
+    } else if (minutes > 0) {
         stringResource(MKMR.strings.upscale_indicator_eta_min, minutes, seconds)
     } else {
         stringResource(MKMR.strings.upscale_indicator_eta_sec, seconds)

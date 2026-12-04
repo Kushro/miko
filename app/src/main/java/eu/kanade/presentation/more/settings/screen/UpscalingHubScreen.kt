@@ -78,6 +78,7 @@ import eu.kanade.presentation.reader.settings.UpscaleServerSection
 import eu.kanade.presentation.reader.settings.serverTestText
 import eu.kanade.presentation.util.LocalBackPress
 import eu.kanade.presentation.util.Screen
+import eu.kanade.presentation.util.formatFileSize
 import eu.kanade.presentation.util.ioCoroutineScope
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.util.waifu2x.EnhancementMode
@@ -93,6 +94,7 @@ import eu.kanade.tachiyomi.util.waifu2x.progress.ServerState
 import eu.kanade.tachiyomi.util.waifu2x.progress.UpscaleChapterSummary
 import eu.kanade.tachiyomi.util.waifu2x.progress.UpscaleProgressStore
 import eu.kanade.tachiyomi.util.waifu2x.progress.activeSummary
+import eu.kanade.tachiyomi.util.waifu2x.progress.visibleHistoryRows
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -113,6 +115,7 @@ import tachiyomi.presentation.core.util.collectAsState
 import tachiyomi.presentation.core.util.plus
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
+import java.time.ZoneId
 
 /**
  * "Image enhancement" (MIKO R2.6, proposal 2.4.5): the one home of the enhancement settings.
@@ -153,7 +156,11 @@ class UpscalingHubScreen(
         val historyStats by remember {
             Injekt.get<UpscaleHistoryRepository>()
                 .subscribeRecent(UpscaleHistoryConfig.MAX_ENTRIES)
-                .map { UpscaleHistoryStats.from(it) }
+                // Batch G: the same rows the History list shows, so "Chapters" agrees with it
+                .map { rows ->
+                    val visible = visibleHistoryRows(rows, System.currentTimeMillis(), ZoneId.systemDefault())
+                    UpscaleHistoryStats.from(visible)
+                }
         }.collectAsState(UpscaleHistoryStats.EMPTY)
         // MIKO <--
 
@@ -262,12 +269,8 @@ class UpscalingHubScreen(
                         // 3. Server
                         item(key = "server") {
                             SectionHeader(stringResource(MKMR.strings.upscale_setup_server))
-                            UpscaleServerSection(
-                                form = screenModel.serverForm,
-                                addressFocus = addressFocus,
-                                // Batch F: the status card already says "Connected"
-                                showSuccess = false,
-                            )
+                            // Batch G (mockup 11): the result row is shown under the fields too
+                            UpscaleServerSection(form = screenModel.serverForm, addressFocus = addressFocus)
                         }
                         // 4. How pages are sent
                         item(key = "sending") {
@@ -528,6 +531,8 @@ class UpscalingHubScreen(
                         stringResource(MKMR.strings.upscale_status_not_ready),
                         serverTestText(server),
                     )
+                    // Batch G (mockup 12): the cause is said once, in the error row under the
+                    // fields; the card says when the server was last tried
                     is ServerTestResult.Failed -> StatusHeadline(
                         Icons.Outlined.CloudOff,
                         MaterialTheme.colorScheme.error,
@@ -538,7 +543,7 @@ class UpscalingHubScreen(
                                 MKMR.strings.upscale_status_error
                             },
                         ),
-                        serverTestText(server),
+                        stringResource(MKMR.strings.upscale_status_last_attempt_now),
                     )
                 }
             }
@@ -1028,12 +1033,8 @@ internal fun modeConsequence(mode: Int) = when (mode) {
     else -> MKMR.strings.upscale_setup_mode_off_hint
 }
 
-internal fun formatBytes(bytes: Long): String = when {
-    bytes >= 1_073_741_824L -> "%.1f GB".format(bytes / 1_073_741_824.0)
-    bytes >= 1_048_576L -> "%.1f MB".format(bytes / 1_048_576.0)
-    bytes >= 1_024L -> "%.1f KB".format(bytes / 1_024.0)
-    else -> "$bytes B"
-}
+// Batch G: in the app's language, "32,2 MB" in Spanish
+internal fun formatBytes(bytes: Long): String = formatFileSize(bytes)
 
 /**
  * Subtitle of the "Image enhancement" row in the root of Settings: the mode and, for a server,

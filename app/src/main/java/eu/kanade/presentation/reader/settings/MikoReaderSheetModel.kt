@@ -151,8 +151,13 @@ const val READER_SHEET_HEIGHT_FRACTION = 0.6f
  * height that no tab changes; on a compact-height window it takes all of it (the system bars are
  * padded inside), so the scope control and the mode rows still fit and scroll.
  */
-fun readerSheetHeightDp(screenHeightDp: Int): Int = if (screenHeightDp < READER_SHEET_COMPACT_HEIGHT_DP) {
-    screenHeightDp
-} else {
-    (screenHeightDp * READER_SHEET_HEIGHT_FRACTION).toInt()
+fun readerSheetHeightDp(screenHeightDp: Int, landscape: Boolean = false): Int = when {
+    screenHeightDp < READER_SHEET_COMPACT_HEIGHT_DP -> screenHeightDp
+    // Batch G: a landscape tablet (776 dp tall) cut the sheet's rows at 60 %; there the page stays
+    // visible at the sides of the 460 dp dialog, so the sheet can take more of the height.
+    landscape -> (screenHeightDp * READER_SHEET_LANDSCAPE_FRACTION).toInt()
+    else -> (screenHeightDp * READER_SHEET_HEIGHT_FRACTION).toInt()
 }
+
+/** Batch G: the sheet's height on a landscape window that is not compact. */
+const val READER_SHEET_LANDSCAPE_FRACTION = 0.85f

@@ -35,6 +35,7 @@ import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -47,7 +48,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -195,7 +195,7 @@ fun SourceKindCoverBadge(kind: SourceKind) {
  * only [SourceFeature.inlineFeatures] are shown.
  *
  * F-23 (DESIGN-target "Chips de tipo de fuente y glifos de capacidad"): at most [max] glyphs, then
- * "+n" for the rest. The glyphs are one target, 48 dp tall without making the row taller, that
+ * "+n" for the rest. The glyphs are one 48 dp target that
  * opens the legend ([SourceFeatureLegendDialog]); TalkBack reads it as one button naming every
  * feature. A tap, not a long-press: holding a source row already opens its menu.
  */
@@ -216,7 +216,8 @@ fun SourceFeatureIcons(
     val openLabel = stringResource(MKMR.strings.source_features_legend_open)
     Row(
         modifier = modifier
-            .tallTouchTarget()
+            // Batch G: a real 48 dp target (the measured one was clipped to 46 dp by its row)
+            .minimumInteractiveComponentSize()
             .clickable(onClickLabel = openLabel, role = Role.Button) { legendOpen = true }
             .clearAndSetSemantics {
                 contentDescription = description
@@ -321,23 +322,5 @@ fun SourceFeatureLegendDialog(
     )
 }
 
-/**
- * Lays the target out 48 dp tall but reports only its content's height to the row, so the source
- * row keeps its height while a tap anywhere in the 48 dp band reaches the glyphs.
- */
-private fun Modifier.tallTouchTarget(): Modifier = layout { measurable, constraints ->
-    val target = TOUCH_TARGET.roundToPx()
-    // The content's own height, asked through intrinsics: a measurable is measured only once.
-    val visibleHeight = measurable.minIntrinsicHeight(constraints.maxWidth)
-        .coerceIn(constraints.minHeight, constraints.maxHeight)
-    val tall = measurable.measure(
-        constraints.copy(minHeight = target, maxHeight = maxOf(target, constraints.maxHeight)),
-    )
-    layout(tall.width, visibleHeight) {
-        tall.place(0, (visibleHeight - tall.height) / 2)
-    }
-}
-
 private const val MAX_INLINE_FEATURES = 3
 private const val LACKING_ALPHA = 0.6f
-private val TOUCH_TARGET = 48.dp

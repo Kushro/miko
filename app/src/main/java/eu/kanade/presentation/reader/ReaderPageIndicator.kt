@@ -2,10 +2,9 @@ package eu.kanade.presentation.reader
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -15,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
@@ -43,7 +43,8 @@ fun ReaderPageIndicator(
             .padding(bottom = 12.dp)
             .heightIn(min = 24.dp)
             .background(
-                color = MaterialTheme.colorScheme.inverseSurface.copy(alpha = 0.8f),
+                // Batch G (mockup 08): a dark pill in any theme, like the indicator beside it
+                color = MaterialTheme.colorScheme.scrim.copy(alpha = PILL_ALPHA),
                 shape = RoundedCornerShape(50),
             )
             .padding(horizontal = 10.dp, vertical = 2.dp),
@@ -54,7 +55,7 @@ fun ReaderPageIndicator(
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 1.sp,
             ),
-            color = MaterialTheme.colorScheme.inverseOnSurface,
+            color = Color.White,
         )
     }
     // MIKO <--
@@ -62,12 +63,12 @@ fun ReaderPageIndicator(
 
 // MIKO -->
 /**
- * Batch F (mockup 08): the page number stays clear of the navigation bar even while the bar is
- * hidden, since in the reader it slides in over the page on a swipe.
+ * Batch G (mockup 08): the page number shares the enhancement indicator's line, which follows
+ * the navigation bar only while it shows (batch F reserved it always, 58 px above the indicator).
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun Modifier.pageIndicatorInsets(): Modifier = windowInsetsPadding(WindowInsets.navigationBarsIgnoringVisibility)
+fun Modifier.pageIndicatorInsets(): Modifier = windowInsetsPadding(WindowInsets.navigationBars)
+private const val PILL_ALPHA = 0.72f
 // MIKO <--
 
 @PreviewLightDark

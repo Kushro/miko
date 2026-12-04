@@ -1,7 +1,6 @@
 package eu.kanade.presentation.reader
 
 import android.text.format.DateUtils
-import android.text.format.Formatter
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -74,6 +73,8 @@ import cafe.adriel.voyager.navigator.currentOrThrow
 import eu.kanade.presentation.components.AdaptiveSheet
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.util.Screen
+import eu.kanade.presentation.util.formatDecimal
+import eu.kanade.presentation.util.formatFileSize
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderSettingsActivity
@@ -118,7 +119,6 @@ import tachiyomi.presentation.core.theme.mikoColors
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import java.time.ZoneId
-import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 // MIKO --> R2.4: "Enhancement progress" (design 2.4.4). One content, two hosts: a fixed-height
@@ -495,10 +495,8 @@ private fun ModeFooter(entry: ChapterUpscaleProgress, onConfigure: () -> Unit) {
 }
 
 /** "3,2" in the locale's decimals, for "s per page". */
-// Batch F: the app's language (per-app locale), not the device's, so Spanish reads "6,7 s"
-@Composable
-private fun secondsPerPage(ms: Long): String =
-    String.format(LocalConfiguration.current.locales[0] ?: Locale.getDefault(), "%.1f", ms / 1000.0)
+// Batch F/G: the app's language (per-app locale), not the device's, so Spanish reads "6,7 s"
+private fun secondsPerPage(ms: Long): String = formatDecimal(ms / 1000.0)
 
 /** The navigator's strip at 16 dp, with a tick every 10 pages and their numbers under it. */
 @Composable
@@ -701,7 +699,7 @@ private fun pageDetail(row: UpscalePageRow): Pair<String, Boolean> = when (row.s
     PageState.DONE -> {
         val scale = row.effectiveScale
         if (scale != null) {
-            val formatted = String.format(Locale.getDefault(), "%.2f", scale)
+            val formatted = formatDecimal(scale.toDouble(), digits = 2)
             stringResource(MKMR.strings.upscale_progress_effective_scale, formatted) to false
         } else {
             stringResource(MKMR.strings.upscaling_status_done) to false
@@ -733,7 +731,8 @@ private fun HistoryTab(inReader: Boolean, onRetryFailed: (() -> Unit)?) {
     }
     val context = LocalContext.current
     val days = remember(list) { groupHistoryByDay(list, System.currentTimeMillis(), ZoneId.systemDefault()) }
-    val summaries = remember(list) { historySummaries(list) }
+    // Batch G: the summary adds up the rows the list shows
+    val summaries = remember(days) { historySummaries(days.flatMap { it.entries }) }
     var details by remember { mutableStateOf<UpscaleHistoryEntry?>(null) }
 
     LazyColumn(contentPadding = PaddingValues(bottom = 16.dp)) {
@@ -948,8 +947,8 @@ private fun HistoryDetailsDialog(entry: UpscaleHistoryEntry, onDismissRequest: (
                     Text(
                         stringResource(
                             MKMR.strings.upscale_history_traffic,
-                            Formatter.formatShortFileSize(context, counts.bytesSent),
-                            Formatter.formatShortFileSize(context, counts.bytesReceived),
+                            formatFileSize(counts.bytesSent),
+                            formatFileSize(counts.bytesReceived),
                         ),
                     )
                 }

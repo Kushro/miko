@@ -5,6 +5,7 @@ import eu.kanade.presentation.journal.ReceiptCopy
 import tachiyomi.domain.journal.model.ActionEffect
 import tachiyomi.domain.journal.model.ActionItem
 import tachiyomi.domain.journal.model.ActionKind
+import tachiyomi.domain.journal.model.ActionOrigin
 import tachiyomi.domain.journal.model.ActionRecord
 import tachiyomi.domain.journal.model.ActionState
 import tachiyomi.domain.journal.model.JournalCodec
@@ -34,7 +35,47 @@ data class ActivityEntry(
     val record: ActionRecord,
     val title: ActivityTitle,
     val status: ActivityStatus,
+    /** Batch G: what the supporting line names (mockup 02); [ActivitySubject.None] until loaded. */
+    val subject: ActivitySubject = ActivitySubject.None,
 )
+
+/**
+ * Batch G (mockup 02): what the row's supporting line names instead of the screen it came from:
+ * "Overgeared · 22:07" for one title, "Desde Leyendo · 22:24" for titles moved out of one
+ * category, "Catálogo de Asura Scans · 22:14" for titles added from one catalogue.
+ */
+sealed interface ActivitySubject {
+    /** One title (or chapters of one title). */
+    data class Title(val name: String) : ActivitySubject
+
+    /** Every title sat in this one category before the change. */
+    data class FromCategory(val name: String) : ActivitySubject
+
+    /** Every title was added from this source's catalogue or feed. */
+    data class FromSource(val sourceId: Long) : ActivitySubject
+
+    /** Nothing in common: the line names the screen ([ActionRecord.origin]). */
+    data object None : ActivitySubject
+}
+
+/** Batch G: the [ActivitySubject] of an entry from its items (pure; see [ActivitySubject]). */
+fun activitySubject(record: ActionRecord, items: List<ActionItem>): ActivitySubject {
+    if (record.kind == ActionKind.MIGRATE || items.isEmpty()) return ActivitySubject.None
+    val titles = items.distinctBy { it.source to it.url }
+    if (titles.size == 1) return ActivitySubject.Title(titles.first().title)
+    return when (record.kind) {
+        ActionKind.SET_CATEGORIES, ActionKind.MOVE_CATEGORIES -> {
+            val before = titles.map { it.before?.normalized()?.categories.orEmpty() }.distinct().singleOrNull()
+            before?.singleOrNull()?.let { ActivitySubject.FromCategory(it.name) } ?: ActivitySubject.None
+        }
+        ActionKind.ADD_TO_LIBRARY -> {
+            val fromCatalog = record.origin == ActionOrigin.CATALOG || record.origin == ActionOrigin.SOURCE_FEED
+            val source = titles.map { it.source }.distinct().singleOrNull()
+            if (fromCatalog && source != null) ActivitySubject.FromSource(source) else ActivitySubject.None
+        }
+        else -> ActivitySubject.None
+    }
+}
 
 /** Row title. Library actions reuse the snackbar copy ("10 moved to Action"). */
 sealed interface ActivityTitle {

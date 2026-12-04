@@ -780,3 +780,19 @@ las referencias fusionadas en `init()`, que ya corren dentro de `withIOContext`.
 - **Palabras**: la hoja rápida dice «Rotación», «Predeterminada» y «Predeterminadas» en vez del
   «Original» heredado; Ajustes dice «Lector» (`settings_reader_title`), con «Modo de lectura
   predeterminado» como primera fila de la portada.
+
+### Arreglos de la revisión en tableta (lote G)
+
+- La hoja rápida recupera el `bodyLarge` estándar (el tema del lector lo cambia por `bodySmall`
+  para los textos de KMK), así que las etiquetas vuelven a ser mayores que los valores; las
+  pestañas llevan icono y texto en línea (`LeadingIconTab`); en una tableta en horizontal la hoja
+  ocupa el 85 % de la altura.
+- Pantalla usa interruptores y las etiquetas del mockup («Brillo personalizado», «Filtro de
+  color») con filas propias (`DisplayFilterRows`); `ColorFilterPage` no cambia.
+- La fila de estado es una banda a lo ancho con el glifo y dos líneas (mockup 07); la píldora de
+  página es oscura (`scrim` al 72 %) y comparte la línea del indicador.
+- Mejora de imagen: dirección y puerto en línea con una sola línea de ayuda, el resultado en un
+  contenedor de éxito o de error, «Volver a probar» tras un fallo, y la tarjeta dice «Último
+  intento: hace un momento» en vez de repetir la causa. Los números siguen el idioma de la app
+  (`formatDecimal`, `formatFileSize`); «falta 1 min aprox.» sin «0 s»; el resumen del Historial y
+  el centro cuentan las filas que muestra la lista (`visibleHistoryRows`).

@@ -16,6 +16,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -222,7 +223,8 @@ fun CategorySheet(
                 TextButton(onClick = onDismissRequest) {
                     Text(stringResource(MR.strings.action_cancel))
                 }
-                TextButton(
+                // Batch G (mockups 04/06): the confirm action is the filled primary button
+                Button(
                     onClick = {
                         libraryPreferences.lastUsedCategories().set(lastUsedFrom(visibleStates))
                         if (alwaysUse && candidate != null) {

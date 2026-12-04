@@ -136,6 +136,9 @@ class MikoReaderSheetModelTest {
         // At the boundary the window is no longer compact.
         assertEquals(288, readerSheetHeightDp(480))
         assertFalse(readerSheetHeightDp(900) > 900)
+        // Batch G: a landscape tablet gets 85 %; a compact landscape phone still the whole height
+        assertEquals(659, readerSheetHeightDp(776, landscape = true))
+        assertEquals(400, readerSheetHeightDp(400, landscape = true))
     }
 
     @Test
@@ -185,5 +188,13 @@ class MikoReaderSheetModelTest {
         assertEquals(MikoReaderSheetTab.READING, initialReaderSheetTab(null, null))
         // The progress sheet is not a tab: the quick sheet behind it keeps the last tab.
         assertEquals(MikoReaderSheetTab.DISPLAY, initialReaderSheetTab(ReaderSheetEntry.Progress, MikoReaderSheetTab.DISPLAY))
+    }
+
+    @Test
+    fun `batch G a colour channel is set without touching the others`() {
+        val color = 0x80102030.toInt()
+        assertEquals(0x80FF2030.toInt(), withChannel(color, 0xFF, 16))
+        assertEquals(0x00102030, withChannel(color, 0, 24))
+        assertEquals(0x80102099.toInt(), withChannel(color, 0x99, 0))
     }
 }

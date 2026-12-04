@@ -109,8 +109,8 @@
     <string name="source_features">Capacidades</string>
     <string name="source_feature_latest">Últimas actualizaciones</string>
     <string name="source_feature_search">Búsqueda por texto</string>
-    <string name="source_feature_tags">Filtro por tags / géneros</string>
-    <string name="source_feature_tag_exclusion">Exclusión de tags</string>
+    <string name="source_feature_tags">Filtro por etiquetas / géneros</string>
+    <string name="source_feature_tag_exclusion">Exclusión de etiquetas</string>
     <string name="source_feature_year">Filtro por año</string>
     <string name="source_feature_author_search">Búsqueda por autor</string>
     <string name="source_feature_multi_language">Varios idiomas</string>
@@ -140,12 +140,12 @@
     <string name="sources_sort_kind">Tipo de fuente</string>
     <string name="sources_sort_features">Cantidad de capacidades</string>
     <string name="sources_display_list">Lista</string>
-    <string name="sources_display_grid">Grilla</string>
+    <string name="sources_display_grid">Cuadrícula</string>
     <string name="sources_group_boxes">Cajas de grupo</string>
     <string name="sources_collapsible_groups">Grupos colapsables</string>
     <string name="sources_show_feature_chips">Mostrar iconos de capacidades</string>
-    <string name="sources_show_kind_badge">Mostrar badge de tipo de fuente</string>
-    <string name="action_display_source_kind_badge">Badge de tipo de fuente</string>
+    <string name="sources_show_kind_badge">Mostrar la insignia del tipo de fuente</string>
+    <string name="action_display_source_kind_badge">Insignia del tipo de fuente</string>
 
     <!-- Orden/ocultar leídos en historial, tags locales, rating local, marcadores de página (C9) -->
     <string name="history_sort_last_read">Última lectura</string>
@@ -163,10 +163,10 @@
     <string name="add_tag_namespace_hint">Namespace (opcional)</string>
     <string name="remove_tag">Quitar tag</string>
     <string name="rename_tag">Renombrar tag</string>
-    <string name="tag_added">Tag agregado</string>
+    <string name="tag_added">Tag añadido</string>
     <string name="tag_removed">Tag quitado</string>
     <string name="tag_already_exists">Esta entrada ya tiene ese tag</string>
-    <string name="tag_copy_from_source">Agregar a mis tags</string>
+    <string name="tag_copy_from_source">Añadir a mis tags</string>
     <string name="local_tags_empty">Todavía no hay etiquetas. Añade una</string>
     <string name="filter_local_tag">Tag</string>
     <string name="my_rating">Mi puntuación</string>
@@ -216,7 +216,7 @@
     <string name="favorites_chapters_empty_hint">Marca un capítulo desde la lista de capítulos o desde el lector</string>
     <string name="favorites_filter_all">Todos</string>
     <string name="favorites_open_chapter">Abrir capítulo</string>
-    <string name="page_bookmark_add_note">Agregar nota</string>
+    <string name="page_bookmark_add_note">Añadir nota</string>
     <string name="page_bookmark_edit_note">Editar nota</string>
     <string name="page_bookmark_note_hint">Escribe algo sobre esta página</string>
     <string name="page_bookmark_note_saved">Nota guardada</string>
@@ -834,7 +834,7 @@
     <string name="upscale_setup_send_image">La imagen</string>
     <string name="upscale_setup_send_link">El enlace</string>
     <string name="upscale_setup_send_what_hint">Enviar el enlace ahorra datos de este dispositivo. Si el servidor no puede descargar la página, se envía la imagen.</string>
-    <string name="upscale_setup_send_how">Cómo</string>
+    <string name="upscale_setup_send_how">Cuántas a la vez</string>
     <string name="upscale_setup_send_single">Una a una</string>
     <string name="upscale_setup_send_batch">En lotes</string>
     <string name="upscale_setup_send_how_hint">En lotes agrupa las páginas precargadas en una sola petición.</string>
@@ -1157,4 +1157,13 @@
     <string name="reader_sheet_tap_zones_default">Predeterminadas</string>
     <string name="settings_reader_title">Lector</string>
     <string name="reader_settings_default_mode">Modo de lectura predeterminado</string>
+    <!-- fix/fidelity-activity (batch G): tablet review against the artifact -->
+    <string name="activity_support_catalog_of">Catálogo de %1$s</string>
+    <string name="move_sheet_tap_hint">Toca una categoría para moverlos. Podrás deshacerlo.</string>
+    <string name="upscale_setup_address_helper">La IP o el nombre del equipo donde corre el servidor de mejora.</string>
+    <string name="upscale_setup_test_again">Volver a probar</string>
+    <string name="upscale_status_last_attempt_now">Último intento: hace un momento</string>
+    <string name="reader_sheet_custom_brightness">Brillo personalizado</string>
+    <string name="reader_sheet_color_filter">Filtro de color</string>
+    <string name="upscale_indicator_eta_min_only">falta %1$d min aprox.</string>
 </resources>

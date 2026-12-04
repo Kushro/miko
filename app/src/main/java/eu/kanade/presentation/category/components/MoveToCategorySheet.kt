@@ -89,6 +89,14 @@ fun MoveToCategorySheet(
                 style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 24.dp),
             )
+            // MIKO --> batch G (mockup 06): what a tap does, and that it can be undone
+            Text(
+                text = stringResource(MKMR.strings.move_sheet_tap_hint),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 4.dp),
+            )
+            // MIKO <--
             if (sourceCategoryId == null) {
                 Text(
                     text = stringResource(MKMR.strings.move_sheet_replaces),

@@ -731,3 +731,18 @@ references in `init()`, which already run inside `withIOContext`.
 - **Words:** the quick sheet says "Rotation", "Default" (rotation) and "Default" (tap zones) instead
   of the upstream "Original"; Settings says "Reader" (`settings_reader_title`), with "Default
   reading mode" as the cover's first row.
+
+### Tablet review fixes (batch G)
+
+- The quick sheet gets the standard `bodyLarge` back (the reader overlay maps it to `bodySmall`
+  for KMK captions), so labels are larger than values again; tabs show icon and label side by side
+  (`LeadingIconTab`); on a landscape tablet the sheet takes 85 % of the height.
+- Pantalla uses switches and the mockup's labels ("Custom brightness", "Color filter") through its
+  own rows (`DisplayFilterRows`); the upstream `ColorFilterPage` is untouched.
+- The status row is a full-width band with the state glyph and two lines (mockup 07); the page pill
+  is dark (`scrim` at 72 %) and shares the indicator's line.
+- Image enhancement: address and port side by side with one helper line, the result row in a
+  success or error container, "Test again" after a failure, and the status card says "Last
+  attempt: just now" instead of repeating the cause. Numbers use the app's language
+  (`formatDecimal`, `formatFileSize`); "about 1 min left" drops "0 s"; the History summary and the
+  hub count the rows the list shows (`visibleHistoryRows`).

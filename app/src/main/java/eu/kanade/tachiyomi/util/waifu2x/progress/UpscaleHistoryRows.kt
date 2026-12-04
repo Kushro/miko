@@ -71,6 +71,13 @@ fun groupHistoryByDay(entries: List<UpscaleHistoryEntry>, now: Long, zone: ZoneI
         }
 }
 
+/**
+ * Batch G: the rows the History list shows (one per chapter and origin a day), so the summary and
+ * the hub's counts add up the same rows instead of every session (54 pages over 28 shown).
+ */
+fun visibleHistoryRows(entries: List<UpscaleHistoryEntry>, now: Long, zone: ZoneId): List<UpscaleHistoryEntry> =
+    groupHistoryByDay(entries, now, zone).flatMap { it.entries }
+
 /** One "Summary" line: pages enhanced in one mode and the average time per page, when known. */
 data class HistoryModeSummary(val mode: Int, val pages: Int, val avgMsPerPage: Long?)
 
