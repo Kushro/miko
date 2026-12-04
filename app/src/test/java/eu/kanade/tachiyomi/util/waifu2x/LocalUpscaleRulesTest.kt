@@ -69,4 +69,45 @@ class LocalUpscaleRulesTest {
     fun `a page exactly at the box edge is not skipped`() {
         LocalUpscaleSizing.plan(1600, 1600, 2, 1600, 1600) shouldBe Plan.Prescale(800, 800)
     }
+
+    @Test
+    fun `0 is a valid final size and means no limit`() {
+        (0 in LocalUpscaleSizing.FINAL_SIZE_RANGE) shouldBe true
+        (99999 in LocalUpscaleSizing.FINAL_SIZE_RANGE) shouldBe true
+        (100000 in LocalUpscaleSizing.FINAL_SIZE_RANGE) shouldBe false
+        LocalUpscaleSizing.plan(900, 16000, 2, 0, 0) shouldBe Plan.AsIs
+    }
+
+    @Test
+    fun `a result within the output limit keeps the full scale`() {
+        LocalUpscaleSizing.outputScale(800, 1200, 2, WEBP_LIMIT) shouldBe 2f
+        LocalUpscaleSizing.isWorthEnhancing(800, 1200, 2, WEBP_LIMIT) shouldBe true
+        LocalUpscaleSizing.isWorthEnhancing(8191, 8191, 2, WEBP_LIMIT) shouldBe true
+    }
+
+    @Test
+    fun `the retest's 900 x 16000 page at 2x is skipped up front`() {
+        // It ran for 6.5 minutes and was kept at 921 x 16382: about 1.02x.
+        LocalUpscaleSizing.isWorthEnhancing(900, 16000, 2, WEBP_LIMIT) shouldBe false
+        (LocalUpscaleSizing.outputScale(900, 16000, 2, WEBP_LIMIT) < 1.03f) shouldBe true
+    }
+
+    @Test
+    fun `a page shrunk by the limit but still 1_5x or more is enhanced`() {
+        // 720 x 10000 at 2x: 16383 / 10000 = 1.64x is still a real enlargement.
+        LocalUpscaleSizing.isWorthEnhancing(720, 10000, 2, WEBP_LIMIT) shouldBe true
+        // 800 x 3000 at 4x on a device with an 8192 px texture limit: 2.73x.
+        LocalUpscaleSizing.isWorthEnhancing(800, 3000, 4, 8192) shouldBe true
+        // 720 x 6000 at 2x on the same device: 1.37x.
+        LocalUpscaleSizing.isWorthEnhancing(720, 6000, 2, 8192) shouldBe false
+    }
+
+    @Test
+    fun `a page already over the limit is never worth enhancing`() {
+        LocalUpscaleSizing.isWorthEnhancing(800, 20000, 2, WEBP_LIMIT) shouldBe false
+    }
+
+    private companion object {
+        const val WEBP_LIMIT = 16383
+    }
 }

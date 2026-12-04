@@ -174,4 +174,16 @@ class MikoReaderSheetModelTest {
             effectiveOrientation(ReaderOrientation.DEFAULT, ReaderOrientation.DEFAULT),
         )
     }
+
+    @Test
+    fun `the sheet opens on the asked tab, else the last one, else Reading`() {
+        assertEquals(
+            MikoReaderSheetTab.ENHANCE,
+            initialReaderSheetTab(ReaderSheetEntry.Tab(MikoReaderSheetTab.ENHANCE), MikoReaderSheetTab.DISPLAY),
+        )
+        assertEquals(MikoReaderSheetTab.DISPLAY, initialReaderSheetTab(null, MikoReaderSheetTab.DISPLAY))
+        assertEquals(MikoReaderSheetTab.READING, initialReaderSheetTab(null, null))
+        // The progress sheet is not a tab: the quick sheet behind it keeps the last tab.
+        assertEquals(MikoReaderSheetTab.DISPLAY, initialReaderSheetTab(ReaderSheetEntry.Progress, MikoReaderSheetTab.DISPLAY))
+    }
 }

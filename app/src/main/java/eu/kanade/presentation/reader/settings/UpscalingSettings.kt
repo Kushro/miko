@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.util.waifu2x.EnhancementMode
+import eu.kanade.tachiyomi.util.waifu2x.LocalUpscaleSizing
 import eu.kanade.tachiyomi.util.waifu2x.RemoteUpscaleStrategy
 import eu.kanade.tachiyomi.util.waifu2x.UpscaleModels
 import tachiyomi.core.common.preference.Preference
@@ -284,11 +285,19 @@ private fun TargetResolutionSetting(preferences: ReaderPreferences) {
                 pref = preferences.realCuganMaxSizeWidth(),
                 label = stringResource(MKMR.strings.reader_target_width),
                 modifier = Modifier.weight(1f),
+                // MIKO --> L18: 0 stores 0 (no limit) instead of being refused
+                range = LocalUpscaleSizing.FINAL_SIZE_RANGE,
+                supportingText = stringResource(MKMR.strings.reader_final_size_zero_hint),
+                // MIKO <--
             )
             IntPreferenceTextField(
                 pref = preferences.realCuganMaxSizeHeight(),
                 label = stringResource(MKMR.strings.reader_target_height),
                 modifier = Modifier.weight(1f),
+                // MIKO --> L18
+                range = LocalUpscaleSizing.FINAL_SIZE_RANGE,
+                supportingText = stringResource(MKMR.strings.reader_final_size_zero_hint),
+                // MIKO <--
             )
         }
     }
@@ -325,6 +334,9 @@ private fun IntPreferenceTextField(
     label: String,
     modifier: Modifier = Modifier,
     range: IntRange = 1..99999,
+    // MIKO -->
+    supportingText: String? = null,
+    // MIKO <--
 ) {
     val prefValue by pref.collectAsState()
     var text by remember(prefValue) { mutableStateOf(prefValue.toString()) }
@@ -337,6 +349,9 @@ private fun IntPreferenceTextField(
             digits.toIntOrNull()?.takeIf { it in range }?.let(pref::set)
         },
         label = { Text(label) },
+        // MIKO -->
+        supportingText = supportingText?.let { { Text(it) } },
+        // MIKO <--
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         singleLine = true,
     )

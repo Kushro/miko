@@ -444,6 +444,7 @@
     <string name="reader_target_resolution">Tamaño final</string>
     <string name="reader_target_width">Ancho final</string>
     <string name="reader_target_height">Alto final</string>
+    <string name="reader_final_size_zero_hint">0 = sin límite</string>
     <string name="reader_enhance_on_download">Mejorar solo al descargar</string>
     <string name="reader_enhance_on_download_summary">Mejora cada capítulo una sola vez al descargarlo y después muestra las páginas guardadas, en lugar de mejorarlas mientras lees. Si lo desactivas, los capítulos se descargan sin cambios.</string>
     <string name="reader_remote_upscaler_host">Dirección IP del servidor</string>

@@ -36,6 +36,11 @@ class ReaderSettingsScreenModel(
     // KMK <--
 ) : ScreenModel {
 
+    // MIKO --> L18: one reading session; the reader's state outlives this model, which the
+    // activity builds again on every rotation (the quick sheet remembers its last tab by it)
+    val sessionKey: Any get() = readerState
+    // MIKO <--
+
     val viewerFlow = readerState
         .map { it.viewer }
         .distinctUntilChanged()

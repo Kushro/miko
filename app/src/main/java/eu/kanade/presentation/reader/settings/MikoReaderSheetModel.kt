@@ -133,6 +133,13 @@ fun readerSheetEntryFor(legacyPage: Int): ReaderSheetEntry = when (legacyPage) {
     else -> ReaderSheetEntry.Tab(MikoReaderSheetTab.READING)
 }
 
+/**
+ * The tab the sheet opens on: the one its entry point asks for, else the one used last in this
+ * reading session, else Reading. A rotation keeps the open tab through `rememberSaveable`.
+ */
+fun initialReaderSheetTab(entry: ReaderSheetEntry?, lastTab: MikoReaderSheetTab?): MikoReaderSheetTab =
+    (entry as? ReaderSheetEntry.Tab)?.tab ?: lastTab ?: MikoReaderSheetTab.READING
+
 /** Below this height the window is `WindowHeightSizeClass.Compact` (landscape phone). */
 const val READER_SHEET_COMPACT_HEIGHT_DP = 480
 

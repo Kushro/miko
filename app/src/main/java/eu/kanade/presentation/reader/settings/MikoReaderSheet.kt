@@ -115,7 +115,8 @@ fun MikoReaderSheet(
     legacyPage: Int? = null,
 ) {
     val entry = remember(legacyPage) { legacyPage?.let(::readerSheetEntryFor) }
-    var showProgress by remember(legacyPage) { mutableStateOf(entry == ReaderSheetEntry.Progress) }
+    // L18: saveable, so a rotation reopens the same sheet on the same tab
+    var showProgress by rememberSaveable(legacyPage) { mutableStateOf(entry == ReaderSheetEntry.Progress) }
     if (showProgress) {
         UpscaleProgressSheet(
             onDismissRequest = onDismissRequest,
@@ -126,8 +127,8 @@ fun MikoReaderSheet(
         return
     }
 
-    var tab by remember(legacyPage) {
-        mutableStateOf((entry as? ReaderSheetEntry.Tab)?.tab ?: ReaderSheetMemory.lastTab(screenModel))
+    var tab by rememberSaveable(legacyPage) {
+        mutableStateOf(initialReaderSheetTab(entry, ReaderSheetMemory.lastTab(screenModel)))
     }
     val dismiss = {
         onDismissRequest()
@@ -192,15 +193,17 @@ fun MikoReaderSheet(
     }
 }
 
-/** The last tab per reading session (one settings screen model per opened reader). */
+/**
+ * The last tab per reading session, keyed by [ReaderSettingsScreenModel.sessionKey]: the screen
+ * model is built again on every rotation, the reader state it reads is not.
+ */
 private object ReaderSheetMemory {
-    private val lastTabs = WeakHashMap<ReaderSettingsScreenModel, MikoReaderSheetTab>()
+    private val lastTabs = WeakHashMap<Any, MikoReaderSheetTab>()
 
-    fun lastTab(screenModel: ReaderSettingsScreenModel): MikoReaderSheetTab =
-        lastTabs[screenModel] ?: MikoReaderSheetTab.READING
+    fun lastTab(screenModel: ReaderSettingsScreenModel): MikoReaderSheetTab? = lastTabs[screenModel.sessionKey]
 
     fun save(screenModel: ReaderSettingsScreenModel, tab: MikoReaderSheetTab) {
-        lastTabs[screenModel] = tab
+        lastTabs[screenModel.sessionKey] = tab
     }
 }
 

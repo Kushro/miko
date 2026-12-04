@@ -43,4 +43,36 @@ object LocalUpscaleSizing {
             height = max(1, (height * ratio).roundToInt()),
         )
     }
+
+    /**
+     * L18: below this, a result shrunk to fit [outputScale]'s limit is not worth the model's
+     * time. The phone retest ran a 900 × 16000 page at 2x for 6.5 minutes and kept 921 × 16382,
+     * a 1.02x "enhancement".
+     */
+    const val MIN_USEFUL_SCALE = 1.5f
+
+    /**
+     * The scale a [width] × [height] page really ends up with at [scale] when every side of the
+     * result must stay within [limit] (the device texture limit or WebP's 16383 px, the lower of
+     * the two); the result is shrunk to fit after the model runs.
+     */
+    fun outputScale(width: Int, height: Int, scale: Int, limit: Int): Float {
+        if (width <= 0 || height <= 0) return scale.toFloat()
+        return minOf(scale.toFloat(), limit.toFloat() / width, limit.toFloat() / height)
+    }
+
+    /**
+     * False when the limit would shrink the result to less than [MIN_USEFUL_SCALE] (or below
+     * [scale] itself for a scale under it): the page should be skipped before the model runs,
+     * not enhanced for minutes and then thrown back to about its own size.
+     */
+    fun isWorthEnhancing(width: Int, height: Int, scale: Int, limit: Int): Boolean =
+        outputScale(width, height, scale, limit) >= minOf(scale.toFloat(), MIN_USEFUL_SCALE)
+
+    /**
+     * What the "Final size" fields accept (L18). 0 is in range: it means no limit on that side,
+     * as [plan] reads it; the old 1..99999 refused it and left whatever was typed before (often 1,
+     * which skipped every page).
+     */
+    val FINAL_SIZE_RANGE = 0..99999
 }

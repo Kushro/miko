@@ -639,3 +639,39 @@ las referencias fusionadas en `init()`, que ya corren dentro de `withIOContext`.
   de lectura y de rotación se aplican al tocar, marcan `effectiveReadingMode` /
   `effectiveOrientation` (el valor de la serie o, si no, lo que vale "Predeterminado") y pasan
   `useDefaultEnabled` para que el restablecer siga visible.
+
+### Rotación, hojas sobre las barras y límites de salida (L18)
+
+- **Girar mantiene la hoja abierta.** El diálogo abierto vive en `ReaderViewModel.State.dialog`,
+  que sobrevive a la rotación; lo cerraba `setProgressDialog(false)`: el flujo
+  `isLoadingAdjacentChapter` vuelve a emitir `false` cada vez que se recrea la actividad. Ahora
+  solo cierra `Dialog.Loading`. Dentro de `MikoReaderSheet` la pestaña y la vista de progreso
+  usan `rememberSaveable`, así que vuelve la misma hoja en la misma pestaña (la pestaña propia de
+  la hoja de progreso ya lo hacía). La última pestaña de la sesión se guarda con
+  `ReaderSettingsScreenModel.sessionKey` (el flujo de estado del lector), no con el modelo de
+  pantalla, que la actividad crea de nuevo en cada rotación. `initialReaderSheetTab` es la regla
+  pura.
+- **Nada asoma bajo una hoja.** Las hojas son ventanas de diálogo, así que ellas y su velo ya
+  quedan sobre las barras. Pero la fila de estado de la mejora en la barra quedaba justo debajo
+  de la hoja en horizontal y asomaba a sus lados. Mientras `state.dialog != null`,
+  `LocalReaderSheetOpen` hace que `UpscaleStatusRow` no dibuje nada, y el indicador flotante y la
+  línea de aviso de descargas se ocultan como bajo el menú.
+- **Tamaño final 0 = sin límite.** Los campos aceptan `LocalUpscaleSizing.FINAL_SIZE_RANGE`
+  (0..99999) y dicen «0 = sin límite» debajo. Con 1..99999, borrar «1600» guardaba 1 por el
+  camino y el «0» final se rechazaba, así que se omitían todas las páginas. Los valores guardados
+  no cambian.
+- **Límite de salida.** Todo resultado se reduce a `min(límite de textura GL, 16383)` (el límite
+  de WebP) antes de guardarse o mostrarse. Una página de 900 × 16000 a 2x tardó 6,5 minutos y
+  quedó en 921 × 16382. El decodificador del lector y el mejorador de descargas comprueban antes
+  `LocalUpscaleSizing.isWorthEnhancing` y omiten la página (`SkipReason.TOO_LARGE`, una línea WARN
+  en el log, la marca `.skip` del lector) cuando el límite dejaría menos de `MIN_USEFUL_SCALE`
+  (1,5x). Elegimos omitir en vez de guardar JPEG o PNG en la caché porque un archivo más grande no
+  ayudaría. El lector decodifica cada página de la caché en un solo bitmap y lo pasa a bitmap de
+  hardware, así que el límite de textura GL se aplica sea cual sea el formato, y el contrato de la
+  caché (un archivo con nombre `.webp` por página) no cambia. Las
+  páginas que aún ganan 1,5x o más se mejoran y se reducen como antes (`UpscaleEvents.limited`).
+- **Portadas y servidor.** Las portadas se guardan en JPEG tras `clampToDisplayLimits` y quedan
+  muy por debajo del límite, así que no cambian. La ruta del servidor tiene el mismo límite en el
+  cliente: `displayableBytes` decodifica, reduce y vuelve a codificar un resultado mayor que el
+  límite, así que en el teléfono no se pierde nada. Pero el servidor ya hizo todo el trabajo. La
+  escala la decide el servidor, así que el cliente no puede comprobarla antes.

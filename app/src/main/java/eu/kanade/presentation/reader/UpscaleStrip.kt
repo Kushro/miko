@@ -20,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -67,6 +68,12 @@ import uy.kohesive.injekt.api.get
  * bars; null (previews, other hosts) leaves the row as plain text.
  */
 val LocalUpscaleProgressOpener = staticCompositionLocalOf<(() -> Unit)?> { null }
+
+/**
+ * L18: true while a reader sheet or dialog is open. The status row then draws nothing: it sat
+ * right under the sheet in landscape (30 dp of overlap at font 1.3) and showed at its sides.
+ */
+val LocalReaderSheetOpen = compositionLocalOf { false }
 
 /** The `upscale-state-*` tokens: one color per page state, all ≥ 3:1 on [rail]. */
 @Immutable
@@ -258,7 +265,7 @@ fun UpscaleStatusRow(modifier: Modifier = Modifier) {
     val flow = remember(store) { store.activeIndicator() }
     val state by flow.collectAsState(IndicatorState.Hidden)
     val current = state
-    if (current == IndicatorState.Hidden) return
+    if (current == IndicatorState.Hidden || LocalReaderSheetOpen.current) return
     val text = statusLine(current)
     val isProblem = current is IndicatorState.Error ||
         current is IndicatorState.ServerOffline ||
