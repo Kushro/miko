@@ -10,6 +10,81 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - `Fixed` - for any bug fixes.
 - `Other` - for technical stuff.
 
+## Miko 1.3.0 (2026-12-04)
+
+The UX and performance overhaul from the 2026-12 review: selection and undo everywhere, one
+progress model for image enhancement, a new reader sheet, a reorganised Settings, and on-device
+enhancement that actually works.
+
+**Upgrade notes**
+- **Long-press now selects** on new installs: in catalogs it enters selection mode instead of
+  adding the title. If you upgrade and never changed it, long-press keeps adding as before; pick
+  either behaviour in Settings › Browse › "Long-press in catalogs".
+- If you never picked a navigation-bar preset, you keep the 6-tab bar you had; new installs get
+  the 5-destination bar.
+- The four enhancement overlays became one progress indicator (compact or detailed). On upgrade
+  it is set once from your old overlay, so it shows even if the overlay was off; turn it off in
+  the reader sheet › Enhance › Progress indicator.
+- Your theme is kept (Dynamic stays Dynamic); new installs start on Original.
+
+### Added
+- **Activity**: a journal of library actions (add, remove, categories, read and bookmark marks,
+  migrations, deleted downloads) with **Undo** from the snackbar or later from Activity, plus
+  long-running jobs in one place.
+- **Selection everywhere**: long-press selection in catalogs and the library with one action bar,
+  a categories sheet and "Move to…" that handle mixed selections.
+- **Image enhancement progress**: one progress store feeding a single reader indicator, an
+  enhancement strip, an "Enhancement progress" sheet with per-chapter history and active time,
+  visible enhancement for downloads, and "Enhance again".
+- **Image enhancement screen** with server validation, first-activation defaults and device
+  limits; on-device enhancement can be set up without leaving the reader.
+- **Reader quick sheet** with three fixed tabs (Reading · Display · Enhance), per-series or
+  all-series scope and "Use the default"; Settings › Reader split into subpages.
+- **Settings**: 11 groups instead of 13 and a settings search.
+- Unified empty and error states, a locked screen when the unlock prompt is cancelled, a
+  Compose time picker for lock times, adding several categories at once, and delete dialogs that
+  say what happens to the titles.
+- Title details: grouped overflow menu, labelled "Enhance" on the cover with before/after and
+  "Back to the original", and a sign-in prompt for trackers.
+
+### Changed
+- Safer migration: deleting downloads is off by default and the confirmation names source,
+  destination and consequences.
+- Adult (+18) sources are hidden by default; sources are ordered and grouped.
+- Theme and colour roles meet AA contrast; settings copy and Spanish texts reviewed ("tú").
+- Reader bottom bar shows labels when it has room; reading mode and rotation apply on tap.
+- Vocabulary: "Bookmarked" chapters, the default category is called "Default", source presets
+  are "presets".
+
+### Improved
+- Library writes run in one transaction, with trackers and network afterwards.
+- Catalogs no longer keep one database subscription per title; faster cold start and no idle
+  redraw of static covers.
+- Reader: no texture swaps while scrolling during enhancement; chapter lists no longer block the
+  main thread; jumping from the chapter list lands on the chosen chapter.
+- Bounded global search; source picker and navigation in migration.
+- Tablets and landscape: sheets keep one height, stay open on rotation, readable list widths,
+  two-pane title details.
+- 48 dp touch targets and accessible names, states and sliders.
+
+### Fixed
+- **On-device enhancement** returned white or empty images: the NCNN model weights had been
+  corrupted by line-ending conversion since the first commit. They are restored from the official
+  releases and pinned by checksum; the tile alignment and alpha handling are fixed too.
+- False "No progress" stall notice; "Enhance now" redoing pages already enhanced; switching
+  strategy losing the page in flight.
+- "Final size" 0 now means no limit (it stored 1 and skipped every page); pages too tall for the
+  output limit are skipped up front, on-device and with a server, instead of wasting the work.
+- Title details show the source error with Retry and WebView instead of "0 chapters".
+- HTML in built-in (Kotatsu) source descriptions.
+- "What's new" no longer shows a false "Just now"; backup feedback; onboarding permissions and
+  folder steps.
+
+### Other
+- Database migrations 55 (action journal) and 56 (enhancement history).
+- Preference migrations for version 4: navigation preset, catalog long-press, enhancement
+  indicator.
+
 ## Miko 0.1.0 (Unreleased)
 
 Initial Miko release. This section covers Miko features; earlier version sections
