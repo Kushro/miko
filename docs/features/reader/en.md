@@ -20,10 +20,13 @@ used). The sections keep their order; whatever a mode adds appears below the mod
 3. **Server** (server mode): **Address** and **Port**, then **Save and test**. Nothing is saved
    while you type. An empty address, spaces, an invalid address or a port outside 1–65535 is
    explained under the field and not saved. Pasting `http://192.168.1.20:8282/` fills both
-   fields ("Address and port separated."). A server that doesn't answer never marks a field as
+   fields ("Address and port separated."); a `192.168.1.20:8282` typed by hand is split when
+   the field loses focus or on **Save and test**, never while typing, and a typed port is only
+   replaced by one with digits. A server that doesn't answer never marks a field as
    wrong: the result row under the button says what happened, with an icon and text:
    "Connected · model · 935 ms", "Nobody answers at 192.168.1.20:8283 … The usual port is
-   8282.", "The server didn't answer in time…", "There's a service at that address, but it isn't
+   8282.", "192.168.1.20:8283 didn't answer in time. Check the address and the port… The usual
+   port is 8282." (a firewall that drops the port gives this one), "There's a service at that address, but it isn't
    an image enhancement server.", "The server answered with an error (500)…". **Details** shows
    the technical message.
 4. **How pages are sent** (server mode): what is sent (the image or the link) and how (one at a
@@ -371,7 +374,9 @@ What R0.17 did not cover of C2-31 (proposal 4.9). The pure rules live in
   (`SettingsReaderScreen`, `// MIKO` island). Settings search does not index the screen's
   controls yet.
 - **Validation.** `ServerAddress` (`util/waifu2x/UpscaleServerCheck.kt`, pure, unit-tested)
-  splits pasted URLs (`splitHostInput`, only for a paste, never while typing) and checks the host
+  splits pasted URLs (`splitHostInput`; `applyHostEdit` decides when: a complete paste at once,
+  anything else on focus loss or save, never while typing; `insertedLength` tells a paste from a
+  key) and checks the host
   (IPv4, host name, bracketed IPv6) and the port (1–65535). `UpscaleServerForm`
   (`presentation/reader/settings/`) keeps the typed text and writes `pref_remote_upscaler_host` /
   `pref_remote_upscaler_port` only from **Save and test** and only when both are valid. The keys
@@ -388,7 +393,8 @@ What R0.17 did not cover of C2-31 (proposal 4.9). The pure rules live in
 - **Sending.** `RemoteStrategyChoice` maps the two questions onto the same
   `pref_remote_upscale_strategy` integer.
 - **Shared composables.** `ConnectedChoiceRow` (48 dp connected single choice with a check on the
-  selected option) and `UpscaleServerSection` are used by the screen, the first-run sheet and the
+  selected option; labels wrap to two lines, and when one can't without cutting a word,
+  `ChoiceRowFit` stacks the options into full-width rows) and `UpscaleServerSection` are used by the screen, the first-run sheet and the
   reader sheet's Enhancement tab, whose server fields are validated the same way now (its bare
   red "!" is gone). `LocalUpscalerSettings` takes `showPreload` and `recommendedPerformance`.
 

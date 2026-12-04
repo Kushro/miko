@@ -20,6 +20,9 @@ enum class PortProblem { EMPTY, OUT_OF_RANGE }
  */
 data class HostInput(val host: String, val port: String?, val split: Boolean)
 
+/** Both server fields after an address edit; [split] says a port or URL was taken apart. */
+data class HostFieldUpdate(val host: String, val port: String, val split: Boolean)
+
 /** The validated pair. [port] is non-null only when [portProblem] is null. */
 data class ServerAddressCheck(
     val host: String,
@@ -70,6 +73,51 @@ object ServerAddress {
             return HostInput(match.groupValues[1], match.groupValues[2], true)
         }
         return HostInput(text, null, changed)
+    }
+
+    /**
+     * How many characters one edit of a text field inserted: the new text minus what it shares
+     * with the old one at both ends. Typing inserts one; a paste (also over a selection) inserts
+     * the pasted text.
+     */
+    fun insertedLength(previous: String, current: String): Int {
+        var prefix = 0
+        val max = minOf(previous.length, current.length)
+        while (prefix < max && previous[prefix] == current[prefix]) prefix++
+        var suffix = 0
+        while (
+            suffix < max - prefix &&
+            previous[previous.length - 1 - suffix] == current[current.length - 1 - suffix]
+        ) {
+            suffix++
+        }
+        return current.length - prefix - suffix
+    }
+
+    /**
+     * What the address and port fields hold after the address changed to [newHost].
+     *
+     * - [commit] false (an edit): only a paste is split, and only when the paste is complete: it
+     *   carried a scheme or path (`http://pc.local/`) or a port with digits (`ip:8282`). Typing
+     *   `192.168.1.20:` one key at a time, or pasting `host:`, leaves the text as it is.
+     * - [commit] true (the field lost focus, or "Save and test"): anything splittable is split.
+     *
+     * Either way [port] is replaced only by a port that has digits; an empty `host:` never clears
+     * what the user typed in the port field.
+     */
+    fun applyHostEdit(previousHost: String, newHost: String, port: String, commit: Boolean): HostFieldUpdate {
+        val unchanged = HostFieldUpdate(newHost, port, split = false)
+        if (!commit && insertedLength(previousHost, newHost) <= 1) return unchanged
+        val input = splitHostInput(newHost)
+        if (!input.split) return unchanged
+        val parsedPort = input.port?.takeIf { it.isNotEmpty() }
+        val trimmed = newHost.trim()
+        val hadSchemeOrPath = schemeRegex.containsMatchIn(trimmed) ||
+            trimmed.any { it == '/' || it == '?' || it == '#' }
+        val complete = parsedPort != null || hadSchemeOrPath
+        if (!commit && !complete) return unchanged
+        // On commit a bare trailing ":" is dropped without claiming a split.
+        return HostFieldUpdate(input.host, parsedPort ?: port, split = complete)
     }
 
     fun hostProblem(host: String): HostProblem? = when {
@@ -182,10 +230,13 @@ object ServerTestRules {
         (status["model_display_name"] as? String)?.takeIf(String::isNotBlank)
             ?: (status["model"] as? String)?.takeIf(String::isNotBlank)
 
-    /** "Nobody answers" adds the usual port as a hint when another one was used. */
+    /**
+     * "Nobody answers" and "didn't answer in time" add the usual port as a hint when another one
+     * was used: a firewall that drops a wrong port gives a timeout, not a refusal.
+     */
     fun suggestsDefaultPort(result: ServerTestResult, port: Int): Boolean =
         result is ServerTestResult.Failed &&
-            result.cause == FailCause.CONNECTION_REFUSED &&
+            (result.cause == FailCause.CONNECTION_REFUSED || result.cause == FailCause.TIMEOUT) &&
             port != ServerAddress.DEFAULT_PORT
 
     /** The same answer, written into the progress store so the reader's indicator agrees. */

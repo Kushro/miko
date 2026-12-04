@@ -21,10 +21,13 @@ Las secciones mantienen su orden; lo que añade un modo aparece debajo del contr
 3. **Servidor** (modo servidor): **Dirección** y **Puerto**, y después **Guardar y probar**. Nada
    se guarda mientras escribes. Una dirección vacía, con espacios o no válida, o un puerto fuera
    de 1–65535, se explica bajo el campo y no se guarda. Si pegas `http://192.168.1.20:8282/` se
-   rellenan los dos campos ("Dirección y puerto separados."). Un servidor que no responde nunca
+   rellenan los dos campos ("Dirección y puerto separados."); un `192.168.1.20:8282` escrito a
+   mano se separa al salir del campo o con **Guardar y probar**, nunca mientras escribes, y un
+   puerto escrito solo se sustituye por uno con cifras. Un servidor que no responde nunca
    marca un campo como erróneo: la fila de resultado bajo el botón dice qué pasó, con icono y
    texto: "Conectado · modelo · 935 ms", "Nadie responde en 192.168.1.20:8283… El puerto habitual
-   es 8282.", "El servidor no contestó a tiempo…", "Hay un servicio en esa dirección, pero no es
+   es 8282.", "192.168.1.20:8283 no contestó a tiempo. Comprueba la dirección y el puerto… El
+   puerto habitual es 8282." (es lo que da un cortafuegos que descarta el puerto), "Hay un servicio en esa dirección, pero no es
    un servidor de mejora de imagen.", "El servidor respondió con un error (500)…". **Detalles**
    muestra el mensaje técnico.
 4. **Cómo se envían las páginas** (modo servidor): qué se envía (la imagen o el enlace) y cómo
@@ -397,7 +400,9 @@ Lo que R0.17 no cubrió de C2-31 (propuesta 4.9). Las reglas puras están en
   no está (`SettingsReaderScreen`, isla `// MIKO`). La búsqueda de ajustes aún no indexa los
   controles de la pantalla.
 - **Validación.** `ServerAddress` (`util/waifu2x/UpscaleServerCheck.kt`, pura, con pruebas)
-  separa las URL pegadas (`splitHostInput`, solo al pegar, nunca mientras escribes) y comprueba
+  separa las URL pegadas (`splitHostInput`; `applyHostEdit` decide cuándo: un pegado completo al
+  momento, lo demás al salir del campo o al guardar, nunca mientras escribes; `insertedLength`
+  distingue un pegado de una tecla) y comprueba
   la dirección (IPv4, nombre de equipo, IPv6 entre corchetes) y el puerto (1–65535).
   `UpscaleServerForm` (`presentation/reader/settings/`) guarda el texto escrito y escribe
   `pref_remote_upscaler_host` / `pref_remote_upscaler_port` solo desde **Guardar y probar** y solo
@@ -414,7 +419,8 @@ Lo que R0.17 no cubrió de C2-31 (propuesta 4.9). Las reglas puras están en
 - **Envío.** `RemoteStrategyChoice` traduce las dos preguntas al mismo entero de
   `pref_remote_upscale_strategy`.
 - **Componentes compartidos.** `ConnectedChoiceRow` (elección única conectada de 48 dp, con una
-  marca en la opción elegida) y `UpscaleServerSection` los usan la pantalla, la hoja de primera
+  marca en la opción elegida; las etiquetas pasan a dos líneas y, si una no cabe sin cortar una
+  palabra, `ChoiceRowFit` apila las opciones en filas de ancho completo) y `UpscaleServerSection` los usan la pantalla, la hoja de primera
   activación y la pestaña Mejora de la hoja del lector, cuyos campos de servidor se validan igual
   ahora (ya no queda el "!" rojo sin texto). `LocalUpscalerSettings` recibe `showPreload` y
   `recommendedPerformance`.

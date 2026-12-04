@@ -830,7 +830,7 @@
     <string name="upscale_setup_result_connected_no_model">Conectado · %1$d ms</string>
     <string name="upscale_setup_result_refused">Nadie responde en %1$s. Comprueba el puerto y que el servidor esté en marcha.</string>
     <string name="upscale_setup_result_default_port">El puerto habitual es %1$d.</string>
-    <string name="upscale_setup_result_timeout">El servidor no contestó a tiempo. Comprueba que el teléfono y el servidor están en la misma red.</string>
+    <string name="upscale_setup_result_timeout">%1$s no contestó a tiempo. Comprueba la dirección y el puerto, y que el teléfono y el servidor estén en la misma red.</string>
     <string name="upscale_setup_result_wrong_service">Hay un servicio en esa dirección, pero no es un servidor de mejora de imagen.</string>
     <string name="upscale_setup_result_server_error">El servidor respondió con un error (%1$d). Revisa su registro y vuelve a probar.</string>
     <string name="upscale_setup_result_server_error_no_code">El servidor respondió con un error. Revisa su registro y vuelve a probar.</string>

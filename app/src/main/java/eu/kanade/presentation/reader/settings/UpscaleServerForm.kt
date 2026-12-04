@@ -32,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -109,27 +110,26 @@ class UpscaleServerForm(
     private var testJob: Job? = null
 
     fun onHostChange(text: String) = _state.update { current ->
-        // Only a paste (several characters at once) is split; typing "192.168.1.20:" must not
-        // move the caret's text into the port field halfway through.
-        val pasted = text.length - current.host.length > 1
-        val input = if (pasted) ServerAddress.splitHostInput(text) else null
-        if (input != null && input.split) {
-            current.copy(host = input.host, port = input.port ?: current.port, split = true)
-        } else {
-            current.copy(host = text, split = false)
-        }
+        // Typing "192.168.1.20:" must not move anything into the port field halfway through: only
+        // a complete paste is split here, the rest when the field loses focus or on save.
+        val update = ServerAddress.applyHostEdit(current.host, text, current.port, commit = false)
+        current.copy(host = update.host, port = update.port, split = update.split)
+    }
+
+    /** The address field lost focus: split what typing left in it (`host:port`, a URL). */
+    fun onHostCommit() = _state.update { current ->
+        val update = ServerAddress.applyHostEdit(current.host, current.host, current.port, commit = true)
+        current.copy(host = update.host, port = update.port, split = update.split || current.split)
     }
 
     fun onPortChange(text: String) = _state.update { it.copy(port = text.filter(Char::isDigit).take(5)) }
 
     /** Writes the preferences when the fields are valid and tests the server. False when invalid. */
     fun saveAndTest(): Boolean {
+        onHostCommit()
         val current = _state.value
-        val input = ServerAddress.splitHostInput(current.host)
-        val host = input.host
-        val port = input.port?.takeIf { it.isNotEmpty() } ?: current.port
-        val check = ServerAddress.check(host, port)
-        _state.update { it.copy(host = check.host, port = port, showErrors = true, split = input.split || it.split) }
+        val check = ServerAddress.check(current.host, current.port)
+        _state.update { it.copy(host = check.host, showErrors = true) }
         if (!check.isValid) return false
         preferences.remoteUpscalerHost().set(check.host)
         preferences.remoteUpscalerPort().set(check.port!!)
@@ -166,6 +166,7 @@ internal fun UpscaleServerSection(
     val check = state.check
     val hostError = check.hostProblem?.takeIf { state.showErrors }
     val portError = check.portProblem?.takeIf { state.showErrors }
+    var addressFocused by remember { mutableStateOf(false) }
 
     Column(
         modifier = modifier.padding(horizontal = SettingsItemsPaddings.Horizontal, vertical = 8.dp),
@@ -176,7 +177,11 @@ internal fun UpscaleServerSection(
         OutlinedTextField(
             modifier = Modifier
                 .fillMaxWidth()
-                .focusRequester(addressFocus),
+                .focusRequester(addressFocus)
+                .onFocusChanged { focus ->
+                    if (addressFocused && !focus.isFocused) form.onHostCommit()
+                    addressFocused = focus.isFocused
+                },
             value = state.host,
             onValueChange = form::onHostChange,
             label = { Text(stringResource(MKMR.strings.upscale_setup_address)) },
@@ -264,14 +269,24 @@ internal fun serverTestText(test: ServerTestState): String? = when (test) {
         is ServerTestResult.NotReady -> stringResource(MKMR.strings.upscaling_hub_server_not_ready)
         is ServerTestResult.Failed -> when (result.cause) {
             FailCause.NOT_CONFIGURED -> stringResource(MKMR.strings.upscale_setup_result_not_configured)
-            FailCause.CONNECTION_REFUSED -> buildString {
-                append(stringResource(MKMR.strings.upscale_setup_result_refused, test.hostPort))
+            // A firewall that drops the port gives TIMEOUT instead of a refusal: both name the
+            // address and port and suggest the usual port.
+            FailCause.CONNECTION_REFUSED, FailCause.TIMEOUT -> buildString {
+                append(
+                    stringResource(
+                        if (result.cause == FailCause.TIMEOUT) {
+                            MKMR.strings.upscale_setup_result_timeout
+                        } else {
+                            MKMR.strings.upscale_setup_result_refused
+                        },
+                        test.hostPort,
+                    ),
+                )
                 if (ServerTestRules.suggestsDefaultPort(result, test.port)) {
                     append(' ')
                     append(stringResource(MKMR.strings.upscale_setup_result_default_port, ServerAddress.DEFAULT_PORT))
                 }
             }
-            FailCause.TIMEOUT -> stringResource(MKMR.strings.upscale_setup_result_timeout)
             FailCause.WRONG_SERVICE -> stringResource(MKMR.strings.upscale_setup_result_wrong_service)
             FailCause.SERVER_ERROR, FailCause.DECODE ->
                 result.httpCode

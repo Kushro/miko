@@ -830,7 +830,7 @@
     <string name="upscale_setup_result_connected_no_model">Connected · %1$d ms</string>
     <string name="upscale_setup_result_refused">Nobody answers at %1$s. Check the port and that the server is running.</string>
     <string name="upscale_setup_result_default_port">The usual port is %1$d.</string>
-    <string name="upscale_setup_result_timeout">The server didn\'t answer in time. Check that the phone and the server are on the same network.</string>
+    <string name="upscale_setup_result_timeout">%1$s didn\'t answer in time. Check the address and the port, and that the phone and the server are on the same network.</string>
     <string name="upscale_setup_result_wrong_service">There\'s a service at that address, but it isn\'t an image enhancement server.</string>
     <string name="upscale_setup_result_server_error">The server answered with an error (%1$d). Check its log and test again.</string>
     <string name="upscale_setup_result_server_error_no_code">The server answered with an error. Check its log and test again.</string>

@@ -58,6 +58,58 @@ class UpscaleServerCheckTest {
     }
 
     @Test
+    fun `typing a colon in the address never splits nor clears the port`() {
+        // Phone test: "192.168.1.43:" emptied the port field mid-typing.
+        ServerAddress.applyHostEdit("192.168.1.43", "192.168.1.43:", "8282", commit = false) shouldBe
+            HostFieldUpdate("192.168.1.43:", "8282", false)
+        ServerAddress.applyHostEdit("192.168.1.43:", "192.168.1.43:8", "8282", commit = false) shouldBe
+            HostFieldUpdate("192.168.1.43:8", "8282", false)
+        ServerAddress.applyHostEdit("192.168.1.43:828", "192.168.1.43:8283", "8282", commit = false) shouldBe
+            HostFieldUpdate("192.168.1.43:8283", "8282", false)
+        // A keyboard or adb that commits "host:" at once is not a complete paste either.
+        ServerAddress.applyHostEdit("", "192.168.1.43:", "8282", commit = false) shouldBe
+            HostFieldUpdate("192.168.1.43:", "8282", false)
+        ServerAddress.applyHostEdit("http:/", "http://", "8282", commit = false) shouldBe
+            HostFieldUpdate("http://", "8282", false)
+    }
+
+    @Test
+    fun `a complete paste is split at once`() {
+        ServerAddress.applyHostEdit("", "http://192.168.1.20:8282/", "8283", commit = false) shouldBe
+            HostFieldUpdate("192.168.1.20", "8282", true)
+        ServerAddress.applyHostEdit("", "192.168.1.20:8283", "8282", commit = false) shouldBe
+            HostFieldUpdate("192.168.1.20", "8283", true)
+        // Pasted over a selected old address, so the text got shorter.
+        ServerAddress.applyHostEdit("upscaler.example.home", "10.0.0.5:9000", "8282", commit = false) shouldBe
+            HostFieldUpdate("10.0.0.5", "9000", true)
+        // A URL without a port keeps the port the user typed.
+        ServerAddress.applyHostEdit("", "https://pc.local/status", "8283", commit = false) shouldBe
+            HostFieldUpdate("pc.local", "8283", true)
+    }
+
+    @Test
+    fun `leaving the field or saving splits what typing left`() {
+        ServerAddress.applyHostEdit("192.168.1.43:8283", "192.168.1.43:8283", "8282", commit = true) shouldBe
+            HostFieldUpdate("192.168.1.43", "8283", true)
+        // A bare trailing colon is dropped and the typed port stays.
+        ServerAddress.applyHostEdit("192.168.1.43:", "192.168.1.43:", "8282", commit = true) shouldBe
+            HostFieldUpdate("192.168.1.43", "8282", false)
+        ServerAddress.applyHostEdit("192.168.1.43", "192.168.1.43", "8282", commit = true) shouldBe
+            HostFieldUpdate("192.168.1.43", "8282", false)
+        ServerAddress.applyHostEdit("[::1]:", "[::1]:", "8282", commit = true) shouldBe
+            HostFieldUpdate("[::1]", "8282", false)
+    }
+
+    @Test
+    fun `inserted length counts typed keys and pastes`() {
+        ServerAddress.insertedLength("192.168.1.4", "192.168.1.43") shouldBe 1
+        ServerAddress.insertedLength("192.168.1.43", "192.168.1.4") shouldBe 0
+        ServerAddress.insertedLength("", "10.0.0.5:9000") shouldBe 13
+        ServerAddress.insertedLength("abc", "aXYZc") shouldBe 3
+        ServerAddress.insertedLength("aaa", "aaaa") shouldBe 1
+    }
+
+    @Test
     fun `an upscaler status answer connects with its model and latency`() {
         val status = mapOf("model_display_name" to "Real-ESRGAN Anime", "model" to "realesrgan-anime", "scale" to 2)
         ServerTestRules.classify(200, status, 935) shouldBe ServerTestResult.Connected("Real-ESRGAN Anime", 935)
@@ -91,7 +143,11 @@ class UpscaleServerCheckTest {
         val refused = ServerTestResult.Failed(FailCause.CONNECTION_REFUSED)
         ServerTestRules.suggestsDefaultPort(refused, 8283) shouldBe true
         ServerTestRules.suggestsDefaultPort(refused, 8282) shouldBe false
-        ServerTestRules.suggestsDefaultPort(ServerTestResult.Failed(FailCause.TIMEOUT), 8283) shouldBe false
+        // A firewall that drops the port gives a timeout instead of a refusal.
+        val timeout = ServerTestResult.Failed(FailCause.TIMEOUT)
+        ServerTestRules.suggestsDefaultPort(timeout, 8283) shouldBe true
+        ServerTestRules.suggestsDefaultPort(timeout, 8282) shouldBe false
+        ServerTestRules.suggestsDefaultPort(ServerTestResult.Failed(FailCause.WRONG_SERVICE), 8283) shouldBe false
     }
 
     @Test
