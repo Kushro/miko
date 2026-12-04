@@ -261,7 +261,8 @@ class UpscalingHubScreen(
                         },
                         modifier = Modifier.padding(horizontal = SettingsItemsPaddings.Horizontal, vertical = 4.dp),
                     )
-                    SettingsInfoText(modeConsequence(enhancementMode))
+                    // Batch K (mockup 11): with a server the Servidor section explains itself
+                    if (enhancementMode != EnhancementMode.REMOTE) SettingsInfoText(modeConsequence(enhancementMode))
                     if (!localAvailable) SettingsInfoText(MKMR.strings.upscale_setup_mode_local_unavailable)
                 }
                 when (enhancementMode) {
@@ -293,11 +294,7 @@ class UpscalingHubScreen(
                     // 6. While you read
                     item(key = "reading") {
                         SectionHeader(stringResource(MKMR.strings.upscale_setup_while_reading))
-                        OverlaySettings(preferences)
-                        CheckboxItem(
-                            label = stringResource(MKMR.strings.pref_show_upscale_notch),
-                            pref = preferences.showUpscaleNotch(),
-                        )
+                        // Batch K (mockup 11): "Pages ahead" heads the group, the indicator after it.
                         // The preload has its one home in Settings › Reader; here it is only shown.
                         val preload by preferences.preloadSize().collectAsState()
                         // F-12: the mockup's value row, "Pages ahead" over its number.
@@ -307,6 +304,11 @@ class UpscalingHubScreen(
                             onClick = { navigator.push(ReaderSettingsSubpageScreen(ReaderSettingsPage.LOADING)) },
                         )
                         SettingsInfoText(MKMR.strings.upscaling_follows_page_preload)
+                        OverlaySettings(preferences)
+                        CheckboxItem(
+                            label = stringResource(MKMR.strings.pref_show_upscale_notch),
+                            pref = preferences.showUpscaleNotch(),
+                        )
                     }
                     // 7. When downloading
                     item(key = "download") {
@@ -578,11 +580,18 @@ class UpscalingHubScreen(
             }
             return
         }
+        val pending = summary.queued + summary.working
+        // Batch K: a finished chapter no longer reads "Mejorando · 19 de 19"
+        val finished = pending == 0 && summary.failed == 0 && summary.done + summary.skipped >= summary.total
         Text(
-            text = stringResource(MKMR.strings.upscale_indicator_processing_title, summary.done, summary.total),
+            text = if (finished) {
+                stringResource(MKMR.strings.upscale_indicator_done_title) + " · " +
+                    stringResource(MKMR.strings.upscale_indicator_done_detail, summary.done, summary.total)
+            } else {
+                stringResource(MKMR.strings.upscale_indicator_processing_title, summary.done, summary.total)
+            },
             style = MaterialTheme.typography.bodyMedium,
         )
-        val pending = summary.queued + summary.working
         if (pending > 0) {
             Text(
                 text = stringResource(MKMR.strings.upscaling_hub_queued, pending.toString()),
@@ -630,7 +639,6 @@ class UpscalingHubScreen(
             onSelect = { preferences.remoteUpscaleStrategy().set(RemoteStrategyChoice.strategy(it, batch)) },
             modifier = rowModifier,
         )
-        SettingsInfoText(MKMR.strings.upscale_setup_send_what_hint)
         SubLabel(stringResource(MKMR.strings.upscale_setup_send_how))
         ConnectedChoiceRow(
             options = listOf(
@@ -641,15 +649,17 @@ class UpscalingHubScreen(
             onSelect = { preferences.remoteUpscaleStrategy().set(RemoteStrategyChoice.strategy(sendLink, it)) },
             modifier = rowModifier,
         )
-        SettingsInfoText(MKMR.strings.upscale_setup_send_how_hint)
-        SettingsInfoText(MKMR.strings.upscale_setup_model_on_server)
+        // Batch K (mockup 11): one helper line under both questions instead of three
+        SettingsInfoText(MKMR.strings.upscale_setup_send_link_hint)
     }
 
     @Composable
     private fun SubLabel(text: String) {
+        // Batch K (mockup 11): a quiet label over each question
         Text(
             text = text,
-            style = MaterialTheme.typography.labelLarge,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(
                 start = SettingsItemsPaddings.Horizontal,
                 end = SettingsItemsPaddings.Horizontal,

@@ -287,4 +287,8 @@
         <item quantity="one">Tap a category to move it. You can undo it.</item>
         <item quantity="other">Tap a category to move them. You can undo it.</item>
     </plurals>
+    <plurals name="selection_all_saved">
+        <item quantity="one">Already in your library: nothing to add</item>
+        <item quantity="other">All %1$d already in your library: nothing to add</item>
+    </plurals>
 </resources>

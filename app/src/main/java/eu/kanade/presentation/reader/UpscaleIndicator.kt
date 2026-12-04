@@ -58,7 +58,9 @@ import eu.kanade.tachiyomi.util.waifu2x.progress.FailCause
 import eu.kanade.tachiyomi.util.waifu2x.progress.IndicatorState
 import eu.kanade.tachiyomi.util.waifu2x.progress.PauseReason
 import eu.kanade.tachiyomi.util.waifu2x.progress.UpscaleProgressStore
+import eu.kanade.tachiyomi.util.waifu2x.progress.activeChapterName
 import eu.kanade.tachiyomi.util.waifu2x.progress.activeIndicator
+import eu.kanade.tachiyomi.util.waifu2x.progress.shortChapterNumber
 import kotlinx.coroutines.delay
 import tachiyomi.i18n.miko.MKMR
 import tachiyomi.presentation.core.i18n.pluralStringResource
@@ -99,6 +101,11 @@ fun UpscaleIndicator(
     val opacityPct by preferences.enhancementOverlayOpacity().collectAsState()
     val indicatorFlow = remember(store) { store.activeIndicator() }
     val state by indicatorFlow.collectAsState(IndicatorState.Hidden)
+    // Batch K (mockup V18): the detailed panel names the chapter, "Cap. 333 · …"
+    val chapterNameFlow = remember(store) { store.activeChapterName() }
+    val chapterName by chapterNameFlow.collectAsState(null)
+    val chapterLabel = chapterName?.let(::shortChapterNumber)
+        ?.let { stringResource(MKMR.strings.activity_chapter_number, it) }
 
     // "Done" hides after the accessibility-recommended time; a new chapter's "Done" shows again.
     var dismissedDone by remember { mutableStateOf<IndicatorState?>(null) }
@@ -161,7 +168,7 @@ fun UpscaleIndicator(
         ) {
             val containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = opacityPct.coerceIn(10, 100) / 100f)
             if (detailed) {
-                DetailedPanel(current, text, containerColor)
+                DetailedPanel(current, text, containerColor, chapterLabel)
             } else {
                 CompactPill(current, text, containerColor)
             }
@@ -224,7 +231,12 @@ private fun CompactPill(state: IndicatorState, text: IndicatorText, containerCol
 }
 
 @Composable
-private fun DetailedPanel(state: IndicatorState, text: IndicatorText, containerColor: Color) {
+private fun DetailedPanel(
+    state: IndicatorState,
+    text: IndicatorText,
+    containerColor: Color,
+    chapterLabel: String? = null,
+) {
     Surface(
         shape = RoundedCornerShape(12.dp),
         color = containerColor,
@@ -250,7 +262,7 @@ private fun DetailedPanel(state: IndicatorState, text: IndicatorText, containerC
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        text = text.detail,
+                        text = detailedLine(state, text.detail, chapterLabel),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -275,6 +287,17 @@ private fun DetailedPanel(state: IndicatorState, text: IndicatorText, containerC
         }
     }
 }
+
+/**
+ * Batch K (mockups V18, V19): while enhancing without failures the second line starts with the
+ * chapter ("Cap. 333 · falta 1 min 30 s aprox."); with failures their count leads instead.
+ */
+internal fun detailedLine(state: IndicatorState, detail: String, chapterLabel: String?): String =
+    if (chapterLabel != null && state is IndicatorState.Processing && state.failed == 0) {
+        "$chapterLabel · $detail"
+    } else {
+        detail
+    }
 
 /**
  * The icon of each state; the ring carries the progress itself. Never color alone. Also the

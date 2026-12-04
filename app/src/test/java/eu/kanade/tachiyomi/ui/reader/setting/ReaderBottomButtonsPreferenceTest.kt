@@ -4,15 +4,24 @@ import eu.kanade.presentation.reader.settings.MapPreferenceStore
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
-/** MIKO — F-15: the image-enhancement bottom button joins "Bottom buttons" without a migration. */
+/**
+ * MIKO — F-15: the image-enhancement bottom button joins "Bottom buttons" without a migration;
+ * batch K: the never-set default is the mockup's set.
+ */
 class ReaderBottomButtonsPreferenceTest {
 
     private val enhance = ReaderBottomButton.ImageEnhancement.value
 
+    /** Batch K (mockup 07): a never-set install gets Chapters, Web and Enhance (Settings is always there). */
     @Test
-    fun `a new install shows the default buttons and the enhancement button`() {
+    fun `a new install shows the mockup buttons and the enhancement button`() {
         val preferences = ReaderPreferences(MapPreferenceStore())
-        preferences.readerBottomButtonsWithEnhance().get() shouldBe ReaderBottomButton.BUTTONS_DEFAULTS + enhance
+        preferences.readerBottomButtonsWithEnhance().get() shouldBe MIKO_READER_BUTTONS_DEFAULTS + enhance
+        preferences.readerBottomButtonsWithEnhance().get() shouldBe setOf(
+            ReaderBottomButton.ViewChapters.value,
+            ReaderBottomButton.WebView.value,
+            enhance,
+        )
     }
 
     @Test

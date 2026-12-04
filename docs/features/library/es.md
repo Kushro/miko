@@ -439,3 +439,8 @@ deshicieron lleva una píldora neutra "Deshecho". El estado vacío empieza con e
 snackbar de un deshacer parcial ofrece "Ver", que abre Actividad. La pista de "Mover…" es un plural
 ("moverlo" para un título). El FAB de la selección del catálogo es primary relleno y dice "Añadir a
 Leyendo", sin comillas; el chip "Recientes" usa el reloj.
+
+Lote K, resto: los títulos ya guardados se atenúan a 0,8 en los catálogos (0,34 los dejaba
+blanquecinos), las celdas de la barra de selección del catálogo se agrupan al inicio junto al FAB, y
+una selección solo de títulos guardados lo dice bajo el recuento ("Los 3 ya están en tu biblioteca:
+no hay nada que añadir").

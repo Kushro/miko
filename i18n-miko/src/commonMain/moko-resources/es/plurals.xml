@@ -287,4 +287,8 @@
         <item quantity="one">Toca una categoría para moverlo. Podrás deshacerlo.</item>
         <item quantity="other">Toca una categoría para moverlos. Podrás deshacerlo.</item>
     </plurals>
+    <plurals name="selection_all_saved">
+        <item quantity="one">Ya está en tu biblioteca: no hay nada que añadir</item>
+        <item quantity="other">Los %1$d ya están en tu biblioteca: no hay nada que añadir</item>
+    </plurals>
 </resources>

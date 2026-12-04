@@ -225,10 +225,17 @@ object ServerTestRules {
         else -> ServerTestResult.Connected(modelName(status), latencyMs)
     }
 
-    /** One name for the model everywhere: the server's display name, else its id. */
-    fun modelName(status: Map<String, Any?>): String? =
-        (status["model_display_name"] as? String)?.takeIf(String::isNotBlank)
+    /**
+     * One name for the model everywhere: the server's display name, else its id. Batch K (mockup
+     * 11): with its scale, "Real-ESRGAN Anime ×2", when the server reports one above 1.
+     */
+    fun modelName(status: Map<String, Any?>): String? {
+        val name = (status["model_display_name"] as? String)?.takeIf(String::isNotBlank)
             ?: (status["model"] as? String)?.takeIf(String::isNotBlank)
+            ?: return null
+        val scale = (status["scale"] as? Number)?.toInt()?.takeIf { it > 1 } ?: return name
+        return if (name.contains("×") || name.contains("x$scale", ignoreCase = true)) name else "$name ×$scale"
+    }
 
     /**
      * "Nobody answers" and "didn't answer in time" add the usual port as a hint when another one

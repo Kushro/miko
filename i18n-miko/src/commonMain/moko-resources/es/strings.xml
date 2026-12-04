@@ -1172,4 +1172,5 @@
     <string name="journal_undo_partial_view">Ver</string>
     <string name="upscale_indicator_queued_server">Esperando al servidor</string>
     <string name="upscale_indicator_check">Revisar</string>
+    <string name="upscale_setup_send_link_hint">Con «El enlace», el servidor descarga la página; si no puede, Miko le envía la imagen.</string>
 </resources>

@@ -1,5 +1,6 @@
 package eu.kanade.presentation.reader.settings
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.draggable
@@ -8,19 +9,17 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.Brightness6
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material3.AlertDialog
@@ -34,6 +33,7 @@ import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -63,6 +63,8 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogWindowProvider
@@ -92,12 +94,12 @@ import tachiyomi.presentation.core.components.SettingRowControl
 import tachiyomi.presentation.core.components.SettingRowDefaults
 import tachiyomi.presentation.core.components.SettingsChipRow
 import tachiyomi.presentation.core.components.SettingsItemsPaddings
-import tachiyomi.presentation.core.components.SliderItem
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 import java.text.NumberFormat
 import java.util.Locale
 import java.util.WeakHashMap
+import kotlin.math.roundToInt
 
 /**
  * MIKO — R3.1: the reader's quick sheet (proposal §2.5.1). It replaces `ReaderSettingsDialog`:
@@ -456,21 +458,22 @@ private fun DefaultModeLine(modeName: String, automatic: Boolean, inUse: Boolean
             ),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier
-                .align(Alignment.CenterVertically)
-                .padding(vertical = 8.dp),
+            modifier = Modifier.align(Alignment.CenterVertically),
         )
-        TextButton(
-            onClick = onUseDefault,
+        // Batch K (mockup 15): an inline link in the line's own size, not a chip; once the series
+        // follows the default it is dimmed and announced as selected
+        Box(
+            contentAlignment = Alignment.CenterStart,
             modifier = Modifier
                 .heightIn(min = 48.dp)
+                .clickable(role = Role.Button, onClick = onUseDefault)
                 .semantics { selected = inUse },
         ) {
-            if (inUse) {
-                Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.size(4.dp))
-            }
-            Text(stringResource(MKMR.strings.reader_sheet_use_default), style = MaterialTheme.typography.labelMedium)
+            Text(
+                text = stringResource(MKMR.strings.reader_sheet_use_default),
+                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+                color = if (inUse) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
+            )
         }
     }
 }
@@ -558,13 +561,12 @@ private fun StripRows(preferences: ReaderPreferences, continuousVertical: Boolea
 
     val numberFormat = remember { NumberFormat.getPercentInstance() }
     val sidePadding by preferences.webtoonSidePadding().collectAsState()
-    SliderItem(
+    SheetSliderRow(
         value = sidePadding,
         valueRange = ReaderPreferences.WEBTOON_PADDING_MIN..ReaderPreferences.WEBTOON_PADDING_MAX,
         label = stringResource(MR.strings.pref_webtoon_side_padding),
         valueString = numberFormat.format(sidePadding / 100f),
         onChange = preferences.webtoonSidePadding()::set,
-        pillColor = MaterialTheme.colorScheme.surfaceContainerHighest,
     )
 
     SheetSwitchRow(
@@ -632,7 +634,6 @@ private fun DisplayTab(screenModel: ReaderSettingsScreenModel) {
 /** Batch G (mockup 17): "Brillo personalizado", "Filtro de color" with its sliders, grayscale, invert. */
 @Composable
 private fun DisplayFilterRows(preferences: ReaderPreferences) {
-    val sliderPill = MaterialTheme.colorScheme.surfaceContainerHighest
     val customBrightness by preferences.customBrightness().collectAsState()
     SheetSwitchRow(
         label = stringResource(MKMR.strings.reader_sheet_custom_brightness),
@@ -641,13 +642,11 @@ private fun DisplayFilterRows(preferences: ReaderPreferences) {
     // Range [-75, 100]: below 0 a black veil, above 0 that brightness, 0 the system's.
     if (customBrightness) {
         val brightness by preferences.customBrightnessValue().collectAsState()
-        SliderItem(
+        SheetSliderRow(
             value = brightness,
             valueRange = -75..100,
-            steps = 0,
             label = stringResource(MKMR.strings.reader_sheet_custom_brightness),
             onChange = { preferences.customBrightnessValue().set(it) },
-            pillColor = sliderPill,
         )
     }
 
@@ -665,15 +664,13 @@ private fun DisplayFilterRows(preferences: ReaderPreferences) {
             Triple(MR.strings.color_filter_a_value, value.alpha, 24),
         )
         channels.forEach { (label, current, shift) ->
-            SliderItem(
+            SheetSliderRow(
                 value = current,
                 valueRange = 0..255,
-                steps = 0,
                 label = stringResource(label),
                 onChange = { new ->
                     preferences.colorFilterValue().getAndSet { withChannel(it, new, shift) }
                 },
-                pillColor = sliderPill,
             )
         }
         val mode by preferences.colorFilterMode().collectAsState()
@@ -691,6 +688,69 @@ private fun DisplayFilterRows(preferences: ReaderPreferences) {
     SheetSwitchRow(label = stringResource(MR.strings.pref_grayscale), pref = preferences.grayscale())
     SheetSwitchRow(label = stringResource(MR.strings.pref_inverted_colors), pref = preferences.invertedColors())
 }
+
+/**
+ * Batch K (mockup 17): label and value on one line, the slider right under it, about 58 dp per
+ * row (the settings slider with its value pill took 93 dp). One focus stop: the slider, named by
+ * the label and read with the value. Its touch area is the full width and 48 dp tall (R4.8): it
+ * overlaps the lower part of the label line, which takes no input, so the pitch stays 58 dp.
+ */
+@Composable
+private fun SheetSliderRow(
+    value: Int,
+    valueRange: IntRange,
+    label: String,
+    onChange: (Int) -> Unit,
+    valueString: String = value.toString(),
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(SHEET_SLIDER_ROW_HEIGHT)
+            .padding(horizontal = SettingsItemsPaddings.Horizontal),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .align(Alignment.TopStart)
+                .padding(top = 2.dp)
+                .clearAndSetSemantics {},
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(text = label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+            Text(
+                text = valueString,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        // The 48 dp target, track centred in it, drawn over the label line's lower edge.
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(SHEET_SLIDER_TARGET)
+                .align(Alignment.BottomStart),
+            contentAlignment = Alignment.Center,
+        ) {
+            Slider(
+                value = value.toFloat(),
+                onValueChange = { onChange(it.roundToInt()) },
+                valueRange = valueRange.first.toFloat()..valueRange.last.toFloat(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(SHEET_SLIDER_TARGET)
+                    .semantics {
+                        contentDescription = label
+                        stateDescription = valueString
+                    },
+            )
+        }
+    }
+}
+
+/** The row's pitch in the mockup, and the slider's touch target inside it. */
+private val SHEET_SLIDER_ROW_HEIGHT = 58.dp
+private val SHEET_SLIDER_TARGET = 48.dp
 
 /** [color] with its 8-bit channel at [shift] (16 red, 8 green, 0 blue, 24 alpha) set to [value]. */
 internal fun withChannel(color: Int, value: Int, shift: Int): Int =

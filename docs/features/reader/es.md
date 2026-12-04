@@ -826,3 +826,11 @@ las referencias fusionadas en `init()`, que ya corren dentro de `withIOContext`.
   (`splitResultSentence`); dirección y puerto van a 16 sp.
 - Historial: un capítulo con todas sus páginas tratadas está "hecho" aunque su sesión siga abierta,
   y los fallos por un servidor inaccesible dicen "Sin conexión con el servidor".
+- Lote K, resto: "Usar el predeterminado" de la pestaña Lectura es un enlace en línea (primary,
+  atenuado si ya se usa), los deslizadores de Pantalla son filas compactas (etiqueta y valor sobre
+  el deslizador, unos 58 dp, `SheetSliderRow`) y el indicador detallado empieza su línea con el
+  capítulo mientras mejora sin fallos ("Cap. 333 · …", `shortChapterNumber`, `detailedLine`).
+  Mejora de imagen: el modelo lleva su escala ("Real-ESRGAN Anime ×2", `ServerTestRules.modelName`),
+  el modo servidor no lleva línea de ayuda del modo, las dos preguntas de envío comparten una sola
+  ayuda, "Páginas por adelantado" encabeza "Mientras lees" y un capítulo terminado dice "Capítulo
+  mejorado · 19 de 19 páginas" en vez de "Mejorando".

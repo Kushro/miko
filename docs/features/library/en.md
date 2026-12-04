@@ -403,3 +403,7 @@ undid shows a neutral "Undone" pill. The empty state leads with the `history` ic
 snackbar offers "View", which opens Activity. The "Move…" sheet's hint is a plural ("move it" for
 one title). The catalog's selection FAB is filled primary and reads "Add to Reading", without
 quotes; the "Latest" chip uses the clock icon.
+
+Batch K, rest: titles already in the library are dimmed to 0.8 in catalogs (0.34 washed them out),
+the cells of the catalog selection bar pack at the start beside the FAB, and a selection of only
+saved titles says so under the count ("All 3 already in your library: nothing to add").

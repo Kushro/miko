@@ -775,3 +775,10 @@ references in `init()`, which already run inside `withIOContext`.
   (`splitResultSentence`); the address and port values are 16 sp.
 - History rows: a chapter with every page handled is "done" even while its session is open, and
   failures caused by an unreachable server read "No connection to the server".
+- Batch K, rest: the Reading tab's "Use the default" is an inline link (primary, dimmed once in
+  use), the Display sliders are compact rows (label and value over the slider, about 58 dp,
+  `SheetSliderRow`), and the detailed indicator starts its line with the chapter while enhancing
+  without failures ("Cap. 333 · …", `shortChapterNumber`, `detailedLine`). Image enhancement: the
+  model carries its scale ("Real-ESRGAN Anime ×2", `ServerTestRules.modelName`), the server mode
+  has no mode helper line, the sending questions share one helper, "Pages ahead" heads "While you
+  read", and a finished chapter reads "Chapter enhanced · 19 of 19 pages" instead of "Enhancing".

@@ -143,6 +143,22 @@ fun UpscaleProgressStore.indicator(chapterId: Long): Flow<IndicatorState> =
 fun UpscaleProgressStore.activeIndicator(): Flow<IndicatorState> =
     snapshot.map { s -> s.activeChapterId?.let { s.chapters[it] }.toIndicatorState(s.server) }.distinctUntilChanged()
 
+/** Batch K: the name of the chapter the reader shows now (the detailed indicator's "Cap. 333"). */
+fun UpscaleProgressStore.activeChapterName(): Flow<String?> =
+    snapshot.map { s -> s.activeChapterId?.let { s.chapters[it] }?.chapterName }.distinctUntilChanged()
+
+/**
+ * Batch K (mockup V18): "Chapter 333", "Ch. 333", "Capítulo 333" → "333", so the indicator can say
+ * "Cap. 333"; null when the name does not start with a chapter word and a number.
+ */
+fun shortChapterNumber(chapterName: String): String? =
+    CHAPTER_PREFIX.find(chapterName.trim())?.groupValues?.get(1)
+
+private val CHAPTER_PREFIX = Regex(
+    """^(?:chapter|ch\.?|cap(?:[íi]tulo)?\.?|episode|ep\.?)\s*(\d+(?:[.,]\d+)?)""",
+    RegexOption.IGNORE_CASE,
+)
+
 fun UpscaleProgressStore.activeSummary(): Flow<UpscaleChapterSummary?> =
     snapshot.map { s -> s.activeChapterId?.let { s.chapters[it] }?.toSummary() }.distinctUntilChanged()
 

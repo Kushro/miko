@@ -70,6 +70,8 @@ fun CatalogSelectionTopBar(
         saved > 0 && fresh > 0 ->
             pluralStringResource(MKMR.plurals.selection_new_count, fresh, fresh) + " · " +
                 pluralStringResource(MKMR.plurals.selection_saved_count, saved, saved)
+        // Batch K (mockup 03): when every title is already saved, "Add" is disabled; say why
+        saved > 0 -> pluralStringResource(MKMR.plurals.selection_all_saved, saved, saved)
         else -> null
     }
     SelectionTopBar(
