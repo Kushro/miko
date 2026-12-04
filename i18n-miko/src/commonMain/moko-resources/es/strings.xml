@@ -1109,4 +1109,13 @@
     <string name="reader_notice_enhance_on">Mejora de imagen activada</string>
     <string name="reader_notice_enhance_off">Mejora de imagen desactivada</string>
     <string name="reader_tap_zones_hint">Toca en el centro para ver el menú.</string>
+    <!-- fix/fidelity-lists: design fidelity batch D (F-29, F-30, F-25) -->
+    <string name="download_completed_today_header">Completadas hoy (%1$d)</string>
+    <string name="download_completed_today_row">%1$s · Completada · %2$s</string>
+    <string name="compress_moments_confirm_title">Comprimir capturas</string>
+    <string name="compress_moments_confirm_action">Comprimir</string>
+    <string name="compress_moments_estimating">Calculando cuánto espacio ahorrarás…</string>
+    <string name="compress_moments_estimate">Ahorrarás unos %1$s (%2$s → %3$s).</string>
+    <string name="compress_moments_estimate_none">Tus capturas ya son compactas; comprimirlas apenas ahorraría espacio.</string>
+    <string name="compress_moments_confirm_detail">Cada captura se vuelve a codificar con menos calidad. No se puede deshacer.</string>
 </resources>

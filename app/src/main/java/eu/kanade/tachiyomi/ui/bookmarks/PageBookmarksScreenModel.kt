@@ -10,7 +10,10 @@ import eu.kanade.presentation.bookmarks.PageBookmarkUiModel
 import eu.kanade.presentation.components.SourceVisibilityRow
 import eu.kanade.presentation.components.buildSourceVisibilityRows
 import eu.kanade.tachiyomi.ui.favorites.PageBookmarkPageResolver
+import eu.kanade.tachiyomi.util.bookmark.MomentCompressEstimate
 import eu.kanade.tachiyomi.util.bookmark.PageBookmarkPreviewCodec
+import eu.kanade.tachiyomi.util.bookmark.estimateMomentCompress
+import eu.kanade.tachiyomi.util.bookmark.momentCompressSampleIndices
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -24,6 +27,7 @@ import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.lang.launchIO
+import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.core.common.util.lang.withUIContext
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.favorites.service.FavoritesPreferences
@@ -232,6 +236,29 @@ class PageBookmarksScreenModel(
             }
             mutableState.update { it.copy(opProgress = null) }
         }
+    }
+
+    /**
+     * F-30 (§3.8): the savings "Compress captures" would bring, for its confirmation. A few
+     * captures spread over the store are re-encoded in memory with the real run's profile and
+     * their ratio is applied to the total; nothing is written. Null when nothing could be sampled.
+     */
+    suspend fun estimateCompressSavings(context: Context): MomentCompressEstimate? = withIOContext {
+        val metas = getPageBookmarkPreviews.metas()
+        val maxDimension = screenMaxDimension(context)
+        val samples = momentCompressSampleIndices(metas.size).mapNotNull { index ->
+            val meta = metas[index]
+            val bytes = getPageBookmarkPreviews.await(meta.bookmarkId) ?: return@mapNotNull null
+            val recompressed = runCatching {
+                PageBookmarkPreviewCodec.recompress(
+                    bytes,
+                    PageBookmarkPreviewCodec.RECOMPRESS_WEBP_QUALITY,
+                    maxDimension,
+                )
+            }.getOrNull()
+            bytes.size.toLong() to (recompressed?.size?.toLong() ?: bytes.size.toLong())
+        }
+        estimateMomentCompress(metas.sumOf { it.sizeBytes }, samples)
     }
 
     /**

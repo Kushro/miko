@@ -31,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -61,6 +62,7 @@ import eu.kanade.tachiyomi.ui.library.LibraryTab
 import eu.kanade.tachiyomi.ui.libraryUpdateError.LibraryUpdateErrorScreen
 import eu.kanade.tachiyomi.ui.manga.MangaScreen
 import eu.kanade.tachiyomi.ui.more.MoreTab
+import eu.kanade.tachiyomi.ui.updates.UpdatesBadgeCounter
 import eu.kanade.tachiyomi.ui.updates.UpdatesTab
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.collectLatest
@@ -133,6 +135,17 @@ object HomeScreen : Screen() {
         }
         // The first tab of the preset is the home tab: initial destination and back target.
         val homeTab = tabs.first()
+        // F-33: a medium-width window (landscape phone, split tablet) gets the rail as well
+        val tabletUiMode by remember { uiPreferences.tabletUiMode().asState(scope) }
+        val configuration = LocalConfiguration.current
+        val showNavRail = useNavigationRail(
+            tabletUi = isTabletUi(),
+            mode = tabletUiMode,
+            windowWidthDp = configuration.screenWidthDp,
+            windowHeightDp = configuration.screenHeightDp,
+            tabCount = tabs.size,
+            fontScale = LocalDensity.current.fontScale,
+        )
         // MIKO <--
 
         TabNavigator(
@@ -143,7 +156,7 @@ object HomeScreen : Screen() {
             CompositionLocalProvider(LocalNavigator provides navigator) {
                 Scaffold(
                     startBar = {
-                        if (isTabletUi()) {
+                        if (/* MIKO --> */ showNavRail /* MIKO <-- */) {
                             // MIKO -->
                             val railSlotPx = with(LocalDensity.current) { NavRailSlotWidth.roundToPx() }
                             val labelSize = rememberNavLabelSize(tabs, railSlotPx)
@@ -164,7 +177,7 @@ object HomeScreen : Screen() {
                         }
                     },
                     bottomBar = {
-                        if (!isTabletUi()) {
+                        if (/* MIKO --> */ !showNavRail /* MIKO <-- */) {
                             val bottomNavVisible by produceState(initialValue = true) {
                                 showBottomNavEvent.receiveAsFlow().collectLatest { value = it }
                             }
@@ -433,7 +446,9 @@ object HomeScreen : Screen() {
                             val pref = Injekt.get<LibraryPreferences>()
                             combine(
                                 pref.newShowUpdatesCount().changes(),
-                                pref.newUpdatesCount().changes(),
+                                // MIKO --> F-31: the rows of the list's "Today" group, not a running total
+                                UpdatesBadgeCounter().count(),
+                                // MIKO <--
                             ) { show, count -> if (show) count else 0 }
                                 .collectLatest { value = it }
                         }

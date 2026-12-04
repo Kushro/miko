@@ -225,4 +225,9 @@
         <item quantity="one">%1$d omitida</item>
         <item quantity="other">%1$d omitidas</item>
     </plurals>
+    <!-- fix/fidelity-lists: design fidelity batch D (F-25) -->
+    <plurals name="source_variants_other_languages">
+        <item quantity="one">%1$d idioma más</item>
+        <item quantity="other">%1$d idiomas más</item>
+    </plurals>
 </resources>

@@ -106,7 +106,12 @@ olvida cómo fue su mejora, así que una descarga posterior del capítulo empiez
 - **Cola vacía.** El estado vacío común (R4.2) con **Descargar todos los capítulos no leídos de la
   biblioteca**.
 
-Pendiente: una sección plegada "Completadas hoy" (las filas terminadas siguen saliendo de la lista).
+- **Completadas hoy (F-29).** Los capítulos que termina el descargador salen de la cola como
+  antes, pero una sección plegada "Completadas hoy (n)" encima de ella los conserva
+  (`CompletedDownloads`, alimentado por una línea en `Downloader`; reglas puras en
+  `recordCompletedDownload` / `completedToday`). Cada fila dice "Capítulo · Completada · 22:41"
+  bajo el título y abre el título. El registro vive en memoria mientras dura el proceso de la app,
+  empieza de nuevo cada día y guarda como mucho 300 capítulos; también aparece con la cola vacía.
 
 ## Referencia técnica
 

@@ -279,6 +279,9 @@ class Downloader(
 
             // Remove successful download from queue
             if (download.status == Download.State.DOWNLOADED) {
+                // MIKO --> F-29: the queue's "Completed today" section keeps it
+                CompletedDownloads.record(download)
+                // MIKO <--
                 removeFromQueue(download)
             }
             if (areAllDownloadsFinished()) {

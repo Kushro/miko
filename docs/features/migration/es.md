@@ -42,4 +42,4 @@ Si está desactivada, eliges tú entre todos los resultados.
 ## Limitaciones
 
 Las variantes del mismo sitio ("MangaDex" en cinco idiomas) siguen apareciendo como
-filas separadas en el selector.
+filas separadas en el selector; la lista de Fuentes las agrupa (F-25), el selector todavía no.

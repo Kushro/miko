@@ -181,8 +181,23 @@ On a landscape tablet the Sources list view, Extensions and Migrate stop their r
 centred: `ReadableFastScrollLazyColumn` (presentation-core) is `FastScrollLazyColumn` plus a side
 gutter (`readableSideGutter`) in the content padding, so the list still spans the screen for
 scrolling, pull-to-refresh and the fast-scroll thumb. The floating search boxes and the Migrate
-header take the same width. The Sources grid view and the Feed tab are unchanged: the grid adds
-columns and the feed's carousels use the width.
+header take the same width.
+
+F-33 completes it: the Sources grid view stops at the same 840 dp (the gutter goes into the grid's
+content padding, so it adds columns up to that width and the thumb stays at the screen edge), each
+Feed row is centred at that width (`readableContentWidth`), and the source-type chip row no longer
+stops mid-word at the column edge ("Por…"): it starts in line with the rows but spreads over the
+gutter (`bleedHorizontally`) and scrolls out to the screen edge.
+
+### Same-site variants (F-25)
+
+In the list view, variants of one site (same name and same `SourceKind`, e.g. five "MangaDex")
+share one row inside each group (`mergeSourceVariants`, `SourceVariants.kt`). The row opens the
+variant in the device language, then "all", then English (`pickSourceVariant`; an exact code beats
+a regional one), and a "+4" translate button after it lists every language and opens the one picked.
+Group headers still count every source. Same-name sources that share a language are left apart,
+the grid keeps one tile per variant, and the language groupings are unaffected (every variant is in
+its own group). Pinning, long-press and "Latest" act on the variant the row shows.
 
 ## Limitations
 
@@ -190,6 +205,7 @@ Some parsers require unsupported WebView interception. This integration does not
 include Kotatsu's automatic Cloudflare solver. Source icons are shared, and listing
 many parsers needs device performance checks. Preset membership is refreshed when
 searching, not continuously within an already-open search. Site API changes can
-break enhancements independently of the source extension. Same-site variants
-(several "MangaDex" or "Asura" rows) are not merged into one row yet. Only the
+break enhancements independently of the source extension. Same-site variants are merged
+in the Sources list only: global search, the migration picker and the grid still list
+them one by one, and installing a multilingual extension still enables every language. Only the
 built-in section of the kind grouping starts folded, not its per-language groups.

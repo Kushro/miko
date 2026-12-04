@@ -43,6 +43,7 @@ import eu.kanade.presentation.util.animateItemFastScroll
 import eu.kanade.presentation.util.formatChapterNumber
 import eu.kanade.tachiyomi.data.cache.ChapterCache
 import eu.kanade.tachiyomi.ui.bookmarks.PageBookmarksScreenModel
+import eu.kanade.tachiyomi.util.bookmark.MomentCompressEstimate
 import tachiyomi.domain.manga.model.PageBookmarkPreviewCover
 import tachiyomi.domain.manga.model.PageBookmarkWithRelations
 import tachiyomi.i18n.MR
@@ -82,6 +83,9 @@ fun PageBookmarksContent(
     // MIKO --> C20: storage stats card (D13)
     onCompressAllMoments: () -> Unit,
     onBackfillMoments: () -> Unit,
+    // MIKO <--
+    // MIKO --> F-30: the compress confirmation states the estimated savings
+    onEstimateCompressSavings: suspend () -> MomentCompressEstimate?,
     // MIKO <--
 ) {
     when {
@@ -126,6 +130,7 @@ fun PageBookmarksContent(
                         opProgress = state.opProgress,
                         onCompressAll = onCompressAllMoments,
                         onBackfill = onBackfillMoments,
+                        estimateCompressSavings = onEstimateCompressSavings,
                         modifier = Modifier.padding(
                             horizontal = MaterialTheme.padding.medium,
                             vertical = MaterialTheme.padding.small,

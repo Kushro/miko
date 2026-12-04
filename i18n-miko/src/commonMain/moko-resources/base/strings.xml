@@ -1109,4 +1109,13 @@
     <string name="reader_notice_enhance_on">Image enhancement on</string>
     <string name="reader_notice_enhance_off">Image enhancement off</string>
     <string name="reader_tap_zones_hint">Tap the centre to see the menu.</string>
+    <!-- fix/fidelity-lists: design fidelity batch D (F-29, F-30, F-25) -->
+    <string name="download_completed_today_header">Completed today (%1$d)</string>
+    <string name="download_completed_today_row">%1$s · Completed · %2$s</string>
+    <string name="compress_moments_confirm_title">Compress captures</string>
+    <string name="compress_moments_confirm_action">Compress</string>
+    <string name="compress_moments_estimating">Working out how much space you\'ll save…</string>
+    <string name="compress_moments_estimate">You\'ll save about %1$s (%2$s → %3$s).</string>
+    <string name="compress_moments_estimate_none">Your captures are already compact; compressing would save almost nothing.</string>
+    <string name="compress_moments_confirm_detail">Each capture is re-encoded at lower quality. This can\'t be undone.</string>
 </resources>

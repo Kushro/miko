@@ -225,4 +225,9 @@
         <item quantity="one">%1$d skipped</item>
         <item quantity="other">%1$d skipped</item>
     </plurals>
+    <!-- fix/fidelity-lists: design fidelity batch D (F-25) -->
+    <plurals name="source_variants_other_languages">
+        <item quantity="one">%1$d more language</item>
+        <item quantity="other">%1$d more languages</item>
+    </plurals>
 </resources>

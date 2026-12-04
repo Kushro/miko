@@ -46,5 +46,14 @@ class MikoAppStatePreferences(
         Preference.appStateKey("miko_developer_mode"),
         false,
     )
+
+    /**
+     * F-31: when the Updates tab was last on screen (epoch millis, 0 = never). The navigation
+     * badge counts the chapters of the "Today" group fetched after this.
+     */
+    fun updatesLastSeenAt() = preferenceStore.getLong(
+        Preference.appStateKey("miko_updates_last_seen_at"),
+        0L,
+    )
 }
 // MIKO <--

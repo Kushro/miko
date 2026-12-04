@@ -98,6 +98,7 @@ internal fun cafe.adriel.voyager.core.screen.Screen.FavoritesScreenContent(
         hasHiddenSources = pagesState.hiddenSourceIds.isNotEmpty(),
         onCompressAllMoments = { pagesScreenModel.compressAllMoments(context) },
         onBackfillMoments = { pagesScreenModel.backfillMoments(context) },
+        onEstimateCompressSavings = { pagesScreenModel.estimateCompressSavings(context) },
         // MIKO <--
     )
 

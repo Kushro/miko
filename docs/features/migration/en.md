@@ -39,4 +39,4 @@ off, you choose from every result.
 ## Limitations
 
 Several variants of the same site ("MangaDex" in five languages) still appear as
-separate rows in the picker.
+separate rows in the picker; the Sources list merges them (F-25), the picker does not yet.

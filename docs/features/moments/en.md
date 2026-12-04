@@ -45,7 +45,11 @@ is currently visible. Captures and bookmarks are inserted atomically. Coil's pre
 fetcher reads the stored blob; without one, preview resolution falls back through
 cache, downloaded image and source. CBZ downloads are not handled by that download fallback.
 
-The storage card supports recompression and generating missing captures. Its counts
+The storage card supports recompression and generating missing captures. "Compress
+captures" asks first and states the estimated savings ("You'll save about 12 MB (30 MB →
+18 MB)", F-30): up to five captures spread over the store are re-encoded in memory with the
+real run's profile and their ratio is applied to the total (`MomentCompressEstimate.kt`);
+under 5 % or 100 KB it says compressing would save almost nothing. Its counts
 and maintenance actions use all saved pages, not only the visibility-filtered list.
 It appears only when the Pages list is nonempty.
 

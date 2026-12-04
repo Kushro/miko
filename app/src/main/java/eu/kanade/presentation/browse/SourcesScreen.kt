@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -28,10 +29,13 @@ import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.outlined.Bookmarks
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.PushPin
+import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -49,8 +53,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.times
 import eu.kanade.domain.source.model.SourceFeature
@@ -62,6 +70,7 @@ import eu.kanade.presentation.browse.components.SourceGridItem
 import eu.kanade.presentation.browse.components.SourceKindBadge
 import eu.kanade.presentation.browse.components.icon
 import eu.kanade.presentation.components.AnimatedFloatingSearchBox
+import eu.kanade.presentation.components.DropdownMenu
 import eu.kanade.presentation.components.SOURCE_SEARCH_BOX_HEIGHT
 import eu.kanade.presentation.components.SourcesSearchBox
 import eu.kanade.presentation.util.animateItemFastScroll
@@ -86,6 +95,7 @@ import tachiyomi.presentation.core.components.ReadableFastScrollLazyColumn
 import tachiyomi.presentation.core.components.Scroller.STICKY_HEADER_KEY_PREFIX
 import tachiyomi.presentation.core.components.material.SECONDARY_ALPHA
 import tachiyomi.presentation.core.components.material.padding
+import tachiyomi.presentation.core.components.readableSideGutter
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
@@ -149,9 +159,14 @@ fun SourcesScreen(
             modifier = Modifier.padding(contentPadding),
         )
         // KMK -->
-        else -> Box(
+        // MIKO --> F-33: the box measures its width so the grid and the chip row share the list's gutter
+        else -> BoxWithConstraints(
+            // MIKO <--
             modifier = Modifier.padding(contentPadding),
         ) {
+            // MIKO -->
+            val readableGutter = readableSideGutter(maxWidth)
+            // MIKO <--
             val density = LocalDensity.current
             var searchBoxHeight by remember { mutableStateOf(SOURCE_SEARCH_BOX_HEIGHT) }
 
@@ -160,10 +175,17 @@ fun SourcesScreen(
                 FastScrollLazyVerticalGrid(
                     columns = GridCells.Adaptive(SOURCE_GRID_MIN_WIDTH),
                     state = lazyGridState,
-                    contentPadding = PaddingValues(top = searchBoxHeight, bottom = MaterialTheme.padding.medium),
+                    // F-33: the grid stops at the readable width too; its thumb stays at the edge
+                    contentPadding = PaddingValues(
+                        start = readableGutter,
+                        top = searchBoxHeight,
+                        end = readableGutter,
+                        bottom = MaterialTheme.padding.medium,
+                    ),
                 ) {
                     sourcesGridContent(
                         state = state,
+                        gutter = readableGutter,
                         onClickItem = onClickItem,
                         onLongClickItem = onLongClickItem,
                         onClearActivePreset = onClearActivePreset,
@@ -184,6 +206,7 @@ fun SourcesScreen(
                     // MIKO -->
                     sourcesListContent(
                         state = state,
+                        gutter = readableGutter,
                         onClickItem = onClickItem,
                         onClickPin = onClickPin,
                         onLongClickItem = onLongClickItem,
@@ -206,6 +229,8 @@ fun SourcesScreen(
                     onChangeSearchQuery = onChangeSearchQuery,
                     placeholderText = stringResource(KMR.strings.action_search_for_source),
                     modifier = Modifier
+                        // F-33: the box keeps the grid's readable width
+                        .widthIn(max = ReadableContentMaxWidth)
                         .background(MaterialTheme.colorScheme.background)
                         .padding(
                             horizontal = MaterialTheme.padding.medium,
@@ -258,6 +283,7 @@ private val GROUP_BOX_CORNER = 12.dp
  */
 private fun LazyListScope.sourcesListContent(
     state: SourcesScreenModel.State,
+    gutter: Dp,
     onClickItem: (Source, Listing) -> Unit,
     onClickPin: (Source) -> Unit,
     onLongClickItem: (Source) -> Unit,
@@ -286,6 +312,7 @@ private fun LazyListScope.sourcesListContent(
                 counts = state.kindCounts,
                 selected = state.kindFilter,
                 onSelect = onSetKindFilter,
+                bleed = gutter,
                 modifier = Modifier.animateItemFastScroll(),
             )
         }
@@ -336,6 +363,7 @@ private fun LazyListScope.sourcesListContent(
                             source = model.source,
                             kind = model.kind.takeIf { state.showKindBadge },
                             features = model.features.takeIf { state.showFeatureChips },
+                            variants = model.variants,
                             // SY -->
                             showLatest = state.showLatest,
                             showPin = state.showPin,
@@ -364,6 +392,7 @@ private fun LazyListScope.sourcesListContent(
 /** Grid body: same content as [sourcesListContent], with full-width headers and no group boxes. */
 private fun LazyGridScope.sourcesGridContent(
     state: SourcesScreenModel.State,
+    gutter: Dp,
     onClickItem: (Source, Listing) -> Unit,
     onLongClickItem: (Source) -> Unit,
     onClearActivePreset: () -> Unit,
@@ -397,6 +426,7 @@ private fun LazyGridScope.sourcesGridContent(
                 counts = state.kindCounts,
                 selected = state.kindFilter,
                 onSelect = onSetKindFilter,
+                bleed = gutter,
             )
         }
     }
@@ -471,20 +501,31 @@ private fun SourceGroupBox(
     }
 }
 
-/** Exclusive "sub-tabs" that restrict the list to one [SourceKind]. */
+/**
+ * Exclusive "sub-tabs" that restrict the list to one [SourceKind].
+ *
+ * F-33: on a landscape tablet the list is a centred 840 dp column, and the row was cut at the
+ * column's edge ("Por…"). It now spreads over the side [bleed] (the list's gutter) so the chips
+ * start in line with the rows but scroll out to the screen edge, never stopping mid-word inside
+ * the column.
+ */
 @Composable
 private fun SourceKindFilterRow(
     counts: ImmutableMap<SourceKind, Int>,
     selected: SourceKind?,
     onSelect: (SourceKind?) -> Unit,
     modifier: Modifier = Modifier,
+    bleed: Dp = 0.dp,
 ) {
     Row(
         modifier = modifier
+            .bleedHorizontally(bleed)
             .horizontalScroll(rememberScrollState())
             .padding(
-                horizontal = MaterialTheme.padding.medium,
-                vertical = MaterialTheme.padding.extraSmall,
+                start = MaterialTheme.padding.medium + bleed,
+                end = MaterialTheme.padding.medium,
+                top = MaterialTheme.padding.extraSmall,
+                bottom = MaterialTheme.padding.extraSmall,
             ),
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
         verticalAlignment = Alignment.CenterVertically,
@@ -507,6 +548,79 @@ private fun SourceKindFilterRow(
                     )
                 },
             )
+        }
+    }
+}
+
+/**
+ * Lays the element out [bleed] wider on each side than the room its parent gives it, centred on
+ * that room, so it reaches into the side gutters; no-op without a gutter or a bounded width.
+ */
+private fun Modifier.bleedHorizontally(bleed: Dp): Modifier {
+    if (bleed <= 0.dp) return this
+    return layout { measurable, constraints ->
+        if (!constraints.hasBoundedWidth) {
+            val placeable = measurable.measure(constraints)
+            return@layout layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+        }
+        val extra = bleed.roundToPx()
+        val width = constraints.maxWidth + extra * 2
+        val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+        layout(constraints.maxWidth, placeable.height) { placeable.place(-extra, 0) }
+    }
+}
+
+/**
+ * F-25: "+4" with a translate glyph after a merged row; opens the list of the site's languages,
+ * the one the row opens checked. Picking a language opens that variant's catalogue.
+ */
+@Composable
+private fun SourceVariantLanguageButton(
+    current: Source,
+    variants: List<Source>,
+    onSelect: (Source) -> Unit,
+) {
+    val context = LocalContext.current
+    var expanded by remember { mutableStateOf(false) }
+    val description = pluralStringResource(
+        MKMR.plurals.source_variants_other_languages,
+        count = variants.size,
+        variants.size,
+    )
+    Box {
+        TextButton(
+            onClick = { expanded = true },
+            modifier = Modifier.semantics { contentDescription = description },
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.Translate,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+            )
+            Text(
+                text = "+${variants.size}",
+                modifier = Modifier.padding(start = MaterialTheme.padding.extraSmall),
+                maxLines = 1,
+            )
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+        ) {
+            (listOf(current) + variants).forEach { variant ->
+                DropdownMenuItem(
+                    text = { Text(text = LocaleHelper.getSourceDisplayName(variant.lang, context)) },
+                    onClick = {
+                        expanded = false
+                        onSelect(variant)
+                    },
+                    trailingIcon = if (variant.id == current.id) {
+                        { Icon(imageVector = Icons.Outlined.Check, contentDescription = null) }
+                    } else {
+                        null
+                    },
+                )
+            }
         }
     }
 }
@@ -618,6 +732,7 @@ private fun SourceItem(
     // MIKO -->
     kind: SourceKind? = null,
     features: Set<SourceFeature>? = null,
+    variants: List<Source> = emptyList(),
     // MIKO <--
 ) {
     BaseSourceItem(
@@ -630,6 +745,15 @@ private fun SourceItem(
         features = features,
         // MIKO <--
         action = {
+            // MIKO --> F-25: the other languages of this site
+            if (variants.isNotEmpty()) {
+                SourceVariantLanguageButton(
+                    current = source,
+                    variants = variants,
+                    onSelect = { onClickItem(it, Listing.Popular) },
+                )
+            }
+            // MIKO <--
             if (source.supportsLatest /* SY --> */ && showLatest /* SY <-- */) {
                 TextButton(onClick = { onClickItem(source, Listing.Latest) }) {
                     Text(
@@ -792,6 +916,8 @@ sealed interface SourceUiModel {
         val source: Source,
         val kind: SourceKind,
         val features: Set<SourceFeature>?,
+        /** F-25: the same site in other languages, reachable from the row's language selector. */
+        val variants: List<Source> = emptyList(),
     ) : SourceUiModel
 
     /** A group header. [key] is what [SourcesScreenModel.toggleGroupCollapsed] persists. */

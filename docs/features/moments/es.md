@@ -47,6 +47,10 @@ Coil lee el blob guardado; sin captura, busca en caché, imagen descargada y fue
 La alternativa de imagen descargada no admite archivos CBZ.
 
 La tarjeta de almacenamiento permite recomprimir y generar capturas faltantes.
+"Comprimir capturas" pide confirmación con el ahorro estimado ("Ahorrarás unos 12 MB
+(30 MB → 18 MB)", F-30): hasta cinco capturas repartidas por el almacén se vuelven a
+codificar en memoria con el perfil real y su proporción se aplica al total
+(`MomentCompressEstimate.kt`); por debajo del 5 % o de 100 KB dice que apenas ahorraría.
 Sus contadores y acciones abarcan todas las páginas guardadas, no solo la lista
 filtrada por visibilidad. Solo aparece cuando la lista de Páginas no está vacía.
 

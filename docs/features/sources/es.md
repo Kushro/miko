@@ -194,9 +194,26 @@ En una tableta horizontal, la vista de lista de Fuentes, Extensiones y Migrar de
 en 840 dp, centradas: `ReadableFastScrollLazyColumn` (presentation-core) es `FastScrollLazyColumn`
 con un margen lateral (`readableSideGutter`) en el relleno del contenido, así que la lista sigue
 ocupando la pantalla para desplazarse, tirar para actualizar y el control de desplazamiento
-rápido. Los cuadros de búsqueda flotantes y la cabecera de Migrar toman el mismo ancho. La vista
-de cuadrícula de Fuentes y la pestaña Portada no cambian: la cuadrícula añade columnas y los
-carruseles de la portada aprovechan el ancho.
+rápido. Los cuadros de búsqueda flotantes y la cabecera de Migrar toman el mismo ancho.
+
+F-33 lo completa: la vista de cuadrícula de Fuentes se detiene en los mismos 840 dp (el margen va
+al relleno de la cuadrícula, que añade columnas hasta ese ancho y deja el control de desplazamiento
+en el borde), cada fila de Portada se centra a ese ancho (`readableContentWidth`) y la fila de chips
+de tipo de fuente ya no se corta a media palabra en el borde de la columna ("Por…"): empieza
+alineada con las filas, se extiende sobre el margen (`bleedHorizontally`) y se desplaza hasta el
+borde de la pantalla.
+
+### Variantes de un mismo sitio (F-25)
+
+En la vista de lista, las variantes de un sitio (mismo nombre y mismo `SourceKind`, por ejemplo
+cinco "MangaDex") comparten una fila dentro de cada grupo (`mergeSourceVariants`,
+`SourceVariants.kt`). La fila abre la variante en el idioma del dispositivo, después "all" y
+después inglés (`pickSourceVariant`; un código exacto gana a uno regional), y un botón "+4" con el
+icono de traducir muestra todos los idiomas y abre el elegido. Las cabeceras de grupo siguen
+contando todas las fuentes. Las fuentes con el mismo nombre y el mismo idioma no se agrupan, la
+cuadrícula mantiene una casilla por variante y las agrupaciones por idioma no cambian (cada variante
+está en su grupo). Fijar, la pulsación larga y "Recientes" actúan sobre la variante que muestra la
+fila.
 
 ## Limitaciones
 
@@ -205,6 +222,7 @@ incluye el solucionador automático de Cloudflare de Kotatsu. Los iconos son com
 y falta medir en dispositivos el rendimiento de listas grandes. La pertenencia a un
 preset se actualiza al buscar, no continuamente en una búsqueda abierta. Los cambios
 de API de un sitio pueden romper sus mejoras independientemente de la extensión.
-Las variantes de un mismo sitio (varias filas "MangaDex" o "Asura") aún no se agrupan
-en una sola fila. Solo empieza plegada la sección de integradas de la agrupación por
+Las variantes de un mismo sitio solo se agrupan en la lista de Fuentes: la búsqueda
+global, el selector de migración y la cuadrícula aún las muestran una a una, e instalar
+una extensión multilingüe aún activa todos sus idiomas. Solo empieza plegada la sección de integradas de la agrupación por
 tipo, no sus grupos por idioma.

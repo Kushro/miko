@@ -56,6 +56,7 @@ import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.source.kotatsu.KotatsuSource
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
+import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 
 class SourcesScreenModel(
@@ -229,6 +230,8 @@ class SourcesScreenModel(
                     sortMode = prefs.sortMode,
                     descending = prefs.sortDescending,
                     collapsedKeys = prefs.effectiveCollapsedGroups,
+                    mergeVariants = prefs.mergeVariants,
+                    preferredLangs = preferredVariantLanguages(),
                 ).toImmutableList(),
                 // SY -->
                 categories = categories
@@ -275,6 +278,13 @@ class SourcesScreenModel(
         }
     }
 
+    /**
+     * F-25: the language a merged row opens: the device's, then the multilingual "all" variant,
+     * then English.
+     */
+    private fun preferredVariantLanguages(): List<String> =
+        listOf(Locale.getDefault().language, "all", "en")
+
     private fun isAdultBuiltIn(sourceId: Long): Boolean =
         (sourceManager.get(sourceId) as? KotatsuSource)?.isNsfw == true
 
@@ -303,6 +313,8 @@ class SourcesScreenModel(
                     sortMode = prefs.sortMode,
                     descending = prefs.sortDescending,
                     collapsedKeys = prefs.effectiveCollapsedGroups,
+                    mergeVariants = prefs.mergeVariants,
+                    preferredLangs = preferredVariantLanguages(),
                 ).toImmutableList(),
                 features = features.toImmutableMap(),
             )
@@ -544,6 +556,13 @@ class SourcesScreenModel(
          */
         val effectiveCollapsedGroups: Set<String>
             get() = if (collapsibleGroups) collapsedGroups else emptySet()
+
+        /**
+         * F-25: same-site variants share one row in the list view; the grid has no room for the
+         * language selector, so it keeps one tile per variant.
+         */
+        val mergeVariants: Boolean
+            get() = displayMode == SourcesDisplayMode.LIST
 
         /**
          * With a kind filter active every remaining source shares the same kind, so the kind level
