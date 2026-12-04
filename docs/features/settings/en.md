@@ -145,3 +145,9 @@ Tap the magnifier in Settings and type part of a word.
   inherited `DayOption` enum (Sunday first) to `WeekFields.of(locale).firstDayOfWeek`; the dialog
   and the summary in `SettingsSecurityScreen` call it inside `// MIKO` islands. The stored bit mask
   is unchanged.
+
+### Batch K (visual audit 2)
+
+The Settings root and the Settings › Reader cover draw their rows with `SettingsHubRow`: neutral
+icon (`onSurfaceVariant`), 16 sp title, 14 sp summary and about 66 dp per row (mockups 18, 19).
+Inherited screens keep `TextPreferenceWidget`.

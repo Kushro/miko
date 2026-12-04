@@ -150,8 +150,11 @@ opens **Enhancement progress** directly, or the Enhance tab when the server is n
 **All reader settings** and **Set up image enhancement** open Settings over the reader; back
 returns to the page.
 
-The bottom bar shows a label under each button when there are five or fewer, and a tooltip
-with the name when there are more. **Reading mode** and **Rotation** apply as soon as you tap
+The bottom bar shows a label under each button whenever each one gets at least 64 dp of the
+window's width (`readerBarShowsLabels`; a tablet always does), and a tooltip with the name
+otherwise. Batch K (mockup 07): installs that never customised "Bottom buttons" get Chapters ·
+Web · Enhance · Settings (`MIKO_READER_BUTTONS_DEFAULTS`), the icons are `onSurface`, and an
+active Enhance button is primary (icon and label). **Reading mode** and **Rotation** apply as soon as you tap
 a choice; there is no "Apply" button any more. Both show the mode or rotation in use as
 selected (when the series follows the default, the default's), and **Revert to default** is
 always there; it is greyed out while the series already uses the default.
@@ -752,3 +755,23 @@ references in `init()`, which already run inside `withIOContext`.
   attempt: just now" instead of repeating the cause. Numbers use the app's language
   (`formatDecimal`, `formatFileSize`); "about 1 min left" drops "0 s"; the History summary and the
   hub count the rows the list shows (`visibleHistoryRows`).
+
+### Batch K (visual audit 2)
+
+- The reader's chrome (bars, sheets, indicator, strip) is always the dark variant of the current
+  theme, keeping the cover's hue: `TachiyomiTheme(forceDark = true)` from `ReaderActivity`.
+- The quick sheet is 60 % of the whole window (`LocalWindowInfo`, not `screenHeightDp`), also in
+  landscape on a tablet; a compact window still gets all of it.
+- "Add to…", "Move…", "Turn on image enhancement" and "Enhancement progress" carry the same drag
+  handle as the quick sheet (`MikoSheetHandle`). The progress tabs sit on the sheet's surface
+  (primary when selected, `onSurfaceVariant` otherwise); the error chip is tonal error and the
+  legend uses dots and a dash.
+- Every single choice drawn as a segmented control (`ConnectedChoiceRow`) is the joined M3
+  `SegmentedButton`; it stacks only when a label cannot fit.
+- Indicator copy: "Waiting for the server" when queued on a server, "2 pages were not enhanced ·
+  Server error · Retry", "… isn't responding · Check", an amber pause circle, a filled error
+  mark, titles in `onSurface` and a "! 2" badge; the detailed panel is up to 300 dp wide.
+- The server test's problem card has a bold first sentence over the rest
+  (`splitResultSentence`); the address and port values are 16 sp.
+- History rows: a chapter with every page handled is "done" even while its session is open, and
+  failures caused by an unreachable server read "No connection to the server".

@@ -278,4 +278,13 @@
         <item quantity="one">%1$d title removed from the library</item>
         <item quantity="other">%1$d titles removed from the library</item>
     </plurals>
+    <!-- fix/fidelity-activity (batch K): visual audit 2 -->
+    <plurals name="upscale_indicator_pages_failed">
+        <item quantity="one">%1$d page was not enhanced</item>
+        <item quantity="other">%1$d pages were not enhanced</item>
+    </plurals>
+    <plurals name="move_sheet_tap_hint_n">
+        <item quantity="one">Tap a category to move it. You can undo it.</item>
+        <item quantity="other">Tap a category to move them. You can undo it.</item>
+    </plurals>
 </resources>

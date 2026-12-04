@@ -114,10 +114,13 @@ sealed interface ActivityStatus {
 /** Effects that describe something lost, as opposed to the reasons an entry was invalidated. */
 private val LOST_EFFECTS = setOf(ActionEffect.DOWNLOADS, ActionEffect.COVERS, ActionEffect.TRACKER)
 
-/** Newest first, as [tachiyomi.domain.journal.ActionJournal.subscribeRecent] emits them. */
+/**
+ * Newest first, as [tachiyomi.domain.journal.ActionJournal.subscribeRecent] emits them. Batch K
+ * (mockup 02): an undo is not a row of its own; the entry it undid says "Undone".
+ */
 fun buildActivityEntries(records: List<ActionRecord>): List<ActivityEntry> {
     val byId = records.associateBy { it.id }
-    return records.map { record ->
+    return records.filterNot { it.kind == ActionKind.REVERT }.map { record ->
         ActivityEntry(
             record = record,
             title = record.activityTitle(),

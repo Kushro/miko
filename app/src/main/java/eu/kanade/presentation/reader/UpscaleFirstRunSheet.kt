@@ -37,6 +37,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.AdaptiveSheet
+import eu.kanade.presentation.components.MikoSheetHandle
 import eu.kanade.presentation.more.settings.screen.modeConsequence
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderSettingsActivity
@@ -101,75 +102,79 @@ private fun UpscaleFirstRunSheetContent(
 ) {
     val context = LocalContext.current
     AdaptiveSheet(onDismissRequest = onDismissRequest) {
-        Column(
-            modifier = Modifier
-                .verticalScroll(rememberScrollState())
-                .padding(vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text(
-                text = stringResource(MKMR.strings.upscale_first_run_title),
-                style = MaterialTheme.typography.titleLarge,
+        // Batch K (mockup 14): the same handle as the reader sheet, outside the scrolling part
+        Column {
+            MikoSheetHandle(onDismiss = onDismissRequest)
+            Column(
                 modifier = Modifier
-                    .padding(horizontal = 24.dp)
-                    .semantics { heading() },
-            )
-            Text(
-                text = stringResource(MKMR.strings.upscale_first_run_intro),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 24.dp),
-            )
-
-            Column(modifier = Modifier.selectableGroup()) {
-                ModeOption(
-                    label = stringResource(MKMR.strings.reader_enhancement_live),
-                    hint = localHint(capabilities, localAvailable),
-                    selected = choice == EnhancementMode.LOCAL,
-                    enabled = localAvailable,
-                    onClick = { onChoice(EnhancementMode.LOCAL) },
-                )
-                ModeOption(
-                    label = stringResource(MKMR.strings.reader_enhancement_remote),
-                    hint = stringResource(modeConsequence(EnhancementMode.REMOTE)),
-                    selected = choice == EnhancementMode.REMOTE,
-                    enabled = true,
-                    onClick = { onChoice(EnhancementMode.REMOTE) },
-                )
-            }
-
-            InfoLine(stringResource(MKMR.strings.upscale_first_run_info))
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                    .verticalScroll(rememberScrollState())
+                    .padding(bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                TextButton(onClick = onDismissRequest, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(stringResource(MKMR.strings.upscale_first_run_not_now))
+                Text(
+                    text = stringResource(MKMR.strings.upscale_first_run_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier
+                        .padding(horizontal = 24.dp)
+                        .semantics { heading() },
+                )
+                Text(
+                    text = stringResource(MKMR.strings.upscale_first_run_intro),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 24.dp),
+                )
+
+                Column(modifier = Modifier.selectableGroup()) {
+                    ModeOption(
+                        label = stringResource(MKMR.strings.reader_enhancement_live),
+                        hint = localHint(capabilities, localAvailable),
+                        selected = choice == EnhancementMode.LOCAL,
+                        enabled = localAvailable,
+                        onClick = { onChoice(EnhancementMode.LOCAL) },
+                    )
+                    ModeOption(
+                        label = stringResource(MKMR.strings.reader_enhancement_remote),
+                        hint = stringResource(modeConsequence(EnhancementMode.REMOTE)),
+                        selected = choice == EnhancementMode.REMOTE,
+                        enabled = true,
+                        onClick = { onChoice(EnhancementMode.REMOTE) },
+                    )
                 }
-                val mode = choice
-                Button(
-                    onClick = onClick@{
-                        if (mode == null) return@onClick
-                        if (mode == EnhancementMode.LOCAL) {
-                            // Before writing the mode: that marks enhancement as activated.
-                            UpscaleDeviceRules.applyFirstActivationDefaults(
-                                preferences,
-                                capabilities ?: UpscaleDeviceCapabilities.read(context.applicationContext),
-                            )
-                        }
-                        preferences.enhancementMode().set(mode)
-                        onTurnedOn(mode)
-                        onDismissRequest()
-                        // Image enhancement with the chosen mode; back returns to the page.
-                        context.startActivity(ReaderSettingsActivity.newIntent(context, enhancement = true))
-                    },
-                    enabled = mode != null,
-                    modifier = Modifier.heightIn(min = 48.dp),
+
+                InfoLine(stringResource(MKMR.strings.upscale_first_run_info))
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 24.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                 ) {
-                    Text(stringResource(MKMR.strings.upscale_first_run_configure))
+                    TextButton(onClick = onDismissRequest, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(MKMR.strings.upscale_first_run_not_now))
+                    }
+                    val mode = choice
+                    Button(
+                        onClick = onClick@{
+                            if (mode == null) return@onClick
+                            if (mode == EnhancementMode.LOCAL) {
+                                // Before writing the mode: that marks enhancement as activated.
+                                UpscaleDeviceRules.applyFirstActivationDefaults(
+                                    preferences,
+                                    capabilities ?: UpscaleDeviceCapabilities.read(context.applicationContext),
+                                )
+                            }
+                            preferences.enhancementMode().set(mode)
+                            onTurnedOn(mode)
+                            onDismissRequest()
+                            // Image enhancement with the chosen mode; back returns to the page.
+                            context.startActivity(ReaderSettingsActivity.newIntent(context, enhancement = true))
+                        },
+                        enabled = mode != null,
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) {
+                        Text(stringResource(MKMR.strings.upscale_first_run_configure))
+                    }
                 }
             }
         }

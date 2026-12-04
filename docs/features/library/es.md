@@ -431,3 +431,11 @@ python3 scripts/checks/action-journal.py data/src/main/sqldelight/tachiyomi/migr
 - La hoja de añadir dice «Los 3 que ya están en tu biblioteca no cambian.» y «No volver a
   preguntar» sobre «Usar siempre «Leyendo» al añadir»; «Nueva categoría» va en el color primario.
 - El diálogo de borrar de Momentos confirma con «Borrar» en rojo.
+
+### Lote K (auditoría visual 2)
+
+Actividad ya no muestra los deshacer (`ActionKind.REVERT`) como filas propias; la entrada que
+deshicieron lleva una píldora neutra "Deshecho". El estado vacío empieza con el icono `history`. El
+snackbar de un deshacer parcial ofrece "Ver", que abre Actividad. La pista de "Mover…" es un plural
+("moverlo" para un título). El FAB de la selección del catálogo es primary relleno y dice "Añadir a
+Leyendo", sin comillas; el chip "Recientes" usa el reloj.

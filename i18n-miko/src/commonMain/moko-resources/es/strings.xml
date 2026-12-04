@@ -736,7 +736,7 @@
     <string name="selection_invert">Invertir selección</string>
     <string name="selection_select">Seleccionar</string>
     <string name="selection_range_hint">Mantén pulsado otro título para seleccionar todo el tramo. Puedes volver a «Añadir rápido» en Ajustes.</string>
-    <string name="selection_add_to">Añadir a «%1$s»</string>
+    <string name="selection_add_to">Añadir a %1$s</string>
     <string name="selection_add_ask">Añadir…</string>
     <string name="selection_category_catalog">Categoría…</string>
     <string name="selection_set_categories">Categorías</string>
@@ -779,9 +779,9 @@
     <string name="library_remove_delete_downloads_confirm">Quitar y borrar</string>
 
     <!-- MIKO: R2.5 la mejora al descargar deja de ser invisible (diseño 2.4.6) -->
-    <string name="download_enhance_phase_downloading">Descargando %1$d de %2$d páginas</string>
-    <string name="download_enhance_phase_enhancing">Mejorando %1$d de %2$d páginas</string>
-    <string name="download_enhance_phase_enhancing_failed">Mejorando %1$d de %2$d páginas · %3$d fallaron</string>
+    <string name="download_enhance_phase_downloading">Descargando %1$d de %2$d</string>
+    <string name="download_enhance_phase_enhancing">Mejorando %1$d de %2$d</string>
+    <string name="download_enhance_phase_enhancing_failed">Mejorando %1$d de %2$d · %3$d fallaron</string>
     <string name="download_enhance_phase_downloading_a11y">Descargando páginas: %1$d de %2$d. Después se mejorarán las imágenes.</string>
     <string name="download_enhance_phase_enhancing_a11y">Mejorando imágenes: %1$d de %2$d páginas procesadas, %3$d fallaron.</string>
     <string name="chapter_enhanced_at_download">Mejorado al descargar</string>
@@ -1001,7 +1001,7 @@
     <string name="a11y_state_collapsed">Plegado</string>
     <!-- R4.4: downloads, Moments, history and statistics -->
     <string name="download_row_paused">En pausa</string>
-    <string name="download_row_paused_progress">En pausa · %1$d de %2$d páginas</string>
+    <string name="download_row_paused_progress">En pausa · %1$d de %2$d</string>
     <string name="download_row_waiting">En espera</string>
     <string name="download_row_starting">Empezando…</string>
     <string name="download_row_failed">Falló</string>
@@ -1168,4 +1168,8 @@
     <!-- fix/fidelity-activity (batch H): second tablet review -->
     <string name="category_sheet_always_title">No volver a preguntar</string>
     <string name="category_sheet_always_summary">Usar siempre «%1$s» al añadir</string>
+    <!-- fix/fidelity-activity (batch K): visual audit 2 -->
+    <string name="journal_undo_partial_view">Ver</string>
+    <string name="upscale_indicator_queued_server">Esperando al servidor</string>
+    <string name="upscale_indicator_check">Revisar</string>
 </resources>

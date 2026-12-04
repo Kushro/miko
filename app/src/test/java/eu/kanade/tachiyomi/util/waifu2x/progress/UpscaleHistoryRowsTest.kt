@@ -53,12 +53,29 @@ class UpscaleHistoryRowsTest {
         historyRowKind(entry(total = 11, done = 0, lastError = FailCause.CONNECTION_REFUSED.name)) shouldBe
             HistoryRowKind.OFFLINE
         historyRowKind(entry(total = 40, done = 10)) shouldBe HistoryRowKind.PARTIAL
-        historyRowKind(entry(finishedAt = null)) shouldBe HistoryRowKind.IN_PROGRESS
+        historyRowKind(entry(done = 10, finishedAt = null)) shouldBe HistoryRowKind.IN_PROGRESS
         // Skipped pages count as handled.
         historyRowKind(entry(total = 18, done = 17, skipped = 1)) shouldBe HistoryRowKind.DONE
-        // A server that went away after some pages is a failure with a count, not "offline".
-        historyRowKind(entry(total = 11, done = 4, failed = 7, lastError = FailCause.TIMEOUT.name)) shouldBe
+        // A page error that is not about the server stays a failure with a count.
+        historyRowKind(entry(total = 11, done = 4, failed = 7, lastError = FailCause.SERVER_ERROR.name)) shouldBe
             HistoryRowKind.FAILED
+    }
+
+    @Test
+    fun `batch K a finished chapter is done even while its session is open`() {
+        historyRowKind(entry(total = 20, done = 20, finishedAt = null)) shouldBe HistoryRowKind.DONE
+        historyRowKind(entry(total = 20, done = 19, skipped = 1, finishedAt = null)) shouldBe HistoryRowKind.DONE
+    }
+
+    @Test
+    fun `batch K a server that went away is offline, not a count of errors`() {
+        historyRowKind(entry(total = 19, done = 1, failed = 10, lastError = FailCause.CONNECTION_REFUSED.name)) shouldBe
+            HistoryRowKind.OFFLINE
+        historyRowKind(entry(total = 11, done = 4, failed = 7, lastError = FailCause.TIMEOUT.name)) shouldBe
+            HistoryRowKind.OFFLINE
+        // Some pages done and nothing failed: the reader was closed early.
+        historyRowKind(entry(total = 19, done = 4, lastError = FailCause.TIMEOUT.name)) shouldBe
+            HistoryRowKind.PARTIAL
     }
 
     @Test

@@ -736,7 +736,7 @@
     <string name="selection_invert">Invert selection</string>
     <string name="selection_select">Select</string>
     <string name="selection_range_hint">Long-press another title to select the whole range. You can switch back to “Quick add” in Settings.</string>
-    <string name="selection_add_to">Add to “%1$s”</string>
+    <string name="selection_add_to">Add to %1$s</string>
     <string name="selection_add_ask">Add…</string>
     <string name="selection_category_catalog">Category…</string>
     <string name="selection_set_categories">Categories</string>
@@ -779,9 +779,9 @@
     <string name="library_remove_delete_downloads_confirm">Remove and delete</string>
 
     <!-- MIKO: R2.5 enhancement while downloading, made visible (design 2.4.6) -->
-    <string name="download_enhance_phase_downloading">Downloading %1$d of %2$d pages</string>
-    <string name="download_enhance_phase_enhancing">Enhancing %1$d of %2$d pages</string>
-    <string name="download_enhance_phase_enhancing_failed">Enhancing %1$d of %2$d pages · %3$d failed</string>
+    <string name="download_enhance_phase_downloading">Downloading %1$d of %2$d</string>
+    <string name="download_enhance_phase_enhancing">Enhancing %1$d of %2$d</string>
+    <string name="download_enhance_phase_enhancing_failed">Enhancing %1$d of %2$d · %3$d failed</string>
     <string name="download_enhance_phase_downloading_a11y">Downloading pages: %1$d of %2$d. Images will be enhanced next.</string>
     <string name="download_enhance_phase_enhancing_a11y">Enhancing images: %1$d of %2$d pages processed, %3$d failed.</string>
     <string name="chapter_enhanced_at_download">Enhanced when downloaded</string>
@@ -1001,7 +1001,7 @@
     <string name="a11y_state_collapsed">Collapsed</string>
     <!-- R4.4: downloads, Moments, history and statistics -->
     <string name="download_row_paused">Paused</string>
-    <string name="download_row_paused_progress">Paused · %1$d of %2$d pages</string>
+    <string name="download_row_paused_progress">Paused · %1$d of %2$d</string>
     <string name="download_row_waiting">Waiting</string>
     <string name="download_row_starting">Starting…</string>
     <string name="download_row_failed">Failed</string>
@@ -1168,4 +1168,8 @@
     <!-- fix/fidelity-activity (batch H): second tablet review -->
     <string name="category_sheet_always_title">Don\'t ask again</string>
     <string name="category_sheet_always_summary">Always use “%1$s” when adding</string>
+    <!-- fix/fidelity-activity (batch K): visual audit 2 -->
+    <string name="journal_undo_partial_view">View</string>
+    <string name="upscale_indicator_queued_server">Waiting for the server</string>
+    <string name="upscale_indicator_check">Check</string>
 </resources>

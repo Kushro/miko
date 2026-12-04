@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -158,6 +159,14 @@ private fun ActivityEmpty(modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        // Batch K (mockup V03): the `history` glyph above the title
+        Icon(
+            imageVector = Icons.Outlined.History,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(32.dp),
+        )
+        Spacer(Modifier.height(16.dp))
         Text(
             text = stringResource(MKMR.strings.activity_empty_title),
             style = MaterialTheme.typography.titleMedium,
@@ -519,9 +528,10 @@ private fun ActivityRow(
                 Text(undoLabel)
             }
         } else if (entry.status == ActivityStatus.Undone && statusText != null) {
+            // Batch K (mockup 02): a neutral pill, a state rather than an action
             Surface(
-                color = MaterialTheme.colorScheme.secondaryContainer,
-                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 shape = MaterialTheme.shapes.small,
                 modifier = Modifier.padding(horizontal = 8.dp),
             ) {

@@ -35,3 +35,11 @@ enum class ReaderBottomButton(val value: String, val stringRes: StringResource) 
         ).map { it.value }.toSet()
     }
 }
+
+// MIKO --> Batch K (mockup 07): "Chapters · Web · Enhance · Settings" for installs that never
+// customised "Bottom buttons" (enhancement and settings are added apart); a saved set is kept.
+val MIKO_READER_BUTTONS_DEFAULTS = setOf(
+    ReaderBottomButton.ViewChapters,
+    ReaderBottomButton.WebView,
+).map { it.value }.toSet()
+// MIKO <--

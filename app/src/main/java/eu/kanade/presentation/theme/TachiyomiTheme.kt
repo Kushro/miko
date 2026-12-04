@@ -44,12 +44,16 @@ import uy.kohesive.injekt.api.get
 fun TachiyomiTheme(
     appTheme: AppTheme? = null,
     amoled: Boolean? = null,
+    // MIKO --> batch K: the reader's chrome is always the dark variant of the theme
+    forceDark: Boolean = false,
+    // MIKO <--
     content: @Composable () -> Unit,
 ) {
     val uiPreferences = Injekt.get<UiPreferences>()
     BaseTachiyomiTheme(
         appTheme = appTheme ?: uiPreferences.appTheme().get(),
         isAmoled = amoled ?: uiPreferences.themeDarkAmoled().get(),
+        forceDark = forceDark, // MIKO
         content = content,
     )
 }
@@ -62,17 +66,20 @@ fun TachiyomiTheme(
     appTheme: AppTheme? = null,
     amoled: Boolean? = null,
     typography: Typography = MaterialTheme.typography,
+    // MIKO --> batch K: the reader's chrome is always dark, keeping the cover's hue
+    forceDark: Boolean = false,
+    // MIKO <--
     content: @Composable () -> Unit,
 ) {
     if (seedColor == null) {
-        TachiyomiTheme(appTheme, amoled, content)
+        TachiyomiTheme(appTheme, amoled, forceDark, content)
     } else {
         val uiPreferences = Injekt.get<UiPreferences>()
         val isAmoled = amoled ?: uiPreferences.themeDarkAmoled().get()
         // MIKO --> batch F (rotation ANR): the scheme comes from a process-wide cache instead of
         // being recomputed by every ComposeView (DynamicMaterialExpressiveTheme with animate = true);
         // a changed seed, brightness, AMOLED or style still gives its own scheme at once.
-        val isDark = isSystemInDarkTheme()
+        val isDark = forceDark || isSystemInDarkTheme()
         val style = uiPreferences.themeCoverBasedStyle().get()
         val colorScheme = remember(seedColor, isDark, isAmoled, style) {
             MikoColorSchemes.seeded(seedColor, isDark, isAmoled, style)
@@ -92,16 +99,17 @@ fun TachiyomiPreviewTheme(
     appTheme: AppTheme = AppTheme.DEFAULT,
     isAmoled: Boolean = false,
     content: @Composable () -> Unit,
-) = BaseTachiyomiTheme(appTheme, isAmoled, content)
+) = BaseTachiyomiTheme(appTheme, isAmoled, content = content)
 
 @Composable
 private fun BaseTachiyomiTheme(
     appTheme: AppTheme,
     isAmoled: Boolean,
+    forceDark: Boolean = false, // MIKO
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
-    val isDark = isSystemInDarkTheme()
+    val isDark = forceDark || isSystemInDarkTheme() // MIKO: forceDark
     MaterialExpressiveTheme(
         colorScheme = remember(appTheme, isDark, isAmoled) {
             getThemeColorScheme(

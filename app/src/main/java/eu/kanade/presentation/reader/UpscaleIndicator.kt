@@ -18,10 +18,10 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.HourglassEmpty
 import androidx.compose.material.icons.outlined.CloudOff
-import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material.icons.outlined.Pause
+import androidx.compose.material.icons.outlined.PauseCircle
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.Badge
@@ -61,6 +61,7 @@ import eu.kanade.tachiyomi.util.waifu2x.progress.UpscaleProgressStore
 import eu.kanade.tachiyomi.util.waifu2x.progress.activeIndicator
 import kotlinx.coroutines.delay
 import tachiyomi.i18n.miko.MKMR
+import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.theme.mikoColors
 import tachiyomi.presentation.core.util.collectAsState
@@ -74,7 +75,8 @@ private const val DONE_HIDE_MS = 4_000L
 private val COMPACT_HEIGHT = 32.dp
 private val COMPACT_MAX_WIDTH = 132.dp
 private val DETAILED_HEIGHT = 64.dp
-private val DETAILED_MAX_WIDTH = 260.dp
+// Batch K: 300 dp, so the waiting line is not cut at font scale 1.0
+private val DETAILED_MAX_WIDTH = 300.dp
 private val TOUCH_TARGET = 48.dp
 
 /**
@@ -212,7 +214,9 @@ private fun CompactPill(state: IndicatorState, text: IndicatorText, containerCol
                     containerColor = MaterialTheme.colorScheme.error,
                     contentColor = MaterialTheme.colorScheme.onError,
                 ) {
-                    Text(state.failed.toString())
+                    // Batch K (mockup V19): "! 2", the mark and the count
+                    Icon(Icons.Filled.Error, contentDescription = null, modifier = Modifier.size(12.dp))
+                    Text(state.failed.toString(), modifier = Modifier.padding(start = 2.dp))
                 }
             }
         }
@@ -292,9 +296,10 @@ internal fun StateGlyph(state: IndicatorState) {
         IndicatorState.NotConfigured -> Icons.Outlined.Settings to MaterialTheme.colorScheme.onSurface
         is IndicatorState.Queued -> Icons.Filled.HourglassEmpty to MaterialTheme.colorScheme.onSurface
         is IndicatorState.Done -> Icons.Filled.CheckCircle to MaterialTheme.mikoColors.success
-        is IndicatorState.Error -> Icons.Outlined.ErrorOutline to MaterialTheme.colorScheme.error
+        // Batch K (mockups V13-V15, V21-V23): filled error mark, amber pause circle
+        is IndicatorState.Error -> Icons.Filled.Error to MaterialTheme.colorScheme.error
         is IndicatorState.ServerOffline -> Icons.Outlined.CloudOff to MaterialTheme.colorScheme.error
-        is IndicatorState.Paused -> Icons.Outlined.Pause to MaterialTheme.colorScheme.onSurface
+        is IndicatorState.Paused -> Icons.Outlined.PauseCircle to MaterialTheme.mikoColors.warning
         is IndicatorState.Stalled -> Icons.Outlined.Warning to MaterialTheme.mikoColors.warning
         else -> null to Color.Unspecified
     }
@@ -325,8 +330,10 @@ internal data class IndicatorText(
     /** What the live region says: the state, never the page count. */
     val announce: String = short,
 ) {
+    // Batch K (mockups V13, V14, V22): the glyph carries the problem's colour; the title stays
+    // onSurface so it reads on the dark chrome
     @Composable
-    fun color(): Color = if (isProblem) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
+    fun color(): Color = MaterialTheme.colorScheme.onSurface
 }
 
 @Composable
@@ -340,7 +347,11 @@ internal fun indicatorText(state: IndicatorState): IndicatorText {
         is IndicatorState.Queued -> IndicatorText(
             short = stringResource(MKMR.strings.upscale_indicator_queued),
             title = stringResource(MKMR.strings.upscale_indicator_queued_title, state.total),
-            detail = stringResource(MKMR.strings.upscale_indicator_queued_hint),
+            detail = if (state.remote) {
+                stringResource(MKMR.strings.upscale_indicator_queued_server)
+            } else {
+                stringResource(MKMR.strings.upscale_indicator_queued_hint)
+            },
             full = stringResource(MKMR.strings.upscale_indicator_queued_title, state.total),
             isProblem = false,
         )
@@ -387,8 +398,9 @@ internal fun indicatorText(state: IndicatorState): IndicatorText {
             IndicatorText(stringResource(MKMR.strings.upscale_indicator_done), title, detail, "$title. $detail", false)
         }
         is IndicatorState.Error -> {
-            val title = stringResource(MKMR.strings.upscale_indicator_error_title, state.failed)
-            val detail = "${causeText(state.cause)} · ${stringResource(MKMR.strings.upscale_indicator_tap_details)}"
+            // Batch K (mockup V13): "2 páginas no se mejoraron" / "Error del servidor · Reintentar"
+            val title = pluralStringResource(MKMR.plurals.upscale_indicator_pages_failed, state.failed, state.failed)
+            val detail = "${causeText(state.cause)} · ${stringResource(MKMR.strings.upscale_progress_retry)}"
             IndicatorText(
                 short = stringResource(MKMR.strings.upscale_indicator_failed_short, state.failed),
                 title = title,
@@ -400,7 +412,9 @@ internal fun indicatorText(state: IndicatorState): IndicatorText {
         is IndicatorState.ServerOffline -> {
             val title = stringResource(MKMR.strings.upscale_indicator_offline_title)
             val detail = if (state.host.isNotBlank()) {
-                stringResource(MKMR.strings.upscale_indicator_offline_detail, state.host)
+                // Batch K (mockup V14): "192.168.1.20:8283 no responde · Revisar"
+                stringResource(MKMR.strings.upscale_indicator_offline_detail, state.host) + " · " +
+                    stringResource(MKMR.strings.upscale_indicator_check)
             } else {
                 causeText(FailCause.CONNECTION_REFUSED)
             }

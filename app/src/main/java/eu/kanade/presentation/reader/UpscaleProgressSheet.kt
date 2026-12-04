@@ -33,6 +33,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -56,6 +57,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.Layout
@@ -72,6 +74,7 @@ import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import eu.kanade.presentation.components.AdaptiveSheet
 import eu.kanade.presentation.components.AppBar
+import eu.kanade.presentation.components.MikoSheetHandle
 import eu.kanade.presentation.util.Screen
 import eu.kanade.presentation.util.formatDecimal
 import eu.kanade.presentation.util.formatFileSize
@@ -151,17 +154,21 @@ fun UpscaleProgressSheet(
     val fraction = if (screenHeightDp < COMPACT_HEIGHT_DP) 1f else SHEET_HEIGHT_FRACTION
     val context = LocalContext.current
     AdaptiveSheet(onDismissRequest = onDismissRequest) {
-        UpscaleProgressContent(
-            inReader = true,
-            onRetryFailed = onRetryFailed,
-            onReenhanceChapter = onReenhanceChapter,
-            onConfigure = {
-                onDismissRequest()
-                context.startActivity(ReaderSettingsActivity.newIntent(context, enhancement = true))
-            },
-            showTitle = true,
-            modifier = Modifier.height((screenHeightDp * fraction).dp),
-        )
+        // Batch K (mockup 09): the same handle as the reader sheet above the title
+        Column(modifier = Modifier.height((screenHeightDp * fraction).dp)) {
+            MikoSheetHandle(onDismiss = onDismissRequest)
+            UpscaleProgressContent(
+                inReader = true,
+                onRetryFailed = onRetryFailed,
+                onReenhanceChapter = onReenhanceChapter,
+                onConfigure = {
+                    onDismissRequest()
+                    context.startActivity(ReaderSettingsActivity.newIntent(context, enhancement = true))
+                },
+                showTitle = true,
+                modifier = Modifier.weight(1f),
+            )
+        }
     }
 }
 
@@ -219,19 +226,32 @@ private fun UpscaleProgressContent(
             Text(
                 text = stringResource(MKMR.strings.upscale_progress_title),
                 style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 8.dp),
+                modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp),
             )
         }
-        PrimaryTabRow(selectedTabIndex = tab) {
+        // Batch K (mockups 09/10): on the sheet's own surface, primary when selected, the other
+        // label onSurfaceVariant
+        PrimaryTabRow(
+            selectedTabIndex = tab,
+            containerColor = if (showTitle) {
+                MaterialTheme.colorScheme.surfaceContainerHigh
+            } else {
+                MaterialTheme.colorScheme.surface
+            },
+        ) {
             Tab(
                 selected = tab == UPSCALE_PROGRESS_TAB_CURRENT,
                 onClick = { tab = UPSCALE_PROGRESS_TAB_CURRENT },
                 text = { Text(stringResource(MKMR.strings.upscale_progress_tab_current)) },
+                selectedContentColor = MaterialTheme.colorScheme.primary,
+                unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Tab(
                 selected = tab == UPSCALE_PROGRESS_TAB_HISTORY,
                 onClick = { tab = UPSCALE_PROGRESS_TAB_HISTORY },
                 text = { Text(stringResource(MKMR.strings.upscale_progress_tab_history)) },
+                selectedContentColor = MaterialTheme.colorScheme.primary,
+                unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         Box(modifier = Modifier.weight(1f)) {
@@ -627,13 +647,43 @@ private fun CountChips(strip: UpscaleStripState, filter: PageFilter, onFilter: (
 
 @Composable
 private fun CountChip(state: PageState, label: String, selected: Boolean, onClick: () -> Unit) {
+    // Batch K (mockup 09): the error chip is tonal error even when not selected, so the failures
+    // stand out; the legend leads with dots (done, error) and a dash (queued)
+    val colors = if (state == PageState.FAILED) {
+        FilterChipDefaults.filterChipColors(
+            containerColor = MaterialTheme.colorScheme.errorContainer,
+            labelColor = MaterialTheme.colorScheme.onErrorContainer,
+        )
+    } else {
+        FilterChipDefaults.filterChipColors()
+    }
     FilterChip(
         selected = selected,
         onClick = onClick,
         label = { Text(label) },
-        leadingIcon = { UpscaleStateSwatch(state) },
+        leadingIcon = { ChipSwatch(state) },
+        colors = colors,
         modifier = Modifier.heightIn(min = 48.dp),
     )
+}
+
+/** Batch K: the legend chips' marks, a dot for done and error, a dash for queued. */
+@Composable
+private fun ChipSwatch(state: PageState) {
+    val colors = upscaleStateColors()
+    when (state) {
+        PageState.DONE, PageState.FAILED -> Canvas(modifier = Modifier.size(12.dp)) {
+            drawCircle(if (state == PageState.DONE) colors.done else colors.failed, radius = 4.dp.toPx())
+        }
+        PageState.QUEUED -> Canvas(modifier = Modifier.size(width = 12.dp, height = 12.dp)) {
+            drawRect(
+                colors.queued,
+                topLeft = Offset(1.dp.toPx(), size.height / 2f - 1.dp.toPx()),
+                size = Size(size.width - 2.dp.toPx(), 2.dp.toPx()),
+            )
+        }
+        else -> UpscaleStateSwatch(state)
+    }
 }
 
 @Composable

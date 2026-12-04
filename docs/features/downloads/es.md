@@ -153,3 +153,9 @@ Agrupa los archivos en páginas con `groupByPage`, así que cuenta las mismas p�
 descarga (antes contaba archivos: 16 páginas al descargar, "0 de 40" después).
 `readEnhancedConfigHash` ahora lee la marca dentro de un CBZ. Las reglas puras (fase, registro,
 marca, aviso) están en `DownloadUpscaleRules` y las prueba `DownloadUpscaleRulesTest`.
+
+### Lote K (auditoría visual 2)
+
+Una fila de la cola lleva el título en la primera línea y el capítulo con su estado en la segunda,
+"Cap. 329 · Mejorando 4 de 16" (`downloadRowSubtitle`); la vista de estado alineada a la derecha de
+`download_item.xml` desaparece y los recuentos ya no dicen "páginas".

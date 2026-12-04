@@ -417,6 +417,9 @@ class ReaderActivity : BaseActivity() {
             typography = MaterialTheme.typography.copy(
                 bodyLarge = MaterialTheme.typography.bodySmall,
             ),
+            // MIKO --> batch K: bars, sheets, indicator and strip are dark in every mockup
+            forceDark = true,
+            // MIKO <--
         ) {
             val context = LocalContext.current
             // KMK <--

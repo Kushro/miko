@@ -20,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import eu.kanade.presentation.reader.UpscaleFirstRunSheet
@@ -68,10 +69,12 @@ fun ReaderBottomBar(
     modifier: Modifier = Modifier,
 ) {
     // KMK -->
-    val iconColor = MaterialTheme.colorScheme.primary
+    // MIKO: batch K (mockup 07) neutral icons; only an active "Enhance" is primary
+    val iconColor = MaterialTheme.colorScheme.onSurface
     // KMK <--
-    // MIKO --> §2.5.2: labels under the icons when five or fewer fit, tooltips otherwise
-    val showLabels = readerBottomBarButtonCount(
+    // MIKO --> §2.5.2 / batch K: labels under the icons whenever each button gets 64 dp, tooltips
+    // otherwise
+    val buttonCount = readerBottomBarButtonCount(
         enabledButtons = enabledButtons,
         hasWebView = onClickWebView != null,
         hasBrowser = onClickBrowser != null,
@@ -79,7 +82,9 @@ fun ReaderBottomBar(
         currentReadingMode = currentReadingMode,
         dualPageSplitEnabled = dualPageSplitEnabled,
         doublePages = doublePages,
-    ) <= READER_BAR_MAX_LABELLED
+    )
+    // The bar spans the reader's window.
+    val showLabels = readerBarShowsLabels(buttonCount, LocalConfiguration.current.screenWidthDp.toFloat())
     // MIKO <--
     Row(
         modifier = modifier
@@ -254,7 +259,8 @@ fun ReaderBottomBar(
                 Icon(
                     imageVector = if (imageEnhancementEnabled) Icons.Filled.Image else Icons.Outlined.Image,
                     contentDescription = stringResource(MKMR.strings.reader_image_enhancement),
-                    tint = iconColor,
+                    // Batch K (mockup 07): an active "Enhance" is the one primary button
+                    tint = if (imageEnhancementEnabled) MaterialTheme.colorScheme.primary else iconColor,
                 )
             }
         }

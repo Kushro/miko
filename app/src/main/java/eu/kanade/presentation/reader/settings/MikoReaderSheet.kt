@@ -52,10 +52,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -161,11 +161,9 @@ private fun MikoReaderSheetContent(
         dismiss()
         context.startActivity(ReaderSettingsActivity.newIntent(context, enhancement))
     }
-    val configuration = LocalConfiguration.current
-    val heightDp = readerSheetHeightDp(
-        screenHeightDp = configuration.screenHeightDp,
-        landscape = configuration.screenWidthDp > configuration.screenHeightDp,
-    )
+    // Batch K: 60 % of the whole window (screenHeightDp leaves the system bars out: 54.7 %)
+    val windowHeightPx = LocalWindowInfo.current.containerSize.height
+    val heightDp = readerSheetHeightDp(with(LocalDensity.current) { windowHeightPx.toDp() }.value.toInt())
 
     AdaptiveSheet(
         onDismissRequest = dismiss,

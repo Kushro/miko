@@ -136,9 +136,8 @@ class MikoReaderSheetModelTest {
         // At the boundary the window is no longer compact.
         assertEquals(288, readerSheetHeightDp(480))
         assertFalse(readerSheetHeightDp(900) > 900)
-        // Batch G: a landscape tablet gets 85 %; a compact landscape phone still the whole height
-        assertEquals(659, readerSheetHeightDp(776, landscape = true))
-        assertEquals(400, readerSheetHeightDp(400, landscape = true))
+        // Batch K: a landscape tablet (800 dp window) keeps 60 %, like the mockups
+        assertEquals(480, readerSheetHeightDp(800))
     }
 
     @Test

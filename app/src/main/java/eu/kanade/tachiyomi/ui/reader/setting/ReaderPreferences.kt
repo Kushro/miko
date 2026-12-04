@@ -202,7 +202,10 @@ class ReaderPreferences(
 
     fun leftVerticalSeekbar() = preferenceStore.getBoolean("pref_left_handed_vertical_seekbar", false)
 
-    fun readerBottomButtons() = preferenceStore.getStringSet("reader_bottom_buttons", ReaderBottomButton.BUTTONS_DEFAULTS)
+    fun readerBottomButtons() = preferenceStore.getStringSet(
+        "reader_bottom_buttons",
+        /* MIKO: batch K */ MIKO_READER_BUTTONS_DEFAULTS,
+    )
 
     // MIKO --> F-15: the image-enhancement bottom button, shown unless turned off in "Bottom
     // buttons"; readerBottomButtonsWithEnhance() is the set the bar and that row use.

@@ -49,6 +49,10 @@ fun DownloadRowStatus.label(context: Context): String = when (this) {
     DownloadRowStatus.Failed -> context.stringResource(MKMR.strings.download_row_failed)
 }
 
+/** Batch K (mockup 13): the row's second line, "Cap. 329 · Mejorando 4 de 16". */
+fun downloadRowSubtitle(chapterName: String, status: String): String =
+    if (status.isEmpty()) chapterName else "$chapterName · $status"
+
 /**
  * The queue after "Undo" of a cancel: the order it had [before] the cancel, keeping only what is
  * still queued ([current]) or was [cancelled]; anything queued since then stays, at the end.

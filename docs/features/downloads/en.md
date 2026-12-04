@@ -145,3 +145,9 @@ pages with `groupByPage`, so it counts the same pages as the download (it used t
 pages at download, "0 of 40" after). `readEnhancedConfigHash`
 now reads the marker inside a CBZ. Pure rules (phase, record, marker, notice) are in
 `DownloadUpscaleRules` and tested by `DownloadUpscaleRulesTest`.
+
+### Batch K (visual audit 2)
+
+A queue row has the title on its first line and the chapter with its state on the second,
+"Cap. 329 · Enhancing 4 of 16" (`downloadRowSubtitle`); the right-aligned status view of
+`download_item.xml` is gone and the counts no longer say "pages".

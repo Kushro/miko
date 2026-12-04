@@ -35,11 +35,17 @@ private val OFFLINE_CAUSES = setOf(
 
 fun historyRowKind(entry: UpscaleHistoryEntry): HistoryRowKind {
     val counts = entry.counts
+    val complete = counts.total > 0 && counts.done + counts.skipped >= counts.total
     return when {
+        // Batch K: every page handled is done, even while the session is still open
+        // ("20 de 20 · En curso" with a red bar before)
+        complete && counts.failed == 0 -> HistoryRowKind.DONE
         entry.finishedAt == null -> HistoryRowKind.IN_PROGRESS
-        counts.done == 0 && entry.lastError in OFFLINE_CAUSES -> HistoryRowKind.OFFLINE
+        // Batch K (mockup 10): pages that failed because the server could not be reached say so,
+        // even after a few pages were done ("1 de 19 · 10 con error" before)
+        entry.lastError in OFFLINE_CAUSES && (counts.failed > 0 || counts.done == 0) -> HistoryRowKind.OFFLINE
         counts.failed > 0 -> HistoryRowKind.FAILED
-        counts.total > 0 && counts.done + counts.skipped >= counts.total -> HistoryRowKind.DONE
+        complete -> HistoryRowKind.DONE
         else -> HistoryRowKind.PARTIAL
     }
 }

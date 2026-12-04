@@ -39,9 +39,11 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.util.waifu2x.HostProblem
 import eu.kanade.tachiyomi.util.waifu2x.PortProblem
@@ -205,6 +207,8 @@ internal fun UpscaleServerSection(
                     },
                 value = state.host,
                 onValueChange = form::onHostChange,
+                // Batch K (mockup 11): 16 sp values even where a host remaps bodyLarge (reader)
+                textStyle = FieldTextStyle,
                 label = { Text(stringResource(MKMR.strings.upscale_setup_address)) },
                 placeholder = { Text("192.168.1.20") },
                 singleLine = true,
@@ -220,6 +224,7 @@ internal fun UpscaleServerSection(
                 modifier = Modifier.weight(1f),
                 value = state.port,
                 onValueChange = form::onPortChange,
+                textStyle = FieldTextStyle,
                 label = { Text(stringResource(MKMR.strings.upscale_setup_port)) },
                 placeholder = { Text(ServerAddress.DEFAULT_PORT.toString()) },
                 singleLine = true,
@@ -371,7 +376,18 @@ private fun ServerTestResultRow(test: ServerTestState) {
                     )
                 }
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(text = text, style = MaterialTheme.typography.bodyMedium)
+                    // Batch K (mockup 12): a problem reads as a bold title (its first sentence)
+                    // over a smaller body with what to check
+                    val (title, body) = if (problem) splitResultSentence(text) else text to null
+                    Text(
+                        text = title,
+                        style = if (problem) {
+                            MaterialTheme.typography.titleSmall
+                        } else {
+                            MaterialTheme.typography.bodyMedium
+                        },
+                    )
+                    if (body != null) Text(text = body, style = MaterialTheme.typography.bodyMedium)
                     val done = test as? ServerTestState.Done
                     if (result is ServerTestResult.Connected && done != null) {
                         Text(text = done.hostPort, style = MaterialTheme.typography.bodySmall)
@@ -395,6 +411,21 @@ private fun ServerTestResultRow(test: ServerTestState) {
 }
 
 private const val ADDRESS_WEIGHT = 2.4f
+
+/** Batch K: the M3 `bodyLarge` metrics of a text field's value, fixed. */
+private val FieldTextStyle = TextStyle(fontSize = 16.sp, lineHeight = 24.sp, letterSpacing = 0.5.sp)
+
+/**
+ * Batch K: "Nadie responde en 192.168.1.20:8283. Comprueba el puerto…" → the first sentence and
+ * the rest, or the whole text and null when it is one sentence. Dots inside an address are not
+ * followed by a space, so they never split it.
+ */
+internal fun splitResultSentence(text: String): Pair<String, String?> {
+    val end = text.indexOf(". ")
+    if (end < 0) return text to null
+    val rest = text.substring(end + 2).trim()
+    return text.substring(0, end + 1) to rest.ifEmpty { null }
+}
 
 @Composable
 private fun resultIcon(test: ServerTestState): Pair<ImageVector, Color> {

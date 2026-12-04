@@ -153,3 +153,9 @@ Toca la lupa en Ajustes y escribe parte de una palabra.
   enum heredado `DayOption` (domingo primero) hasta `WeekFields.of(locale).firstDayOfWeek`; el
   diálogo y el resumen de `SettingsSecurityScreen` lo llaman dentro de islas `// MIKO`. La máscara
   de bits guardada no cambia.
+
+### Lote K (auditoría visual 2)
+
+La raíz de Ajustes y la portada de Ajustes › Lector dibujan sus filas con `SettingsHubRow`: icono
+neutro (`onSurfaceVariant`), título de 16 sp, resumen de 14 sp y unos 66 dp por fila (maquetas 18,
+19). Las pantallas heredadas siguen con `TextPreferenceWidget`.

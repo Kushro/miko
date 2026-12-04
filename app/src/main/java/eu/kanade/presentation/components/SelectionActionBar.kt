@@ -174,6 +174,9 @@ private fun PrimaryFab(
 ) {
     ExtendedFloatingActionButton(
         onClick = { if (enabled) action.onClick() },
+        // Batch K (mockup 03): filled primary, not the tonal default
+        containerColor = MaterialTheme.colorScheme.primary,
+        contentColor = MaterialTheme.colorScheme.onPrimary,
         modifier = modifier
             .alpha(if (enabled) 1f else DISABLED_ALPHA)
             .semantics {

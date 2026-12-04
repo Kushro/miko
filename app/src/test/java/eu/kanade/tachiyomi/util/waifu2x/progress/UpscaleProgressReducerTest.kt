@@ -153,7 +153,7 @@ class UpscaleProgressReducerTest {
 
     @Test
     fun `nothing started yet is queued`() {
-        entry(pages = 40).indicator() shouldBe IndicatorState.Queued(40)
+        entry(pages = 40).indicator() shouldBe IndicatorState.Queued(40, remote = true)
     }
 
     @Test

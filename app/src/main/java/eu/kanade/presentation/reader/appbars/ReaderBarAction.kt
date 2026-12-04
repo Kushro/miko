@@ -28,10 +28,14 @@ import eu.kanade.tachiyomi.ui.reader.setting.ReaderBottomButton
 import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
 
 // MIKO — R3.1 / proposal §2.5.2: the reader's bottom buttons carry a label under the icon when
-// there are five or fewer, and a tooltip with the same name when there are more.
+// they fit, and a tooltip with the same name when they do not.
 
-/** With more buttons than this the labels would not fit a 360 dp phone; tooltips take over. */
-const val READER_BAR_MAX_LABELLED = 5
+/** Batch K: the width a labelled button needs; below it tooltips take over. */
+const val READER_BAR_LABELLED_MIN_DP = 64f
+
+/** Labels show whenever every one of [count] buttons gets [READER_BAR_LABELLED_MIN_DP]. */
+fun readerBarShowsLabels(count: Int, widthDp: Float): Boolean =
+    count <= 0 || widthDp / count >= READER_BAR_LABELLED_MIN_DP
 
 /**
  * How many buttons [ReaderBottomBar] draws: the same conditions, in the same order. Settings is
@@ -103,7 +107,8 @@ fun ReaderBarAction(
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurface,
+                // Batch K (mockup 07): an active toggle ("Enhance") is primary, like its icon
+                color = if (checked == true) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.clearAndSetSemantics {},

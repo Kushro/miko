@@ -33,7 +33,7 @@ import eu.kanade.presentation.more.settings.screen.reader.ReaderSettingsPartitio
 import eu.kanade.presentation.more.settings.screen.reader.ReaderSettingsPartition.Slot
 import eu.kanade.presentation.more.settings.screen.reader.ReaderSettingsPartition.SourceGroup
 import eu.kanade.presentation.more.settings.screen.upscaleSettingsSummary
-import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
+import eu.kanade.presentation.more.settings.widget.SettingsHubRow
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -258,19 +258,19 @@ object ReaderSettingsCoverScreen : SearchableSettings {
     // The title stays on the CustomPreference, so the settings search still finds the row.
     private fun coverRow(title: String, subtitle: String, icon: ImageVector, onClick: () -> Unit) =
         Preference.PreferenceItem.CustomPreference(title = title) {
-            TextPreferenceWidget(
+            // Batch K (mockup 18): the hub row, 14 sp summary and about 66 dp
+            SettingsHubRow(
                 title = title,
                 subtitle = subtitle,
                 icon = icon,
-                iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
-                widget = {
+                trailing = {
                     Icon(
                         imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 },
-                onPreferenceClick = onClick,
+                onClick = onClick,
             )
         }
 

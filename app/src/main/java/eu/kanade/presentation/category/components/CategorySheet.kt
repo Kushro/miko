@@ -55,6 +55,7 @@ import eu.kanade.domain.selection.lastUsedFrom
 import eu.kanade.domain.selection.sheetAssignment
 import eu.kanade.domain.selection.toggleCategoryRow
 import eu.kanade.presentation.components.AdaptiveSheet
+import eu.kanade.presentation.components.MikoSheetHandle
 import kotlinx.coroutines.launch
 import tachiyomi.core.common.preference.CheckboxState
 import tachiyomi.domain.category.interactor.CreateCategoryWithName
@@ -137,10 +138,12 @@ fun CategorySheet(
 
     AdaptiveSheet(onDismissRequest = onDismissRequest) {
         Column(modifier = Modifier.heightIn(max = sheetMaxHeight())) {
+            // Batch K (mockup 04): the same handle as the reader sheet
+            MikoSheetHandle(onDismiss = onDismissRequest)
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 24.dp),
+                modifier = Modifier.padding(start = 24.dp, end = 24.dp),
             )
             if (supportingText != null) {
                 Text(

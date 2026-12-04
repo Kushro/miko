@@ -395,3 +395,11 @@ python3 scripts/checks/action-journal.py data/src/main/sqldelight/tachiyomi/migr
 - The add sheet says "The 3 already in your library don't change." and "Don't ask again" over
   "Always use “Reading” when adding"; "New category" is in the primary colour.
 - Moments' delete dialog confirms with a red "Delete".
+
+### Batch K (visual audit 2)
+
+Activity no longer lists undo entries (`ActionKind.REVERT`) as rows of their own; the entry they
+undid shows a neutral "Undone" pill. The empty state leads with the `history` icon. A partial undo's
+snackbar offers "View", which opens Activity. The "Move…" sheet's hint is a plural ("move it" for
+one title). The catalog's selection FAB is filled primary and reads "Add to Reading", without
+quotes; the "Latest" chip uses the clock icon.

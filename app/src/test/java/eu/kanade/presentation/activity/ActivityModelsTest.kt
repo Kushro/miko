@@ -112,7 +112,8 @@ class ActivityModelsTest {
                 record(1, state = ActionState.PARTIALLY_REVERTED, reason = "DOWNLOADS", revertedBy = 2),
             ),
         )
-        entries[1].status shouldBe
+        // Batch K: the undo itself is not listed, only the entry it undid.
+        entries.single().status shouldBe
             ActivityStatus.PartlyUndone(changedSince = 2, lost = setOf(ActionEffect.DOWNLOADS))
         // The undo entry was pruned: only the lost effects are known.
         record(1, state = ActionState.PARTIALLY_REVERTED, reason = "DOWNLOADS", revertedBy = 9)

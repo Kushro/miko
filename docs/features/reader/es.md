@@ -159,8 +159,11 @@ servidor no está configurado.
 **Todos los ajustes del lector** y **Configurar mejora de imagen** abren Ajustes encima del
 lector; al volver sigues en la página.
 
-La barra inferior muestra una etiqueta bajo cada botón cuando hay cinco o menos, y un aviso
-con el nombre cuando hay más. **Modo de lectura** y **Rotación** se aplican en cuanto tocas una
+La barra inferior muestra una etiqueta bajo cada botón siempre que cada uno tenga al menos
+64 dp del ancho de la ventana (`readerBarShowsLabels`; en tablet siempre), y un aviso con el
+nombre si no. Lote K (maqueta 07): las instalaciones que nunca cambiaron "Botones inferiores"
+tienen Capítulos · Web · Mejora · Ajustes (`MIKO_READER_BUTTONS_DEFAULTS`), los iconos son
+`onSurface` y el botón Mejora activo va en primary (icono y etiqueta). **Modo de lectura** y **Rotación** se aplican en cuanto tocas una
 opción; ya no hay botón "Aplicar". Las dos marcan como elegido el modo o la rotación en uso
 (si la serie usa el predeterminado, el del predeterminado), y **Restablecer vista** está siempre;
 sale atenuado mientras la serie ya usa el predeterminado.
@@ -803,3 +806,23 @@ las referencias fusionadas en `init()`, que ya corren dentro de `withIOContext`.
   intento: hace un momento» en vez de repetir la causa. Los números siguen el idioma de la app
   (`formatDecimal`, `formatFileSize`); «falta 1 min aprox.» sin «0 s»; el resumen del Historial y
   el centro cuentan las filas que muestra la lista (`visibleHistoryRows`).
+
+### Lote K (auditoría visual 2)
+
+- El cromo del lector (barras, hojas, indicador, franja) usa siempre la variante oscura del tema
+  actual, con el tono de la portada: `TachiyomiTheme(forceDark = true)` desde `ReaderActivity`.
+- La hoja rápida mide el 60 % de la ventana entera (`LocalWindowInfo`, no `screenHeightDp`),
+  también en horizontal en tablet; una ventana compacta sigue usándola entera.
+- "Añadir a…", "Mover…", "Activar mejora de imagen" y "Progreso de mejora" llevan el mismo asa que
+  la hoja rápida (`MikoSheetHandle`). Las pestañas de progreso van sobre la superficie de la hoja
+  (primary la elegida, `onSurfaceVariant` la otra); el chip de error es tonal de error y la
+  leyenda usa puntos y un guion.
+- Toda elección única dibujada como control segmentado (`ConnectedChoiceRow`) es el
+  `SegmentedButton` unido de M3; solo se apila cuando una etiqueta no cabe.
+- Textos del indicador: "Esperando al servidor" en cola con servidor, "2 páginas no se mejoraron ·
+  Error del servidor · Reintentar", "… no responde · Revisar", círculo de pausa ámbar, marca de
+  error rellena, títulos en `onSurface` e insignia "! 2"; el panel detallado mide hasta 300 dp.
+- La tarjeta de fallo de la prueba del servidor pone en negrita la primera frase sobre el resto
+  (`splitResultSentence`); dirección y puerto van a 16 sp.
+- Historial: un capítulo con todas sus páginas tratadas está "hecho" aunque su sesión siga abierta,
+  y los fallos por un servidor inaccesible dicen "Sin conexión con el servidor".
