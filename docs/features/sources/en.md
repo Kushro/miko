@@ -170,6 +170,15 @@ twice, which Paging forbids.
   composable is unchanged until a trace separates its cost. Feed and global-search
   cards still watch each visible card, released when the card leaves the screen.
 
+### Tablets (L19)
+
+On a landscape tablet the Sources list view, Extensions and Migrate stop their rows at 840 dp,
+centred: `ReadableFastScrollLazyColumn` (presentation-core) is `FastScrollLazyColumn` plus a side
+gutter (`readableSideGutter`) in the content padding, so the list still spans the screen for
+scrolling, pull-to-refresh and the fast-scroll thumb. The floating search boxes and the Migrate
+header take the same width. The Sources grid view and the Feed tab are unchanged: the grid adds
+columns and the feed's carousels use the width.
+
 ## Limitations
 
 Some parsers require unsupported WebView interception. This integration does not

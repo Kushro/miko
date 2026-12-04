@@ -1022,64 +1022,38 @@ private fun ColumnScope.MangaContentInfo(
 
     Spacer(modifier = Modifier.height(2.dp))
 
-    Row(
-        modifier = Modifier.secondaryItemAlpha(),
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            imageVector = Icons.Filled.PersonOutline,
-            contentDescription = null,
-            modifier = Modifier.size(16.dp),
-        )
-        Text(
-            text = author?.takeIf { it.isNotBlank() }
-                ?: stringResource(MR.strings.unknown_author),
-            style = MaterialTheme.typography.titleSmall,
-            modifier = Modifier
-                .clickableNoIndication(
-                    onLongClick = {
-                        if (!author.isNullOrBlank()) {
-                            // KMK -->
-                            tagSelected = author
-                            showMenu = true
-                            // KMK <--
-                        }
-                    },
-                    onClick = { if (!author.isNullOrBlank()) doSearch(author, true) },
-                ),
-            textAlign = textAlign,
-        )
-    }
+    // MIKO --> author and artist as one text each with an inline icon: when a long name wraps at
+    // a large font the icon stays on the first line instead of detaching from a centred block.
+    MangaCreditLine(
+        icon = Icons.Filled.PersonOutline,
+        text = author?.takeIf { it.isNotBlank() } ?: stringResource(MR.strings.unknown_author),
+        textAlign = textAlign,
+        onLongClick = {
+            if (!author.isNullOrBlank()) {
+                // KMK -->
+                tagSelected = author
+                showMenu = true
+                // KMK <--
+            }
+        },
+        onClick = { if (!author.isNullOrBlank()) doSearch(author, true) },
+    )
 
     if (!artist.isNullOrBlank() && author != artist) {
-        Row(
-            modifier = Modifier.secondaryItemAlpha(),
-            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                imageVector = Icons.Filled.Brush,
-                contentDescription = null,
-                modifier = Modifier.size(16.dp),
-            )
-            Text(
-                text = artist,
-                style = MaterialTheme.typography.titleSmall,
-                modifier = Modifier
-                    .clickableNoIndication(
-                        onLongClick = {
-                            // KMK -->
-                            tagSelected = artist
-                            showMenu = true
-                            // KMK <--
-                        },
-                        onClick = { doSearch(artist, true) },
-                    ),
-                textAlign = textAlign,
-            )
-        }
+        MangaCreditLine(
+            icon = Icons.Filled.Brush,
+            text = artist,
+            textAlign = textAlign,
+            onLongClick = {
+                // KMK -->
+                tagSelected = artist
+                showMenu = true
+                // KMK <--
+            },
+            onClick = { doSearch(artist, true) },
+        )
     }
+    // MIKO <--
 
     Spacer(modifier = Modifier.height(2.dp))
 

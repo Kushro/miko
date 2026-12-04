@@ -12,6 +12,7 @@ import eu.kanade.tachiyomi.util.system.GLUtil
 import eu.kanade.tachiyomi.util.waifu2x.EnhancementMode
 import eu.kanade.tachiyomi.util.waifu2x.ImageEnhancementCache
 import eu.kanade.tachiyomi.util.waifu2x.LocalUpscaleSizing
+import eu.kanade.tachiyomi.util.waifu2x.RemoteUpscaleSkip
 import eu.kanade.tachiyomi.util.waifu2x.RemoteUpscaler
 import eu.kanade.tachiyomi.util.waifu2x.UpscaleModels
 import eu.kanade.tachiyomi.util.waifu2x.Waifu2x
@@ -274,6 +275,13 @@ object DownloadEnhancer {
             // Upload the file as downloaded; the server decodes it, so there's no need to decode
             // it here and re-encode it as a (larger) PNG first.
             val originalBytes = imageFile.openInputStream().use { it.readBytes() }
+
+            // MIKO --> L19: the output limit below would shrink the server's result back to about
+            // the page's own size (read from its header): skip it before the upload
+            if (RemoteUpscaleSkip.shouldSkip(originalBytes, host, port, "downloaded page ${imageFile.name}")) {
+                return@withContext UpscaleResult.Skipped(SkipReason.TOO_LARGE)
+            }
+            // MIKO <--
 
             // MIKO --> R2.5: keep the cause the upscaler recorded instead of a bare "no"
             val (raw, failure) = captureUpscaleFailure { RemoteUpscaler.processRaw(originalBytes, host, port) }

@@ -675,3 +675,14 @@ las referencias fusionadas en `init()`, que ya corren dentro de `withIOContext`.
   cliente: `displayableBytes` decodifica, reduce y vuelve a codificar un resultado mayor que el
   límite, así que en el teléfono no se pierde nada. Pero el servidor ya hizo todo el trabajo. La
   escala la decide el servidor, así que el cliente no puede comprobarla antes.
+- **Páginas del servidor que superan el límite de salida (L19).** El cliente no envía escala, pero
+  `/status` informa la `scale` del servidor; `RemoteUpscaler` la guarda por `host:port` junto a los
+  formatos de entrada. Antes de una petición, `RemoteUpscaleSkip` lee el tamaño de la página (el
+  bitmap decodificado en el decodificador, la cabecera de la imagen con `inJustDecodeBounds` en los
+  holders, el trabajo por lotes y el mejorador de descargas) y aplica `RemoteUpscaleSizing`, la
+  misma regla de 1,5x que en el dispositivo. Una página que quedaría por debajo no se envía: línea
+  WARN «Server enhancement skipped …» y `SkipReason.TOO_LARGE` en la hoja de progreso (descargas:
+  `UpscaleResult.Skipped`). Sin escala conocida solo se omite una página mayor que el propio
+  límite. Solo se pregunta a `/status` (como mucho una vez por minuto y servidor) por una página
+  cuya respuesta depende de ella: lado mayor entre límite / 1,5 y el límite. Las estrategias por
+  URL, donde el tamaño no se conoce antes, envían todas las páginas como antes.

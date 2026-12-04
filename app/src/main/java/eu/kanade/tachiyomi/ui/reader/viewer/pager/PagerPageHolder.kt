@@ -17,6 +17,7 @@ import eu.kanade.tachiyomi.ui.webview.WebViewActivity
 import eu.kanade.tachiyomi.util.waifu2x.EnhancementMode
 import eu.kanade.tachiyomi.util.waifu2x.ImageEnhancementCache
 import eu.kanade.tachiyomi.util.waifu2x.ImageEnhancer
+import eu.kanade.tachiyomi.util.waifu2x.RemoteUpscaleSkip
 import eu.kanade.tachiyomi.util.waifu2x.RemoteUpscaleStrategy
 import eu.kanade.tachiyomi.util.waifu2x.RemoteUpscaler
 import eu.kanade.tachiyomi.util.waifu2x.UpscaleStats
@@ -335,6 +336,14 @@ class PagerPageHolder(
                             // MIKO --> R2.8: only the page on screen sends its own request; the
                             // others (the next chapter's included) wait for the queue's turn
                             if (!UpscaleSchedule.holderMayRequest(ImageEnhancer.isFocusedTarget(page.index, pageVariant, chapterId))) {
+                                return@launch
+                            }
+                            // MIKO <--
+                            // MIKO --> L19: the output limit would shrink the result back to about the
+                            // page's own size (read from its header): skip it before the request
+                            val pageLabel = "page ${page.index} of chapter $chapterId"
+                            if (RemoteUpscaleSkip.shouldSkip(sourceBytes, remoteHost, remotePort, pageLabel)) {
+                                UpscaleEvents.skipped(chapterId, page.index)
                                 return@launch
                             }
                             // MIKO <--

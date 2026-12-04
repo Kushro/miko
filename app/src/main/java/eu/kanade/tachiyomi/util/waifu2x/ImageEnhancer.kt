@@ -18,6 +18,7 @@ import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.util.waifu2x.progress.FailCause
 import eu.kanade.tachiyomi.util.waifu2x.progress.PageState
 import eu.kanade.tachiyomi.util.waifu2x.progress.PauseReason
+import eu.kanade.tachiyomi.util.waifu2x.progress.SkipReason
 import eu.kanade.tachiyomi.util.waifu2x.progress.UpscaleFailureCapture
 import eu.kanade.tachiyomi.util.waifu2x.progress.UpscaleProgressStore
 import eu.kanade.tachiyomi.util.waifu2x.progress.UpscaleResult
@@ -600,9 +601,23 @@ object ImageEnhancer {
             if (byteReqs.isNotEmpty()) {
                 val images = byteReqs.map { (it.data as Buffer).readByteArray() }
                 // MIKO -->
-                withContext(capture) {
-                    RemoteUpscaler.streamBatch(images, host, port) { i, image ->
-                        if (image != null) onResult(byteReqs[i], image) else failed(byteReqs[i])
+                // L19: a page the output limit would shrink back to about its own size (read from
+                // its header) is skipped before the request instead of sent with the others.
+                val sent = byteReqs.indices.filterNot { i ->
+                    val req = byteReqs[i]
+                    val label = "page ${req.pageIndex} of chapter ${req.chapterId}"
+                    RemoteUpscaleSkip.shouldSkip(images[i], host, port, label).also { skip ->
+                        if (skip) {
+                            progressStore.onPageResult(req.chapterId, req.pageIndex, UpscaleResult.Skipped(SkipReason.TOO_LARGE))
+                        }
+                    }
+                }
+                if (sent.isNotEmpty()) {
+                    withContext(capture) {
+                        RemoteUpscaler.streamBatch(sent.map { images[it] }, host, port) { i, image ->
+                            val req = byteReqs[sent[i]]
+                            if (image != null) onResult(req, image) else failed(req)
+                        }
                     }
                 }
                 // MIKO <--

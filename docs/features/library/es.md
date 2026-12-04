@@ -273,6 +273,11 @@ pantallas vacías antiguas cambian también.
   `MangaFabDownloadClearance` (40 dp) del borde final, a la izquierda de los botones de descarga,
   y el indicador de actualizar se centra sobre el panel de capítulos (`twoPanelStartWidth`), no
   sobre el divisor.
+- **Las líneas de autor y artista** son un solo texto cada una con el icono como contenido en
+  línea delante de la primera palabra (`MangaCreditLine.kt`, L19). Con fuente 1,3 un nombre largo
+  se parte y el icono sigue en la primera línea; el `Row(Icon, Text)` heredado lo dejaba solo en el
+  borde del bloque centrado. Tocar y mantener pulsado funcionan como antes; TalkBack lee solo el
+  nombre. La línea de estado y fuente es una sola línea con puntos suspensivos y conserva su fila.
 - **Cuando la fuente falla** y el título no tiene ningún capítulo guardado, la lista muestra el
   error con palabras (`humanizeError`) bajo la cabecera en vez de un "0 capítulos" a secas, con
   **Abrir en WebView** primero para Cloudflare y rechazos HTTP y **Reintentar** primero en lo demás

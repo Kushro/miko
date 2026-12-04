@@ -183,6 +183,16 @@ veces, y Paging lo prohíbe.
   tarjetas del Feed y de la búsqueda global siguen vigilando cada tarjeta visible y la
   sueltan al salir de pantalla.
 
+### Tabletas (L19)
+
+En una tableta horizontal, la vista de lista de Fuentes, Extensiones y Migrar detienen sus filas
+en 840 dp, centradas: `ReadableFastScrollLazyColumn` (presentation-core) es `FastScrollLazyColumn`
+con un margen lateral (`readableSideGutter`) en el relleno del contenido, así que la lista sigue
+ocupando la pantalla para desplazarse, tirar para actualizar y el control de desplazamiento
+rápido. Los cuadros de búsqueda flotantes y la cabecera de Migrar toman el mismo ancho. La vista
+de cuadrícula de Fuentes y la pestaña Portada no cambian: la cuadrícula añade columnas y los
+carruseles de la portada aprovechan el ancho.
+
 ## Limitaciones
 
 Algunos parsers requieren interceptores WebView no compatibles. La integración no

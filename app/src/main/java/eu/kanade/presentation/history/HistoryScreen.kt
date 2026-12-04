@@ -45,8 +45,8 @@ import kotlinx.collections.immutable.persistentListOf
 import tachiyomi.domain.history.model.HistoryWithRelations
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.miko.MKMR
-import tachiyomi.presentation.core.components.FastScrollLazyColumn
 import tachiyomi.presentation.core.components.ListGroupHeader
+import tachiyomi.presentation.core.components.ReadableFastScrollLazyColumn
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
@@ -251,7 +251,9 @@ private fun HistoryScreenContent(
     onClearScope: () -> Unit,
     // MIKO <--
 ) {
-    FastScrollLazyColumn(
+    // MIKO --> L19: rows stop at a readable width on a landscape tablet (list keeps full width)
+    ReadableFastScrollLazyColumn(
+        // MIKO <--
         contentPadding = contentPadding,
     ) {
         // MIKO -->

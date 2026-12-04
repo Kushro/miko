@@ -66,7 +66,7 @@ import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.i18n.miko.MKMR
 import tachiyomi.i18n.sy.SYMR
-import tachiyomi.presentation.core.components.FastScrollLazyColumn
+import tachiyomi.presentation.core.components.ReadableFastScrollLazyColumn
 import tachiyomi.presentation.core.components.material.PullRefresh
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.components.material.topSmallPaddingValues
@@ -174,7 +174,9 @@ private fun ExtensionContent(
     var showTrustAllDialog by remember { mutableStateOf(false) }
     // MIKO <--
 
-    FastScrollLazyColumn(
+    // MIKO --> L19: rows stop at a readable width on a landscape tablet (list keeps full width)
+    ReadableFastScrollLazyColumn(
+        // MIKO <--
         contentPadding = contentPadding + topSmallPaddingValues,
     ) {
         if (!installGranted && state.installer?.requiresSystemPermission == true) {

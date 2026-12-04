@@ -19,6 +19,7 @@ import eu.kanade.tachiyomi.util.system.GLUtil
 import eu.kanade.tachiyomi.util.waifu2x.EnhancementMode
 import eu.kanade.tachiyomi.util.waifu2x.ImageEnhancementCache
 import eu.kanade.tachiyomi.util.waifu2x.LocalUpscaleSizing
+import eu.kanade.tachiyomi.util.waifu2x.RemoteUpscaleSkip
 import eu.kanade.tachiyomi.util.waifu2x.RemoteUpscaler
 import eu.kanade.tachiyomi.util.waifu2x.UpscaleModels
 import eu.kanade.tachiyomi.util.waifu2x.UpscaleStats
@@ -193,7 +194,19 @@ class TachiyomiImageDecoder(private val resources: ImageSource, private val opti
                                 }
                             }
 
-                            if (!usedRemoteCache) {
+                            // MIKO --> L19: the output limit would shrink the server's result back to
+                            // about the page's own size: skip it before the request, as on the device
+                            val skippedRemote = !usedRemoteCache &&
+                                RemoteUpscaleSkip.shouldSkip(
+                                    bitmap.width,
+                                    bitmap.height,
+                                    remoteHost,
+                                    remotePort,
+                                    "page $pageIndex of chapter $chapterId",
+                                )
+                            if (skippedRemote) UpscaleEvents.skipped(chapterId, pageIndex)
+                            // MIKO <--
+                            if (!usedRemoteCache/* MIKO --> */ && !skippedRemote/* MIKO <-- */) {
                                 try {
                                     // KMK -->
                                     val enhanceStart = System.currentTimeMillis()
