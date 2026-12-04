@@ -36,6 +36,17 @@ object JournalCodec {
         null
     }
 
+    // MIKO --> F-19
+    fun encodeMigration(label: MigrationLabel): String = json.encodeToString(MigrationLabel.serializer(), label)
+
+    /** Null for a missing or unreadable label. */
+    fun decodeMigration(value: String?): MigrationLabel? = try {
+        value?.let { json.decodeFromString(MigrationLabel.serializer(), it) }
+    } catch (_: Exception) {
+        null
+    }
+    // MIKO <--
+
     /** The payload kind tag: chapter items carry `"level":"chapter"`, title items no `level` at all. */
     private fun isChapterPayload(value: String): Boolean = try {
         val level = json.parseToJsonElement(value).jsonObject["level"]

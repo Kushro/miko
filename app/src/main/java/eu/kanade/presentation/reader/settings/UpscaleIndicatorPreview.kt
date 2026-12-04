@@ -8,35 +8,34 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import eu.kanade.presentation.reader.UpscaleIndicatorContent
 import eu.kanade.tachiyomi.util.waifu2x.UpscaleIndicatorStyle
-import tachiyomi.i18n.miko.MKMR
-import tachiyomi.presentation.core.i18n.stringResource
+import eu.kanade.tachiyomi.util.waifu2x.progress.IndicatorState
+import kotlin.math.roundToInt
 
 // MIKO --> F-11 (proposal 2.4.3, "Vista previa"): a small page with the indicator in the corner
-// and at the opacity the user picked, so choosing them needs no trip to the reader. It mirrors
-// UpscaleIndicator's pill and panel at thumbnail scale with a sample count; the real composables
-// are private to the reader, which this screen does not reach into.
+// and at the opacity the user picked, so choosing them needs no trip to the reader. The pill and
+// the panel are the reader's own UpscaleIndicatorContent with a sample count, drawn at thumbnail
+// scale, so the preview can never drift from what the reader shows.
 
 private val PreviewWidth = 96.dp
 private val PreviewHeight = 136.dp
@@ -70,9 +69,6 @@ internal fun UpscaleIndicatorPreview(
     val detailed = style == UpscaleIndicatorStyle.DETAILED
     // The reader lifts the detailed panel above the page number; the thumbnail does the same.
     val bottomPadding = if (atBottom && detailed) 12.dp else 4.dp
-    val container = MaterialTheme.colorScheme.surfaceContainerHigh
-        .copy(alpha = opacityPct.coerceIn(10, 100) / 100f)
-
     Surface(
         shape = RoundedCornerShape(8.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLowest,
@@ -90,9 +86,8 @@ internal fun UpscaleIndicatorPreview(
                     .padding(start = 4.dp, end = 4.dp, top = 4.dp, bottom = bottomPadding),
                 contentAlignment = alignment,
             ) {
-                when (style) {
-                    UpscaleIndicatorStyle.COMPACT -> CompactSketch(container)
-                    UpscaleIndicatorStyle.DETAILED -> DetailedSketch(container)
+                ThumbnailScale(if (detailed) DETAILED_SCALE else COMPACT_SCALE) {
+                    UpscaleIndicatorContent(state = SampleState, style = style, opacityPct = opacityPct)
                 }
             }
             // The page number the indicator must never cover.
@@ -152,59 +147,43 @@ private fun PageSketch() {
     }
 }
 
+/**
+ * Draws [content] at [scale] and tells the layout its scaled size, with font scale 1: the
+ * thumbnail is a picture of the reader, so it keeps its size at any font scale.
+ */
 @Composable
-private fun CompactSketch(container: Color) {
-    Surface(shape = RoundedCornerShape(50), color = container, modifier = Modifier.height(14.dp)) {
-        Row(
-            modifier = Modifier.padding(horizontal = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(3.dp),
+private fun ThumbnailScale(scale: Float, content: @Composable () -> Unit) {
+    val density = LocalDensity.current
+    CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 1f)) {
+        Box(
+            modifier = Modifier.layout { measurable, _ ->
+                val maxWidth = (PreviewWidth.toPx() / scale).roundToInt()
+                val placeable = measurable.measure(Constraints(maxWidth = maxWidth))
+                val width = (placeable.width * scale).roundToInt()
+                val height = (placeable.height * scale).roundToInt()
+                layout(width, height) {
+                    placeable.placeWithLayer(0, 0) {
+                        scaleX = scale
+                        scaleY = scale
+                        transformOrigin = TransformOrigin(0f, 0f)
+                    }
+                }
+            },
         ) {
-            CircularProgressIndicator(
-                progress = { 0.3f },
-                trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                strokeWidth = 1.5.dp,
-                modifier = Modifier.size(8.dp),
-            )
-            Text(
-                text = stringResource(MKMR.strings.upscale_indicator_count, 12, 40),
-                style = thumbnailStyle(7.dp),
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-            )
+            content()
         }
     }
 }
 
-@Composable
-private fun DetailedSketch(container: Color) {
-    Surface(
-        shape = RoundedCornerShape(4.dp),
-        color = container,
-        modifier = Modifier
-            .height(24.dp)
-            .widthIn(max = 84.dp),
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 4.dp, vertical = 3.dp),
-            verticalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Text(
-                text = stringResource(MKMR.strings.upscale_indicator_processing_title, 12, 40),
-                style = thumbnailStyle(7.dp),
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            LinearProgressIndicator(
-                progress = { 0.3f },
-                trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                drawStopIndicator = {},
-                modifier = Modifier
-                    .width(76.dp)
-                    .height(2.dp),
-            )
-        }
-    }
-}
+/** "12 of 40", as the reader shows it mid-chapter. */
+private val SampleState = IndicatorState.Processing(
+    done = 12,
+    total = 40,
+    failed = 0,
+    skipped = 0,
+    etaMs = 90_000L,
+)
+
+private const val COMPACT_SCALE = 0.42f
+private const val DETAILED_SCALE = 0.32f
 // MIKO <--

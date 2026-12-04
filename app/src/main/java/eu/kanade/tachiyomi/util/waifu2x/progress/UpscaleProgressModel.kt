@@ -102,6 +102,9 @@ data class ChapterUpscaleProgress(
      * pages behind it are not (the queue drops work the reader left behind).
      */
     val focusPage: Int = 0,
+    /** F-34: bytes the remote requests of this entry sent and received ([UpscaleEvents.traffic]). */
+    val bytesSent: Long = 0L,
+    val bytesReceived: Long = 0L,
 ) {
     val total: Int get() = pages.size
     fun count(state: PageState): Int = pages.count { it == state }

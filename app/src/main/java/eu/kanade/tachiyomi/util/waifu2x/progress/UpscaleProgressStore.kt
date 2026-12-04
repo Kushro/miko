@@ -197,6 +197,11 @@ class UpscaleProgressStore(
     fun onEffectiveScale(chapterId: Long, page: Int, scale: Float) =
         updateChapter(chapterId) { UpscaleProgressReducer.limited(it, page, scale) }
 
+    /** F-34: what a remote request for the chapter sent and received, for its history row. */
+    fun onTraffic(chapterId: Long, sent: Long, received: Long) = updateChapter(chapterId) {
+        it.copy(bytesSent = it.bytesSent + sent, bytesReceived = it.bytesReceived + received)
+    }
+
     /** The remote strategy changed: only the reader's pacing moves (see [UpscaleProgressReducer.paced]). */
     fun onPacingChanged(pacing: UpscalePacing) =
         updateChapters { if (it.origin == UpscaleOrigin.READER) UpscaleProgressReducer.paced(it, pacing) else it }

@@ -114,10 +114,11 @@ no entra en el diario.
 
 **Pantalla Actividad (R1.3).** Más › Actividad (la fila justo después de «Cola de descargas»)
 y el menú de la biblioteca abren `ActivityScreen` (`ui/activity/`), la lista del diario
-agrupada por día («Hoy», «Ayer» y luego la fecha). Cada fila de 72 dp muestra el icono de la
+agrupada por día («Hoy», «Ayer» y luego la fecha; el día es el encabezado de sección, como en el
+mockup 02). Cada fila de 72 dp muestra el icono de la
 acción, el mismo texto que el snackbar («10 movidos a Acción», compartido con
 `receiptCopyText`), «Desde Biblioteca · 22:24» y un botón de texto «Deshacer». Los demás
-estados se dicen con texto y no solo con color: «Deshecho» (atenuado, sin botón), «Deshecho en
+estados se dicen con texto y no solo con color: «Deshecho» (atenuado, con una etiqueta pequeña en lugar del botón), «Deshecho en
 parte» con el motivo («2 cambiaron después», contado a partir de la entrada `REVERT`, o «las
 descargas borradas no se recuperan») y «No se puede deshacer» con el motivo (restauración o
 sincronización). Al tocar una fila se abre una hoja con cada título y su antes → después
@@ -126,10 +127,33 @@ de deshacer, comparados por (fuente, url), se marcan como no deshechos. Deshacer
 `ActionJournal.revert` que el snackbar y muestra el resultado en el snackbar de la pantalla.
 Con TalkBack cada fila es un solo nodo («10 movidos a Acción, hoy 22:24, Se puede deshacer»)
 con «Deshacer» como acción personalizada. Las partes puras (`ActivityModels.kt`: agrupación por
-día, título y estado de la fila, líneas del detalle) las cubre `ActivityModelsTest`. Todavía no
-hay sección «En curso»: la actualización de la biblioteca no publica su progreso en WorkManager
-(solo en su notificación), así que una fila determinada «12 de 40» necesita antes `setProgress`
-en `LibraryUpdateJob`.
+día, título y estado de la fila, líneas del detalle) las cubre `ActivityModelsTest`. La lista
+termina con la línea de retención «Se guardan las últimas 100 acciones durante 14 días.»
+(de `ActionJournalConfig`, F-18).
+
+**En curso (F-04, §2.2.5 b–c).** Mientras corre un trabajo largo, Actividad empieza con la
+sección «En curso»: icono, título, «1 de 2 títulos · K - Return of Kings», barra lineal y botones
+con texto («Pausar»/«Reanudar», «Cancelar»), y después un divisor y el diario. `RunningJobs`
+(`data/activity/`, singleton de Injekt) lee los trabajos que ya existen y no ejecuta ninguno: la
+búsqueda de recomendaciones de la biblioteca (`RecommendationSearchHelper`, que `LibraryTab`
+engancha; «Pausar» la detiene entre títulos), la actualización de la biblioteca
+(`LibraryUpdateStatus` más el recuento que da su notificador; solo «Cancelar»), la cola de
+descargas (recuento de la tanda actual, `DownloadRunCounter`; «Cancelar» pregunta antes) y la
+mejora de capítulos descargados (sin botones: sigue a su descarga). Una búsqueda terminada se
+queda como «Recomendaciones listas» con «Ver». El modal de recomendaciones desaparece: al empezar
+una búsqueda sale un snackbar con «Ver» que abre Actividad; solo un error sigue siendo diálogo.
+Mientras corre un trabajo, el icono de Más lleva un punto de estado de 6 dp
+(`rememberStatusDotPainter` envuelve el icono de la pestaña, así que `HomeScreen` no cambia) y la
+fila Actividad dice «1 trabajo en curso». Cada fila es un solo nodo de TalkBack con los botones
+como acciones personalizadas. Falta: una notificación con «Pausar»/«Cancelar» para la búsqueda de
+recomendaciones (la actualización y las descargas conservan la suya) y los trabajos de metadatos
+por lotes y de migración de §2.2.1, que hoy no existen como trabajos.
+
+**Migraciones (F-19, §3.3 punto 5).** `MigrateMangaUseCase` registra cada migración terminada con
+`ActionJournal.recordMigration`: una entrada `MIGRATE`, origen `MIGRATION`, que nace «No se puede
+deshacer» y cuyo `label_arg` es un JSON `MigrationLabel` (nombres de destino y origen). La fila
+dice «1 título migrado a MangaDex», «Desde Asura Scans · 21:58 · No se puede deshacer»; su
+detalle, «Asura Scans → MangaDex». Un fallo del diario nunca hace fallar la migración.
 
 ### Capítulos: leído, no leído y marcador
 
@@ -162,8 +186,11 @@ al final. Todo elemento seleccionado expone `selected = true`.
 
 Mientras seleccionas, la barra superior muestra "✕", "15 seleccionados" (y "12 nuevos · 3 ya en
 tu biblioteca" en selecciones mixtas del catálogo), el icono "Seleccionar todo" e "Invertir
-selección" en su menú; la biblioteca usa el mismo `SelectionTopBar`. La pista única del tramo en
-la primera selección del catálogo es una línea que se ajusta bajo la barra, no el subtítulo.
+selección" en su menú; la biblioteca, la lista de capítulos de detalles y Novedades usan el mismo
+`SelectionTopBar` (F-20; antes detalles y Novedades mostraban solo el número e "Invertir" como
+icono). La pista única del tramo en la primera selección del catálogo es una línea que se ajusta
+bajo la barra, no el subtítulo, y dice cómo volver: "…seleccionar todo el tramo. Puedes volver a
+«Añadir rápido» en Ajustes." (F-21).
 Atrás cierra primero la selección. La barra inferior es
 `SelectionActionBar` (`presentation/components/SelectionActionBar.kt`): cada acción lleva icono
 y etiqueta, se ven como mucho cuatro (tres si la escala de fuente pasa de 1,15 en una barra de
@@ -239,7 +266,9 @@ pantallas vacías antiguas cambian también.
   indeterminada hasta que la página pasa del 10 %, así que se mueve desde el primer momento.
 - **Búsquedas guardadas**: una búsqueda recién guardada se desplaza a la vista en la fila de chips
   del catálogo (`ScrollToNewSavedSearch`); el encabezado de la hoja de filtros es solo "Búsquedas
-  guardadas", con "Mantén pulsada una búsqueda para borrarla" bajo los chips; el diálogo de borrado
+  guardadas"; cada chip tiene una "×" visible con su propio objetivo de 48 dp y nombre ("Borrar
+  «Nombre»", `SavedSearchChip`, F-22), mantener pulsado el chip sigue funcionando y la línea
+  "Mantén pulsada una búsqueda para borrarla" desaparece; el diálogo de borrado
   pregunta por una búsqueda, con **Borrar** en color de error en el lado de confirmar.
 - **Bloqueo de la app** (`LockedScreen`): cancelar el aviso del sistema deja una pantalla de
   bloqueo con **Desbloquear** y **Cerrar** (Atrás también cierra) en vez de volver a mostrar el

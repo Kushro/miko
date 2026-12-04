@@ -6,9 +6,14 @@ import cafe.adriel.voyager.core.model.screenModelScope
 import eu.kanade.presentation.activity.ActivityDayGroup
 import eu.kanade.presentation.activity.ActivityDetail
 import eu.kanade.presentation.activity.ActivityEntry
+import eu.kanade.presentation.activity.JobAction
+import eu.kanade.presentation.activity.RunningJob
+import eu.kanade.presentation.activity.RunningJobKind
 import eu.kanade.presentation.activity.buildActivityEntries
 import eu.kanade.presentation.activity.buildDetailLines
 import eu.kanade.presentation.activity.groupActivityByDay
+import eu.kanade.tachiyomi.data.activity.RunningJobs
+import exh.recs.batch.RankedSearchResults
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
@@ -28,7 +33,9 @@ import logcat.LogPriority
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.journal.ActionJournal
+import tachiyomi.domain.journal.model.ActionKind
 import tachiyomi.domain.journal.model.ActionState
+import tachiyomi.domain.journal.model.JournalCodec
 import tachiyomi.domain.journal.model.RevertResult
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -42,6 +49,9 @@ import java.time.ZoneId
  */
 class ActivityScreenModel(
     private val journal: ActionJournal = Injekt.get(),
+    // MIKO --> F-04
+    private val runningJobs: RunningJobs = Injekt.get(),
+    // MIKO <--
 ) : StateScreenModel<ActivityScreenModel.State>(State()) {
 
     private val _events = Channel<Event>(Channel.UNLIMITED)
@@ -52,6 +62,37 @@ class ActivityScreenModel(
 
     init {
         load()
+        // F-04: "In progress", live while the screen is open
+        screenModelScope.launchIO {
+            runningJobs.jobs.collectLatest { jobs ->
+                mutableState.update { it.copy(running = jobs.toImmutableList()) }
+            }
+        }
+    }
+
+    /** F-04: the buttons of an "In progress" row. Cancelling the download queue asks first. */
+    fun onJobAction(job: RunningJob, action: JobAction) {
+        when (action) {
+            JobAction.PAUSE -> runningJobs.pause(job.kind)
+            JobAction.RESUME -> runningJobs.resume(job.kind)
+            JobAction.CANCEL -> if (job.kind == RunningJobKind.DOWNLOADS) {
+                mutableState.update { it.copy(confirmCancelDownloads = true) }
+            } else {
+                runningJobs.cancel(job.kind)
+            }
+            JobAction.VIEW -> runningJobs.takeRecommendationResults()?.let { results ->
+                _events.trySend(Event.OpenRecommendations(results))
+            }
+        }
+    }
+
+    fun confirmCancelDownloads() {
+        mutableState.update { it.copy(confirmCancelDownloads = false) }
+        runningJobs.cancel(RunningJobKind.DOWNLOADS)
+    }
+
+    fun dismissCancelDownloads() {
+        mutableState.update { it.copy(confirmCancelDownloads = false) }
     }
 
     fun retry() = load()
@@ -126,7 +167,13 @@ class ActivityScreenModel(
                 } else {
                     null
                 }
-                buildDetailLines(items, revertItems)
+                // MIKO F-19: a migration's titles read "Asura Scans → MangaDex"
+                val migration = if (record.kind == ActionKind.MIGRATE) {
+                    JournalCodec.decodeMigration(record.labelArg)
+                } else {
+                    null
+                }
+                buildDetailLines(items, revertItems, migration)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -145,6 +192,9 @@ class ActivityScreenModel(
     sealed interface Event {
         data class Undone(val result: RevertResult) : Event
         data object UndoFailed : Event
+
+        /** F-04: "View" on a finished recommendation search. */
+        data class OpenRecommendations(val results: List<RankedSearchResults>) : Event
     }
 
     @Immutable
@@ -155,5 +205,9 @@ class ActivityScreenModel(
         val detail: ActivityDetail? = null,
         /** Entries whose undo is running, so a double tap does not undo twice. */
         val undoing: ImmutableSet<Long> = persistentSetOf(),
+        /** F-04: the "In progress" rows, empty when nothing runs. */
+        val running: ImmutableList<RunningJob> = persistentListOf(),
+        /** F-04: "Cancel" on the download queue waits for this confirmation. */
+        val confirmCancelDownloads: Boolean = false,
     )
 }

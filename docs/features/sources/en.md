@@ -38,7 +38,7 @@ Built-in parsers marked 18+ are hidden from the Sources tab, global search, the
 feed's add-source dialog, the migration source picker and the sources filter. A source
 you pinned, added to a preset or saved as a migration target stays visible. To show
 the rest, turn on **Settings → Explore and sources → Adult content → Show built-in adult sources**. The Sources
-tab's 18+ button (NSFW only) also shows them while it is on. Turning off **Show in
+tab's "Only 18+ sources" check (NSFW only, in the toolbar menu) also shows them while it is on. Turning off **Show in
 sources and extensions lists** hides them too. Adult extensions are not affected by
 the new switch: you installed them yourself.
 
@@ -56,7 +56,8 @@ title at once with the Undo snackbar; a "Select" entry in the toolbar menu then 
 selection (with "Select" the toolbar has no selection icon at all). Fresh installs start on **Select**. An upgrade keeps **Quick add** when the setting was
 never chosen (`CatalogLongPressLegacyDefaultMigration`, version 4, key `pref_catalog_long_press`).
 The same applies to the Feed tab, related titles, recommendations and MangaDex follows. The
-first selection shows "Long-press another title to select the range" under the count once.
+first selection shows "Long-press another title to select the whole range. You can switch back
+to “Quick add” in Settings." under the count once.
 
 Presets are called **source groups** on screen since phase 4c (proposal §3.11): "Source groups",
 "New group", "Add to group…", "Group: …" (`MKMR.source_presets`, `source_preset_*`,
@@ -64,8 +65,7 @@ Presets are called **source groups** on screen since phase 4c (proposal §3.11):
 The create and rename dialogs say "A group with this name already exists" (`source_preset_exists`,
 through `alreadyExistsError`, which `CategoryRenameDialog` takes too since F-32) and an invalid
 name toasts `source_preset_invalid_name`, so "category" no longer appears on the groups screen.
-The "New group…" dialog of the Sources long-press menu (`SourcesTab.kt`) still passes no
-`alreadyExistsError`.
+The "New group…" dialog of the Sources long-press menu (`SourcesTab.kt`) passes it too.
 The groups screen's button reads "New group" too (`CategoryFloatingActionButton(text = …)`, the
 library categories keep "Add"), and the Sources headers count with the plural
 `sources_header_count` ("1 source", "2 sources"). The code, the keys and the stored preference
@@ -90,6 +90,31 @@ describe supported operations such as search, tags, login, alternative domains a
 comments. They are detected from interfaces, metadata and filter definitions, not
 by testing the website. Classification prioritizes local/app-native IDs, missing
 sources and bundled parsers before installed extensions.
+
+In lists a source shows at most three capability glyphs and "+n" for the rest (F-23,
+`SourceFeatureIcons`, `splitInlineFeatures`). The glyphs are one target, 48 dp tall without making
+the row taller (`tallTouchTarget`), that opens the legend (`SourceFeatureLegendDialog`: every
+glyph and its name, the ones the source lacks dimmed and marked "not available"). TalkBack reads
+it as one button naming every feature. A tap, not a tooltip: tooltips open on a long-press, and a
+long-press on a source row already opens its menu. The legend is not yet reachable from the list
+header (§3.2 item 7): that header lives in `SourcesScreen`.
+
+## Explore toolbar (F-07)
+
+The Sources tab shows two named actions, **Global search** and **Filter**; "Only 18+ sources"
+(a check), "Source groups" (the active group's name when one is on; it opens the group menu in
+place) and "Sources display" sit as text in the "⋮" menu (`SourcesOverflowMenu`). Explore's tabs
+scroll when a label would not fit whole in an equal share of the width (`MikoScreenTabRow`,
+opt-in `scrollableTabs` of `TabbedScreen`, measured at the current font scale); otherwise, as on
+a tablet, they stay the fixed row.
+
+## Possible duplicates (F-24)
+
+Adding a title checks the library as before (same name contained, or the same tracker entry) and
+also by title similarity: `GetDuplicateLibraryManga` adds up to five library titles whose
+normalized titles reach 80 % Dice similarity (`PossibleDuplicates`, the `RuijiTitleClusterer`
+measure; the library's "Similar titles" grouping uses 60 %, too loose to interrupt an add). The
+duplicate dialog marks those with a "Possible duplicate" label on the cover.
 
 ## Site enhancements and extension trust
 

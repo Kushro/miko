@@ -23,6 +23,7 @@ import eu.kanade.tachiyomi.util.waifu2x.progress.SkipReason
 import eu.kanade.tachiyomi.util.waifu2x.progress.UpscaleResult
 import eu.kanade.tachiyomi.util.waifu2x.progress.captureUpscaleFailure
 import eu.kanade.tachiyomi.util.waifu2x.progress.classifyUpscaleFailure
+import eu.kanade.tachiyomi.util.waifu2x.progress.withUpscaleTraffic
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -104,7 +105,9 @@ object DownloadEnhancer {
                     parts += UpscaleResult.Done(cacheHit = true)
                     continue
                 }
-                val part = enhanceImageResult(context, file, preferences, pageIndex)
+                // MIKO --> F-34: a remote request's bytes count for this chapter's history row
+                val part = withUpscaleTraffic(chapterId) { enhanceImageResult(context, file, preferences, pageIndex) }
+                // MIKO <--
                 parts += part
                 if (part is UpscaleResult.Done) {
                     onFileEnhanced()

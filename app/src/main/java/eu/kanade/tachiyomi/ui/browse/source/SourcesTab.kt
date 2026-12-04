@@ -1,17 +1,8 @@
 package eu.kanade.tachiyomi.ui.browse.source
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Bookmarks
 import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.material.icons.outlined.TravelExplore
-import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material.icons.outlined._18UpRating
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -20,9 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import cafe.adriel.voyager.core.model.rememberScreenModel
 import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.navigator.LocalNavigator
@@ -37,7 +26,7 @@ import eu.kanade.presentation.browse.SourceOptionsDialog
 import eu.kanade.presentation.browse.SourcesScreen
 import eu.kanade.presentation.browse.SourcesSettingsDialog
 import eu.kanade.presentation.browse.components.SourceInfoDialog
-import eu.kanade.presentation.browse.components.SourcePresetDropdownMenu
+import eu.kanade.presentation.browse.components.SourcesOverflowMenu
 import eu.kanade.presentation.category.components.CategoryCreateDialog
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.TabContent
@@ -56,7 +45,6 @@ import kotlinx.coroutines.launch
 import tachiyomi.domain.source.model.Source
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.i18n.MR
-import tachiyomi.i18n.kmk.KMR
 import tachiyomi.i18n.miko.MKMR
 import tachiyomi.i18n.sy.SYMR
 import tachiyomi.presentation.core.i18n.stringResource
@@ -90,46 +78,23 @@ fun Screen.sourcesTab(
                 onClick = { navigator.push(GlobalSearchScreen(smartSearchConfig?.origTitle ?: "")) },
             ),
             // KMK -->
-            AppBar.Action(
-                title = stringResource(KMR.strings.action_toggle_nsfw_only),
-                icon = Icons.Outlined._18UpRating,
-                iconTint = if (state.nsfwOnly) MaterialTheme.colorScheme.error else LocalContentColor.current,
-                onClick = { screenModel.toggleNsfwOnly() },
-            ),
+            // MIKO: the "NSFW only" toggle moved into SourcesOverflowMenu below (F-07)
             // KMK <--
-            // MIKO -->
+            // MIKO --> F-07 (proposal §3.2 item 2): two named actions (Global search, Filter);
+            // the rest, as text, in the overflow menu
             AppBar.ActionCompose(
-                title = stringResource(MKMR.strings.source_presets),
+                title = stringResource(MR.strings.action_menu_overflow_description),
             ) {
-                var presetsExpanded by remember { mutableStateOf(false) }
-                Box {
-                    Icon(
-                        imageVector = Icons.Outlined.Bookmarks,
-                        contentDescription = stringResource(MKMR.strings.source_presets),
-                        modifier = Modifier
-                            .size(24.dp)
-                            .clickable { presetsExpanded = !presetsExpanded },
-                        tint = if (state.hasActivePreset) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            LocalContentColor.current
-                        },
-                    )
-                    SourcePresetDropdownMenu(
-                        expanded = presetsExpanded,
-                        onDismissRequest = { presetsExpanded = false },
-                        presets = state.categories,
-                        activePreset = state.activePreset,
-                        onSelectPreset = screenModel::setActivePreset,
-                        onClickManagePresets = { navigator.push(SourceCategoryScreen()) },
-                    )
-                }
+                SourcesOverflowMenu(
+                    nsfwOnly = state.nsfwOnly,
+                    onToggleNsfwOnly = screenModel::toggleNsfwOnly,
+                    presets = state.categories,
+                    activePreset = state.activePreset,
+                    onSelectPreset = screenModel::setActivePreset,
+                    onClickManagePresets = { navigator.push(SourceCategoryScreen()) },
+                    onClickDisplay = { displaySettingsOpen = true },
+                )
             },
-            AppBar.Action(
-                title = stringResource(MKMR.strings.sources_display_settings),
-                icon = Icons.Outlined.Tune,
-                onClick = { displaySettingsOpen = true },
-            ),
             // MIKO <--
         ).let {
             when (smartSearchConfig) {
@@ -255,6 +220,7 @@ fun Screen.sourcesTab(
                         onCreate = { screenModel.createPresetAndAssign(source, it) },
                         categories = state.categories,
                         title = stringResource(MKMR.strings.source_preset_add_to_new),
+                        alreadyExistsError = MKMR.strings.source_preset_exists,
                         allowAddAnother = false,
                     )
                 }

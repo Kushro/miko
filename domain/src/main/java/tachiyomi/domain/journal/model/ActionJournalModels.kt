@@ -6,9 +6,9 @@ import kotlinx.serialization.Serializable
  * MIKO — what a journal entry did. Stored by name in `action_journal.kind`.
  *
  * R1.2 writes [ADD_TO_LIBRARY], [REMOVE_FROM_LIBRARY], [SET_CATEGORIES] and [REVERT]; R1.2's
- * chapter part writes [SET_READ] and [SET_BOOKMARK] (chapter-level items, [ChapterSnapshot]). The
- * other kinds are reserved for the migration and download entries of later items, so the stored
- * names never change meaning.
+ * chapter part writes [SET_READ] and [SET_BOOKMARK] (chapter-level items, [ChapterSnapshot]).
+ * F-19 writes [MIGRATE], an informative entry that can't be undone. [DOWNLOADS_DELETED] stays
+ * reserved, so the stored names never change meaning.
  */
 enum class ActionKind {
     ADD_TO_LIBRARY,
@@ -43,6 +43,9 @@ enum class ActionOrigin {
     UPDATES,
     HISTORY,
     ACTIVITY,
+
+    /** F-19: a migration entry ([ActionKind.MIGRATE]); its `label_arg` is a [MigrationLabel]. */
+    MIGRATION,
     ;
 
     companion object {
@@ -301,3 +304,24 @@ sealed interface CategoryAssignment {
         return ids.filter { it != SYSTEM_CATEGORY_ID }.distinct()
     }
 }
+
+/**
+ * MIKO — F-19: `label_arg` of an [ActionKind.MIGRATE] entry, as JSON ([JournalCodec.encodeMigration]):
+ * the target source and, when known, the source the title came from ("1 title migrated to
+ * MangaDex", "From Asura Scans").
+ */
+@Serializable
+data class MigrationLabel(val to: String, val from: String? = null)
+
+/**
+ * MIKO — F-19: one finished migration, recorded by [tachiyomi.domain.journal.ActionJournal.recordMigration].
+ * [wasFavorite] and [dateAdded] are the migrated title's values before the migration ran.
+ */
+data class MigrationEntry(
+    val fromMangaId: Long,
+    val toMangaId: Long,
+    val fromSource: String?,
+    val toSource: String,
+    val wasFavorite: Boolean,
+    val dateAdded: Long,
+)

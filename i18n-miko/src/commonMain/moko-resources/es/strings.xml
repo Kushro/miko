@@ -698,7 +698,6 @@
 
     <!-- R1.3: Activity screen (journal list, detail and undo) -->
     <string name="activity_title">Actividad</string>
-    <string name="activity_section_recent">Reciente</string>
     <string name="activity_today">Hoy</string>
     <string name="activity_yesterday">Ayer</string>
     <string name="activity_origin_catalog">Desde un catálogo</string>
@@ -737,7 +736,7 @@
     <string name="selection_close">Cerrar selección</string>
     <string name="selection_invert">Invertir selección</string>
     <string name="selection_select">Seleccionar</string>
-    <string name="selection_range_hint">Mantén pulsado otro título para seleccionar el tramo</string>
+    <string name="selection_range_hint">Mantén pulsado otro título para seleccionar todo el tramo. Puedes volver a «Añadir rápido» en Ajustes.</string>
     <string name="selection_add_to">Añadir a «%1$s»</string>
     <string name="selection_add_ask">Añadir…</string>
     <string name="selection_category_catalog">Categoría…</string>
@@ -952,7 +951,6 @@
     <string name="sort_tags_empty_hint">Aún no tienes etiquetas de orden. Toca Añadir para crear una y ordenar tu biblioteca por etiquetas.</string>
     <string name="biometric_times_empty_hint">Aún no tienes horarios de bloqueo. Toca Añadir para elegir cuándo se bloquea la app.</string>
     <string name="source_presets_empty_hint">Aún no tienes grupos de fuentes. Un grupo reúne fuentes para que la pestaña Fuentes y la búsqueda global muestren solo esas. Toca Añadir para crear uno.</string>
-    <string name="saved_searches_hold_to_delete">Mantén pulsada una búsqueda para borrarla.</string>
     <string name="saved_search_delete_title">¿Borrar esta búsqueda guardada?</string>
     <string name="locked_title">%1$s está bloqueada</string>
     <string name="locked_body">Desbloquéala para seguir leyendo.</string>
@@ -1118,4 +1116,34 @@
     <string name="compress_moments_estimate">Ahorrarás unos %1$s (%2$s → %3$s).</string>
     <string name="compress_moments_estimate_none">Tus capturas ya son compactas; comprimirlas apenas ahorraría espacio.</string>
     <string name="compress_moments_confirm_detail">Cada captura se vuelve a codificar con menos calidad. No se puede deshacer.</string>
+    <!-- fix/fidelity-activity (batch C): Actividad, selection and Explore -->
+    <string name="sources_menu_nsfw_only">Solo fuentes +18</string>
+    <string name="sources_menu_presets_active">Grupos de fuentes: %1$s</string>
+    <string name="activity_section_running">En curso</string>
+    <string name="activity_job_recommendations">Buscando recomendaciones</string>
+    <string name="activity_job_recommendations_ready">Recomendaciones listas</string>
+    <string name="activity_job_recommendations_ready_body">Toca «Ver» para abrirlas</string>
+    <string name="activity_job_recommendations_started">Buscando recomendaciones. Puedes seguirlo en Actividad.</string>
+    <string name="activity_job_library_update">Actualizando la biblioteca</string>
+    <string name="activity_job_downloads">Descargando capítulos</string>
+    <string name="activity_job_downloads_paused">Descargas en pausa</string>
+    <string name="activity_job_enhancement">Mejorando capítulos descargados</string>
+    <string name="activity_job_preparing">Preparando…</string>
+    <string name="activity_job_paused">En pausa</string>
+    <string name="activity_job_view">Ver</string>
+    <string name="activity_job_cancel_downloads_title">¿Cancelar las descargas?</string>
+    <string name="activity_job_cancel_downloads_body">Los capítulos que siguen en la cola no se descargarán. Los que ya están descargados se quedan.</string>
+    <string name="activity_job_cancel_downloads_confirm">Cancelar descargas</string>
+    <string name="activity_job_keep_downloading">Seguir descargando</string>
+    <string name="activity_retention">Se guardan las últimas %1$d acciones durante %2$d días.</string>
+    <string name="activity_origin_migration">Desde Migración</string>
+    <string name="activity_origin_migration_from">Desde %1$s</string>
+    <string name="saved_search_delete_named">Borrar «%1$s»</string>
+    <string name="source_features_a11y">Capacidades: %1$s</string>
+    <string name="source_features_legend_open">Ver qué significan los iconos</string>
+    <string name="source_features_more">+%1$d</string>
+    <string name="source_features_legend_has">disponible</string>
+    <string name="source_features_legend_lacks">no disponible</string>
+    <string name="source_features_legend_line">%1$s · %2$s</string>
+    <string name="possible_duplicate_label">Posible duplicado</string>
 </resources>

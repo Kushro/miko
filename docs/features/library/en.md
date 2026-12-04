@@ -105,10 +105,11 @@ entry becomes "can't undo". Marking chapters read in Updates and History is not 
 
 **Activity screen (R1.3).** More › Activity (the row right after "Download queue") and the
 library overflow menu open `ActivityScreen` (`ui/activity/`), a list of the journal grouped
-by day ("Today", "Yesterday", then the date). Each 72 dp row shows the action icon, the same
+by day ("Today", "Yesterday", then the date; the day is the section heading, as in mockup 02).
+Each 72 dp row shows the action icon, the same
 copy as the snackbar ("10 moved to Action", shared through `receiptCopyText`), "From
 Library · 22:24" and an "Undo" text button. The other states are said in text, not only with
-color: "Undone" (dimmed, no button), "Partly undone" with the reason ("2 changed afterwards",
+color: "Undone" (dimmed, a small label where the button was), "Partly undone" with the reason ("2 changed afterwards",
 counted from the `REVERT` entry, or "deleted downloads don't come back") and "Can't be undone"
 with the reason (restore or sync). Tapping a row opens a sheet with every title and its
 before → after ("Reading → Action"); in a partly undone entry the titles missing from the
@@ -116,9 +117,31 @@ undo entry, matched by (source, url), are marked as not undone. Undo calls the s
 `ActionJournal.revert` as the snackbar and shows the result in the screen's snackbar. For
 TalkBack each row is one node ("10 moved to Action, today 22:24, Can be undone") with "Undo"
 as a custom action. The pure parts (`ActivityModels.kt`: day grouping, row title and state,
-detail lines) are covered by `ActivityModelsTest`. No "In progress" section yet: the library
-update job does not publish its progress to WorkManager (only to its notification), so a
-determinate "12 of 40" row first needs `setProgress` in `LibraryUpdateJob`.
+detail lines) are covered by `ActivityModelsTest`. The list ends with the retention line "The
+last 100 actions are kept for 14 days." (from `ActionJournalConfig`, F-18).
+
+**In progress (F-04, §2.2.5 b–c).** While a long job runs, Activity opens with an "In progress"
+section: icon, title, "1 of 2 titles · K - Return of Kings", a linear bar and labelled buttons
+("Pause"/"Resume", "Cancel"), then a divider and the journal. `RunningJobs`
+(`data/activity/`, an Injekt singleton) reads the jobs that already exist and runs none itself:
+the library's recommendation search (`RecommendationSearchHelper`, attached by `LibraryTab`;
+"Pause" holds it between titles), the library update (`LibraryUpdateStatus` plus the count its
+notifier reports; "Cancel" only), the download queue (count of the current run,
+`DownloadRunCounter`; "Cancel" asks first) and the enhancement of downloaded chapters (no
+buttons: it follows its download). A finished search stays as "Recommendations ready" with
+"View". The recommendations modal is gone: starting a search shows a snackbar with "View" that
+opens Activity; only an error is still a dialog. While a job runs, More's icon carries a 6 dp
+status dot (`rememberStatusDotPainter` wraps the tab's own icon, so `HomeScreen` is untouched) and
+the Activity row says "1 job in progress". Each row is one TalkBack node with the buttons as
+custom actions. Not done yet: a notification with "Pause"/"Cancel" for the recommendation search
+(the library update and downloads keep their own), and the batch metadata and migration jobs of
+§2.2.1, which don't exist as jobs.
+
+**Migrations (F-19, §3.3 item 5).** `MigrateMangaUseCase` records each finished migration with
+`ActionJournal.recordMigration`: a `MIGRATE` entry, origin `MIGRATION`, born "Can't be undone",
+whose `label_arg` is a `MigrationLabel` JSON (target and source names). The row reads "1 title
+migrated to MangaDex", "From Asura Scans · 21:58 · Can't be undone"; its detail reads "Asura
+Scans → MangaDex". A journal failure never fails the migration.
 
 ### Chapters: read, unread and bookmark
 
@@ -148,8 +171,10 @@ veil; rows show the badge at their end. Every selected item exposes `selected = 
 
 While selecting, the top bar shows "✕", "15 selected" (plus "12 new · 3 already in your
 library" for mixed catalog selections), the "Select all" icon and "Invert selection" in its menu;
-the library uses the same `SelectionTopBar`. The one-time range hint of a first catalog selection
-is a wrapping line under the bar, not the subtitle.
+the library, the details chapter list and Updates use the same `SelectionTopBar` (F-20; before,
+details and Updates showed a bare number and "Invert" as an icon). The one-time range hint of a
+first catalog selection is a wrapping line under the bar, not the subtitle, and names the way
+back: "…select the whole range. You can switch back to “Quick add” in Settings." (F-21).
 System back closes the selection first. The bottom bar is `SelectionActionBar`
 (`presentation/components/SelectionActionBar.kt`): every action has an icon and a label, at
 most four are visible (three when the font scale is above 1.15 on a bar narrower than
@@ -219,8 +244,9 @@ signature and only takes its face from `emptyStateFace`, so every older empty sc
 - **WebView and Discord login** (`WebLoadingBar`): the bar under the top bar is indeterminate
   until the page passes 10 %, so it moves from the first moment.
 - **Saved searches**: a newly saved search scrolls into view in the catalog chip row
-  (`ScrollToNewSavedSearch`); the filter sheet heading is only "Saved searches", with "Hold a
-  search to delete it" under the chips; the delete dialog asks about one search, with **Delete**
+  (`ScrollToNewSavedSearch`); the filter sheet heading is only "Saved searches"; each chip has a
+  visible "×" with its own 48 dp target and name ("Delete “Name”", `SavedSearchChip`, F-22),
+  holding the chip still works, and the old "Hold a search to delete it" line is gone; the delete dialog asks about one search, with **Delete**
   in the error colour on the confirm side.
 - **App lock** (`LockedScreen`): cancelling the system prompt leaves a locked screen with
   **Unlock** and **Close** (Back closes too) instead of showing the prompt again at once.

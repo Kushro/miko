@@ -13,24 +13,34 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.DriveFileMove
 import androidx.compose.material.icons.automirrored.outlined.Label
 import androidx.compose.material.icons.automirrored.outlined.Undo
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.BookmarkAdd
-import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.BookmarkRemove
 import androidx.compose.material.icons.outlined.DoneAll
+import androidx.compose.material.icons.outlined.Downloading
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.LibraryAdd
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.SwapHoriz
+import androidx.compose.material.icons.outlined.Sync
+import androidx.compose.material.icons.outlined.TravelExplore
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -42,12 +52,14 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -57,16 +69,17 @@ import eu.kanade.presentation.components.AdaptiveSheet
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.journal.receiptCopyText
 import eu.kanade.presentation.util.formatChapterNumber
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
 import tachiyomi.core.common.i18n.pluralStringResource
 import tachiyomi.core.common.i18n.stringResource
+import tachiyomi.domain.journal.ActionJournalConfig
 import tachiyomi.domain.journal.model.ActionEffect
 import tachiyomi.domain.journal.model.ActionKind
 import tachiyomi.domain.journal.model.ActionOrigin
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.miko.MKMR
-import tachiyomi.presentation.core.components.ListGroupHeader
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.components.readableContentWidth
@@ -95,6 +108,9 @@ fun ActivityScreenContent(
     onRetry: () -> Unit,
     onUndo: (ActivityEntry) -> Unit,
     onOpenEntry: (ActivityEntry) -> Unit,
+    // MIKO F-04: the "In progress" section
+    running: ImmutableList<RunningJob> = persistentListOf(),
+    onJobAction: (RunningJob, JobAction) -> Unit = { _, _ -> },
 ) {
     Scaffold(
         topBar = { scrollBehavior ->
@@ -115,13 +131,15 @@ fun ActivityScreenContent(
                     EmptyScreenAction(MR.strings.action_retry, Icons.Outlined.Refresh, onRetry),
                 ),
             )
-            groups.isEmpty() -> ActivityEmpty(Modifier.padding(contentPadding))
+            groups.isEmpty() && running.isEmpty() -> ActivityEmpty(Modifier.padding(contentPadding))
             else -> ActivityList(
                 groups = groups,
+                running = running,
                 undoing = undoing,
                 contentPadding = contentPadding,
                 onUndo = onUndo,
                 onOpenEntry = onOpenEntry,
+                onJobAction = onJobAction,
             )
         }
     }
@@ -154,32 +172,40 @@ private fun ActivityEmpty(modifier: Modifier = Modifier) {
 @Composable
 private fun ActivityList(
     groups: List<ActivityDayGroup>,
+    running: ImmutableList<RunningJob>,
     undoing: ImmutableSet<Long>,
     contentPadding: PaddingValues,
     onUndo: (ActivityEntry) -> Unit,
     onOpenEntry: (ActivityEntry) -> Unit,
+    onJobAction: (RunningJob, JobAction) -> Unit,
 ) {
     LazyColumn(
         // L18: rows stop at a readable width on a landscape tablet instead of 1280 dp
         modifier = Modifier.readableContentWidth(),
         contentPadding = contentPadding,
     ) {
-        item(key = "recent", contentType = "section") {
-            Text(
-                text = stringResource(MKMR.strings.activity_section_recent),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier
-                    .padding(horizontal = MaterialTheme.padding.medium, vertical = 12.dp)
-                    .semantics { heading() },
-            )
+        // MIKO --> F-04 (mockup 02): "In progress" above the journal, only while a job runs
+        if (running.isNotEmpty()) {
+            item(key = "running", contentType = "section") {
+                ActivitySectionHeader(stringResource(MKMR.strings.activity_section_running))
+            }
+            items(items = running, key = { "job-${it.kind.name}" }, contentType = { "job" }) { job ->
+                RunningJobRow(job = job, onAction = { onJobAction(job, it) })
+            }
+            item(key = "running-divider", contentType = "divider") {
+                HorizontalDivider(modifier = Modifier.padding(top = 8.dp))
+            }
+            if (groups.isEmpty()) {
+                item(key = "empty", contentType = "empty") {
+                    ActivityEmpty(Modifier.padding(vertical = 48.dp))
+                }
+            }
         }
+        // MIKO <--
         groups.forEach { group ->
-            item(key = "day-${group.day}", contentType = "day") {
-                ListGroupHeader(
-                    text = dayLabel(group.day),
-                    modifier = Modifier.semantics { heading() },
-                )
+            item(key = "day-${group.day}", contentType = "section") {
+                // MIKO: mockup 02, the day is the section heading ("Hoy", "Ayer")
+                ActivitySectionHeader(dayLabel(group.day))
             }
             items(items = group.entries, key = { it.record.id }, contentType = { "entry" }) { entry ->
                 ActivityRow(
@@ -191,8 +217,194 @@ private fun ActivityList(
                 )
             }
         }
+        // MIKO --> F-18 (mockup 02): what the journal keeps
+        if (groups.isNotEmpty()) {
+            item(key = "retention", contentType = "footer") {
+                Text(
+                    text = stringResource(
+                        MKMR.strings.activity_retention,
+                        ActionJournalConfig.MAX_ENTRIES.toInt(),
+                        ActionJournalConfig.MAX_AGE_DAYS,
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(
+                        horizontal = MaterialTheme.padding.medium,
+                        vertical = MaterialTheme.padding.medium,
+                    ),
+                )
+            }
+        }
+        // MIKO <--
     }
 }
+
+@Composable
+private fun ActivitySectionHeader(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier
+            .padding(
+                start = MaterialTheme.padding.medium,
+                end = MaterialTheme.padding.medium,
+                top = 16.dp,
+                bottom = 8.dp,
+            )
+            .semantics { heading() },
+    )
+}
+
+/**
+ * MIKO F-04 — one long job (mockup 02): icon, title, "1 of 2 titles · K - Return of Kings", a
+ * linear bar and the labelled buttons ("Pause", "Cancel"). TalkBack reads the row as one unit with
+ * the buttons as custom actions, like the journal rows.
+ */
+@Composable
+private fun RunningJobRow(job: RunningJob, onAction: (JobAction) -> Unit) {
+    val context = LocalContext.current
+    val title = context.jobTitleText(job)
+    val support = context.jobSupportText(job)
+    val actions = job.actions()
+    val actionLabels = actions.map { context.jobActionText(it) }
+    val progress = job.progress
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clearAndSetSemantics {
+                contentDescription = listOfNotNull(title, support).joinToString(", ")
+                if (progress != null) {
+                    progressBarRangeInfo = ProgressBarRangeInfo(progress.fraction, 0f..1f)
+                }
+                customActions = actions.mapIndexed { index, action ->
+                    CustomAccessibilityAction(actionLabels[index]) {
+                        onAction(action)
+                        true
+                    }
+                }
+            }
+            .padding(
+                start = MaterialTheme.padding.medium,
+                end = MaterialTheme.padding.medium,
+                top = 8.dp,
+            ),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Icon(
+            imageVector = job.kind.icon(),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 2.dp),
+        )
+        Spacer(Modifier.width(16.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = title, style = MaterialTheme.typography.bodyLarge)
+            if (support != null) {
+                Text(
+                    text = support,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (!job.ready) {
+                Spacer(Modifier.height(12.dp))
+                if (progress != null) {
+                    LinearProgressIndicator(
+                        progress = { progress.fraction },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                } else {
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                }
+            }
+            if (actions.isNotEmpty()) {
+                // The buttons' text lines up with the title above.
+                Row(modifier = Modifier.offset(x = (-12).dp)) {
+                    actions.forEachIndexed { index, action ->
+                        TextButton(
+                            onClick = { onAction(action) },
+                            modifier = Modifier.heightIn(min = 48.dp),
+                        ) {
+                            Text(actionLabels[index])
+                        }
+                    }
+                }
+            } else {
+                Spacer(Modifier.height(16.dp))
+            }
+        }
+    }
+}
+
+private fun RunningJobKind.icon(): ImageVector = when (this) {
+    RunningJobKind.RECOMMENDATIONS -> Icons.Outlined.TravelExplore
+    RunningJobKind.LIBRARY_UPDATE -> Icons.Outlined.Sync
+    RunningJobKind.DOWNLOADS -> Icons.Outlined.Downloading
+    RunningJobKind.ENHANCEMENT -> Icons.Outlined.AutoAwesome
+}
+
+private fun Context.jobTitleText(job: RunningJob): String = stringResource(
+    when (job.kind) {
+        RunningJobKind.RECOMMENDATIONS -> if (job.ready) {
+            MKMR.strings.activity_job_recommendations_ready
+        } else {
+            MKMR.strings.activity_job_recommendations
+        }
+        RunningJobKind.LIBRARY_UPDATE -> MKMR.strings.activity_job_library_update
+        RunningJobKind.DOWNLOADS -> if (job.paused) {
+            MKMR.strings.activity_job_downloads_paused
+        } else {
+            MKMR.strings.activity_job_downloads
+        }
+        RunningJobKind.ENHANCEMENT -> MKMR.strings.activity_job_enhancement
+    },
+)
+
+/** "1 of 2 titles · K - Return of Kings"; "Paused" leads while a search is held. */
+private fun Context.jobSupportText(job: RunningJob): String? {
+    if (job.ready) return stringResource(MKMR.strings.activity_job_recommendations_ready_body)
+    val progress = job.progress
+    val count = when {
+        progress == null -> stringResource(MKMR.strings.activity_job_preparing)
+        else -> pluralStringResource(
+            when (job.kind) {
+                RunningJobKind.RECOMMENDATIONS,
+                RunningJobKind.LIBRARY_UPDATE,
+                -> MKMR.plurals.activity_job_titles_progress
+                RunningJobKind.DOWNLOADS -> MKMR.plurals.activity_job_chapters_progress
+                RunningJobKind.ENHANCEMENT -> MKMR.plurals.activity_job_pages_progress
+            },
+            progress.total,
+            progress.done.coerceIn(0, progress.total),
+            progress.total,
+        )
+    }
+    val detail = when (val d = job.detail) {
+        is JobDetail.Item -> d.name
+        is JobDetail.Chapter -> stringResource(MKMR.strings.activity_support_line, d.mangaTitle, d.chapterName)
+        null -> null
+    }
+    // Downloads say "paused" in their title; a held search says it here.
+    val paused = if (job.paused && job.kind != RunningJobKind.DOWNLOADS) {
+        stringResource(MKMR.strings.activity_job_paused)
+    } else {
+        null
+    }
+    return listOfNotNull(paused, count, detail)
+        .reduce { acc, part -> stringResource(MKMR.strings.activity_support_line, acc, part) }
+}
+
+private fun Context.jobActionText(action: JobAction): String = stringResource(
+    when (action) {
+        JobAction.PAUSE -> MR.strings.action_pause
+        JobAction.RESUME -> MR.strings.action_resume
+        JobAction.CANCEL -> MR.strings.action_cancel
+        JobAction.VIEW -> MKMR.strings.activity_job_view
+    },
+)
 
 @Composable
 private fun ActivityRow(
@@ -205,11 +417,19 @@ private fun ActivityRow(
     val context = LocalContext.current
     val title = remember(entry.title) { context.activityTitleText(entry.title) }
     val time = remember(entry.record.createdAt) { context.timeText(entry.record.createdAt) }
-    val support = remember(entry.record.origin, time) {
-        val origin = context.originText(entry.record.origin)
-        context.stringResource(MKMR.strings.activity_support_line, origin, time)
-    }
     val statusText = remember(entry.status) { context.statusText(entry.status) }
+    // MIKO: mockup 02 — "Desde Asura Scans · 21:58 · No se puede deshacer" on one line, and
+    // "Deshecho" as a label where the button was; other states keep their own line.
+    val inlineStatus = entry.status is ActivityStatus.NotUndoable
+    val support = remember(entry.record.origin, entry.title, time, statusText) {
+        val origin = context.originText(entry.record.origin, entry.title)
+        val line = context.stringResource(MKMR.strings.activity_support_line, origin, time)
+        if (inlineStatus && statusText != null) {
+            context.stringResource(MKMR.strings.activity_support_line, line, statusText)
+        } else {
+            line
+        }
+    }
     val dayText = dayLabel(day)
     val canUndo = entry.status is ActivityStatus.Undoable
     val undoLabel = context.stringResource(MR.strings.action_undo)
@@ -274,10 +494,10 @@ private fun ActivityRow(
                 text = support,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (statusText != null) {
+            if (statusText != null && !inlineStatus && entry.status != ActivityStatus.Undone) {
                 Text(
                     text = statusText,
                     style = MaterialTheme.typography.bodyMedium,
@@ -292,6 +512,19 @@ private fun ActivityRow(
                 modifier = Modifier.heightIn(min = 48.dp),
             ) {
                 Text(undoLabel)
+            }
+        } else if (entry.status == ActivityStatus.Undone && statusText != null) {
+            Surface(
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                shape = MaterialTheme.shapes.small,
+                modifier = Modifier.padding(horizontal = 8.dp),
+            ) {
+                Text(
+                    text = statusText,
+                    style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                )
             }
         }
     }
@@ -324,7 +557,7 @@ fun ActivityDetailSheet(
                     Text(
                         text = context.stringResource(
                             MKMR.strings.activity_support_line,
-                            context.originText(entry.record.origin),
+                            context.originText(entry.record.origin, entry.title),
                             context.timeText(entry.record.createdAt),
                         ),
                         style = MaterialTheme.typography.bodyMedium,
@@ -452,8 +685,11 @@ private fun dayLabel(day: ActivityDay): String {
 
 private fun ActionKind.icon(): ImageVector = when (this) {
     ActionKind.ADD_TO_LIBRARY -> Icons.Outlined.LibraryAdd
-    ActionKind.REMOVE_FROM_LIBRARY -> Icons.Outlined.Delete
-    ActionKind.SET_CATEGORIES, ActionKind.MOVE_CATEGORIES -> Icons.AutoMirrored.Outlined.Label
+    // MIKO: the glyphs of mockup 02
+    ActionKind.REMOVE_FROM_LIBRARY -> Icons.Outlined.BookmarkRemove
+    ActionKind.SET_CATEGORIES -> Icons.AutoMirrored.Outlined.Label
+    ActionKind.MOVE_CATEGORIES -> Icons.AutoMirrored.Outlined.DriveFileMove
+    ActionKind.MIGRATE -> Icons.Outlined.SwapHoriz
     ActionKind.REVERT -> Icons.AutoMirrored.Outlined.Undo
     ActionKind.SET_READ -> Icons.Outlined.DoneAll
     ActionKind.SET_BOOKMARK -> Icons.Outlined.BookmarkAdd
@@ -464,9 +700,20 @@ internal fun Context.activityTitleText(title: ActivityTitle): String = when (tit
     is ActivityTitle.Receipt -> receiptCopyText(title.copy)
     is ActivityTitle.Undid -> pluralStringResource(MKMR.plurals.activity_undid_n, title.count, title.count)
     is ActivityTitle.Changed -> pluralStringResource(MKMR.plurals.activity_changed_n, title.count, title.count)
+    is ActivityTitle.Migrated ->
+        pluralStringResource(MKMR.plurals.activity_migrated_n, title.count, title.count, title.to)
 }
 
 private fun Context.timeText(millis: Long): String = DateFormat.getTimeFormat(this).format(Date(millis))
+
+/** "From Library"; a migration names the source it left ("From Asura Scans") when it is known. */
+private fun Context.originText(origin: ActionOrigin, title: ActivityTitle): String {
+    val from = (title as? ActivityTitle.Migrated)?.from
+    if (origin == ActionOrigin.MIGRATION && from != null) {
+        return stringResource(MKMR.strings.activity_origin_migration_from, from)
+    }
+    return originText(origin)
+}
 
 private fun Context.originText(origin: ActionOrigin): String = stringResource(
     when (origin) {
@@ -478,6 +725,7 @@ private fun Context.originText(origin: ActionOrigin): String = stringResource(
         ActionOrigin.UPDATES -> MKMR.strings.activity_origin_updates
         ActionOrigin.HISTORY -> MKMR.strings.activity_origin_history
         ActionOrigin.ACTIVITY -> MKMR.strings.activity_origin_activity
+        ActionOrigin.MIGRATION -> MKMR.strings.activity_origin_migration
     },
 )
 
@@ -529,4 +777,5 @@ private fun Context.sideText(side: LibrarySide): String = when (side) {
     is LibrarySide.ChapterBookmark -> stringResource(
         if (side.bookmarked) MKMR.strings.activity_side_bookmarked else MKMR.strings.activity_side_not_bookmarked,
     )
+    is LibrarySide.Source -> side.name ?: stringResource(MKMR.strings.activity_side_unknown)
 }

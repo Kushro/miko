@@ -18,11 +18,15 @@ import tachiyomi.domain.chapter.model.toChapterUpdate
 import tachiyomi.domain.history.interactor.GetHistory
 import tachiyomi.domain.history.interactor.UpsertHistory
 import tachiyomi.domain.history.model.HistoryUpdate
+import tachiyomi.domain.journal.ActionJournal
+import tachiyomi.domain.journal.model.MigrationEntry
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.MangaUpdate
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.domain.track.interactor.GetTracks
 import tachiyomi.domain.track.interactor.InsertTrack
+import uy.kohesive.injekt.Injekt
+import uy.kohesive.injekt.api.get
 import java.time.Instant
 
 class MigrateMangaUseCase(
@@ -194,6 +198,18 @@ class MigrateMangaUseCase(
             )
 
             updateManga.awaitAll(listOfNotNull(currentMangaUpdate, targetMangaUpdate))
+            // MIKO --> F-19: an informative "Can't be undone" entry in Activity (proposal §3.3 item 5)
+            Injekt.get<ActionJournal>().recordMigration(
+                MigrationEntry(
+                    fromMangaId = current.id,
+                    toMangaId = target.id,
+                    fromSource = currentSource?.name,
+                    toSource = targetSource.name,
+                    wasFavorite = current.favorite,
+                    dateAdded = current.dateAdded,
+                ),
+            )
+            // MIKO <--
         } catch (e: Throwable) {
             if (e is CancellationException) {
                 throw e

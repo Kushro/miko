@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import cafe.adriel.voyager.core.model.ScreenModel
@@ -23,8 +24,10 @@ import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.domain.ui.model.NavTabId
 import eu.kanade.domain.ui.model.resolveNavTabs
 import eu.kanade.presentation.more.MoreScreen
+import eu.kanade.presentation.more.rememberStatusDotPainter
 import eu.kanade.presentation.util.Tab
 import eu.kanade.tachiyomi.R
+import eu.kanade.tachiyomi.data.activity.RunningJobs
 import eu.kanade.tachiyomi.data.connections.discord.DiscordRPCService
 import eu.kanade.tachiyomi.data.connections.discord.DiscordScreen
 import eu.kanade.tachiyomi.data.download.DownloadManager
@@ -56,10 +59,14 @@ data object MoreTab : Tab {
         get() {
             val isSelected = LocalTabNavigator.current.current.key == key
             val image = AnimatedImageVector.animatedVectorResource(R.drawable.anim_more_enter)
+            // MIKO --> F-04: a status dot while a long job runs (see Activity › In progress)
+            val hasJobs by remember { Injekt.get<RunningJobs>().hasJobs }.collectAsState()
+            val icon = rememberStatusDotPainter(rememberAnimatedVectorPainter(image, isSelected), show = hasJobs)
+            // MIKO <--
             return TabOptions(
                 index = 4u,
                 title = stringResource(MR.strings.label_more),
-                icon = rememberAnimatedVectorPainter(image, isSelected),
+                icon = icon,
             )
         }
 

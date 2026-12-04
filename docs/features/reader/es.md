@@ -442,9 +442,15 @@ vez al abrir el capítulo en el lector (`ReaderUpscaleProgress`) y otra tras cad
 - **Estadísticas.** `UpscaleHistoryStats.from(rows)` da los totales del centro; los contadores
   de sesión y "de siempre" ya no se muestran. `UpscaleStats` sigue alimentando las preferencias
   acumuladas, ahora con actualizaciones atómicas.
-- **Límites conocidos.** `bytes_sent`/`bytes_received` quedan en 0 hasta que el camino remoto
-  informe del tráfico real por capítulo (el detalle de la fila los muestra cuando no son 0).
-  **Pausar** en "Progreso de mejora" pone `PauseReason.USER` en el capítulo del lector
+- **Tráfico (F-34).** `bytes_sent`/`bytes_received` son los bytes reales de las peticiones
+  remotas: `RemoteUpscaler` cuenta el cuerpo enviado y la respuesta mientras la lee
+  (`CountingSource`) y los informa con `reportUpscaleTraffic`, que los suma al capítulo que indica
+  el `UpscaleTrafficTarget` de la corrutina que llama (lo ponen `UpscaleEvents.trackRemote`,
+  `DownloadEnhancer` y el camino por lotes de `ImageEnhancer`; un lote cuenta para el capítulo de
+  su primera página). El almacén los guarda en `ChapterUpscaleProgress.bytesSent/bytesReceived`;
+  una fila del historial que continúa los suma a los que ya tenía. La mejora en el dispositivo no
+  envía nada. El detalle de la fila los muestra cuando no son 0.
+- **Límites conocidos.** **Pausar** en "Progreso de mejora" pone `PauseReason.USER` en el capítulo del lector
   (`ImageEnhancer.awaitNotPaused` lo espera); la pausa de protección nunca la sustituye ni la
   quita. Con la barra en un lateral, la fila de estado va sobre la barra inferior
   (`ReaderAppBars`, F-16).

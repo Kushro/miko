@@ -40,8 +40,8 @@ Los parsers integrados marcados como +18 no aparecen en Fuentes, la búsqueda gl
 el diálogo para añadir fuentes al feed, el selector de fuentes de la migración ni el
 filtro de fuentes. Si anclaste una fuente, la añadiste a un preset o la guardaste como
 destino de migración, sigue visible. Para ver el resto, activa **Ajustes → Explorar y fuentes → Contenido +18 →
-Mostrar fuentes integradas para adultos**. El botón +18 de Fuentes (solo NSFW) también
-las muestra mientras está activo. Desactivar **Mostrar en la lista de fuentes y
+Mostrar fuentes integradas para adultos**. La casilla «Solo fuentes +18» de Fuentes (solo NSFW, en el
+menú de la barra) también las muestra mientras está activa. Desactivar **Mostrar en la lista de fuentes y
 extensiones** también las oculta. El nuevo interruptor no afecta a las extensiones
 para adultos: las instalaste tú.
 
@@ -62,7 +62,7 @@ empiezan en **Seleccionar**. Al actualizar se queda en **Añadir rápido** si nu
 ajuste (`CatalogLongPressLegacyDefaultMigration`, versión 4, clave `pref_catalog_long_press`).
 Lo mismo vale para la pestaña Portada, los títulos relacionados, las recomendaciones y los
 seguidos de MangaDex. La primera selección muestra una vez, bajo el contador, "Mantén pulsado
-otro título para seleccionar el tramo".
+otro título para seleccionar todo el tramo. Puedes volver a «Añadir rápido» en Ajustes.".
 
 Desde la fase 4c los presets se llaman **grupos de fuentes** en pantalla (propuesta §3.11):
 "Grupos de fuentes", "Nuevo grupo", "Añadir al grupo…", "Grupo: …" (`MKMR.source_presets`,
@@ -70,7 +70,7 @@ Desde la fase 4c los presets se llaman **grupos de fuentes** en pantalla (propue
 renombrar dicen "Ya hay un grupo con este nombre" (`source_preset_exists`, por `alreadyExistsError`,
 que `CategoryRenameDialog` también acepta desde F-32) y un nombre no válido muestra
 `source_preset_invalid_name`, así que "categoría" ya no aparece en la pantalla de grupos. El diálogo
-"Añadir a un grupo nuevo…" del menú de Fuentes (`SourcesTab.kt`) aún no pasa `alreadyExistsError`.
+"Añadir a un grupo nuevo…" del menú de Fuentes (`SourcesTab.kt`) también lo pasa.
 El botón de la pantalla de
 grupos también dice "Nuevo grupo" (`CategoryFloatingActionButton(text = …)`; las categorías de la
 biblioteca siguen con "Añadir"), y las cabeceras de Fuentes cuentan con el plural
@@ -97,6 +97,32 @@ Las capacidades describen operaciones como búsqueda, etiquetas, inicio de sesi�
 dominios alternativos y comentarios. Se detectan mediante interfaces, metadatos y
 filtros, sin probar el sitio. La clasificación prioriza los identificadores locales
 y propios, las fuentes ausentes y los parsers integrados antes que las extensiones.
+
+En las listas una fuente muestra como mucho tres glifos de capacidad y «+n» para el resto (F-23,
+`SourceFeatureIcons`, `splitInlineFeatures`). Los glifos son un solo objetivo de 48 dp de alto sin
+hacer más alta la fila (`tallTouchTarget`) que abre la leyenda (`SourceFeatureLegendDialog`: cada
+glifo con su nombre; los que la fuente no tiene, atenuados y marcados «no disponible»). TalkBack lo
+lee como un botón que nombra todas las capacidades. Un toque y no un tooltip: el tooltip se abre
+manteniendo pulsado, y mantener pulsada una fila de fuente ya abre su menú. La leyenda aún no se
+abre desde el encabezado de la lista (§3.2 punto 7): ese encabezado vive en `SourcesScreen`.
+
+## Barra de Explorar (F-07)
+
+La pestaña Fuentes muestra dos acciones con nombre, **Búsqueda global** y **Filtrar**; «Solo
+fuentes +18» (una casilla), «Grupos de fuentes» (con el nombre del grupo activo si lo hay; abre ahí
+mismo el menú de grupos) y «Vista de fuentes» van como texto en el menú «⋮» (`SourcesOverflowMenu`).
+Las pestañas de Explorar se desplazan cuando una etiqueta no cabe entera en una parte igual del
+ancho (`MikoScreenTabRow`, `scrollableTabs` opcional de `TabbedScreen`, medido con la escala de
+fuente actual); si caben, como en tableta, siguen siendo la fila fija.
+
+## Posibles duplicados (F-24)
+
+Al añadir un título se busca en la biblioteca como antes (el mismo nombre contenido, o la misma
+entrada de un tracker) y además por parecido del título: `GetDuplicateLibraryManga` añade hasta
+cinco títulos de la biblioteca cuyo título normalizado llega al 80 % de similitud de Dice
+(`PossibleDuplicates`, la medida de `RuijiTitleClusterer`; la agrupación «Títulos parecidos» de la
+biblioteca usa el 60 %, demasiado laxo para interrumpir un añadido). El diálogo de duplicados los
+marca con la etiqueta «Posible duplicado» sobre la portada.
 
 ## Mejoras por sitio y confianza de extensiones
 

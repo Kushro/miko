@@ -412,8 +412,14 @@ when the reader opens a chapter (`ReaderUpscaleProgress`) and again after an inv
 - **Statistics.** `UpscaleHistoryStats.from(rows)` gives the hub's totals; the old session and
   "all time" counters are no longer shown. `UpscaleStats` still feeds the lifetime preferences,
   now with atomic updates.
-- **Known limits.** `bytes_sent`/`bytes_received` stay 0 until the remote path reports real
-  traffic per chapter (the row details show them once they are non-zero). **Pause** in
+- **Traffic (F-34).** `bytes_sent`/`bytes_received` are the real bytes of the remote requests:
+  `RemoteUpscaler` counts the request body and the answer as it reads it (`CountingSource`) and
+  reports them with `reportUpscaleTraffic`, which adds them to the chapter named by the calling
+  coroutine's `UpscaleTrafficTarget` (set by `UpscaleEvents.trackRemote`, `DownloadEnhancer` and
+  the batch path of `ImageEnhancer`; a batch counts for its first page's chapter). The store keeps
+  them in `ChapterUpscaleProgress.bytesSent/bytesReceived`; a continued history row adds them to
+  what it had. On-device enhancement sends nothing. The row details show them once non-zero.
+- **Known limits.** **Pause** in
   "Enhancement progress" sets `PauseReason.USER` on the reader's chapter (`ImageEnhancer.awaitNotPaused`
   waits on it); the protection pause never overrides or clears it. With the slider on a side,
   the status row sits above the bottom bar (`ReaderAppBars`, F-16).

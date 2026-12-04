@@ -7,7 +7,9 @@ import tachiyomi.domain.journal.model.ActionItem
 import tachiyomi.domain.journal.model.ActionKind
 import tachiyomi.domain.journal.model.ActionRecord
 import tachiyomi.domain.journal.model.ActionState
+import tachiyomi.domain.journal.model.JournalCodec
 import tachiyomi.domain.journal.model.MangaSnapshot
+import tachiyomi.domain.journal.model.MigrationLabel
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -43,6 +45,9 @@ sealed interface ActivityTitle {
 
     /** Kinds the journal reserves for later items (read state, migration...). */
     data class Changed(val count: Int) : ActivityTitle
+
+    /** MIKO F-19: "1 title migrated to MangaDex"; [from] names the source it left, when known. */
+    data class Migrated(val count: Int, val to: String, val from: String?) : ActivityTitle
 }
 
 /** Row state. Always said in text, never only with color. */
@@ -98,6 +103,10 @@ fun ActionRecord.activityTitle(): ActivityTitle {
         } else {
             ActivityTitle.Changed(itemCount)
         }
+        // MIKO: F-19 migration entries
+        ActionKind.MIGRATE -> JournalCodec.decodeMigration(label)
+            ?.let { ActivityTitle.Migrated(itemCount, it.to, it.from) }
+            ?: ActivityTitle.Changed(itemCount)
         else -> ActivityTitle.Changed(itemCount)
     }
 }
@@ -161,6 +170,9 @@ sealed interface LibrarySide {
 
     /** A chapter item of a bookmark entry: "no bookmark → bookmark". */
     data class ChapterBookmark(val bookmarked: Boolean) : LibrarySide
+
+    /** MIKO F-19: a migration item, "Asura Scans → MangaDex"; null when the source is unknown. */
+    data class Source(val name: String?) : LibrarySide
 }
 
 /** Which chapter a chapter item is about: "Ch. 12", or its name when it has no number. */
@@ -190,13 +202,26 @@ fun MangaSnapshot?.toLibrarySide(): LibrarySide = when {
  *
  * @param revertItems items of the undo entry ([ActionRecord.revertedBy]) for a partly undone
  *   entry, null otherwise. A title missing from them, matched by (source, url), was left alone.
+ * @param migration the label of a migration entry (F-19): its titles read "Asura Scans → MangaDex".
  */
-fun buildDetailLines(items: List<ActionItem>, revertItems: List<ActionItem>?): List<ActivityDetailLine> {
+fun buildDetailLines(
+    items: List<ActionItem>,
+    revertItems: List<ActionItem>?,
+    migration: MigrationLabel? = null,
+): List<ActivityDetailLine> {
     // A chapter is matched by (source, url, chapter url); a title by (source, url).
     val restored = revertItems?.map { Triple(it.source, it.url, it.chapterUrl) }?.toSet()
     return items.map { item ->
         val leftAlone = restored != null && Triple(item.source, item.url, item.chapterUrl) !in restored
-        if (item.isChapter) {
+        if (migration != null) {
+            ActivityDetailLine(
+                itemId = item.id,
+                title = item.title,
+                before = LibrarySide.Source(migration.from),
+                after = LibrarySide.Source(migration.to),
+                leftAlone = false,
+            )
+        } else if (item.isChapter) {
             item.toChapterDetailLine(leftAlone)
         } else {
             ActivityDetailLine(

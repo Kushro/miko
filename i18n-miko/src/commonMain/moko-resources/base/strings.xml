@@ -698,7 +698,6 @@
 
     <!-- R1.3: Activity screen (journal list, detail and undo) -->
     <string name="activity_title">Activity</string>
-    <string name="activity_section_recent">Recent</string>
     <string name="activity_today">Today</string>
     <string name="activity_yesterday">Yesterday</string>
     <string name="activity_origin_catalog">From a catalog</string>
@@ -737,7 +736,7 @@
     <string name="selection_close">Close selection</string>
     <string name="selection_invert">Invert selection</string>
     <string name="selection_select">Select</string>
-    <string name="selection_range_hint">Long-press another title to select the range</string>
+    <string name="selection_range_hint">Long-press another title to select the whole range. You can switch back to “Quick add” in Settings.</string>
     <string name="selection_add_to">Add to “%1$s”</string>
     <string name="selection_add_ask">Add…</string>
     <string name="selection_category_catalog">Category…</string>
@@ -952,7 +951,6 @@
     <string name="sort_tags_empty_hint">You don\'t have sort tags yet. Tap Add to create one and sort your library by tags.</string>
     <string name="biometric_times_empty_hint">You don\'t have lock times yet. Tap Add to choose when the app locks.</string>
     <string name="source_presets_empty_hint">You don\'t have source groups yet. A group gathers sources so the Sources tab and global search show only those. Tap Add to create one.</string>
-    <string name="saved_searches_hold_to_delete">Hold a search to delete it.</string>
     <string name="saved_search_delete_title">Delete this saved search?</string>
     <string name="locked_title">%1$s is locked</string>
     <string name="locked_body">Unlock to keep reading.</string>
@@ -1118,4 +1116,34 @@
     <string name="compress_moments_estimate">You\'ll save about %1$s (%2$s → %3$s).</string>
     <string name="compress_moments_estimate_none">Your captures are already compact; compressing would save almost nothing.</string>
     <string name="compress_moments_confirm_detail">Each capture is re-encoded at lower quality. This can\'t be undone.</string>
+    <!-- fix/fidelity-activity (batch C): Actividad, selection and Explore -->
+    <string name="sources_menu_nsfw_only">Only 18+ sources</string>
+    <string name="sources_menu_presets_active">Source groups: %1$s</string>
+    <string name="activity_section_running">In progress</string>
+    <string name="activity_job_recommendations">Looking for recommendations</string>
+    <string name="activity_job_recommendations_ready">Recommendations ready</string>
+    <string name="activity_job_recommendations_ready_body">Tap “View” to open them</string>
+    <string name="activity_job_recommendations_started">Looking for recommendations. You can follow it in Activity.</string>
+    <string name="activity_job_library_update">Updating the library</string>
+    <string name="activity_job_downloads">Downloading chapters</string>
+    <string name="activity_job_downloads_paused">Downloads paused</string>
+    <string name="activity_job_enhancement">Enhancing downloaded chapters</string>
+    <string name="activity_job_preparing">Getting ready…</string>
+    <string name="activity_job_paused">Paused</string>
+    <string name="activity_job_view">View</string>
+    <string name="activity_job_cancel_downloads_title">Cancel the downloads?</string>
+    <string name="activity_job_cancel_downloads_body">The chapters still in the queue won’t be downloaded. The ones already downloaded stay.</string>
+    <string name="activity_job_cancel_downloads_confirm">Cancel downloads</string>
+    <string name="activity_job_keep_downloading">Keep downloading</string>
+    <string name="activity_retention">The last %1$d actions are kept for %2$d days.</string>
+    <string name="activity_origin_migration">From Migration</string>
+    <string name="activity_origin_migration_from">From %1$s</string>
+    <string name="saved_search_delete_named">Delete “%1$s”</string>
+    <string name="source_features_a11y">Features: %1$s</string>
+    <string name="source_features_legend_open">See what the icons mean</string>
+    <string name="source_features_more">+%1$d</string>
+    <string name="source_features_legend_has">available</string>
+    <string name="source_features_legend_lacks">not available</string>
+    <string name="source_features_legend_line">%1$s · %2$s</string>
+    <string name="possible_duplicate_label">Possible duplicate</string>
 </resources>

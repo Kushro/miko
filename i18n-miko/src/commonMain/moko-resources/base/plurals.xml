@@ -230,4 +230,25 @@
         <item quantity="one">%1$d more language</item>
         <item quantity="other">%1$d more languages</item>
     </plurals>
+    <!-- fix/fidelity-activity (batch C): Actividad, selection and Explore -->
+    <plurals name="activity_job_titles_progress">
+        <item quantity="one">%1$d of %2$d title</item>
+        <item quantity="other">%1$d of %2$d titles</item>
+    </plurals>
+    <plurals name="activity_job_chapters_progress">
+        <item quantity="one">%1$d of %2$d chapter</item>
+        <item quantity="other">%1$d of %2$d chapters</item>
+    </plurals>
+    <plurals name="activity_job_pages_progress">
+        <item quantity="one">%1$d of %2$d page</item>
+        <item quantity="other">%1$d of %2$d pages</item>
+    </plurals>
+    <plurals name="activity_migrated_n">
+        <item quantity="one">%1$d title migrated to %2$s</item>
+        <item quantity="other">%1$d titles migrated to %2$s</item>
+    </plurals>
+    <plurals name="activity_more_running_n">
+        <item quantity="one">%1$d job in progress</item>
+        <item quantity="other">%1$d jobs in progress</item>
+    </plurals>
 </resources>

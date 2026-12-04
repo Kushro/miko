@@ -13,7 +13,9 @@ import tachiyomi.domain.journal.model.ActionState
 import tachiyomi.domain.journal.model.CategoryRef
 import tachiyomi.domain.journal.model.ChapterActionLabel
 import tachiyomi.domain.journal.model.ChapterSnapshot
+import tachiyomi.domain.journal.model.JournalCodec
 import tachiyomi.domain.journal.model.MangaSnapshot
+import tachiyomi.domain.journal.model.MigrationLabel
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -143,6 +145,40 @@ class ActivityModelsTest {
         )
         val revert = listOf(item(10, "/a", snapshot(false), snapshot(true)))
         buildDetailLines(items, revert).map { it.leftAlone } shouldContainExactly listOf(false, true)
+    }
+
+    // --- F-19: migration entries ---------------------------------------------------------------
+
+    @Test
+    fun `a migration reads as migrated to its target and can't be undone`() {
+        val label = JournalCodec.encodeMigration(MigrationLabel(to = "MangaDex", from = "Asura Scans"))
+        val entry = buildActivityEntries(
+            listOf(
+                record(1, kind = ActionKind.MIGRATE, itemCount = 1, label = label, state = ActionState.NOT_REVERSIBLE),
+            ),
+        ).single()
+
+        entry.title shouldBe ActivityTitle.Migrated(count = 1, to = "MangaDex", from = "Asura Scans")
+        entry.status shouldBe ActivityStatus.NotUndoable(null)
+    }
+
+    @Test
+    fun `a migration with an unreadable label falls back to the generic title`() {
+        val entry = buildActivityEntries(listOf(record(1, kind = ActionKind.MIGRATE, label = "not json"))).single()
+
+        entry.title shouldBe ActivityTitle.Changed(10)
+    }
+
+    @Test
+    fun `a migration's detail reads source to source`() {
+        val lines = buildDetailLines(
+            items = listOf(item(1, "/a", snapshot(true), snapshot(true))),
+            revertItems = null,
+            migration = MigrationLabel(to = "MangaDex", from = null),
+        )
+
+        lines.single().before shouldBe LibrarySide.Source(null)
+        lines.single().after shouldBe LibrarySide.Source("MangaDex")
     }
 
     private fun chapter(id: Long, url: String, read: Boolean, bookmark: Boolean = false) = ChapterSnapshot(

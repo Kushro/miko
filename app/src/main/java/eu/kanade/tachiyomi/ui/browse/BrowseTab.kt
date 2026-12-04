@@ -156,6 +156,9 @@ data object BrowseTab : Tab {
             feedScreenModel = feedScreenModel,
             bulkFavoriteScreenModel = bulkFavoriteScreenModel,
             // KMK <--
+            // MIKO --> F-07: "Extensiones" and friends are never cut
+            scrollableTabs = true,
+            // MIKO <--
         )
         LaunchedEffect(Unit) {
             switchToExtensionTabChannel.receiveAsFlow()

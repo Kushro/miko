@@ -14,6 +14,9 @@ import tachiyomi.domain.journal.model.ActionKind
 import tachiyomi.domain.journal.model.ActionOrigin
 import tachiyomi.domain.journal.model.ActionState
 import tachiyomi.domain.journal.model.CategoryAssignment
+import tachiyomi.domain.journal.model.JournalCodec
+import tachiyomi.domain.journal.model.MigrationEntry
+import tachiyomi.domain.journal.model.MigrationLabel
 import tachiyomi.domain.journal.model.RevertResult
 
 /**
@@ -377,6 +380,53 @@ class LibraryMutationsTest {
 
         receipt.applied shouldBe 0
         receipt.reversible shouldBe false
+        db.actions.size shouldBe 0
+    }
+
+    // --- F-19: migration entries -----------------------------------------------------------------
+
+    @Test
+    fun `a migration is recorded as one entry that can't be undone`() = runTest {
+        db.addManga(10, "A", favorite = false, dateAdded = 0L, categoryIds = listOf(1), source = 1L)
+        db.addManga(20, "A", favorite = true, dateAdded = 123L, categoryIds = listOf(1), source = 2L)
+
+        journal.recordMigration(
+            MigrationEntry(
+                fromMangaId = 10,
+                toMangaId = 20,
+                fromSource = "Asura Scans",
+                toSource = "MangaDex",
+                wasFavorite = true,
+                dateAdded = 123L,
+            ),
+        )
+
+        val action = db.actions.values.single()
+        action.kind shouldBe ActionKind.MIGRATE
+        action.origin shouldBe ActionOrigin.MIGRATION
+        action.state shouldBe ActionState.NOT_REVERSIBLE
+        action.itemCount shouldBe 1
+        JournalCodec.decodeMigration(action.labelArg) shouldBe MigrationLabel("MangaDex", "Asura Scans")
+        val item = db.items.single()
+        item.mangaId shouldBe 20L
+        item.source shouldBe 2L
+        item.before?.favorite shouldBe true
+        journal.revert(action.id).shouldBeInstanceOf<RevertResult.NotReversible>()
+    }
+
+    @Test
+    fun `a migration to a title that is gone records nothing and does not throw`() = runTest {
+        journal.recordMigration(
+            MigrationEntry(
+                fromMangaId = 10,
+                toMangaId = 20,
+                fromSource = null,
+                toSource = "MangaDex",
+                wasFavorite = true,
+                dateAdded = 0L,
+            ),
+        )
+
         db.actions.size shouldBe 0
     }
 

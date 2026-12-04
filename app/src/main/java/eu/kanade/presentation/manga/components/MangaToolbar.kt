@@ -22,6 +22,7 @@ import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.components.AppBarTitle
 import eu.kanade.presentation.components.DownloadDropdownMenu
+import eu.kanade.presentation.components.SelectionTopBar
 import eu.kanade.presentation.manga.DownloadAction
 import eu.kanade.tachiyomi.ui.browse.source.browse.BrowseSourceScreen
 import eu.kanade.tachiyomi.ui.browse.source.feed.SourceFeedScreen
@@ -83,6 +84,19 @@ fun MangaToolbar(
     // KMK <--
 
     val isActionMode = actionModeCounter > 0
+    // MIKO --> F-20 (proposal 2.3.3): the selection bar of every list, "15 selected" with "Select
+    // all" as the one icon and "Invert selection" as text in the menu
+    if (isActionMode) {
+        SelectionTopBar(
+            selectedCount = actionModeCounter,
+            onClose = onCancelActionMode,
+            onSelectAll = onSelectAll,
+            onInvertSelection = onInvertSelection,
+            modifier = modifier,
+        )
+        return
+    }
+    // MIKO <--
     AppBar(
         titleContent = {
             if (isActionMode) {

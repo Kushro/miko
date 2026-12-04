@@ -90,4 +90,19 @@ class UpscaleProgressStoreTest {
         store.onPageSettled(7L, 1)
         pages()[1] shouldBe PageState.DONE
     }
+
+    @Test
+    fun `F-34 remote traffic adds up per chapter and reaches the history counts`() {
+        open()
+        store.onTraffic(7L, sent = 1_000L, received = 4_000L)
+        store.onTraffic(7L, sent = 500L, received = 2_000L)
+        // A chapter that is not open records nothing.
+        store.onTraffic(99L, sent = 1L, received = 1L)
+
+        val entry = store.snapshot.value.chapters.getValue(7L)
+        entry.historyCounts().bytesSent shouldBe 1_500L
+        entry.historyCounts().bytesReceived shouldBe 6_000L
+        entry.historyCounts().plusTraffic(sent = 10L, received = 20L).bytesSent shouldBe 1_510L
+        store.snapshot.value.chapters.containsKey(99L) shouldBe false
+    }
 }
