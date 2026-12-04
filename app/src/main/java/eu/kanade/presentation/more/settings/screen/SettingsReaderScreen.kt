@@ -5,8 +5,6 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalView
-import cafe.adriel.voyager.navigator.LocalNavigator
-import cafe.adriel.voyager.navigator.currentOrThrow
 import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderBottomButton
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderOrientation
@@ -21,7 +19,6 @@ import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toImmutableMap
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
-import tachiyomi.i18n.miko.MKMR
 import tachiyomi.i18n.sy.SYMR
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
@@ -41,18 +38,14 @@ object SettingsReaderScreen : SearchableSettings {
     @Composable
     override fun getPreferences(): List<Preference> {
         val readerPref = remember { Injekt.get<ReaderPreferences>() }
-        val navigator = LocalNavigator.currentOrThrow
         // SY -->
         val forceHorizontalSeekbar by readerPref.forceHorizontalSeekbar().collectAsState()
         // SY <--
 
         return listOf(
-            // KMK -->
-            Preference.PreferenceItem.TextPreference(
-                title = stringResource(MKMR.strings.upscaling_hub_open),
-                onClick = { navigator.push(UpscalingHubScreen()) },
-            ),
-            // KMK <--
+            // MIKO --> R2.6: the Image enhancement row moved to the root of Settings (the block
+            // was marked KMK but written by Miko; Komikku has no image enhancement)
+            // MIKO <--
             Preference.PreferenceItem.ListPreference(
                 preference = readerPref.defaultReadingMode(),
                 entries = ReadingMode.entries.drop(1)

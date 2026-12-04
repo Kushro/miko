@@ -6,6 +6,7 @@ import com.davemorrissey.labs.subscaleview.SubsamplingScaleImageView
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.tachiyomi.ui.reader.viewer.pager.PagerConfig
 import eu.kanade.tachiyomi.util.waifu2x.UpscaleIndicatorStyle
+import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.preference.PreferenceStore
 import tachiyomi.core.common.preference.getEnum
 import tachiyomi.i18n.MR
@@ -261,6 +262,11 @@ class ReaderPreferences(
     // 2=detailed. Replaces enhancementOverlayType(); UpscaleIndicatorLegacyMigration maps it once.
     // Position and opacity above still apply; size and margin no longer do.
     fun upscaleIndicator() = preferenceStore.getInt("miko_upscale_indicator", UpscaleIndicatorStyle.COMPACT)
+    // MIKO <--
+    // MIKO --> R2.7: the reader's enhancement button opened the first-run sheet once. App state,
+    // not a setting: it stays out of backups. UpscaleDeviceRules.shouldShowFirstRun decides.
+    fun upscaleFirstRunShown() =
+        preferenceStore.getBoolean(Preference.appStateKey("miko_upscale_first_run_shown"), false)
     // MIKO <--
     // Page-slider markers: download frontier (general) and upscaling frontier (enhancement only)
     fun showDownloadNotch() = preferenceStore.getBoolean("pref_reader_download_notch", true)

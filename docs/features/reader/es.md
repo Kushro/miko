@@ -3,10 +3,47 @@
 [English](./en.md) · **Español** · [Documentación](../../README.es.md)
 
 Miko ofrece visores configurables, direcciones de lectura, páginas dobles y desplazamiento
-automático. Selecciona la mejora local o mediante un servidor auxiliar en los ajustes
-del lector. El centro de escalado administra modelos, progreso y capítulos mejorados.
+automático. La mejora de imagen funciona en el dispositivo o en un servidor auxiliar;
+**Ajustes › Mejora de imagen** reúne sus ajustes, la prueba del servidor, la caché y el historial.
 Los indicadores de la barra muestran descargas y mejoras. Las prioridades de grupos
 de traducción eligen una versión de cada capítulo conservando el progreso de duplicados ocultos.
+
+## Configurar la mejora de imagen
+
+Abre **Ajustes › Mejora de imagen** (su fila dice el modo y, si usas un servidor, su dirección).
+Las secciones mantienen su orden; lo que añade un modo aparece debajo del control de modo:
+
+1. **Estado**: el modo y, con servidor, lo que encontró la última prueba ("En mi servidor ·
+   conectado"), con **Probar** y **Ver progreso**.
+2. **Modo**: No mejorar, En este dispositivo o En mi servidor, con lo que cuesta debajo. Sin
+   Vulkan, "En este dispositivo" aparece deshabilitado y la pantalla dice por qué (salvo que ya
+   lo uses).
+3. **Servidor** (modo servidor): **Dirección** y **Puerto**, y después **Guardar y probar**. Nada
+   se guarda mientras escribes. Una dirección vacía, con espacios o no válida, o un puerto fuera
+   de 1–65535, se explica bajo el campo y no se guarda. Si pegas `http://192.168.1.20:8282/` se
+   rellenan los dos campos ("Dirección y puerto separados."). Un servidor que no responde nunca
+   marca un campo como erróneo: la fila de resultado bajo el botón dice qué pasó, con icono y
+   texto: "Conectado · modelo · 935 ms", "Nadie responde en 192.168.1.20:8283… El puerto habitual
+   es 8282.", "El servidor no contestó a tiempo…", "Hay un servicio en esa dirección, pero no es
+   un servidor de mejora de imagen.", "El servidor respondió con un error (500)…". **Detalles**
+   muestra el mensaje técnico.
+4. **Cómo se envían las páginas** (modo servidor): qué se envía (la imagen o el enlace) y cómo
+   (una a una o en lotes).
+5. **En este dispositivo** (modo en el dispositivo): modelo, reducción de ruido, escala, uso de
+   GPU (la recomendada para este dispositivo va marcada) y tamaño máximo.
+6. **Mientras lees**: el indicador de progreso, la franja de la barra de páginas y las páginas
+   por adelantado (se editan en Ajustes › Lector).
+7. **Al descargar**: "Mejorar solo al descargar" y lo que cambia.
+8. **Almacenamiento**: tamaño de la caché, su límite (una lista) y **Vaciar caché**, que dice
+   cuántos archivos y megabytes se borran.
+9. **Historial** y **Diagnóstico** (plegado): los totales de 30 días, el tiempo activo, las
+   solicitudes y el modelo del servidor, y una mejora de prueba.
+
+La primera vez que tocas el botón de mejora del lector, una hoja explica los dos modos, lo que
+puede hacer este dispositivo (Vulkan, memoria, temperatura, el uso de GPU recomendado) y, para un
+servidor, muestra los mismos campos de dirección y la prueba. Nada se activa hasta que eliges un
+modo y tocas **Activar**; **Ahora no** no cambia nada. Aparece una sola vez, y nunca a quien ya
+había activado o desactivado la mejora.
 
 ## Ver el progreso de la mejora mientras lees
 
@@ -75,8 +112,7 @@ pestañas:
   · En un servidor · fecha", con **Al descargar** o el número de fallos cuando corresponde. Toca
   una fila para ver el modelo o servidor usado, las páginas omitidas y el último error.
 
-Las mismas dos pestañas se abren a pantalla completa desde **Ajustes › Lector › Panel de mejora de imagen › Ver
-historial**, donde "En curso" lista todos los trabajos activos. Las estadísticas de esa
+Las mismas dos pestañas se abren a pantalla completa desde **Ajustes › Mejora de imagen › Ver historial**, donde "En curso" lista todos los trabajos activos. Las estadísticas de esa
 pantalla son totales del historial (últimos 30 días, hasta 100 capítulos), así que siempre
 coinciden con él. Los ajustes del lector ya no tienen una quinta pestaña "Progreso del
 capítulo".
@@ -353,3 +389,65 @@ Lo que R0.17 no cubrió de C2-31 (propuesta 4.9). Las reglas puras están en
   repeticiones remotas, los tramos del hilo principal de más de 100 ms cerca de `Requesting to
   preload chapter`, y si `syncAndDrawFrame` sigue esperando a una subida de textura.
 
+### Pantalla de mejora de imagen y prueba del servidor (R2.6)
+
+- **Una pantalla.** A `UpscalingHubScreen` (solo de Miko, editada en su sitio) se llega desde una
+  fila en la raíz de Ajustes (`SettingsMainScreen`, isla `// MIKO`; el subtítulo sale de
+  `upscaleSettingsSummary()`, solo preferencias). La antigua primera fila de Ajustes › Lector ya
+  no está (`SettingsReaderScreen`, isla `// MIKO`). La búsqueda de ajustes aún no indexa los
+  controles de la pantalla.
+- **Validación.** `ServerAddress` (`util/waifu2x/UpscaleServerCheck.kt`, pura, con pruebas)
+  separa las URL pegadas (`splitHostInput`, solo al pegar, nunca mientras escribes) y comprueba
+  la dirección (IPv4, nombre de equipo, IPv6 entre corchetes) y el puerto (1–65535).
+  `UpscaleServerForm` (`presentation/reader/settings/`) guarda el texto escrito y escribe
+  `pref_remote_upscaler_host` / `pref_remote_upscaler_port` solo desde **Guardar y probar** y solo
+  si los dos son válidos. Las claves y sus valores no cambian; una dirección guardada que hoy no
+  pasaría se conserva hasta que el usuario vuelva a guardar.
+- **Prueba.** `RemoteUpscaler.testServer` llama a `/status` con el mismo tiempo de conexión de
+  5 s y un límite de lectura de 10 s, y `ServerTestRules.classify` convierte la respuesta en
+  `ServerTestResult`: `Connected(model, latencyMs)`, `NotReady` (`upscaler_ready` o
+  `binaries_ready` en false) o `Failed(FailCause, httpCode)`; una respuesta que no es JSON, o un
+  JSON sin ningún campo de servidor de mejora, es `WRONG_SERVICE`, y las excepciones pasan por
+  `classifyUpscaleFailure`. El resultado se escribe en el almacén de progreso
+  (`ServerTestRules.toServerState`), así que el indicador del lector coincide. `checkStatus` no
+  cambia para sus otros usos. El modelo que se muestra es `model_display_name`, si no `model`.
+- **Envío.** `RemoteStrategyChoice` traduce las dos preguntas al mismo entero de
+  `pref_remote_upscale_strategy`.
+- **Componentes compartidos.** `ConnectedChoiceRow` (elección única conectada de 48 dp, con una
+  marca en la opción elegida) y `UpscaleServerSection` los usan la pantalla, la hoja de primera
+  activación y la pestaña Mejora de la hoja del lector, cuyos campos de servidor se validan igual
+  ahora (ya no queda el "!" rojo sin texto). `LocalUpscalerSettings` recibe `showPreload` y
+  `recommendedPerformance`.
+
+### Primera activación y límites del dispositivo (R2.7)
+
+- `UpscaleDeviceCapabilities.read` comprueba Vulkan 1.0 (`FEATURE_VULKAN_HARDWARE_VERSION`),
+  `isLowRamDevice`, `memoryClass` y si el estado térmico ya es grave (el umbral en el que pausa
+  `UpscaleProtection`). `UpscaleDeviceRules` (pura, con pruebas) decide: la mejora en el
+  dispositivo necesita Vulkan; el uso de GPU recomendado es Equilibrado, o Ahorro de batería en
+  dispositivos con poca memoria (`isLowRamDevice` o una clase de memoria por debajo de 256 MB).
+- **Los usuarios existentes conservan lo que tienen.** `applyFirstActivationDefaults` escribe el
+  `pref_realcugan_performance_mode` recomendado solo si nunca se guardó **y** la mejora nunca se
+  activó (`pref_enhancement_mode` y `pref_last_enhancement_mode` sin escribir). Lo llaman la hoja,
+  el control de modo de la pantalla y el botón del lector.
+- **Una sola vez.** `ReaderBottomBar` (isla `// MIKO` dentro del bloque KMK del botón) consulta
+  `UpscaleDeviceRules.shouldShowFirstRun`: la nueva preferencia de estado
+  `miko_upscale_first_run_shown` (`Preference.appStateKey`, por defecto false, fuera de las copias
+  de seguridad) es false, la mejora nunca se activó ni desactivó y está apagada. La preferencia se
+  escribe al abrir la hoja. Tras **Ahora no**, el siguiente toque alterna como antes (al último
+  modo, en el dispositivo por defecto) con el uso de GPU recomendado. El botón es un
+  `IconToggleButton`, así que anuncia si está activado o desactivado.
+
+### Lista de capítulos sin runBlocking (R2.9)
+
+`ReaderViewModel.chapterList` era un `lazy` con `runBlocking` dentro, calculado por el hilo que lo
+leyera primero; `getChapters()` se llamaba desde composición (el diálogo de capítulos). Ahora lo
+carga una vez `init()` en el despachador de IO (`loadChapterList()`, una función suspendida con el
+mismo cuerpo, con `run` en lugar de `runBlocking`) en `chapterListState`; `chapterList` lee su
+valor y `chapterListFlow` lo expone. Las lecturas síncronas siguen funcionando igual: `init()`
+(`first { chapterId }`), `getChapters()` (el diálogo, ahora con `chapterListFlow` como clave en
+`ReaderActivity`), `loadChapter()` (los vecinos), `loadNewChapterFromDialog()`,
+`deleteChapterIfNeeded()` y `toggleBookmark()`. `unfilteredChapterList` (marcar anteriores como
+leídos en E-Hentai y marcar duplicados, con un llamador en el hilo principal) pasa a ser una
+función suspendida con la misma caché de una sola carga. Sin convertir: los dos `runBlocking` de
+las referencias fusionadas en `init()`, que ya corren dentro de `withIOContext`.

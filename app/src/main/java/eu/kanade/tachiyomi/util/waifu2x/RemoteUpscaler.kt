@@ -9,6 +9,7 @@ import android.util.JsonToken
 import android.util.Log
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.tachiyomi.util.waifu2x.progress.FailCause
+import eu.kanade.tachiyomi.util.waifu2x.progress.classifyUpscaleFailure
 import eu.kanade.tachiyomi.util.waifu2x.progress.failCauseForHttpStatus
 import eu.kanade.tachiyomi.util.waifu2x.progress.reportUpscaleFailure
 import kotlinx.coroutines.CancellationException
@@ -882,6 +883,45 @@ object RemoteUpscaler {
         }
     }
 
+    // MIKO --> R2.6: "Save and test" in the Image enhancement screen
+    /**
+     * A /status answer that never comes is "didn't answer in time", not a 5-minute wait: the
+     * connect timeout stays [CONNECT_TIMEOUT_S], only reading the short answer is capped.
+     */
+    private val statusClient by lazy {
+        client.newBuilder()
+            .readTimeout(STATUS_READ_TIMEOUT_S, TimeUnit.SECONDS)
+            .build()
+    }
+    private const val STATUS_READ_TIMEOUT_S = 10L
+
+    /**
+     * Tests the server the way the screen reports it: reachable, answers as an enhancement server,
+     * and how long `/status` took. Never throws (except cancellation).
+     */
+    suspend fun testServer(host: String, port: Int): ServerTestResult = withContext(Dispatchers.IO) {
+        if (host.isBlank()) return@withContext ServerTestResult.Failed(FailCause.NOT_CONFIGURED)
+        val start = System.nanoTime()
+        try {
+            val request = Request.Builder()
+                .url("http://$host:$port/status")
+                .get()
+                .build()
+            statusClient.newCall(request).execute().use { response ->
+                val latencyMs = (System.nanoTime() - start) / 1_000_000L
+                val status = if (response.isSuccessful) parseStatusObject(response.body.string()) else null
+                if (status != null) recordInputFormats("$host:$port", status)
+                ServerTestRules.classify(response.code, status, latencyMs)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Remote upscaler test failed: ${e.message}")
+            ServerTestResult.Failed(classifyUpscaleFailure(e), detail = e.message ?: e.javaClass.simpleName)
+        }
+    }
+    // MIKO <--
+
     /** `input_formats` from /status as lowercase names, or null when absent or malformed. */
     internal fun parseInputFormats(value: Any?): Set<String>? {
         val list = value as? List<*> ?: return null
@@ -891,7 +931,12 @@ object RemoteUpscaler {
     }
 
     /** Parse the flat /status JSON object into a plain map (JSONObject.NULL becomes null, arrays become lists). */
-    private fun parseStatusJson(json: String): Map<String, Any?> {
+    private fun parseStatusJson(json: String): Map<String, Any?> =
+        /* MIKO --> */parseStatusObject(json) ?: emptyMap()/* MIKO <-- */
+
+    // MIKO --> R2.6: null when the body is not a JSON object (another service on that port)
+    private fun parseStatusObject(json: String): Map<String, Any?>? {
+        // MIKO <--
         return try {
             val obj = JSONObject(json)
             buildMap {
@@ -908,7 +953,7 @@ object RemoteUpscaler {
             }
         } catch (e: Exception) {
             Log.w(TAG, "Failed to parse /status response: ${e.message}")
-            emptyMap()
+            /* MIKO --> */null/* MIKO <-- */
         }
     }
 }

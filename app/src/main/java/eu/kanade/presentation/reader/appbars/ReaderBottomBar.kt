@@ -10,21 +10,33 @@ import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import eu.kanade.presentation.reader.UpscaleFirstRunSheet
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderBottomButton
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderOrientation
+import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
+import eu.kanade.tachiyomi.util.waifu2x.UpscaleDeviceCapabilities
+import eu.kanade.tachiyomi.util.waifu2x.UpscaleDeviceRules
 import kotlinx.collections.immutable.ImmutableSet
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.miko.MKMR
 import tachiyomi.i18n.sy.SYMR
 import tachiyomi.presentation.core.i18n.stringResource
+import uy.kohesive.injekt.Injekt
+import uy.kohesive.injekt.api.get
 
 @Composable
 fun ReaderBottomBar(
@@ -157,13 +169,41 @@ fun ReaderBottomBar(
         }
 
         // KMK --> Image enhancement toggle
-        IconButton(onClick = onClickImageEnhancement) {
+        // MIKO --> R2.7: the first tap opens the first-run sheet instead of turning on-device
+        // enhancement on in silence (C2-21); the button reads as a toggle with its state.
+        val readerPreferences = remember { Injekt.get<ReaderPreferences>() }
+        val context = LocalContext.current
+        var showUpscaleFirstRun by remember { mutableStateOf(false) }
+        IconToggleButton(
+            checked = imageEnhancementEnabled,
+            onCheckedChange = {
+                if (UpscaleDeviceRules.shouldShowFirstRun(readerPreferences)) {
+                    readerPreferences.upscaleFirstRunShown().set(true)
+                    showUpscaleFirstRun = true
+                } else {
+                    if (!imageEnhancementEnabled && !UpscaleDeviceRules.everActivated(readerPreferences)) {
+                        // Turned on later by the button alone: still the device's performance.
+                        UpscaleDeviceRules.applyFirstActivationDefaults(
+                            readerPreferences,
+                            UpscaleDeviceCapabilities.read(context.applicationContext),
+                        )
+                    }
+                    onClickImageEnhancement()
+                }
+            },
+        ) {
+            // MIKO <--
             Icon(
                 painter = painterResource(R.drawable.ic_photo_24dp),
                 contentDescription = stringResource(MKMR.strings.reader_image_enhancement),
                 tint = if (imageEnhancementEnabled) iconColor else iconColor.copy(alpha = 0.6f),
             )
         }
+        // MIKO -->
+        if (showUpscaleFirstRun) {
+            UpscaleFirstRunSheet(onDismissRequest = { showUpscaleFirstRun = false })
+        }
+        // MIKO <--
         // KMK <--
 
         if (

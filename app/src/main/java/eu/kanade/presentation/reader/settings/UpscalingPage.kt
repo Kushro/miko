@@ -1,28 +1,15 @@
 package eu.kanade.presentation.reader.settings
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Error
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import eu.kanade.tachiyomi.ui.reader.setting.ConnectionStatus
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderSettingsScreenModel
 import eu.kanade.tachiyomi.util.waifu2x.EnhancementMode
@@ -45,7 +32,8 @@ internal fun UpscalingPage(screenModel: ReaderSettingsScreenModel) {
 
     when (enhancementMode) {
         EnhancementMode.REMOTE -> RemoteUpscalerSettings(preferences) {
-            ConnectionCheckRow(screenModel)
+            // MIKO --> R2.6: the connection check is the server section's "Save and test" now
+            // MIKO <--
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -74,60 +62,7 @@ internal fun UpscalingPage(screenModel: ReaderSettingsScreenModel) {
 }
 
 @Composable
-private fun ConnectionCheckRow(screenModel: ReaderSettingsScreenModel) {
-    val connectionStatus by screenModel.connectionStatus.collectAsState()
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = SettingsItemsPaddings.Horizontal, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Button(onClick = { screenModel.checkRemoteConnection() }) {
-            Text(stringResource(MKMR.strings.reader_check_connection))
-        }
-        when (val status = connectionStatus) {
-            ConnectionStatus.Checking -> CircularProgressIndicator(modifier = Modifier.size(20.dp))
-            is ConnectionStatus.Ok -> {
-                Icon(
-                    imageVector = Icons.Default.CheckCircle,
-                    contentDescription = null,
-                    tint = UpscalingSuccessColor,
-                )
-                if (status.modelName != null) {
-                    Text(
-                        text = stringResource(MKMR.strings.reader_remote_model_active, status.modelName),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-            ConnectionStatus.NotReady -> {
-                Icon(
-                    imageVector = Icons.Default.Warning,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.error,
-                )
-                Text(
-                    text = stringResource(MKMR.strings.upscaling_hub_server_not_ready),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.error,
-                )
-            }
-            ConnectionStatus.Failed -> {
-                Icon(
-                    imageVector = Icons.Default.Error,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.error,
-                )
-            }
-            null -> {}
-        }
-    }
-}
-
-@Composable
-private fun OverlaySettings(preferences: ReaderPreferences) {
+internal fun OverlaySettings(preferences: ReaderPreferences) {
     HeadingItem(stringResource(MKMR.strings.upscaling_overlay_settings))
 
     // MIKO --> R2.3: one indicator in two styles instead of the four variants A–D
