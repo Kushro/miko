@@ -1,17 +1,23 @@
 package eu.kanade.presentation.browse
 
 import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.material.icons.outlined.Public
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.presentation.browse.components.GlobalSearchCardRow
 import eu.kanade.presentation.browse.components.GlobalSearchErrorResultItem
@@ -25,6 +31,7 @@ import eu.kanade.presentation.components.BulkSelectionToolbar
 import eu.kanade.presentation.components.LabeledExtendedFloatingActionButton
 import eu.kanade.presentation.components.SearchToolbar
 import eu.kanade.tachiyomi.ui.browse.BulkFavoriteScreenModel
+import eu.kanade.tachiyomi.util.error.humanizeError
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import tachiyomi.domain.manga.model.Manga
@@ -112,6 +119,10 @@ fun SourceFeedScreen(
     onLongClickManga: (Manga) -> Unit,
     bulkFavoriteScreenModel: BulkFavoriteScreenModel,
     // KMK <--
+    // MIKO --> R0.5 (C3-14)
+    feedErrors: Map<Long, Throwable> = emptyMap(),
+    onRetryFeed: (Long) -> Unit = {},
+    // MIKO <--
 ) {
     // KMK -->
     val bulkFavoriteState by bulkFavoriteScreenModel.state.collectAsState()
@@ -193,6 +204,10 @@ fun SourceFeedScreen(
                         onLongClickManga = onLongClickManga,
                         selection = bulkFavoriteState.selection,
                         // KMK <--
+                        // MIKO -->
+                        feedErrors = feedErrors,
+                        onRetryFeed = onRetryFeed,
+                        // MIKO <--
                     )
                 }
             }
@@ -217,6 +232,10 @@ fun SourceFeedList(
     onLongClickManga: (Manga) -> Unit,
     selection: List<Manga>,
     // KMK <--
+    // MIKO --> R0.5 (C3-14)
+    feedErrors: Map<Long, Throwable> = emptyMap(),
+    onRetryFeed: (Long) -> Unit = {},
+    // MIKO <--
 ) {
     ScrollbarLazyColumn(
         contentPadding = paddingValues + topSmallPaddingValues,
@@ -263,6 +282,10 @@ fun SourceFeedList(
                     onLongClickManga = onLongClickManga,
                     selection = selection,
                     // KMK <--
+                    // MIKO -->
+                    error = feedErrors[item.id],
+                    onRetry = { onRetryFeed(item.id) },
+                    // MIKO <--
                 )
             }
         }
@@ -278,12 +301,21 @@ fun SourceFeedItem(
     onLongClickManga: (Manga) -> Unit,
     selection: List<Manga>,
     // KMK <--
+    // MIKO --> R0.5 (C3-14)
+    error: Throwable? = null,
+    onRetry: () -> Unit = {},
+    // MIKO <--
 ) {
     val results = item.results
     when {
         results == null -> {
             GlobalSearchLoadingResultItem()
         }
+        // MIKO --> R0.5 (C3-14): an empty row after a failure is an error with "Retry", not "no results"
+        results.isEmpty() && error != null -> {
+            SourceFeedErrorItem(error = error, onRetry = onRetry)
+        }
+        // MIKO <--
         results.isEmpty() -> {
             GlobalSearchErrorResultItem(message = stringResource(MR.strings.no_results_found))
         }
@@ -300,6 +332,21 @@ fun SourceFeedItem(
         }
     }
 }
+
+// MIKO --> R0.5 (C3-14)
+@Composable
+private fun SourceFeedErrorItem(error: Throwable, onRetry: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        GlobalSearchErrorResultItem(message = LocalContext.current.humanizeError(error))
+        TextButton(onClick = onRetry) {
+            Text(text = stringResource(MR.strings.action_retry))
+        }
+    }
+}
+// MIKO <--
 
 @Composable
 fun SourceFeedToolbar(

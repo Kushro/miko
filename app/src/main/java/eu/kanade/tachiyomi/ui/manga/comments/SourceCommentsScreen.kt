@@ -22,6 +22,7 @@ import eu.kanade.domain.source.enhancement.SourceEnhancementRegistry
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.manga.comments.SourceCommentsContent
 import eu.kanade.presentation.util.Screen
+import eu.kanade.tachiyomi.util.error.humanizeError
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.flow.update
 import tachiyomi.core.common.util.lang.launchIO
@@ -101,7 +102,9 @@ class SourceCommentsScreen(
                             try {
                                 context.startActivity(intent)
                             } catch (e: Exception) {
-                                context.toast(e.message)
+                                // MIKO --> R0.5
+                                context.toast(context.humanizeError(e))
+                                // MIKO <--
                             }
                         },
                     )

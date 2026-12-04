@@ -15,6 +15,7 @@ import eu.kanade.tachiyomi.data.connections.discord.DiscordScreen
 import eu.kanade.tachiyomi.network.NetworkHelper
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.ui.base.activity.BaseActivity
+import eu.kanade.tachiyomi.util.error.humanizeError
 import eu.kanade.tachiyomi.util.system.WebViewUtil
 import eu.kanade.tachiyomi.util.system.openInBrowser
 import eu.kanade.tachiyomi.util.system.toShareIntent
@@ -121,7 +122,9 @@ class WebViewActivity : BaseActivity() {
         try {
             startActivity(url.toUri().toShareIntent(this, type = "text/plain"))
         } catch (e: Exception) {
-            toast(e.message)
+            // MIKO --> R0.5
+            toast(humanizeError(e))
+            // MIKO <--
         }
     }
 

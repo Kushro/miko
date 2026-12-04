@@ -30,6 +30,7 @@ import eu.kanade.tachiyomi.data.connections.discord.DiscordRPCService
 import eu.kanade.tachiyomi.data.connections.discord.DiscordScreen
 import eu.kanade.tachiyomi.ui.download.DownloadQueueScreen
 import eu.kanade.tachiyomi.ui.home.HomeScreen
+import eu.kanade.tachiyomi.ui.libraryUpdateError.LibraryUpdateErrorScreen
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.ui.manga.MangaScreen
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
@@ -95,6 +96,11 @@ data object UpdatesTab : Tab {
             state = state,
             snackbarHostState = screenModel.snackbarHostState,
             lastUpdated = screenModel.lastUpdated,
+            // MIKO -->
+            lastUpdateFailedCount = screenModel.lastUpdateFailedCount,
+            lastUpdateNoConnection = screenModel.lastUpdateNoConnection,
+            onOpenUpdateErrors = { navigator.push(LibraryUpdateErrorScreen()) },
+            // MIKO <--
             // SY -->
             preserveReadingPosition = screenModel.preserveReadingPosition,
             // SY <--

@@ -9,10 +9,10 @@
     <!-- MIKO -> -->
     <!-- Source mode (extensions vs built-in Kotatsu parsers) -->
     <string name="pref_source_mode">Source mode</string>
-    <string name="source_mode_summary">Choose which source systems are active: Tachiyomi extensions, built-in Kotatsu parsers, or both</string>
-    <string name="source_mode_both">Extensions and parsers</string>
+    <string name="source_mode_summary">Choose which sources are active: installed extensions, sources built into the app, or both</string>
+    <string name="source_mode_both">Extensions and built-in sources</string>
     <string name="source_mode_extensions">Extensions only</string>
-    <string name="source_mode_parsers">Built-in parsers only</string>
+    <string name="source_mode_parsers">Built-in sources only</string>
 
     <!-- Per-source settings of the built-in Kotatsu parsers -->
     <string name="kotatsu_pref_domain">Domain</string>
@@ -22,7 +22,7 @@
     <string name="kotatsu_pref_image_server">Preferred image server</string>
     <string name="kotatsu_pref_disable_updates">Disable update checking</string>
     <string name="kotatsu_pref_intercept_cloudflare">Intercept Cloudflare challenges</string>
-    <string name="kotatsu_source_badge">Kotatsu parser</string>
+    <string name="kotatsu_source_badge">Built-in source</string>
 
     <!-- Source presets (a preset is a source category selected as an exclusive filter) -->
     <string name="source_presets">Source presets</string>
@@ -62,9 +62,9 @@
     <string name="download_library_unread_nothing">Nothing to download</string>
 
     <!-- Navigation bar presets + library category dropdown (C5) -->
-    <string name="pref_nav_preset">Navigation bar preset</string>
-    <string name="nav_preset_mihon">Mihon — Library · Updates · History · Browse · Moments · More</string>
-    <string name="nav_preset_kotatsu">Kotatsu — History · Library · Browse · Updates · Moments · More</string>
+    <string name="pref_nav_preset">Navigation bar layout</string>
+    <string name="nav_preset_mihon">Classic — Library · Updates · History · Browse · Moments · More</string>
+    <string name="nav_preset_kotatsu">History first — History · Library · Browse · Updates · Moments · More</string>
     <string name="nav_preset_compact">Compact — Library · Browse · Moments · More</string>
     <string name="nav_preset_custom">Custom — use the switches below</string>
     <string name="action_display_category_dropdown">Category selector in the title</string>
@@ -100,9 +100,9 @@
     <string name="source_kind_short_extension_enhanced">EXT+</string>
     <string name="source_kind_short_not_installed">N/A</string>
     <string name="source_kind_desc_local">Reads files from this device</string>
-    <string name="source_kind_desc_built_in">Bundled Kotatsu parser, no installation needed</string>
+    <string name="source_kind_desc_built_in">Built into the app, no installation needed</string>
     <string name="source_kind_desc_built_in_dedicated">Bundled source with dedicated Miko code (native source or Miko enhancements)</string>
-    <string name="source_kind_desc_extension">Installed Tachiyomi/Mihon extension</string>
+    <string name="source_kind_desc_extension">Installed extension</string>
     <string name="source_kind_desc_extension_enhanced">Installed extension wrapped with extra features (delegated source or Miko enhancements)</string>
     <string name="source_kind_desc_not_installed">The source is not available on this device</string>
     <string name="source_kind_all">All types</string>
@@ -126,7 +126,7 @@
     <string name="source_features_loading">Detecting features…</string>
     <string name="source_info">Source info</string>
     <string name="source_info_extension">Extension: %1$s (v%2$s)</string>
-    <string name="source_info_parser">Kotatsu parser: %1$s</string>
+    <string name="source_info_parser">Built-in source: %1$s</string>
     <string name="source_info_language">Language: %1$s</string>
     <string name="source_info_id">ID: %1$s</string>
     <string name="sources_display_settings">Sources display</string>
@@ -159,7 +159,7 @@
     <string name="local_tags">My tags</string>
     <string name="remote_tags">Source tags</string>
     <string name="tags_all">Tags</string>
-    <string name="add_tag">Add tag</string>
+    <string name="local_tag_add">Add tag</string>
     <string name="add_tag_hint">Tag name</string>
     <string name="add_tag_namespace_hint">Namespace (optional)</string>
     <string name="remove_tag">Remove tag</string>
@@ -247,7 +247,7 @@
     <string name="enhance_cover_hint">Upscale this cover and save it as the entry\'s cover.</string>
     <string name="enhance_cover_in_progress">Enhancing cover…</string>
     <string name="enhance_cover_checking_server">Checking server…</string>
-    <string name="enhance_cover_server_unavailable">Server unavailable — set it up in Upscaling settings</string>
+    <string name="enhance_cover_server_unavailable">Server unavailable — set it up in Image enhancement settings</string>
     <string name="enhance_cover_failed">Could not enhance the cover</string>
 
     <!-- Cover viewer: redownload / recompress / size -->
@@ -269,7 +269,7 @@
     <string name="enhancements_group_toggle_summary">Includes: %1$s</string>
     <string name="enhancements_group_extension_missing">Extension not installed</string>
     <string name="enhancements_none_yet">No enhancements yet</string>
-    <string name="enhancements_none_yet_summary">Enhancements for embedded sources will be listed here as they are added.</string>
+    <string name="enhancements_none_yet_summary">Enhancements for built-in sources will be listed here as they are added.</string>
     <string name="enhancements_shortcut">Source enhancements</string>
     <string name="enhancement_group_asura_scans">Asura Scans</string>
     <string name="enhancement_asura_rating">Site rating</string>
@@ -326,12 +326,12 @@
     <string name="eh_favorites_mapping_duplicate">A local category can only be mapped to one enabled slot: %1$s</string>
     <string name="eh_favorites_mapping_refreshed">Upstream slots updated</string>
     <string name="eh_favorites_mapping_refresh_failed">Could not fetch the upstream slots</string>
-    <string name="eh_favorites_sync_not_configured">Favorites sync is not configured. Map the upstream slots to local categories in Settings → E-Hentai → Favorites sync and enable at least one.</string>
+    <string name="eh_favorites_sync_not_configured">Favorites sync is not configured. Map the ExHentai slots to local categories in Settings → E-Hentai → Favorites sync and enable at least one.</string>
     <string name="eh_favorites_sync_missing_categories">These mapped local categories no longer exist: %1$s. Fix the mapping in Settings → E-Hentai.</string>
     <string name="eh_favorites_sync_open_settings">Open settings</string>
     <string name="eh_favorites_sync_nothing_active">No enabled slot has galleries on ExHentai — nothing to sync</string>
     <string name="eh_favorites_sync_skipped_empty">Skipped %1$d empty upstream slots</string>
-    <string name="eh_favorites_sync_notes_message">1. Only galleries in local categories mapped to an enabled upstream slot are synced. Configure the mapping in Settings → E-Hentai → Favorite category mapping.\n\n2. Upstream slots that are empty on ExHentai are skipped in both directions until they contain at least one gallery.\n\n3. Local category names and order are never changed by the sync anymore.\n\n4. Do NOT put a gallery in two mapped categories: the sync will refuse to run.\n\n5. Sync runs the way ExHentai allows: it may take a long time and is throttled to avoid bans. Keep the app open.</string>
+    <string name="eh_favorites_sync_notes_message">1. Only galleries in local categories mapped to an enabled ExHentai slot are synced. Configure the mapping in Settings → E-Hentai → Favorite category mapping.\n\n2. Slots that are empty on ExHentai are skipped in both directions until they contain at least one gallery.\n\n3. Local category names and order are never changed by the sync anymore.\n\n4. Do NOT put a gallery in two mapped categories: the sync will refuse to run.\n\n5. Sync runs the way ExHentai allows: it may take a long time and is throttled to avoid bans. Keep the app open.</string>
     <!-- MIKO <- -->
     <!-- MIKO -> C14 recommendation providers (Osusume / Uwasa / Tagu Osekkai / AniList-MAL) -->
     <string name="pref_recommendation_system">Suggestion system</string>
@@ -344,9 +344,9 @@
     <string name="recommendation_mode_single_hint">Only the selected system runs.</string>
     <string name="recommendation_priority_hint">Tick the systems to use and drag to set their priority.</string>
     <string name="recommendation_provider_osusume">Osusume</string>
-    <string name="recommendation_provider_osusume_summary">The source's own related titles plus a search for every word of the title, all shown together (Komikku default).</string>
+    <string name="recommendation_provider_osusume_summary">The source's own related titles plus a search for every word of the title, all shown together (default).</string>
     <string name="recommendation_provider_uwasa">Uwasa</string>
-    <string name="recommendation_provider_uwasa_summary">Kotatsu criterion: the site's own related block; otherwise only the tightest title-word match, with titles that don't contain the word dropped. Results are remembered for the session.</string>
+    <string name="recommendation_provider_uwasa_summary">The site's own related block; otherwise only the tightest title-word match, with titles that don't contain the word dropped. Results are remembered for the session.</string>
     <string name="recommendation_provider_tagu_osekkai">Tagu Osekkai</string>
     <string name="recommendation_provider_tagu_osekkai_summary">Titles from the same source that share this entry's tags (source genres and your own tags), ranked by how many tags they have in common.</string>
     <!-- C19 Zokuhen (decreasing-prefix search + Dice similarity ranking) -->
@@ -414,4 +414,181 @@
     <string name="notes_format_numbered_list">Numbered list</string>
     <string name="manga_action_web">Web</string>
     <!-- MIKO <- -->
+    <!-- R0.5 errors -->
+    <string name="humanized_error_offline">No connection. Check your network and try again.</string>
+    <string name="humanized_error_timeout">The site took too long to answer. Try again.</string>
+    <string name="humanized_error_cloudflare">The site wants to check you\'re not a bot. Open it in WebView to get past it.</string>
+    <string name="humanized_error_not_found">The site couldn\'t find this page (error 404).</string>
+    <string name="humanized_error_too_many_requests">The site is getting too many requests. Wait a moment and try again.</string>
+    <string name="humanized_error_server">The site is having problems (error %1$d). Try again later.</string>
+    <string name="humanized_error_http">The site answered with error %1$d. Try opening it in WebView.</string>
+    <string name="humanized_error_no_app">No app on this device can open this.</string>
+    <string name="humanized_error_generic">Something went wrong. Try again.</string>
+    <string name="migration_error_no_chapters">The new entry has no chapters, so nothing was migrated. Pick another one.</string>
+    <!-- R0.5 errors <- -->
+    <!-- R0.14 image enhancement (moved from i18n-kmk) -->
+    <string name="reader_image_enhancement">Image enhancement</string>
+    <string name="reader_image_enhancement_toast">Image enhancement: %1$s</string>
+    <string name="reader_enhancement_mode">Enhance images</string>
+    <string name="reader_enhancement_none">Off</string>
+    <string name="reader_enhancement_live">On this device</string>
+    <string name="reader_enhancement_remote">On my server</string>
+    <string name="reader_model">Model</string>
+    <string name="reader_denoise_level">Noise reduction</string>
+    <string name="reader_none">None</string>
+    <string name="reader_conservative">Gentle</string>
+    <string name="reader_scale_factor">Enlarge by</string>
+    <string name="reader_scale_fixed_2x">2x (fixed)</string>
+    <string name="upscaling_follows_page_preload">Enhancement works ahead on every page the reader has already downloaded. To enhance more pages in advance, raise the number of preloaded pages.</string>
+    <string name="reader_gpu_performance_mode">GPU use</string>
+    <string name="reader_gpu_performance_high">High (90%)</string>
+    <string name="reader_gpu_performance_balanced">Balanced (50%)</string>
+    <string name="reader_gpu_performance_power_saving">Battery saver (30%)</string>
+    <string name="reader_target_resolution">Final size</string>
+    <string name="reader_target_width">Final width</string>
+    <string name="reader_target_height">Final height</string>
+    <string name="reader_enhance_on_download">Only enhance when downloading</string>
+    <string name="reader_enhance_on_download_summary">Enhances each chapter once when it is downloaded and then shows the stored pages, instead of enhancing them while you read. When this is off, chapters are downloaded unchanged.</string>
+    <string name="reader_remote_upscaler_host">Server IP address</string>
+    <string name="reader_remote_upscaler_port">Server port</string>
+    <string name="reader_remote_upscaler_model_info">The model is chosen on the server. To change it, use the server\'s terminal app (Upscaler TUI).</string>
+    <string name="reader_check_connection">Check connection</string>
+    <string name="reader_force_reupscale">Enhance this chapter again on the server</string>
+    <string name="reader_remote_model_active">Server model: %1$s</string>
+    <string name="reader_remote_strategy">How pages are sent</string>
+    <string name="reader_remote_strategy_image">One at a time</string>
+    <string name="reader_remote_strategy_batch_image">Several at once</string>
+    <string name="reader_remote_strategy_url">Server downloads each page</string>
+    <string name="reader_remote_strategy_batch_url">Server downloads several pages</string>
+    <string name="reader_remote_strategy_summary">One at a time is the most reliable. Several at once is faster when pages are already loaded. When the server downloads the pages itself, your device uses less data; this works best with online sources, and if the server cannot reach a page, the app sends it instead.</string>
+    <string name="upscaling_hub_title">Image enhancement panel</string>
+    <string name="upscaling_hub_open">Image enhancement panel</string>
+    <string name="upscaling_hub_server_section">Server status</string>
+    <string name="upscaling_hub_server_unreachable">Can\'t connect to the server</string>
+    <string name="upscaling_hub_server_not_ready">The server answers but isn\'t ready. Check its model and files in the server dashboard.</string>
+    <string name="upscaling_hub_server_ready">Ready</string>
+    <string name="upscaling_hub_test_connection">Test connection</string>
+    <string name="upscaling_hub_test_upscale">Try an enhancement</string>
+    <string name="upscaling_hub_uptime">Running for: %1$s</string>
+    <string name="upscaling_hub_requests_processed">Requests handled: %1$s</string>
+    <string name="upscaling_hub_binaries_missing">⚠ The server is missing program files. Check the binaries folder in the server dashboard.</string>
+    <string name="upscaling_hub_progress_section">Page queue</string>
+    <string name="upscaling_hub_idle">Nothing to do</string>
+    <string name="upscaling_hub_queued">Waiting: %1$s pages</string>
+    <string name="upscaling_hub_completed">Done: %1$s</string>
+    <string name="upscaling_hub_failed">Failed: %1$s</string>
+    <string name="upscaling_hub_last_error">Last error: %1$s</string>
+    <string name="upscaling_hub_cache_section">Cache</string>
+    <string name="upscaling_hub_cache_size">Space used: %1$s</string>
+    <string name="upscaling_hub_cache_files">%1$s files</string>
+    <string name="upscaling_hub_cache_limit">Maximum cache size</string>
+    <string name="upscaling_hub_clear_cache">Clear cache</string>
+    <string name="upscaling_hub_clear_cache_confirm">Delete the saved enhanced images (%1$s)?</string>
+    <string name="upscaling_hub_stats_section">Statistics</string>
+    <string name="upscaling_hub_stats_session">Since the app was opened</string>
+    <string name="upscaling_hub_stats_enhanced">Enhanced: %1$s pages</string>
+    <string name="upscaling_hub_stats_cache_hits">Reused from cache: %1$s</string>
+    <string name="upscaling_hub_stats_avg_time">Average time: %1$s ms per page</string>
+    <string name="upscaling_hub_stats_bytes">Data: %1$s → %2$s</string>
+    <string name="upscaling_hub_stats_lifetime">All time</string>
+    <string name="upscaling_hub_stats_lifetime_remote">On the server: %1$s pages</string>
+    <string name="upscaling_hub_stats_lifetime_local">On this device: %1$s pages</string>
+    <string name="upscaling_hub_config_section">Enhancement settings</string>
+    <string name="upscaling_tab">Enhancement</string>
+    <string name="upscaling_overlay_settings">Progress indicator</string>
+    <string name="upscaling_overlay_type">Indicator style</string>
+    <string name="upscaling_overlay_type_off">Off</string>
+    <string name="upscaling_overlay_type_bar">A — Progress bar</string>
+    <string name="upscaling_overlay_type_counter">B — Small counter</string>
+    <string name="upscaling_overlay_type_detailed">C — Detailed panel</string>
+    <string name="upscaling_overlay_type_ring">D — Percentage ring</string>
+    <string name="upscaling_overlay_position">Position</string>
+    <string name="upscaling_overlay_position_bottom_start">↙ Bottom left</string>
+    <string name="upscaling_overlay_position_bottom_end">↘ Bottom right</string>
+    <string name="upscaling_overlay_position_top_start">↖ Top left</string>
+    <string name="upscaling_overlay_position_top_end">↗ Top right</string>
+    <string name="upscaling_overlay_size">Size</string>
+    <string name="upscaling_overlay_size_small">Small</string>
+    <string name="upscaling_overlay_size_medium">Medium</string>
+    <string name="upscaling_overlay_size_large">Large</string>
+    <string name="upscaling_overlay_opacity">Opacity</string>
+    <string name="upscaling_overlay_margin">Margin</string>
+    <string name="upscaling_overlay_progress">Enhancing… %1$d of %2$d pages ready</string>
+    <string name="upscaling_overlay_done">The next pages are already enhanced</string>
+    <string name="upscaling_overlay_error">Enhancement problem. Tap to open settings</string>
+    <string name="pref_show_download_notch">Download marker on the page slider</string>
+    <string name="pref_show_upscale_notch">Enhancement marker on the page slider</string>
+    <string name="upscaling_chapter_progress">Chapter progress</string>
+    <string name="upscaling_page_number">Page %1$d</string>
+    <string name="upscaling_page_number_variant">Page %1$d (%2$s)</string>
+    <string name="upscaling_status_queued">Waiting</string>
+    <string name="upscaling_status_processing">Enhancing…</string>
+    <string name="upscaling_status_done">Done</string>
+    <string name="upscaling_status_failed">Failed</string>
+    <string name="upscaling_detail_model">Model: %1$s</string>
+    <string name="upscaling_detail_batch">Group #%1$d · %2$d pages</string>
+    <string name="upscaling_detail_enqueued">Waiting since: %1$s</string>
+    <string name="upscaling_detail_error">Error: %1$s</string>
+    <!-- R0.6 / R0.7 / R0.10: update failure banner, backup feedback, developer mode and risk zone -->
+    <string name="updates_failed_no_connection">Could not update: no connection</string>
+    <string name="action_view_update_errors">View</string>
+    <string name="backup_saved">Backup saved</string>
+    <string name="backup_saved_named">Backup saved: %1$s</string>
+    <string name="last_backup_info">Last backup: %1$s (%2$s)</string>
+    <string name="last_backup_never">Last backup: never</string>
+    <string name="backup_kind_manual">manual</string>
+    <string name="backup_kind_automatic">automatic</string>
+    <string name="pref_group_risk_zone">Risk zone</string>
+    <string name="pref_developer_mode">Developer mode</string>
+    <string name="pref_developer_mode_summary">Shows the debug tools. To turn it on again, tap Version in About 7 times</string>
+    <string name="developer_mode_enabled">Developer mode on</string>
+    <string name="developer_mode_already_on">Developer mode is already on</string>
+    <string name="debug_function_run">Run</string>
+    <string name="debug_confirm_clear_saved_searches">Deletes all your saved searches. This cannot be undone.</string>
+    <string name="debug_confirm_cancel_jobs">Stops background tasks that are running or scheduled, such as library updates, sync or automatic backups. You may need to restart the app to schedule them again.</string>
+    <string name="debug_confirm_add_all_to_library">Adds every title stored in the database to your library, including the ones you removed.</string>
+    <string name="debug_confirm_reset_reader">Resets the reading mode and orientation you chose for each title.</string>
+    <string name="debug_confirm_generic">Changes your data directly and cannot be undone. Run it only if you know what it does.</string>
+    <!-- R0.8 onboarding -->
+    <string name="onboarding_step_progress">Step %1$d of %2$d</string>
+    <string name="onboarding_step_storage_title">Choose a folder</string>
+    <string name="onboarding_step_storage_hint">Tip: create a folder called %1$s inside Documents and choose it.</string>
+    <string name="onboarding_storage_required">Choose a folder to continue</string>
+    <string name="onboarding_storage_internal">Internal storage</string>
+    <string name="onboarding_step_permissions_title">Permissions</string>
+    <string name="onboarding_step_permissions_description">All of these are optional. You can grant them now or later in Settings.</string>
+    <string name="onboarding_permission_granted">Granted</string>
+    <string name="onboarding_step_guides_title">All set</string>
+    <string name="onboarding_step_guides_description">You\'re ready to start reading.</string>
+    <!-- R0.9 local copy -->
+    <string name="discord_token_privacy_info">This Discord service works by signing in with your account token. Use it at your own risk. Your token is stored only on this device and %1$s doesn\'t share it with anyone.</string>
+    <string name="lock_app">Lock %1$s</string>
+    <string name="lock_app_summary">Asks for your fingerprint, face, PIN or pattern when you open the app</string>
+    <string name="lock_times_none">No schedule: locks at any time</string>
+    <string name="lock_times_count">Schedules set: %1$d</string>
+    <string name="lock_days">Lock days</string>
+    <string name="lock_days_all">Every day</string>
+    <string name="lock_days_none">No days: the app never locks</string>
+    <!-- R0.14 follow-up: remote enhancement status and hub server line -->
+    <string name="upscaling_hub_server_model">Model: %1$s</string>
+    <string name="upscaling_hub_server_scale">Scale: %1$s</string>
+    <string name="upscaling_hub_server_noise">Noise: %1$s</string>
+    <string name="upscaling_hub_server_gpu">GPU: %1$s</string>
+    <string name="upscaling_hub_gpu_not_detected">not detected</string>
+    <string name="upscaling_model_server">Chosen by the server</string>
+    <string name="remote_status_connecting">Connecting to %1$s…</string>
+    <string name="remote_status_uploading">Sending image (%1$d KB)…</string>
+    <string name="remote_status_processing">Enhancing on the server…</string>
+    <string name="remote_status_downloading">Downloading result…</string>
+    <string name="remote_status_done">Enhancement complete</string>
+    <string name="remote_status_failed">Couldn\'t enhance on the server</string>
+    <string name="remote_status_batch_failed">Couldn\'t enhance these pages on the server</string>
+    <string name="remote_status_server_error">The server returned an error (HTTP %1$d)</string>
+    <string name="remote_status_connection_failed">Can\'t reach the server. Is it running?</string>
+    <string name="remote_status_timeout">The server took too long to respond</string>
+    <string name="remote_status_requesting_download">Asking the server to download the image…</string>
+    <string name="remote_status_uploading_batch">Sending %1$d images…</string>
+    <string name="remote_status_requesting_batch_download">Asking the server to download %1$d images…</string>
+    <string name="remote_status_receiving_batch">Receiving results…</string>
+    <string name="remote_status_received_batch">Results received…</string>
 </resources>

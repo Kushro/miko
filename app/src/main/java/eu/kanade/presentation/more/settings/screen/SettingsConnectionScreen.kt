@@ -45,12 +45,15 @@ import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.tachiyomi.data.connections.ConnectionsManager
 import eu.kanade.tachiyomi.data.connections.ConnectionsService
 import eu.kanade.tachiyomi.ui.setting.connections.DiscordLoginScreen
+import eu.kanade.tachiyomi.util.error.humanizeError
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.collections.immutable.persistentListOf
+import tachiyomi.core.common.Constants
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.core.common.util.lang.withUIContext
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
+import tachiyomi.i18n.miko.MKMR
 import tachiyomi.presentation.core.i18n.stringResource
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -97,7 +100,9 @@ object SettingsConnectionScreen : SearchableSettings {
                         openSettings = { navigator.push(SettingsDiscordScreen) },
                     ),
                     Preference.PreferenceItem.InfoPreference(
-                        stringResource(KMR.strings.connections_discord_info, stringResource(MR.strings.app_name)),
+                        // MIKO --> R0.9: the upstream es string hard-codes another app's name
+                        stringResource(MKMR.strings.discord_token_privacy_info, Constants.MIKO_APP_NAME),
+                        // MIKO <--
                     ),
                 ),
             ),
@@ -225,7 +230,9 @@ object SettingsConnectionScreen : SearchableSettings {
             true
         } catch (e: Throwable) {
             service.logout()
-            withUIContext { context.toast(e.message.toString()) }
+            // MIKO --> R0.5
+            withUIContext { context.toast(context.humanizeError(e)) }
+            // MIKO <--
             false
         }
     }

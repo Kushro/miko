@@ -19,4 +19,13 @@
         <item quantity="one">Se borrarán los capítulos descargados de %2$s (%1$d encontrado).</item>
         <item quantity="other">Se borrarán los capítulos descargados de %2$s (%1$d encontrados).</item>
     </plurals>
+    <!-- R0.6 / R0.10: update failure banner and developer-mode countdown -->
+    <plurals name="updates_failed_titles">
+        <item quantity="one">%1$d título no se actualizó</item>
+        <item quantity="other">%1$d títulos no se actualizaron</item>
+    </plurals>
+    <plurals name="developer_mode_taps_left">
+        <item quantity="one">Te falta %1$d toque para activar el modo desarrollador</item>
+        <item quantity="other">Te faltan %1$d toques para activar el modo desarrollador</item>
+    </plurals>
 </resources>

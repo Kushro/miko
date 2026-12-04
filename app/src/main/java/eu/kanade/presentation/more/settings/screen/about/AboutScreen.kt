@@ -11,7 +11,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -28,11 +31,13 @@ import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
 import eu.kanade.presentation.util.LocalBackPress
 import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.BuildConfig
+import eu.kanade.tachiyomi.data.preference.MikoAppStatePreferences
 import eu.kanade.tachiyomi.data.updater.AppUpdateChecker
 import eu.kanade.tachiyomi.ui.more.ComingUpdatesScreen
 import eu.kanade.tachiyomi.ui.more.NewUpdateScreen
 import eu.kanade.tachiyomi.ui.more.WhatsNewScreen
 import eu.kanade.tachiyomi.util.CrashLogUtil
+import eu.kanade.tachiyomi.util.error.humanizeError
 import eu.kanade.tachiyomi.util.lang.toDateTimestampString
 import eu.kanade.tachiyomi.util.system.copyToClipboard
 import eu.kanade.tachiyomi.util.system.isDebugBuildType
@@ -40,15 +45,19 @@ import eu.kanade.tachiyomi.util.system.isPreviewBuildType
 import eu.kanade.tachiyomi.util.system.isReleaseBuildType
 import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.system.updaterEnabled
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import logcat.LogPriority
 import tachiyomi.core.common.Constants
+import tachiyomi.core.common.i18n.pluralStringResource
 import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.core.common.util.lang.withUIContext
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.release.interactor.GetApplicationRelease
+import tachiyomi.domain.release.interactor.isNewerReleaseVersion
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
+import tachiyomi.i18n.miko.MKMR
 import tachiyomi.presentation.core.components.LinkIcon
 import tachiyomi.presentation.core.components.ScrollbarLazyColumn
 import tachiyomi.presentation.core.components.material.Scaffold
@@ -78,6 +87,24 @@ class AboutScreen : Screen() {
         var isCheckingWhatsNew by remember { mutableStateOf(false) }
         var isCheckingWhatsComing by remember { mutableStateOf(false) }
         // KMK <--
+        // MIKO --> R0.5 (C3-12): "What's coming" shows only when a newer release exists. The release
+        // notes call does not touch the last-check timestamp, so the update notification still fires.
+        var hasComingUpdate by remember { mutableStateOf(false) }
+        if (isReleaseBuildType || isDebugBuildType) {
+            LaunchedEffect(Unit) {
+                hasComingUpdate = try {
+                    val result = AppUpdateChecker(peekIntoPreview = true).getReleaseNotes()
+                    result is GetApplicationRelease.Result.NewUpdate &&
+                        isNewerReleaseVersion(result.release.version, BuildConfig.VERSION_NAME)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    logcat(LogPriority.WARN, e)
+                    false
+                }
+            }
+        }
+        // MIKO <--
 
         Scaffold(
             topBar = { scrollBehavior ->
@@ -96,12 +123,40 @@ class AboutScreen : Screen() {
                 }
 
                 item {
+                    // MIKO --> 7 taps in a row unlock developer mode (C3-32). The first tap of a
+                    // series still copies the debug info; the next ones only count.
+                    val mikoAppState = remember { MikoAppStatePreferences() }
+                    var developerTaps by remember { mutableIntStateOf(0) }
+                    var lastDeveloperTap by remember { mutableLongStateOf(0L) }
+                    // MIKO <--
                     TextPreferenceWidget(
                         title = stringResource(MR.strings.version),
                         subtitle = getVersionName(withBuildDate = true),
                         onPreferenceClick = {
-                            val deviceInfo = CrashLogUtil(context).getDebugInfo()
-                            context.copyToClipboard("Debug information", deviceInfo)
+                            // MIKO -->
+                            val now = System.currentTimeMillis()
+                            if (now - lastDeveloperTap > DEVELOPER_TAP_WINDOW_MS) developerTaps = 0
+                            lastDeveloperTap = now
+                            developerTaps++
+                            if (developerTaps == 1) {
+                                // MIKO <--
+                                val deviceInfo = CrashLogUtil(context).getDebugInfo()
+                                context.copyToClipboard("Debug information", deviceInfo)
+                                // MIKO -->
+                            } else if (mikoAppState.developerMode().get() || isDebugBuildType) {
+                                context.toast(MKMR.strings.developer_mode_already_on)
+                            } else {
+                                val left = DEVELOPER_TAPS - developerTaps
+                                if (left <= 0) {
+                                    mikoAppState.developerMode().set(true)
+                                    developerTaps = 0
+                                    context.toast(MKMR.strings.developer_mode_enabled)
+                                } else if (left <= 3) {
+                                    val plural = MKMR.plurals.developer_mode_taps_left
+                                    context.toast(context.pluralStringResource(plural, left, left))
+                                }
+                            }
+                            // MIKO <--
                         },
                     )
                 }
@@ -183,7 +238,7 @@ class AboutScreen : Screen() {
                     )
                 }
 
-                if (isReleaseBuildType || isDebugBuildType) {
+                if ((isReleaseBuildType || isDebugBuildType) /* MIKO --> */ && hasComingUpdate /* MIKO <-- */) {
                     item {
                         TextPreferenceWidget(
                             title = stringResource(KMR.strings.whats_coming),
@@ -312,7 +367,9 @@ class AboutScreen : Screen() {
                     }
                 }
             } catch (e: Exception) {
-                context.toast(e.message)
+                // MIKO --> R0.5
+                context.toast(context.humanizeError(e))
+                // MIKO <--
                 logcat(LogPriority.ERROR, e)
             } finally {
                 onFinish()
@@ -321,6 +378,11 @@ class AboutScreen : Screen() {
     }
 
     companion object {
+        // MIKO -->
+        private const val DEVELOPER_TAPS = 7
+        private const val DEVELOPER_TAP_WINDOW_MS = 3_000L
+        // MIKO <--
+
         // KMK -->
         suspend fun getReleaseNotes(
             context: Context,
@@ -338,7 +400,9 @@ class AboutScreen : Screen() {
                         else -> {}
                     }
                 } catch (e: Exception) {
-                    context.toast(e.message)
+                    // MIKO --> R0.5
+                    context.toast(context.humanizeError(e))
+                    // MIKO <--
                     logcat(LogPriority.ERROR, e)
                 } finally {
                     onFinish()

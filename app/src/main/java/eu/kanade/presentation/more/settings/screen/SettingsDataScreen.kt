@@ -3,6 +3,7 @@ package eu.kanade.presentation.more.settings.screen
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.text.format.DateUtils
 import androidx.activity.compose.ManagedActivityResultLauncher
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -65,6 +66,7 @@ import eu.kanade.tachiyomi.data.cache.ChapterCache
 import eu.kanade.tachiyomi.data.cache.PagePreviewCache
 import eu.kanade.tachiyomi.data.export.LibraryExporter
 import eu.kanade.tachiyomi.data.export.LibraryExporter.ExportOptions
+import eu.kanade.tachiyomi.data.preference.MikoAppStatePreferences
 import eu.kanade.tachiyomi.data.sync.SyncDataJob
 import eu.kanade.tachiyomi.data.sync.SyncManager
 import eu.kanade.tachiyomi.data.sync.service.GoogleDriveService
@@ -92,6 +94,7 @@ import tachiyomi.domain.storage.service.StorageManager.Companion.directoryAccess
 import tachiyomi.domain.storage.service.StoragePreferences
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
+import tachiyomi.i18n.miko.MKMR
 import tachiyomi.i18n.sy.SYMR
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
@@ -242,6 +245,26 @@ object SettingsDataScreen : SearchableSettings {
         val navigator = LocalNavigator.currentOrThrow
 
         val lastAutoBackup by backupPreferences.lastAutoBackupTimestamp().collectAsState()
+        // MIKO --> one "Last backup" line for manual and automatic copies (C3-16)
+        val mikoAppState = remember { MikoAppStatePreferences() }
+        val lastManualBackup by mikoAppState.lastManualBackupTimestamp().collectAsState()
+        val lastBackupInfo = when {
+            lastAutoBackup <= 0L && lastManualBackup <= 0L -> stringResource(MKMR.strings.last_backup_never)
+            else -> {
+                val kind = if (lastManualBackup >= lastAutoBackup) {
+                    MKMR.strings.backup_kind_manual
+                } else {
+                    MKMR.strings.backup_kind_automatic
+                }
+                val whenText = DateUtils.formatDateTime(
+                    context,
+                    maxOf(lastAutoBackup, lastManualBackup),
+                    DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME,
+                )
+                stringResource(MKMR.strings.last_backup_info, whenText, stringResource(kind))
+            }
+        }
+        // MIKO <--
 
         val chooseBackup = rememberLauncherForActivityResult(
             object : ActivityResultContracts.GetContent() {
@@ -326,8 +349,8 @@ object SettingsDataScreen : SearchableSettings {
                     },
                 ),
                 Preference.PreferenceItem.InfoPreference(
-                    stringResource(MR.strings.backup_info) + "\n\n" +
-                        stringResource(MR.strings.last_auto_backup_info, relativeTimeSpanString(lastAutoBackup)),
+                    // MIKO: the last line covers manual copies too (was MR.strings.last_auto_backup_info)
+                    stringResource(MR.strings.backup_info) + "\n\n" + lastBackupInfo,
                 ),
                 // KMK -->
                 Preference.PreferenceItem.SwitchPreference(

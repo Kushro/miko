@@ -19,4 +19,13 @@
         <item quantity="one">Downloaded chapters from %2$s will be deleted (%1$d found).</item>
         <item quantity="other">Downloaded chapters from %2$s will be deleted (%1$d found).</item>
     </plurals>
+    <!-- R0.6 / R0.10: update failure banner and developer-mode countdown -->
+    <plurals name="updates_failed_titles">
+        <item quantity="one">%1$d title was not updated</item>
+        <item quantity="other">%1$d titles were not updated</item>
+    </plurals>
+    <plurals name="developer_mode_taps_left">
+        <item quantity="one">%1$d more tap to turn on developer mode</item>
+        <item quantity="other">%1$d more taps to turn on developer mode</item>
+    </plurals>
 </resources>

@@ -25,7 +25,7 @@ import androidx.compose.ui.unit.dp
 import eu.kanade.tachiyomi.ui.reader.ReaderViewModel
 import eu.kanade.tachiyomi.util.waifu2x.EnhancementOverlayType
 import kotlinx.coroutines.flow.StateFlow
-import tachiyomi.i18n.kmk.KMR
+import tachiyomi.i18n.miko.MKMR
 import tachiyomi.presentation.core.i18n.stringResource
 
 // KMK -->
@@ -116,9 +116,9 @@ fun UpscalingStatusOverlay(
             ) {
                 Text(
                     text = when {
-                        hasError -> stringResource(KMR.strings.upscaling_overlay_error)
-                        complete -> stringResource(KMR.strings.upscaling_overlay_done)
-                        else -> stringResource(KMR.strings.upscaling_overlay_progress, status.loaded, status.max)
+                        hasError -> stringResource(MKMR.strings.upscaling_overlay_error)
+                        complete -> stringResource(MKMR.strings.upscaling_overlay_done)
+                        else -> stringResource(MKMR.strings.upscaling_overlay_progress, status.loaded, status.max)
                     },
                     style = textStyle,
                     color = if (hasError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,

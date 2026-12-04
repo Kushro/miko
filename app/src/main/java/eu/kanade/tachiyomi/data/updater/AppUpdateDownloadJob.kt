@@ -23,6 +23,7 @@ import eu.kanade.tachiyomi.BuildConfig
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.network.NetworkHelper
 import eu.kanade.tachiyomi.network.ProgressListener
+import eu.kanade.tachiyomi.util.error.humanizeError
 import eu.kanade.tachiyomi.util.storage.getUriCompat
 import eu.kanade.tachiyomi.util.system.connectivityManager
 import eu.kanade.tachiyomi.util.system.isConnectedToWifi
@@ -253,7 +254,9 @@ class AppUpdateDownloadJob(private val context: Context, workerParams: WorkerPar
         } catch (error: Exception) {
             // Either install package can't be found (probably bots) or there's a security exception
             // with the download manager. Nothing we can workaround.
-            context.toast(error.message)
+            // MIKO --> R0.5
+            context.toast(context.humanizeError(error))
+            // MIKO <--
             notifier.cancelInstallNotification()
             notifier.promptInstall(file.getUriCompat(context))
         }

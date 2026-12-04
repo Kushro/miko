@@ -24,7 +24,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import tachiyomi.i18n.MR
-import tachiyomi.i18n.kmk.KMR
 import tachiyomi.i18n.miko.MKMR
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
@@ -55,12 +54,12 @@ fun EnhanceCoverChoiceDialog(
                 )
                 Spacer(modifier = Modifier.width(MaterialTheme.padding.small))
                 EnhanceModeRow(
-                    label = stringResource(KMR.strings.reader_enhancement_live),
+                    label = stringResource(MKMR.strings.reader_enhancement_live),
                     enabled = true,
                     onClick = { onSelect(false) },
                 )
                 EnhanceModeRow(
-                    label = stringResource(KMR.strings.reader_enhancement_remote),
+                    label = stringResource(MKMR.strings.reader_enhancement_remote),
                     secondaryLabel = when (remoteAvailable) {
                         null -> stringResource(MKMR.strings.enhance_cover_checking_server)
                         false -> stringResource(MKMR.strings.enhance_cover_server_unavailable)

@@ -2,6 +2,7 @@ package eu.kanade.presentation.util
 
 import android.content.Context
 import eu.kanade.tachiyomi.network.HttpException
+import eu.kanade.tachiyomi.util.error.humanizeError
 import eu.kanade.tachiyomi.util.system.isOnline
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.data.source.NoResultsException
@@ -12,6 +13,11 @@ import java.net.UnknownHostException
 context(context: Context)
 val Throwable.formattedMessage: String
     get() {
+        // MIKO --> R0.5: network, HTTP and unknown errors get plain words instead of raw text
+        if (this !is NoResultsException && this !is SourceNotInstalledException) {
+            return context.humanizeError(this)
+        }
+        // MIKO <--
         when (this) {
             is HttpException -> return context.stringResource(MR.strings.exception_http, code)
             is UnknownHostException -> {

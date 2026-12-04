@@ -58,8 +58,10 @@ import eu.kanade.tachiyomi.util.system.telemetryIncluded
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableMap
 import mihon.core.archive.CbzCrypto
+import tachiyomi.core.common.Constants
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.miko.MKMR
 import tachiyomi.i18n.sy.SYMR
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
@@ -103,11 +105,16 @@ object SettingsSecurityScreen : SearchableSettings {
             preferenceItems = persistentListOf(
                 Preference.PreferenceItem.SwitchPreference(
                     preference = useAuthPref,
-                    title = stringResource(MR.strings.lock_with_biometrics),
+                    // MIKO --> R0.9: the lock also accepts PIN/pattern, not only biometrics
+                    title = stringResource(MKMR.strings.lock_app, Constants.MIKO_APP_NAME),
+                    subtitle = stringResource(MKMR.strings.lock_app_summary),
+                    // MIKO <--
                     enabled = authSupported,
                     onValueChanged = {
                         (context as FragmentActivity).authenticate(
-                            title = context.stringResource(MR.strings.lock_with_biometrics),
+                            // MIKO -->
+                            title = context.stringResource(MKMR.strings.lock_app, Constants.MIKO_APP_NAME),
+                            // MIKO <--
                         )
                     },
                 ),
@@ -191,11 +198,13 @@ object SettingsSecurityScreen : SearchableSettings {
                     val count by securityPreferences.authenticatorTimeRanges().collectAsState()
                     Preference.PreferenceItem.TextPreference(
                         title = stringResource(SYMR.strings.action_edit_biometric_lock_times),
-                        subtitle = pluralStringResource(
-                            SYMR.plurals.num_lock_times,
-                            count.size,
-                            count.size,
-                        ),
+                        // MIKO --> R0.9: show the current value instead of a raw count
+                        subtitle = if (count.isEmpty()) {
+                            stringResource(MKMR.strings.lock_times_none)
+                        } else {
+                            stringResource(MKMR.strings.lock_times_count, count.size)
+                        },
+                        // MIKO <--
                         enabled = useAuth,
                         onClick = {
                             navigator.push(BiometricTimesScreen())
@@ -216,8 +225,17 @@ object SettingsSecurityScreen : SearchableSettings {
                         )
                     }
                     Preference.PreferenceItem.TextPreference(
-                        title = stringResource(SYMR.strings.biometric_lock_days),
-                        subtitle = stringResource(SYMR.strings.biometric_lock_days_summary),
+                        // MIKO --> R0.9: plain title and the selected days as summary
+                        title = stringResource(MKMR.strings.lock_days),
+                        subtitle = when (selection and SecureActivityDelegate.LOCK_ALL_DAYS) {
+                            SecureActivityDelegate.LOCK_ALL_DAYS -> stringResource(MKMR.strings.lock_days_all)
+                            0 -> stringResource(MKMR.strings.lock_days_none)
+                            else -> (DayOption.entries.drop(1) + DayOption.Sunday)
+                                .filter { it.day and selection == it.day }
+                                .map { stringResource(it.stringRes) }
+                                .joinToString()
+                        },
+                        // MIKO <--
                         enabled = useAuth,
                         onClick = { dialogOpen = true },
                     )
@@ -275,7 +293,9 @@ object SettingsSecurityScreen : SearchableSettings {
         }
         AlertDialog(
             onDismissRequest = onDismissRequest,
-            title = { Text(text = stringResource(SYMR.strings.biometric_lock_days)) },
+            // MIKO -->
+            title = { Text(text = stringResource(MKMR.strings.lock_days)) },
+            // MIKO <--
             text = {
                 LazyColumn {
                     DayOption.entries.forEach { day ->

@@ -1071,7 +1071,9 @@ class MangaScreenModel(
             context.startActivity(intent)
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e)
-            context.toast(e.message ?: context.stringResource(KMR.strings.error_opening_folder))
+            // MIKO --> R0.5
+            context.toast(context.stringResource(KMR.strings.error_opening_folder))
+            // MIKO <--
         }
     }
 

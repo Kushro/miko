@@ -19,15 +19,20 @@ import com.hippo.unifile.UniFile
 import eu.kanade.tachiyomi.data.backup.BackupNotifier
 import eu.kanade.tachiyomi.data.backup.restore.BackupRestoreJob
 import eu.kanade.tachiyomi.data.notification.Notifications
+import eu.kanade.tachiyomi.data.preference.MikoAppStatePreferences
 import eu.kanade.tachiyomi.util.system.cancelNotification
 import eu.kanade.tachiyomi.util.system.isRunning
 import eu.kanade.tachiyomi.util.system.setForegroundSafely
+import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.system.workManager
 import exh.util.WorkerUtil
 import logcat.LogPriority
+import tachiyomi.core.common.i18n.stringResource
+import tachiyomi.core.common.util.lang.withUIContext
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.backup.service.BackupPreferences
 import tachiyomi.domain.storage.service.StorageManager
+import tachiyomi.i18n.miko.MKMR
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import java.util.concurrent.TimeUnit
@@ -55,6 +60,19 @@ class BackupCreateJob(private val context: Context, workerParams: WorkerParamete
             val location = BackupCreator(context, isAutoBackup).backup(uri, options)
             if (!isAutoBackup) {
                 notifier.showBackupComplete(UniFile.fromUri(context, location.toUri())!!)
+                // MIKO --> in-app signal that the manual backup exists (C3-16)
+                MikoAppStatePreferences().lastManualBackupTimestamp().set(System.currentTimeMillis())
+                val fileName = UniFile.fromUri(context, location.toUri())?.name
+                withUIContext {
+                    context.toast(
+                        if (fileName != null) {
+                            context.stringResource(MKMR.strings.backup_saved_named, fileName)
+                        } else {
+                            context.stringResource(MKMR.strings.backup_saved)
+                        },
+                    )
+                }
+                // MIKO <--
             }
             Result.success()
         } catch (e: Exception) {

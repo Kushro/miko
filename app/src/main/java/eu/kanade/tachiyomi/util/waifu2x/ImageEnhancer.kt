@@ -27,9 +27,11 @@ import kotlinx.coroutines.runInterruptible
 import logcat.LogPriority
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okio.Buffer
+import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.manga.interactor.GetManga
 import tachiyomi.domain.source.service.SourceManager
+import tachiyomi.i18n.miko.MKMR
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import java.io.File
@@ -298,7 +300,9 @@ object ImageEnhancer {
                     status = PageUpscaleStatus.QUEUED,
                     enqueuedMs = System.currentTimeMillis(),
                     model = if (preferences.enhancementMode().get() == EnhancementMode.REMOTE) {
-                        "Remote"
+                        // MIKO -->
+                        context.stringResource(MKMR.strings.upscaling_model_server)
+                        // MIKO <--
                     } else {
                         UpscaleModels.displayName(preferences.realCuganModel().get())
                     },
