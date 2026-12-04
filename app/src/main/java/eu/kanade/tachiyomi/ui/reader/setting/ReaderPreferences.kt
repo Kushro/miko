@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.BlendMode
 import com.davemorrissey.labs.subscaleview.SubsamplingScaleImageView
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.tachiyomi.ui.reader.viewer.pager.PagerConfig
+import eu.kanade.tachiyomi.util.waifu2x.UpscaleIndicatorStyle
 import tachiyomi.core.common.preference.PreferenceStore
 import tachiyomi.core.common.preference.getEnum
 import tachiyomi.i18n.MR
@@ -256,6 +257,11 @@ class ReaderPreferences(
     fun enhancementOverlaySize() = preferenceStore.getInt("pref_enhancement_overlay_size", 1)
     // Overlay margin from the screen edge as a percentage of the screen dimensions (0-15)
     fun enhancementOverlayMarginPct() = preferenceStore.getInt("pref_enhancement_overlay_margin_pct", 2)
+    // MIKO --> R2.3: the one progress indicator (see UpscaleIndicatorStyle): 0=off, 1=compact,
+    // 2=detailed. Replaces enhancementOverlayType(); UpscaleIndicatorLegacyMigration maps it once.
+    // Position and opacity above still apply; size and margin no longer do.
+    fun upscaleIndicator() = preferenceStore.getInt("miko_upscale_indicator", UpscaleIndicatorStyle.COMPACT)
+    // MIKO <--
     // Page-slider markers: download frontier (general) and upscaling frontier (enhancement only)
     fun showDownloadNotch() = preferenceStore.getBoolean("pref_reader_download_notch", true)
     fun showUpscaleNotch() = preferenceStore.getBoolean("pref_upscaling_slider_notch", true)

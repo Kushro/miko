@@ -14,6 +14,7 @@ import eu.kanade.tachiyomi.databinding.DownloadListBinding
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.ui.manga.MangaScreen
 import eu.kanade.tachiyomi.util.system.toast
+import eu.kanade.tachiyomi.util.waifu2x.progress.DownloadUpscaleProgress
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -161,7 +162,19 @@ class DownloadQueueScreenModel(
                 }
                 .collect { newList -> _state.update { newList } }
         }
+        // MIKO --> R2.5: the enhancer's progress moves the phase text of enhanced downloads
+        screenModelScope.launch {
+            DownloadUpscaleProgress.phases().collect { phases -> phases.keys.forEach(::refreshPhase) }
+        }
+        // MIKO <--
     }
+
+    // MIKO --> R2.5
+    private fun refreshPhase(chapterId: Long) {
+        if (!::controllerBinding.isInitialized) return
+        (controllerBinding.root.findViewHolderForItemId(chapterId) as? DownloadHolder)?.notifyDownloadedPages()
+    }
+    // MIKO <--
 
     override fun onDispose() {
         for (job in progressJobs.values) {

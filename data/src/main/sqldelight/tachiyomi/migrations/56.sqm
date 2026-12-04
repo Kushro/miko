@@ -1,0 +1,34 @@
+-- MIKO --> Image-enhancement history (R2.4): one row per chapter session, from the reader
+-- (origin 0) or from download-time enhancement (origin 1). `mode` is EnhancementMode (2 on the
+-- device, 3 on a server); `model` names the local model or the server address. Times are
+-- wall-clock ms; `finished_at` is null while the session is open, and rows a dead process left
+-- open are closed at the next start with `updated_at`. `active_ms` is the time pages were queued
+-- or being enhanced (the idle time between them and across a continued row is not counted): the
+-- session's duration and the hub's time per page come from it. No foreign keys on purpose, so a row
+-- outlives its chapter. Kept to 100 rows / 30 days (UpscaleHistoryConfig). Not part of backups.
+-- DDL kept byte-identical to upscale_history.sq.
+CREATE TABLE upscale_history(
+    _id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    chapter_id INTEGER NOT NULL,
+    manga_id INTEGER NOT NULL,
+    manga_title TEXT NOT NULL,
+    chapter_name TEXT NOT NULL,
+    origin INTEGER NOT NULL,
+    mode INTEGER NOT NULL,
+    model TEXT,
+    pages_total INTEGER NOT NULL,
+    pages_done INTEGER NOT NULL,
+    pages_failed INTEGER NOT NULL,
+    pages_skipped INTEGER NOT NULL,
+    bytes_sent INTEGER NOT NULL DEFAULT 0,
+    bytes_received INTEGER NOT NULL DEFAULT 0,
+    active_ms INTEGER NOT NULL DEFAULT 0,
+    started_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    finished_at INTEGER,
+    last_error TEXT
+);
+
+CREATE INDEX upscale_history_started_at_index ON upscale_history(started_at);
+CREATE INDEX upscale_history_chapter_index ON upscale_history(chapter_id, origin);
+-- MIKO <--

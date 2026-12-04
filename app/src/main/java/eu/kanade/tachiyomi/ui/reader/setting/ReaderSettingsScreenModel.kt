@@ -5,6 +5,7 @@ import eu.kanade.presentation.util.ioCoroutineScope
 import eu.kanade.tachiyomi.ui.reader.ReaderViewModel
 import eu.kanade.tachiyomi.util.waifu2x.ImageEnhancementCache
 import eu.kanade.tachiyomi.util.waifu2x.RemoteUpscaler
+import eu.kanade.tachiyomi.util.waifu2x.progress.enhancementConfigHash
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -68,9 +69,10 @@ class ReaderSettingsScreenModel(
             val state = readerState.value
             val mangaId = state.manga?.id ?: return@launch
             val chapterId = state.currentChapter?.chapter?.id ?: return@launch
-            val host = preferences.remoteUpscalerHost().get()
-            val port = preferences.remoteUpscalerPort().get()
-            val configHash = ImageEnhancementCache.getRemoteConfigHash(host, port)
+            // MIKO --> R2.4: the hash of the mode in use; the remote one alone left a local
+            // chapter untouched while the sheet promised to enhance it again
+            val configHash = enhancementConfigHash(preferences)
+            // MIKO <--
             ImageEnhancementCache.clearForChapter(mangaId, chapterId, configHash)
             // Rebuild the viewer so the now-uncached pages re-run the remote upscale pipeline.
             onRequestReload()

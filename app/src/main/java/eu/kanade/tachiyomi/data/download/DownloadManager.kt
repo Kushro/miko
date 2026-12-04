@@ -5,6 +5,7 @@ import com.hippo.unifile.UniFile
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.model.Page
+import eu.kanade.tachiyomi.util.waifu2x.progress.DownloadEnhancementLedger
 import exh.log.xLogE
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.asFlow
@@ -277,6 +278,9 @@ class DownloadManager(
             val (mangaDir, chapterDirs) = provider.findChapterDirs(filteredChapters, manga, source)
             chapterDirs.forEach { it.delete() }
             cache.removeChapters(filteredChapters, manga)
+            // MIKO --> R2.5: the enhancement record describes files that are gone now
+            filteredChapters.forEach { DownloadEnhancementLedger.remove(it.id) }
+            // MIKO <--
 
             // Delete manga directory if empty
             if (mangaDir?.listFiles()?.isEmpty() == true) {
@@ -376,6 +380,9 @@ class DownloadManager(
             readChapterDirs.second.forEach { it.delete() }
             cleaned += readChapterDirs.second.size
             cache.removeChapters(readChapters, manga)
+            // MIKO --> R2.5
+            readChapters.forEach { DownloadEnhancementLedger.remove(it.id) }
+            // MIKO <--
         }
 
         if (cache.getDownloadCount(manga) == 0) {

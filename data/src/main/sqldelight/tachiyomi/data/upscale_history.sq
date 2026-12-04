@@ -1,0 +1,86 @@
+-- MIKO --> Image-enhancement history (R2.4). DDL kept byte-identical to migrations/56.sqm; see
+-- tachiyomi.data.upscale.UpscaleHistoryRepositoryImpl and docs/features/reader/en.md.
+CREATE TABLE upscale_history(
+    _id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    chapter_id INTEGER NOT NULL,
+    manga_id INTEGER NOT NULL,
+    manga_title TEXT NOT NULL,
+    chapter_name TEXT NOT NULL,
+    origin INTEGER NOT NULL,
+    mode INTEGER NOT NULL,
+    model TEXT,
+    pages_total INTEGER NOT NULL,
+    pages_done INTEGER NOT NULL,
+    pages_failed INTEGER NOT NULL,
+    pages_skipped INTEGER NOT NULL,
+    bytes_sent INTEGER NOT NULL DEFAULT 0,
+    bytes_received INTEGER NOT NULL DEFAULT 0,
+    active_ms INTEGER NOT NULL DEFAULT 0,
+    started_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    finished_at INTEGER,
+    last_error TEXT
+);
+
+CREATE INDEX upscale_history_started_at_index ON upscale_history(started_at);
+CREATE INDEX upscale_history_chapter_index ON upscale_history(chapter_id, origin);
+
+getRecent:
+SELECT *
+FROM upscale_history
+ORDER BY started_at DESC, _id DESC
+LIMIT :limit;
+
+getLatest:
+SELECT *
+FROM upscale_history
+WHERE chapter_id = :chapterId AND origin = :origin
+ORDER BY started_at DESC, _id DESC
+LIMIT 1;
+
+insert:
+INSERT INTO upscale_history(
+    chapter_id, manga_id, manga_title, chapter_name, origin, mode, model,
+    pages_total, pages_done, pages_failed, pages_skipped, bytes_sent, bytes_received,
+    active_ms, started_at, updated_at, finished_at, last_error
+)
+VALUES (
+    :chapterId, :mangaId, :mangaTitle, :chapterName, :origin, :mode, :model,
+    :pagesTotal, :pagesDone, :pagesFailed, :pagesSkipped, :bytesSent, :bytesReceived,
+    :activeMs, :startedAt, :startedAt, NULL, NULL
+);
+
+selectLastInsertedRowId:
+SELECT last_insert_rowid();
+
+update:
+UPDATE upscale_history
+SET pages_total = :pagesTotal,
+    pages_done = :pagesDone,
+    pages_failed = :pagesFailed,
+    pages_skipped = :pagesSkipped,
+    bytes_sent = :bytesSent,
+    bytes_received = :bytesReceived,
+    active_ms = :activeMs,
+    updated_at = :updatedAt,
+    finished_at = :finishedAt,
+    last_error = :lastError
+WHERE _id = :id;
+
+closeAbandoned:
+UPDATE upscale_history
+SET finished_at = updated_at
+WHERE finished_at IS NULL;
+
+deleteOlderThan:
+DELETE FROM upscale_history
+WHERE started_at < :minStartedAt;
+
+deleteBeyondLimit:
+DELETE FROM upscale_history
+WHERE _id NOT IN (
+    SELECT _id FROM upscale_history
+    ORDER BY started_at DESC, _id DESC
+    LIMIT :keep
+);
+-- MIKO <--

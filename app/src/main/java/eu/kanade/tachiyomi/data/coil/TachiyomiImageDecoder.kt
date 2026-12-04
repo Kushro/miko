@@ -21,6 +21,9 @@ import eu.kanade.tachiyomi.util.waifu2x.ImageEnhancementCache
 import eu.kanade.tachiyomi.util.waifu2x.RemoteUpscaler
 import eu.kanade.tachiyomi.util.waifu2x.UpscaleStats
 import eu.kanade.tachiyomi.util.waifu2x.Waifu2x
+import eu.kanade.tachiyomi.util.waifu2x.progress.UpscaleEvents
+import eu.kanade.tachiyomi.util.waifu2x.schedule.UpscaleSchedule
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import logcat.LogPriority
@@ -180,6 +183,9 @@ class TachiyomiImageDecoder(private val resources: ImageSource, private val opti
                                         // KMK -->
                                         UpscaleStats.recordCacheHit()
                                         // KMK <--
+                                        // MIKO -->
+                                        UpscaleEvents.cacheHit(chapterId, pageIndex)
+                                        // MIKO <--
                                     }
                                 } catch (e: Exception) {
                                     logcat(LogPriority.ERROR, e) { "TachiyomiImageDecoder: Failed to decode cached remote-enhanced image" }
@@ -192,7 +198,13 @@ class TachiyomiImageDecoder(private val resources: ImageSource, private val opti
                                     val enhanceStart = System.currentTimeMillis()
                                     val bytesInRemote = bitmap.byteCount.toLong()
                                     // KMK <--
-                                    val result = RemoteUpscaler.process(bitmap, remoteHost, remotePort)
+                                    // MIKO --> R2.1: reports done, or the failure's cause, before
+                                    // the original is kept below (the Coil job still succeeds)
+                                    val remoteInput: Bitmap = bitmap
+                                    val result = UpscaleEvents.trackRemote(chapterId, pageIndex) {
+                                        RemoteUpscaler.process(remoteInput, remoteHost, remotePort)
+                                    }
+                                    // MIKO <--
                                     if (result != null) {
                                         var enhanced = result
 
@@ -210,6 +222,10 @@ class TachiyomiImageDecoder(private val resources: ImageSource, private val opti
                                                 enhanced.recycle()
                                                 enhanced = downscaled
                                             }
+                                            // MIKO --> R2.4: limited by the device (C2-23)
+                                            val limitedScale = enhanced.width.toFloat() / bitmap.width
+                                            UpscaleEvents.limited(chapterId, pageIndex, limitedScale)
+                                            // MIKO <--
                                         }
 
                                         ImageEnhancementCache.saveToCache(mangaId, chapterId, pageIndex, configHash, enhanced, pageVariant)
@@ -221,6 +237,9 @@ class TachiyomiImageDecoder(private val resources: ImageSource, private val opti
                                     }
                                     // If remote returns null, keep original bitmap unenhanced
                                 } catch (e: Exception) {
+                                    // MIKO --> R2.8: the reader no longer needs this page; not a failure
+                                    if (e is CancellationException) throw e
+                                    // MIKO <--
                                     logcat(LogPriority.ERROR, e) { "TachiyomiImageDecoder: Remote upscaler failed" }
                                 }
                             }
@@ -238,10 +257,17 @@ class TachiyomiImageDecoder(private val resources: ImageSource, private val opti
                                         // KMK -->
                                         UpscaleStats.recordCacheHit()
                                         // KMK <--
+                                        // MIKO -->
+                                        UpscaleEvents.cacheHit(chapterId, pageIndex)
+                                        // MIKO <--
                                     }
                                 } catch (e: Exception) {
                                     logcat(LogPriority.ERROR, e) { "TachiyomiImageDecoder: Failed to decode cached enhanced image" }
                                 }
+                            } else if (skipped) {
+                                // MIKO -->
+                                UpscaleEvents.skipped(chapterId, pageIndex)
+                                // MIKO <--
                             } else if (!skipped) {
                                 try {
                                     val model = preferences.realCuganModel().get()
@@ -267,6 +293,9 @@ class TachiyomiImageDecoder(private val resources: ImageSource, private val opti
                                         ImageEnhancementCache.saveSkippedToCache(mangaId, chapterId, pageIndex, configHash, pageVariant)
                                         shouldSkipEnhancement = true
                                     }
+                                    // MIKO -->
+                                    if (shouldSkipEnhancement) UpscaleEvents.skipped(chapterId, pageIndex)
+                                    // MIKO <--
 
                                     // Performance Mode
                                     val perfMode = preferences.realCuganPerformanceMode().get()
@@ -311,6 +340,9 @@ class TachiyomiImageDecoder(private val resources: ImageSource, private val opti
                                         val enhanceStart = System.currentTimeMillis()
                                         val bytesInLocal = bitmap.byteCount.toLong()
                                         // KMK <--
+                                        // MIKO -->
+                                        UpscaleEvents.started(chapterId, pageIndex)
+                                        // MIKO <--
                                         val initialized = when (model) {
                                             0 -> Waifu2x.initRealCugan(context, noise, effectiveScale, isPro = false, tileSleepMs = tileSleepMs, tileSize = tileSize)
                                             1 -> Waifu2x.initRealCugan(context, noise, effectiveScale, isPro = true, tileSleepMs = tileSleepMs, tileSize = tileSize)
@@ -348,6 +380,10 @@ class TachiyomiImageDecoder(private val resources: ImageSource, private val opti
                                                         result.recycle()
                                                         result = downscaled
                                                     }
+                                                    // MIKO --> R2.4: limited by the device (C2-23)
+                                                    val limitedScale = result.width.toFloat() / bitmap.width
+                                                    UpscaleEvents.limited(chapterId, pageIndex, limitedScale)
+                                                    // MIKO <--
                                                 }
 
                                                 ImageEnhancementCache.saveToCache(mangaId, chapterId, pageIndex, configHash, result, pageVariant)
@@ -356,11 +392,28 @@ class TachiyomiImageDecoder(private val resources: ImageSource, private val opti
                                                 // KMK -->
                                                 UpscaleStats.recordEnhanced(UpscaleStats.MODE_LOCAL, System.currentTimeMillis() - enhanceStart, bytesInLocal, bitmap.byteCount.toLong())
                                                 // KMK <--
+                                                // MIKO -->
+                                                UpscaleEvents.done(chapterId, pageIndex)
+                                                // MIKO <--
+                                            } else {
+                                                // MIKO -->
+                                                UpscaleEvents.failed(chapterId, pageIndex)
+                                                // MIKO <--
                                             }
+                                        } else {
+                                            // MIKO -->
+                                            UpscaleEvents.failed(chapterId, pageIndex)
+                                            // MIKO <--
                                         }
                                     }
                                 } catch (e: Exception) {
+                                    // MIKO --> R2.8: the reader no longer needs this page; not a failure
+                                    if (e is CancellationException) throw e
+                                    // MIKO <--
                                     logcat(LogPriority.ERROR, e) { "TachiyomiImageDecoder: Failed to enhance image on-the-fly" }
+                                    // MIKO -->
+                                    UpscaleEvents.failed(chapterId, pageIndex, detail = e.message)
+                                    // MIKO <--
                                 }
                             }
                         }
@@ -368,7 +421,25 @@ class TachiyomiImageDecoder(private val resources: ImageSource, private val opti
                 }
                 // KMK <-- Enhancement Integration
 
-                if (options.bitmapConfig == Bitmap.Config.HARDWARE && ImageUtil.canUseHardwareBitmap(bitmap)) {
+                // MIKO --> R2.8: an enhanced page (up to the device's texture limit, ~100 MB for a
+                // 2x long-strip page) is made a hardware bitmap here, on the decoder thread. As a
+                // software bitmap it was uploaded by RenderThread inside the frame that first drew
+                // it, with the main thread waiting in syncAndDrawFrame (the C2-31 ANR stack).
+                val enhancedOutput = options.enhanced || options.alreadyUpscaled
+                val mayUseHardware = ImageUtil.canUseHardwareBitmap(bitmap) ||
+                    (
+                        enhancedOutput &&
+                            UpscaleSchedule.enhancedMayUseHardware(
+                                width = bitmap.width,
+                                height = bitmap.height,
+                                deviceTextureLimit = GLUtil.DEVICE_TEXTURE_LIMIT,
+                                userThreshold = ImageUtil.hardwareBitmapThreshold,
+                                safeDefaultThreshold = GLUtil.SAFE_TEXTURE_LIMIT,
+                                hardwareUnsupported = ImageUtil.HARDWARE_BITMAP_UNSUPPORTED,
+                            )
+                        )
+                if (options.bitmapConfig == Bitmap.Config.HARDWARE && mayUseHardware) {
+                    // MIKO <--
                     val hwBitmap = bitmap.copy(Bitmap.Config.HARDWARE, false)
                     if (hwBitmap != null) {
                         bitmap.recycle()
@@ -381,6 +452,9 @@ class TachiyomiImageDecoder(private val resources: ImageSource, private val opti
                     isSampled = sampleSize > 1,
                 )
             } catch (e: Exception) {
+                // MIKO --> R2.8
+                if (e is CancellationException) throw e
+                // MIKO <--
                 logcat(LogPriority.ERROR, e) { "TachiyomiImageDecoder: Critical failure during decode" }
                 null
             }

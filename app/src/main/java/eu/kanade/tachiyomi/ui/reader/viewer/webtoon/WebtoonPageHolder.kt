@@ -26,6 +26,9 @@ import eu.kanade.tachiyomi.util.waifu2x.RemoteUpscaleStrategy
 import eu.kanade.tachiyomi.util.waifu2x.RemoteUpscaler
 import eu.kanade.tachiyomi.util.waifu2x.UpscaleStats
 import eu.kanade.tachiyomi.util.waifu2x.isUsableRemoteUrl
+import eu.kanade.tachiyomi.util.waifu2x.progress.UpscaleEvents
+import eu.kanade.tachiyomi.util.waifu2x.schedule.UpscaleSchedule
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
@@ -260,29 +263,39 @@ class WebtoonPageHolder(
                 }
                 ImageEnhancementCache.init(frame.context)
                 val configHash = ImageEnhancementCache.getRemoteConfigHash(remoteHost, remotePort)
-                val cachedFile = ImageEnhancementCache.getCachedImage(mangaId, chapterId, pageIndex, configHash, pageVariant)
+                // MIKO --> R2.8: this function runs on the main thread (MainScope); the cache lookup
+                // and the read of a whole enhanced page (several MB) used to run there too
+                val cachedSource = withIOContext {
+                    ImageEnhancementCache.getCachedImage(mangaId, chapterId, pageIndex, configHash, pageVariant)
+                        ?.inputStream()
+                        ?.use { Buffer().readFrom(it) }
+                }
 
-                if (cachedFile != null) {
+                if (cachedSource != null) {
+                    // MIKO <--
                     // KMK -->
                     UpscaleStats.recordCacheHit()
                     // KMK <--
-                    val cachedSource = Buffer().readFrom(cachedFile.inputStream())
+                    // MIKO -->
+                    UpscaleEvents.cacheHit(chapterId, pageIndex)
+                    // MIKO <--
                     withUIContext {
                         frame.setImage(cachedSource, false, imageConfig(enhanced = false, alreadyUpscaled = true))
                         removeErrorLayout()
                     }
                 } else {
-                    val sourceBytes = source.readByteArray()
+                    // MIKO --> R2.8: both copies of the original off the main thread
+                    val (sourceBytes, original) = withIOContext {
+                        source.readByteArray().let { it to Buffer().write(it) }
+                    }
+                    // MIKO <--
                     withUIContext {
-                        frame.setImage(Buffer().write(sourceBytes), isAnimated, imageConfig(enhanced = false, alreadyUpscaled = false))
+                        frame.setImage(original, isAnimated, imageConfig(enhanced = false, alreadyUpscaled = false))
                         removeErrorLayout()
                     }
                     remoteEnhanceJob?.cancel()
                     remoteEnhanceJob = scope.launch(Dispatchers.IO) {
                         try {
-                            val statusCb: suspend (String) -> Unit = { msg ->
-                                viewer.activity.viewModel.updateProcessingStatus(msg)
-                            }
                             // KMK --> Defer to the prefetch queue when it already owns this page,
                             // instead of firing a duplicate server request for every bound holder.
                             // Focused (visible) pages skip this and keep the fast individual path.
@@ -299,7 +312,7 @@ class WebtoonPageHolder(
                                 },
                             )
                             if (queuedResult != null) {
-                                val cachedSource = Buffer().readFrom(queuedResult.inputStream())
+                                val cachedSource = queuedResult.inputStream().use { Buffer().readFrom(it) }
                                 // MIKO --> A child job, so waiting for the scroll to stop
                                 // doesn't hold back the status and stats below.
                                 launch(Dispatchers.Main) {
@@ -309,17 +322,28 @@ class WebtoonPageHolder(
                                 return@launch
                             }
                             // KMK <--
+                            // MIKO --> R2.8: only the page on screen sends its own request; the
+                            // others (the next chapter's included) wait for the queue's turn
+                            if (!UpscaleSchedule.holderMayRequest(ImageEnhancer.isFocusedTarget(pageIndex, pageVariant, chapterId))) {
+                                return@launch
+                            }
+                            // MIKO <--
                             // Try the server-side download first for URL strategies; fall back to
                             // uploading the page's original bytes when no usable URL or the server can't fetch it.
                             val sourceHeaders = viewer.activity.viewModel.getSourceHeaders()
                             // KMK -->
                             val enhanceStart = System.currentTimeMillis()
                             // KMK <--
-                            val enhanced: ByteArray? = if (remoteUrl != null) {
-                                RemoteUpscaler.processUrlRaw(remoteUrl, remoteHost, remotePort, sourceHeaders, statusCb)
-                            } else {
-                                null
-                            } ?: RemoteUpscaler.processRaw(sourceBytes, remoteHost, remotePort, statusCb)
+                            // MIKO --> R2.1: the visible page's own request reports to the progress store
+                            // (it used to appear in no record and cleared its status in `finally`)
+                            val enhanced: ByteArray? = UpscaleEvents.trackRemote(chapterId, pageIndex) {
+                                if (remoteUrl != null) {
+                                    RemoteUpscaler.processUrlRaw(remoteUrl, remoteHost, remotePort, sourceHeaders)
+                                } else {
+                                    null
+                                } ?: RemoteUpscaler.processRaw(sourceBytes, remoteHost, remotePort)
+                            }
+                            // MIKO <--
                             // Keep the server's encoded output: only its header is read, unless it exceeds the
                             // WebP/GL texture limits and has to be decoded, clamped and re-encoded.
                             val result = enhanced?.let(ImageEnhancementCache::displayableBytes)
@@ -335,9 +359,10 @@ class WebtoonPageHolder(
                                 // KMK <--
                             }
                         } catch (e: Exception) {
+                            // MIKO --> R2.8: the page left the screen (holder recycled); not a failure
+                            if (e is CancellationException) throw e
+                            // MIKO <--
                             logcat(LogPriority.ERROR, e) { "WebtoonPageHolder: Remote enhancement failed for page $pageIndex" }
-                        } finally {
-                            viewer.activity.viewModel.updateProcessingStatus(null)
                         }
                     }
                 }

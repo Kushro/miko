@@ -17,6 +17,8 @@ import eu.kanade.tachiyomi.util.storage.DiskUtil
 import eu.kanade.tachiyomi.util.storage.DiskUtil.NOMEDIA_FILE
 import eu.kanade.tachiyomi.util.storage.saveTo
 import eu.kanade.tachiyomi.util.waifu2x.EnhancementMode
+import eu.kanade.tachiyomi.util.waifu2x.progress.DownloadUpscaleProgress
+import eu.kanade.tachiyomi.util.waifu2x.progress.DownloadUpscaleRules
 import exh.source.MERGED_SOURCE_ID
 import exh.source.isEhBasedSource
 import exh.util.DataSaver
@@ -429,6 +431,9 @@ class Downloader(
                 ?.forEach { it.delete() }
 
             download.status = Download.State.DOWNLOADING
+            // MIKO --> R2.5: an enhanced download reports its pages to the progress store
+            DownloadUpscaleProgress.onDownloadStarted(download, pageList.size, enhanceOnDownload)
+            // MIKO <--
 
             // Start downloading images, consider we can have downloaded images already
             pageList.asFlow().flatMapMerge(concurrency = downloadPreferences.parallelPageLimit().get()) { page ->
@@ -467,8 +472,11 @@ class Downloader(
                 download.source,
             )
 
+            // MIKO --> R2.5: a chapter with pages left original is not marked (the reader would skip them)
+            val markEnhanced = enhanceOnDownload && DownloadUpscaleProgress.mayWriteMarker(download.chapter.id)
+            // MIKO <--
             // KMK --> Write enhancement marker if enhance-on-download was active
-            if (enhanceOnDownload) {
+            if (markEnhanced) {
                 val configHash = DownloadEnhancer.computeConfigHash(readerPreferences)
                 DownloadEnhancer.writeEnhancedMarker(tmpDir, configHash)
             }
@@ -537,10 +545,21 @@ class Downloader(
 
             // KMK --> Enhance on download
             if (enhanceOnDownload) {
-                val imageFileAfterSplit = tmpDir.listFiles()?.firstOrNull {
-                    it.name!!.startsWith("$filename.") || it.name!!.startsWith("${filename}__001")
-                } ?: file
-                DownloadEnhancer.enhanceImage(context, imageFileAfterSplit, readerPreferences, page.index)
+                // MIKO --> every part of a split tall page, not only __001 (see DownloadUpscaleRules.pageFiles)
+                val listing = tmpDir.listFiles().orEmpty()
+                val partNames = DownloadUpscaleRules.pageFiles(listing.mapNotNull { it.name }, filename)
+                val parts = partNames.mapNotNull { name -> listing.firstOrNull { it.name == name } }
+                DownloadEnhancer.enhancePage(
+                    context,
+                    parts.ifEmpty { listOf(file) },
+                    readerPreferences,
+                    page.index,
+                    chapterId = download.chapter.id,
+                    // A resumed download finds files it enhanced before: never upscale them again.
+                    alreadyEnhanced = DownloadEnhancer.readEnhancedFiles(listing.toList()).orEmpty(),
+                    chapterDir = tmpDir,
+                )
+                // MIKO <--
             }
             // KMK <--
 
@@ -681,6 +700,9 @@ class Downloader(
             when {
                 fileName in listOf(COMIC_INFO_FILE, NOMEDIA_FILE) -> false
                 fileName.endsWith(".tmp") -> false
+                // MIKO --> R2.5: the enhancement bookkeeping is not a page
+                DownloadEnhancer.isBookkeeping(fileName) -> false
+                // MIKO <--
                 // Only count the first split page and not the others
                 fileName.contains("__") && !fileName.endsWith("__001.jpg") -> false
                 else -> true

@@ -9,20 +9,23 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.window.DialogWindowProvider
 import eu.kanade.presentation.components.TabbedDialog
 import eu.kanade.presentation.components.TabbedDialogPaddings
+import eu.kanade.presentation.reader.UpscaleProgressSheet
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderSettingsScreenModel
-import eu.kanade.tachiyomi.util.waifu2x.EnhancementMode
 import kotlinx.collections.immutable.persistentListOf
-import kotlinx.collections.immutable.toPersistentList
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.miko.MKMR
 import tachiyomi.presentation.core.i18n.stringResource
-import tachiyomi.presentation.core.util.collectAsState
+
+// MIKO --> what the image-enhancement indicator opens: the settings tab, or (R2.4) the
+// "Enhancement progress" sheet, which replaced the fifth "Chapter progress" tab
+const val READER_SETTINGS_UPSCALING_TAB = 3
+const val READER_SETTINGS_UPSCALE_PROGRESS_TAB = 4
+// MIKO <--
 
 @Composable
 fun ReaderSettingsDialog(
@@ -30,22 +33,30 @@ fun ReaderSettingsDialog(
     onShowMenus: () -> Unit,
     onHideMenus: () -> Unit,
     screenModel: ReaderSettingsScreenModel,
+    // MIKO -->
+    initialPage: Int = 0,
+    // MIKO <--
 ) {
-    // KMK --> The chapter-progress tab only exists while an enhancement mode is active.
-    val enhancementMode by screenModel.preferences.enhancementMode().collectAsState()
-    val upscalingActive = enhancementMode != EnhancementMode.NONE
-    // KMK <--
+    // MIKO --> R2.4: the progress has its own sheet now; four tabs that no longer truncate (C2-13)
+    if (initialPage == READER_SETTINGS_UPSCALE_PROGRESS_TAB) {
+        UpscaleProgressSheet(
+            onDismissRequest = onDismissRequest,
+            // Reloading the pages runs the failed ones again; finished ones come from the cache.
+            onRetryFailed = screenModel.onRequestReload,
+            onReenhanceChapter = screenModel::forceReupscale,
+        )
+        return
+    }
+    // MIKO <--
     val tabTitles = persistentListOf(
         stringResource(MR.strings.pref_category_reading_mode),
         stringResource(MR.strings.pref_category_general),
         stringResource(MR.strings.custom_filter),
         stringResource(MKMR.strings.upscaling_tab),
-        // KMK -->
-    ).let {
-        if (upscalingActive) (it + stringResource(MKMR.strings.upscaling_chapter_progress)).toPersistentList() else it
-    }
-    // KMK <--
-    val pagerState = rememberPagerState { tabTitles.size }
+    )
+    // MIKO --> opened from the enhancement indicator on its own tab
+    val pagerState = rememberPagerState(initialPage = initialPage.coerceIn(0, tabTitles.lastIndex)) { tabTitles.size }
+    // MIKO <--
 
     BoxWithConstraints {
         TabbedDialog(
@@ -79,9 +90,6 @@ fun ReaderSettingsDialog(
                     1 -> GeneralPage(screenModel)
                     2 -> ColorFilterPage(screenModel)
                     3 -> UpscalingPage(screenModel)
-                    // KMK -->
-                    4 -> UpscalingProgressPage()
-                    // KMK <--
                 }
             }
         }

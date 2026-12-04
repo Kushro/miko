@@ -45,13 +45,20 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import eu.kanade.presentation.reader.UpscaleStatusRow
+import eu.kanade.presentation.reader.UpscaleStripRail
+import eu.kanade.presentation.reader.rememberActiveUpscaleStrip
 import eu.kanade.presentation.reader.settings.UpscalingSuccessColor
+import eu.kanade.presentation.reader.upscaleSliderDescription
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import eu.kanade.presentation.util.isTabletUi
+import eu.kanade.tachiyomi.util.waifu2x.progress.UpscaleStripState
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.Slider
 import tachiyomi.presentation.core.i18n.stringResource
@@ -94,6 +101,11 @@ fun ChapterNavigator(
         return
     }
     // SY <--
+    // MIKO --> R2.2: the enhancement strip replaces the upscale notch; its status row sits above
+    // the navigator (the parent is the bottom bar's Column) while the menu shows.
+    val upscaleStrip = rememberActiveUpscaleStrip()
+    if (upscaleStrip != null) UpscaleStatusRow()
+    // MIKO <--
     val isTabletUi = isTabletUi()
     val horizontalPadding = if (isTabletUi) 24.dp else 8.dp
     val layoutDirection = if (isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
@@ -163,10 +175,18 @@ fun ChapterNavigator(
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             }
                         }
+                        // MIKO --> R2.2: TalkBack hears the strip with the page
+                        val stripDescription = upscaleStrip?.let {
+                            upscaleSliderDescription(currentPage, totalPages, it)
+                        }
+                        // MIKO <--
                         Slider(
                             modifier = Modifier
                                 .weight(1f)
-                                .padding(horizontal = 8.dp),
+                                .padding(horizontal = 8.dp)
+                                // MIKO -->
+                                .let { m -> stripDescription?.let { d -> m.semantics { stateDescription = d } } ?: m },
+                            // MIKO <--
                             value = currentPage,
                             valueRange = 1..totalPages,
                             onValueChange = f@{
@@ -176,7 +196,14 @@ fun ChapterNavigator(
                             interactionSource = interactionSource,
                             // KMK -->
                             track = { sliderState ->
-                                NotchedSliderTrack(sliderState, downloadNotchFraction, upscaleNotchFraction)
+                                // MIKO --> R2.2: the strip takes over from the upscale notch
+                                NotchedSliderTrack(
+                                    sliderState,
+                                    downloadNotchFraction,
+                                    upscaleNotchFraction.takeIf { upscaleStrip == null },
+                                    upscaleStrip,
+                                )
+                                // MIKO <--
                             },
                             // KMK <--
                         )
@@ -228,6 +255,9 @@ fun ChapterNavigatorVert(
 ) {
     val isTabletUi = isTabletUi()
     val verticalPadding = if (isTabletUi) 24.dp else 8.dp
+    // MIKO --> R2.2
+    val upscaleStrip = rememberActiveUpscaleStrip()
+    // MIKO <--
 
     val haptic = LocalHapticFeedback.current
 
@@ -287,8 +317,14 @@ fun ChapterNavigatorVert(
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     }
                 }
+                // MIKO --> R2.2
+                val stripDescription = upscaleStrip?.let { upscaleSliderDescription(currentPage, totalPages, it) }
+                // MIKO <--
                 Slider(
                     modifier = Modifier
+                        // MIKO -->
+                        .let { m -> stripDescription?.let { d -> m.semantics { stateDescription = d } } ?: m }
+                        // MIKO <--
                         .padding(vertical = 8.dp)
                         .graphicsLayer {
                             rotationZ = 90f
@@ -317,7 +353,14 @@ fun ChapterNavigatorVert(
                     interactionSource = interactionSource,
                     // KMK -->
                     track = { sliderState ->
-                        NotchedSliderTrack(sliderState, downloadNotchFraction, upscaleNotchFraction)
+                        // MIKO --> R2.2
+                        NotchedSliderTrack(
+                            sliderState,
+                            downloadNotchFraction,
+                            upscaleNotchFraction.takeIf { upscaleStrip == null },
+                            upscaleStrip,
+                        )
+                        // MIKO <--
                     },
                     // KMK <--
                 )
@@ -359,6 +402,9 @@ private fun NotchedSliderTrack(
     sliderState: SliderState,
     downloadNotchFraction: Float?,
     upscaleNotchFraction: Float?,
+    // MIKO -->
+    upscaleStrip: UpscaleStripState? = null,
+    // MIKO <--
 ) {
     val downloadColor = MaterialTheme.colorScheme.tertiary
     val upscaleColor = UpscalingSuccessColor
@@ -382,6 +428,18 @@ private fun NotchedSliderTrack(
                 upscaleNotchFraction?.let { notch(it, upscaleColor) }
             }
         }
+        // MIKO --> R2.2: the strip's own rail, 4 dp under the track (drawn past the slot, which
+        // keeps the track's size and so its place in the slider). The download notch stays on the
+        // track, so both read at once even where they meet.
+        if (upscaleStrip != null) {
+            UpscaleStripRail(
+                strip = upscaleStrip,
+                modifier = Modifier
+                    .matchParentSize()
+                    .graphicsLayer { translationY = size.height + 4.dp.toPx() },
+            )
+        }
+        // MIKO <--
     }
 }
 // KMK <--

@@ -7,6 +7,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -38,12 +39,16 @@ object UpscaleStats {
     }
 
     fun recordEnhanced(mode: Int, ms: Long = 0L, bytesIn: Long = 0L, bytesOut: Long = 0L) {
-        _session.value = _session.value.copy(
-            pagesEnhanced = _session.value.pagesEnhanced + 1,
-            totalMs = _session.value.totalMs + ms,
-            bytesIn = _session.value.bytesIn + bytesIn,
-            bytesOut = _session.value.bytesOut + bytesOut,
-        )
+        // MIKO --> R2.4: atomic read-modify-write; concurrent decoders lost counts before (4.8)
+        _session.update {
+            it.copy(
+                pagesEnhanced = it.pagesEnhanced + 1,
+                totalMs = it.totalMs + ms,
+                bytesIn = it.bytesIn + bytesIn,
+                bytesOut = it.bytesOut + bytesOut,
+            )
+        }
+        // MIKO <--
         scope.launch {
             when (mode) {
                 MODE_REMOTE -> preferences.totalPagesEnhancedRemote().let { pref ->
@@ -58,11 +63,15 @@ object UpscaleStats {
 
     fun recordBatch(mode: Int, count: Int, totalMs: Long = 0L, bytesOut: Long = 0L) {
         if (count <= 0) return
-        _session.value = _session.value.copy(
-            pagesEnhanced = _session.value.pagesEnhanced + count,
-            totalMs = _session.value.totalMs + totalMs,
-            bytesOut = _session.value.bytesOut + bytesOut,
-        )
+        // MIKO -->
+        _session.update {
+            it.copy(
+                pagesEnhanced = it.pagesEnhanced + count,
+                totalMs = it.totalMs + totalMs,
+                bytesOut = it.bytesOut + bytesOut,
+            )
+        }
+        // MIKO <--
         scope.launch {
             when (mode) {
                 MODE_REMOTE -> preferences.totalPagesEnhancedRemote().let { pref ->
@@ -76,7 +85,9 @@ object UpscaleStats {
     }
 
     fun recordCacheHit() {
-        _session.value = _session.value.copy(cacheHits = _session.value.cacheHits + 1)
+        // MIKO -->
+        _session.update { it.copy(cacheHits = it.cacheHits + 1) }
+        // MIKO <--
     }
 
     fun resetSession() {

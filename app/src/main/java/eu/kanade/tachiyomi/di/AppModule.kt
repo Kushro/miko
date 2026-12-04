@@ -42,6 +42,8 @@ import eu.kanade.tachiyomi.source.enhancement.asura.AsuraScansCommentsEnhancemen
 import eu.kanade.tachiyomi.source.enhancement.asura.AsuraScansRatingEnhancement
 import eu.kanade.tachiyomi.source.enhancement.comix.ComixCommentsEnhancement
 import eu.kanade.tachiyomi.util.system.isDebugBuildType
+import eu.kanade.tachiyomi.util.waifu2x.progress.UpscaleHistoryRecorder
+import eu.kanade.tachiyomi.util.waifu2x.progress.UpscaleProgressStore
 import exh.eh.EHentaiUpdateHelper
 import io.requery.android.database.sqlite.RequerySQLiteOpenHelperFactory
 import kotlinx.serialization.json.Json
@@ -230,6 +232,12 @@ class AppModule(val app: Application) : InjektModule {
 
         // MIKO --> purges the oldest downloads when the storage quota is exceeded
         addSingletonFactory { DownloadQuotaEnforcer() }
+        // MIKO <--
+
+        // MIKO --> R2.1: image-enhancement progress, shared by the reader, the hub and downloads
+        addSingletonFactory { UpscaleHistoryRecorder(get(), get()) }
+        // R2.4: whoever first needs the store (reader or downloads) also starts its history.
+        addSingletonFactory { UpscaleProgressStore().also { get<UpscaleHistoryRecorder>().attach(it) } }
         // MIKO <--
 
         addSingletonFactory { TrackerManager() }

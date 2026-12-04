@@ -8,6 +8,7 @@ import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.databinding.DownloadItemBinding
 import eu.kanade.tachiyomi.util.view.popupMenu
+import eu.kanade.tachiyomi.util.waifu2x.progress.DownloadUpscaleProgress
 
 /**
  * Class used to hold the data of a download.
@@ -73,6 +74,14 @@ class DownloadHolder(private val view: View, val adapter: DownloadAdapter) :
      */
     fun notifyDownloadedPages() {
         val pages = download.pages ?: return
+        // MIKO --> R2.5: a download enhanced while downloading says which phase it is in
+        val phase = DownloadUpscaleProgress.phase(download.chapter.id)
+        binding.downloadProgressText.contentDescription = phase?.description(view.context)
+        if (phase != null) {
+            binding.downloadProgressText.text = phase.label(view.context)
+            return
+        }
+        // MIKO <--
         binding.downloadProgressText.text = "${download.downloadedImages}/${pages.size}"
     }
 

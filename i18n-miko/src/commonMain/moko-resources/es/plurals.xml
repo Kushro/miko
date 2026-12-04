@@ -141,4 +141,9 @@
         <item quantity="one">¿Quitar %1$d título y borrar sus descargas?</item>
         <item quantity="other">¿Quitar %1$d títulos y borrar sus descargas?</item>
     </plurals>
+    <!-- MIKO R2.2: resumen hablado de la franja de mejora -->
+    <plurals name="upscale_strip_pages_enhanced">
+        <item quantity="one">%1$d página mejorada</item>
+        <item quantity="other">%1$d páginas mejoradas</item>
+    </plurals>
 </resources>

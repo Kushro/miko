@@ -32,6 +32,12 @@ object ImageEnhancementCache {
 
     var maxCacheSizeMb: Int = DEFAULT_MAX_CACHE_SIZE_MB
 
+    // MIKO --> R2.1: the progress store counts finished pages from events, so it has to hear
+    // about every deletion; the argument is the chapter id, or null when any chapter may be hit.
+    @Volatile
+    var onInvalidated: ((chapterId: Long?) -> Unit)? = null
+    // MIKO <--
+
     private val maxCacheBytes: Long get() = maxCacheSizeMb.toLong() * 1024 * 1024
 
     fun cacheSizeBytes(): Long = cacheDir?.walkTopDown()?.filter { it.isFile }?.map { it.length() }?.sum() ?: 0L
@@ -273,6 +279,9 @@ object ImageEnhancementCache {
         init(context)
         cacheDir?.deleteRecursively()
         cacheDir?.mkdirs()
+        // MIKO -->
+        onInvalidated?.invoke(null)
+        // MIKO <--
     }
 
     private fun getFilename(pageIndex: Int, configHash: String, pageVariant: String = ""): String {
@@ -334,6 +343,9 @@ object ImageEnhancementCache {
             if (chapterDir.exists()) {
                 chapterDir.deleteRecursively()
                 logcat { "ImageEnhancementCache: Cleared cache for manga $mangaId, chapter $chapterId" }
+                // MIKO -->
+                onInvalidated?.invoke(chapterId)
+                // MIKO <--
             }
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e) { "ImageEnhancementCache: Failed to clear chapter cache" }
@@ -371,6 +383,9 @@ object ImageEnhancementCache {
                     }
                 }
                 logcat { "ImageEnhancementCache: Trim complete, new size: ${size / 1024 / 1024}MB" }
+                // MIKO -->
+                onInvalidated?.invoke(null)
+                // MIKO <--
             }
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e) { "ImageEnhancementCache: Failed to trim cache" }
@@ -387,5 +402,8 @@ object ImageEnhancementCache {
         chapterDir.listFiles()
             ?.filter { it.name.contains(configHash) }
             ?.forEach { it.delete() }
+        // MIKO -->
+        onInvalidated?.invoke(chapterId)
+        // MIKO <--
     }
 }
