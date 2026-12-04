@@ -1,19 +1,17 @@
 package eu.kanade.presentation.library
 
 import android.content.res.Configuration
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -26,19 +24,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.util.fastForEach
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.presentation.category.visualName
+import eu.kanade.presentation.components.MikoSheetTabBadge
+import eu.kanade.presentation.components.MikoTabbedSheetSpec
 import eu.kanade.presentation.components.TabbedDialog
 import eu.kanade.presentation.components.TabbedDialogPaddings
 import eu.kanade.presentation.more.settings.widget.TriStateListDialog
 import eu.kanade.tachiyomi.ui.library.CategoryLibrarySettingsResolver
 import eu.kanade.tachiyomi.ui.library.LibrarySettingsScreenModel
+import eu.kanade.tachiyomi.ui.library.LibrarySheetRules
 import eu.kanade.tachiyomi.util.system.isReleaseBuildType
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.collections.immutable.persistentListOf
@@ -59,6 +57,7 @@ import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.i18n.miko.MKMR
 import tachiyomi.i18n.sy.SYMR
+import tachiyomi.presentation.core.components.BaseSliderItem
 import tachiyomi.presentation.core.components.BaseSortItem
 import tachiyomi.presentation.core.components.CheckboxItem
 import tachiyomi.presentation.core.components.HeadingItem
@@ -71,7 +70,6 @@ import tachiyomi.presentation.core.components.SliderItem
 import tachiyomi.presentation.core.components.SortItem
 import tachiyomi.presentation.core.components.TriStateItem
 import tachiyomi.presentation.core.components.material.TextButton
-import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 
@@ -87,19 +85,36 @@ fun LibrarySettingsDialog(
     categories: List<Category>,
     // KMK <--
 ) {
+    // MIKO --> R4.5: the scope is written on every tab of a "special" category, and its tab is badged
+    val specialSettings by screenModel.specialSettings.collectAsState()
+    val isSpecial = CategoryLibrarySettingsResolver.isSpecial(category?.id, specialSettings)
+    val specialBadge = MikoSheetTabBadge(
+        icon = Icons.Outlined.Tune,
+        contentDescription = stringResource(MKMR.strings.library_sheet_special_badge),
+    )
+    val scopeName = category?.visualName
+    // MIKO <--
     TabbedDialog(
         onDismissRequest = onDismissRequest,
         tabTitles = persistentListOf(
-            stringResource(MR.strings.action_filter),
-            stringResource(MR.strings.action_sort),
-            stringResource(MR.strings.action_display),
-            // SY -->
-            stringResource(SYMR.strings.group),
-            // SY <--
-            // MIKO -->
+            // MIKO --> R4.5: short labels that are never cut ("Aparie…", "Espec…" at 1.3×)
+            stringResource(MKMR.strings.library_sheet_tab_filter),
+            stringResource(MKMR.strings.library_sheet_tab_sort),
+            stringResource(MKMR.strings.library_sheet_tab_display),
+            stringResource(MKMR.strings.library_sheet_tab_group),
             stringResource(MKMR.strings.action_special),
             // MIKO <--
         ),
+        // MIKO -->
+        mikoSheet = MikoTabbedSheetSpec(
+            tabBadges = if (isSpecial) mapOf(LIBRARY_SHEET_SPECIAL_TAB to specialBadge) else emptyMap(),
+            header = if (isSpecial && scopeName != null) {
+                { SpecialScopeLine(categoryName = scopeName) }
+            } else {
+                null
+            },
+        ),
+        // MIKO <--
     ) { page ->
         Column(
             modifier = Modifier
@@ -124,6 +139,7 @@ fun LibrarySettingsDialog(
                     screenModel = screenModel,
                     // MIKO -->
                     category = category,
+                    categoryCount = categories.size,
                     // MIKO <--
                 )
                 // SY -->
@@ -162,6 +178,10 @@ private fun ColumnScope.FilterPage(
     val filterDownloaded by screenModel.libraryPreferences.filterDownloaded().collectAsState()
     val downloadedOnly by screenModel.preferences.downloadedOnly().collectAsState()
     val autoUpdateMangaRestrictions by screenModel.libraryPreferences.autoUpdateMangaRestrictions().collectAsState()
+
+    // MIKO --> R4.5 (C1-19): the tri-state rows explain themselves
+    SheetNote(text = stringResource(MKMR.strings.library_filter_tristate_legend))
+    // MIKO <--
 
     TriStateItem(
         label = stringResource(MR.strings.label_downloaded),
@@ -454,6 +474,7 @@ private fun ColumnScope.DisplayPage(
     screenModel: LibrarySettingsScreenModel,
     // MIKO -->
     category: Category?,
+    categoryCount: Int,
     // MIKO <--
 ) {
     // MIKO --> display mode and columns come from the bundle when the category is "special"
@@ -512,6 +533,9 @@ private fun ColumnScope.DisplayPage(
     }
 
     HeadingItem(MR.strings.overlay_header)
+    // MIKO --> badges and tabs are global even in a "special" category
+    if (special != null) SheetNote(text = stringResource(MKMR.strings.library_sheet_global_rows))
+    // MIKO <--
     CheckboxItem(
         label = stringResource(MR.strings.action_display_download_badge),
         pref = screenModel.libraryPreferences.downloadBadge(),
@@ -569,10 +593,20 @@ private fun ColumnScope.DisplayPage(
         pref = screenModel.libraryPreferences.showHiddenCategories(),
     )
     // KMK <--
+    // MIKO --> R4.5 (C1-21): shows the effective value, on by default with more than five categories
+    val numberOfItemsPref = screenModel.libraryPreferences.categoryNumberOfItems()
+    val storedNumberOfItems by numberOfItemsPref.collectAsState()
+    val showNumberOfItems = LibrarySheetRules.effectiveShowItemCount(
+        isSet = numberOfItemsPref.isSet(),
+        stored = storedNumberOfItems,
+        categoryCount = categoryCount,
+    )
     CheckboxItem(
         label = stringResource(MR.strings.action_display_show_number_of_items),
-        pref = screenModel.libraryPreferences.categoryNumberOfItems(),
+        checked = showNumberOfItems,
+        onClick = { numberOfItemsPref.set(!showNumberOfItems) },
     )
+    // MIKO <--
 }
 
 // KMK -->
@@ -722,12 +756,19 @@ private fun ColumnScope.GroupPage(
 
         // MIKO -->
         if (grouping.layers.any { it.type == LibraryGroupType.RUIJI_TITLES }) {
-            SliderItem(
+            // R4.5 (C1-18): the endpoints say what the percentage means
+            BaseSliderItem(
                 value = titleSimilarityThreshold,
                 valueRange = 50..100,
-                label = stringResource(MKMR.strings.group_ruiji_similarity_threshold),
+                title = stringResource(MKMR.strings.group_ruiji_similarity_threshold),
+                subtitle = stringResource(MKMR.strings.group_ruiji_threshold_range),
                 valueString = "$titleSimilarityThreshold%",
                 onChange = { screenModel.setTitleSimilarityThreshold(category, it) },
+                titleStyle = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(
+                    horizontal = SettingsItemsPaddings.Horizontal,
+                    vertical = SettingsItemsPaddings.Vertical,
+                ),
             )
         }
         // MIKO <--
@@ -740,23 +781,14 @@ private fun GroupTypeSelector(
     selected: LibraryGroupType?,
     onSelect: (LibraryGroupType?) -> Unit,
 ) {
-    FlowRow(
-        modifier = Modifier.padding(horizontal = SettingsItemsPaddings.Horizontal),
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
-    ) {
-        FilterChip(
-            selected = selected == null,
-            onClick = { onSelect(null) },
-            label = { Text(stringResource(KMR.strings.group_layer_none)) },
-        )
-        types.fastForEach { type ->
-            FilterChip(
-                selected = selected == type,
-                onClick = { onSelect(type) },
-                label = { Text(stringResource(groupTypeStringRes(type))) },
-            )
-        }
-    }
+    // MIKO --> R4.5 (C1-18): one choice list, five criteria first and the rest folded (was a chip row)
+    MikoGroupTypeList(
+        types = types,
+        selected = selected,
+        label = { stringResource(groupTypeStringRes(it)) },
+        onSelect = onSelect,
+    )
+    // MIKO <--
 }
 
 @Composable
@@ -808,27 +840,20 @@ private fun CategoriesFilter(
         )
     }
 
-    Row(
-        modifier = Modifier
-            .clickable(onClick = { libraryPreferences.filterCategories().toggle() })
-            .fillMaxWidth()
-            .padding(horizontal = SettingsItemsPaddings.Horizontal),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(24.dp),
-    ) {
-        Checkbox(
-            checked = filterCategories,
-            onCheckedChange = null,
-        )
-        Text(
-            text = stringResource(MR.strings.categories),
-            style = MaterialTheme.typography.bodyMedium,
-        )
-        Spacer(Modifier.weight(1f))
-        TextButton(onClick = { showCategoriesDialog = true }) {
-            Text(stringResource(MR.strings.action_edit))
-        }
-    }
+    // MIKO --> the shared row: one focus stop with the checkbox role and at least 48 dp
+    SettingRow(
+        title = stringResource(MR.strings.categories),
+        control = SettingRowControl.Checkbox(checked = filterCategories),
+        onClick = { libraryPreferences.filterCategories().toggle() },
+        style = SettingRowDefaults.sheetStyle(),
+        leading = { Checkbox(checked = filterCategories, onCheckedChange = null) },
+        trailing = {
+            TextButton(onClick = { showCategoriesDialog = true }) {
+                Text(stringResource(MR.strings.action_edit))
+            }
+        },
+    )
+    // MIKO <--
 }
 // KMK <--
 
@@ -939,33 +964,14 @@ private fun SpecialPage(
         val isSpecial = CategoryLibrarySettingsResolver.isSpecial(category.id, specialSettings)
         val categoryName = category.visualName
 
-        Row(
-            modifier = Modifier
-                .clickable { screenModel.setSpecial(category, !isSpecial) }
-                .fillMaxWidth()
-                .padding(
-                    horizontal = SettingsItemsPaddings.Horizontal,
-                    vertical = SettingsItemsPaddings.Vertical,
-                ),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(24.dp),
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(MKMR.strings.category_special_settings_title),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                Text(
-                    text = stringResource(MKMR.strings.category_special_settings_summary, categoryName),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Switch(
-                checked = isSpecial,
-                onCheckedChange = null,
-            )
-        }
+        SettingRow(
+            title = stringResource(MKMR.strings.category_special_settings_title),
+            summary = stringResource(MKMR.strings.category_special_settings_summary, categoryName),
+            control = SettingRowControl.Switch(checked = isSpecial),
+            onClick = { screenModel.setSpecial(category, !isSpecial) },
+            style = SettingRowDefaults.sheetStyle(),
+            trailing = { Switch(checked = isSpecial, onCheckedChange = null) },
+        )
 
         Text(
             text = if (isSpecial) {

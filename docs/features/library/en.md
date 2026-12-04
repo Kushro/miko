@@ -259,6 +259,44 @@ signature and only takes its face from `emptyStateFace`, so every older empty sc
 Tests: `EmptyStateTest` (also `sliderValueForProgress`), `CategoryNamesTest`, `TitleDetailsPolishTest`,
 `WebLoadingBarTest`, `EnhancedImageCheckTest`.
 
+## The library settings sheet (R4.5)
+
+The sheet (`LibrarySettingsDialog`) is drawn by `MikoTabbedSheet` through the opt-in
+`TabbedDialog(mikoSheet = MikoTabbedSheetSpec(...))`; the other five tabbed sheets keep the
+inherited look because the parameter defaults to null.
+
+- **One height.** `fixedSheetHeightDp`: 70 % of the window (token `sheet-library`,
+  `LIBRARY_SHEET_HEIGHT_FRACTION`) on every tab, the whole window below 480 dp of height.
+- **Closing.** Only the handle drags the sheet closed (a tap on it closes too, TalkBack reads it as
+  "Close"); scrolling a page no longer dismisses it. Tapping outside and Back still close it.
+- **Tabs.** Scrollable, never cut, with short labels: Filters, Sort, View, Groups, Special
+  (`MKMR.library_sheet_tab_*`).
+- **Scope.** In a "special" category every page starts with "Editing: Reading (own settings)" and
+  the Special tab carries a glyph read as "Category with its own settings". The View page notes
+  that badges and tabs apply to every category.
+- **Filters.** A legend under the tabs ("Tap once to include, twice to exclude"); the rows are
+  `TriStateItem` (`SettingRow`) and announce Included / Excluded. The categories filter row is a
+  `SettingRow` too.
+- **Item counts.** "Show the number of items" is on by default with more than five categories,
+  only while the preference was never set (`LibrarySheetRules.effectiveShowItemCount`, used by the
+  sheet and by `LibraryScreenModel`). A stored value is never rewritten.
+- **Badges.** On each library page the source and kind badges are dropped when every cover comes
+  from one source, and the language badge when they share one language
+  (`LibrarySheetRules.badgeVisibility`, applied in `LibraryPager`). Unread, download and local
+  badges stay.
+- **Groups.** The 17 chips are one single-choice list: None, five criteria (category, source,
+  status, reading progress, similar titles) and **More criteria** folded
+  (`LibrarySheetRules.splitGroupTypes`); a selected criterion from the folded part shows in the
+  short list. "Duplicates" and "Similar titles" each say how they match. The similarity slider
+  names its ends ("50 %: loose · 100 %: identical"). A similar-titles header shows one count: the
+  "(+4 similar)" suffix is gone.
+- **Removing titles.** "Remove and delete downloads" says **Remove and delete** in the error colour;
+  plain removal acts at once with **Undo** (phase 2).
+
+Miko code lives in `MikoTabbedSheet.kt`, `LibrarySheetParts.kt` and `LibrarySheetRules.kt`; the
+inherited files carry call sites inside `// MIKO` islands. Tests: `LibrarySheetRulesTest`,
+`MikoTabbedSheetTest`.
+
 ## Verification
 
 Algorithm tests cover Unicode, similarity, empty inputs, transitive matches and

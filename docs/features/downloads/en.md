@@ -51,7 +51,7 @@ enhanced inside the download, so the chapter reads enhanced offline. That work i
   while pages arrive, then "Enhancing 4 of 16 pages" (with "· 2 failed" once a page fails), on the
   same bar. Every count here, in the reader and in the hub is in the source's pages: a tall page
   that **Split tall images** cut into parts counts once, and is enhanced only when every part is.
-  Downloads without enhancement keep the plain "9/16".
+  Downloads without enhancement say "Downloading 9 of 16 pages" too (R4.4).
 - **Chapter list.** A chapter whose every page was enhanced (or left as it was because it was too
   large) shows a ✦ mark next to the downloaded check, named "Enhanced when downloaded".
 - **Reader.** With this mode the reader does no live enhancement, so its indicator stays hidden.
@@ -76,6 +76,24 @@ the first part of a split page was enhanced (with **Split tall images**, 24 of 4
 chapter stayed original) while the chapter got the badge. Chapters downloaded before this version keep
 their marker and show no badge. Deleting a download also forgets how its enhancement went, so a
 later download of the chapter starts clean.
+
+## The queue screen (R4.4)
+
+- **Every row says its state** (`downloadRowStatus`, `DownloadQueueRules.kt`): "Waiting" for a
+  queued chapter, "Downloading 9 of 16 pages", "Paused · 3 of 16 pages" while the queue is stopped,
+  "Failed". The enhancement phases of R2.5 still take precedence on an enhanced download.
+- **Paused banner.** While the queue is stopped, "Downloads paused" with **Resume** sits under the
+  top bar (the FAB says Resume too).
+- **Undo.** Cancelling a chapter, a series or the whole queue shows "Download cancelled · Undo"
+  (plural for several). Undo puts the downloads back in their old places (`restoreQueueOrder`):
+  downloads that finished meanwhile stay out, chapters queued since then stay at the end, and the
+  queue restarts if it was running. Partial pages stay on disk, so a restored chapter resumes.
+- **One "move to top".** The series moves read "Move whole series to top / bottom" (the Spanish
+  "Mover al primer puesto" looked like a second "Mover al principio").
+- **FAB clearance.** The list ends 88 dp lower, so the FAB never covers the last row's icons.
+- **Empty queue.** The shared empty state (R4.2) with **Download all unread chapters in library**.
+
+Not done yet: a folded "Completed today" section (finished rows still leave the list).
 
 ## Technical reference
 

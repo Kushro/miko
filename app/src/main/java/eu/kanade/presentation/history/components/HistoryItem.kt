@@ -40,7 +40,7 @@ import eu.kanade.tachiyomi.util.lang.toTimestampString
 import exh.debug.DebugToggles
 import tachiyomi.domain.history.model.HistoryWithRelations
 import tachiyomi.i18n.MR
-import tachiyomi.i18n.kmk.KMR
+import tachiyomi.i18n.miko.MKMR
 import tachiyomi.presentation.core.components.material.DISABLED_ALPHA
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
@@ -173,7 +173,9 @@ fun HistoryItem(
                 if (hasUnread) {
                     Icon(
                         imageVector = Icons.Filled.Circle,
-                        contentDescription = stringResource(KMR.strings.action_filter_unfinished_manga),
+                        // MIKO --> R4.4 (HIS-01): was the English "Unfinished manga"
+                        contentDescription = stringResource(MKMR.strings.history_unfinished_title),
+                        // MIKO <--
                         modifier = Modifier
                             .height(8.dp)
                             .padding(end = 4.dp),
@@ -184,7 +186,9 @@ fun HistoryItem(
                 Text(
                     text = if (history.chapterNumber > -1) {
                         stringResource(
-                            MR.strings.recent_manga_time,
+                            // MIKO --> R4.4 (HIS-01): "Ch. 334 · 22:36" instead of "Caps. 334-22:36"
+                            MKMR.strings.history_chapter_time,
+                            // MIKO <--
                             formatChapterNumber(history.chapterNumber),
                             readAt,
                         )

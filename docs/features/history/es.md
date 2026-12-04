@@ -25,6 +25,21 @@ los ID de manga visibles respetando filtros y búsqueda. Afecta a esos mangas, n
 solo a un capítulo mostrado. Con una categoría activa se preselecciona esta opción.
 La acción existente de la barra sigue entrando en modo selección.
 
+## Filas, estadísticas y la insignia de novedades (R4.4)
+
+- Una fila dice "Cap. 334 · 22:36" (`MKMR.history_chapter_time`; antes "Caps. 334-22:36") y el
+  punto de no leído se lee "Sin terminar". La hoja de filtros dice "Títulos sin terminar" y
+  "Capítulo sin terminar" (antes en inglés). Una lista vacía usa el estado vacío común (R4.2).
+- **Estadísticas.** "Empezados" cuenta un título en cuanto se abrió algún capítulo
+  (`StatsCounts.isStarted`: un capítulo leído o una entrada de historial), no solo cuando uno se
+  marcó como leído. La tarjeta Títulos muestra "Con descargas" (títulos con al menos un capítulo
+  descargado) donde mostraba la fuente local, que ahora va en su propia fila solo si hay títulos
+  locales. Cada tarjeta termina con una línea que dice qué cuentan sus cifras; "Descargados" cuenta
+  todos los capítulos del dispositivo, también los de títulos fuera de la biblioteca.
+- **Insignia de novedades.** La primera sincronización de un título (no tenía capítulos antes de
+  la actualización) ya no suma todo su catálogo a la insignia de capítulos nuevos
+  (`countsAsNewChapters` en `LibraryUpdateJob`). La lista de Novedades no cambia.
+
 ## Referencia técnica y límites
 
 `LibraryScreenModel.updateActiveCategoryIndex` publica el ID de categoría.

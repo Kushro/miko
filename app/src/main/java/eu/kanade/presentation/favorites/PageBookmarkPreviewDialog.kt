@@ -129,7 +129,10 @@ fun PageBookmarkPreviewDialog(
     ) {
         Scaffold(
             snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-            containerColor = Color.Transparent,
+            // R4.4 (MOM-06): an almost opaque backdrop, so the app's bottom bar no longer shows
+            // through the dim under "Page 7" and the action pills.
+            containerColor = MaterialTheme.colorScheme.scrim.copy(alpha = PREVIEW_BACKDROP_ALPHA),
+            contentColor = PreviewOnBackdrop,
             bottomBar = {
                 BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                     val compactActions = maxWidth < COMPACT_ACTIONS_MAX_WIDTH
@@ -158,7 +161,7 @@ fun PageBookmarkPreviewDialog(
                                         MKMR.strings.page_bookmark_page,
                                         item.bookmark.pageIndex + 1,
                                     ),
-                                    color = iconColor,
+                                    color = PreviewOnBackdrop,
                                     style = MaterialTheme.typography.labelMedium,
                                     maxLines = 1,
                                     overflow = TextOverflow.Clip,
@@ -169,7 +172,7 @@ fun PageBookmarkPreviewDialog(
                                             MKMR.strings.page_bookmark_focus_percent,
                                             (focus * 100).roundToInt(),
                                         ),
-                                        color = iconColor,
+                                        color = PreviewOnBackdrop,
                                         style = MaterialTheme.typography.labelMedium,
                                         maxLines = 1,
                                         overflow = TextOverflow.Clip,
@@ -446,6 +449,11 @@ fun PageBookmarkPreviewDialog(
         }
     }
 }
+
+private const val PREVIEW_BACKDROP_ALPHA = 0.92f
+
+/** Text drawn straight on the backdrop (the page number and focus), which is black in both themes. */
+private val PreviewOnBackdrop = Color.White
 
 /** Same threshold as `MangaCoverDialog.COMPACT_ACTIONS_MAX_WIDTH`: below this the fold-away actions collapse into "more". */
 private val COMPACT_ACTIONS_MAX_WIDTH = 440.dp

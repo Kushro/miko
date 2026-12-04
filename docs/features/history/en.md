@@ -25,6 +25,21 @@ the distinct manga IDs currently shown, respecting filters and search. It affect
 those manga, not just one displayed chapter. A category scope preselects the scoped
 option. The existing clear-history toolbar action still enters selection mode.
 
+## Rows, statistics and the updates badge (R4.4)
+
+- A row reads "Ch. 334 · 22:36" (`MKMR.history_chapter_time`; Spanish showed "Caps. 334-22:36"),
+  and the unread dot is read as "Not finished". The filter sheet says "Unfinished titles" and
+  "Unfinished chapter" in Spanish too. An empty list uses the shared empty state (R4.2).
+- **Statistics.** "Started" counts a title once any chapter was opened (`StatsCounts.isStarted`:
+  a chapter read or a history entry), not only once one was marked read. The Titles card shows
+  "With downloads" (titles with at least one downloaded chapter) where it showed the local-source
+  count, which now appears on its own row only when there are local titles. Each card ends with a
+  line that says what its numbers count; "Downloaded" counts every chapter on the device, also of
+  titles outside the library.
+- **Updates badge.** A title's first sync (it had no chapters before the run) no longer adds its
+  whole back catalogue to the "new chapters" badge (`countsAsNewChapters` in `LibraryUpdateJob`).
+  The Updates list itself is unchanged.
+
 ## Technical reference and limits
 
 `LibraryScreenModel.updateActiveCategoryIndex` publishes the category ID.

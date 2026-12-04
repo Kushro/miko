@@ -7,7 +7,6 @@ import eu.kanade.tachiyomi.data.track.TrackStatus
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.util.system.LocaleHelper
-import tachiyomi.core.common.i18n.pluralStringResource
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.domain.category.model.Category
 import tachiyomi.domain.category.model.CategoryLibrarySettings
@@ -232,10 +231,8 @@ class LibraryGroupingEngine(
             val representative = groupItems.map { it.libraryManga.manga.title }
                 .minWithOrNull(compareBy<String> { it.length }.thenBy(String.CASE_INSENSITIVE_ORDER) { it })!!
             val id = RuijiTitleClusterer.normalizeTitle(representative)
-            val similarCount = groupItems.size - 1
-            val title = representative + " " +
-                context.pluralStringResource(MKMR.plurals.group_ruiji_similar_suffix, similarCount, similarCount)
-            buckets += GroupBucket(id, title, -groupItems.size.toLong(), groupItems)
+            // R4.5 (LIB-21): the header already shows the group size, so the title carries no count.
+            buckets += GroupBucket(id, representative, -groupItems.size.toLong(), groupItems)
         }
         if (singles.isNotEmpty()) {
             buckets += GroupBucket(

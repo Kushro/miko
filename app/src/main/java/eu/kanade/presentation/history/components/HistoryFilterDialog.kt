@@ -98,14 +98,14 @@ private fun ColumnScope.FilterSheet(
 ) {
     val filterUnfinishedManga by screenModel.historyPreferences.filterUnfinishedManga().collectAsState()
     TriStateItem(
-        label = stringResource(KMR.strings.action_filter_unfinished_manga),
+        label = stringResource(/* MIKO --> */ MKMR.strings.history_filter_unfinished_titles /* MIKO <-- */),
         state = filterUnfinishedManga,
         onClick = { screenModel.toggleFilter(HistoryPreferences::filterUnfinishedManga) },
     )
 
     val filterUnfinishedChapter by screenModel.historyPreferences.filterUnfinishedChapter().collectAsState()
     TriStateItem(
-        label = stringResource(KMR.strings.action_filter_unfinished_chapter),
+        label = stringResource(/* MIKO --> */ MKMR.strings.history_filter_unfinished_chapter /* MIKO <-- */),
         state = filterUnfinishedChapter,
         onClick = { screenModel.toggleFilter(HistoryPreferences::filterUnfinishedChapter) },
     )

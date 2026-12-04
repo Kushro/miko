@@ -51,7 +51,7 @@ dentro de la descarga y el capítulo se lee mejorado sin conexión. Ese trabajo 
   páginas" mientras llegan y después "Mejorando 4 de 16 páginas" (con "· 2 fallaron" cuando falla
   alguna), con la misma barra. Todos los recuentos de aquí, del lector y del centro van en páginas
   de la fuente: una página alta que **Dividir las imágenes altas** cortó en partes cuenta una vez, y
-  solo está mejorada cuando lo están todas sus partes. Las descargas sin mejora siguen mostrando "9/16".
+  solo está mejorada cuando lo están todas sus partes. Las descargas sin mejora también dicen "Descargando 9 de 16 páginas" (R4.4).
 - **Lista de capítulos.** Un capítulo con todas sus páginas mejoradas (o dejadas como estaban por
   ser demasiado grandes) muestra una marca ✦ junto al indicador de descargado, con el nombre
   "Mejorado al descargar".
@@ -79,6 +79,28 @@ imágenes altas**, 24 de 41 archivos de un capítulo de prueba quedaron original
 recibía la insignia igual. Los capítulos descargados antes de
 esta versión conservan su marca y no muestran la insignia. Al borrar una descarga también se
 olvida cómo fue su mejora, así que una descarga posterior del capítulo empieza de cero.
+
+## La pantalla de la cola (R4.4)
+
+- **Cada fila dice su estado** (`downloadRowStatus`, `DownloadQueueRules.kt`): "En espera" para un
+  capítulo en cola, "Descargando 9 de 16 páginas", "En pausa · 3 de 16 páginas" mientras la cola
+  está parada, "Falló". Las fases de mejora de R2.5 siguen teniendo prioridad en una descarga
+  mejorada.
+- **Banner de pausa.** Con la cola parada, "Descargas en pausa" con **Reanudar** aparece bajo la
+  barra superior (el botón flotante también dice Reanudar).
+- **Deshacer.** Cancelar un capítulo, una serie o toda la cola muestra "Descarga cancelada ·
+  Deshacer" (en plural si son varias). Deshacer devuelve las descargas a su sitio
+  (`restoreQueueOrder`): las que terminaron entretanto no vuelven, los capítulos añadidos después
+  quedan al final y la cola se reanuda si estaba en marcha. Las páginas ya bajadas siguen en el
+  disco, así que un capítulo devuelto continúa donde iba.
+- **Un solo "mover al principio".** Las acciones de serie dicen "Mover toda la serie al principio /
+  al final" (antes "Mover al primer puesto" parecía un segundo "Mover al principio").
+- **Espacio para el botón flotante.** La lista termina 88 dp más abajo, así que el botón nunca tapa
+  los iconos de la última fila.
+- **Cola vacía.** El estado vacío común (R4.2) con **Descargar todos los capítulos no leídos de la
+  biblioteca**.
+
+Pendiente: una sección plegada "Completadas hoy" (las filas terminadas siguen saliendo de la lista).
 
 ## Referencia técnica
 

@@ -462,8 +462,18 @@ class LibraryScreenModel(
             libraryPreferences.showContinueReadingButton().changes(),
             // MIKO -->
             libraryPreferences.categoryDropdown().changes(),
+            state.map { s -> s.libraryData.categories.count { !it.isSystemCategory } }.distinctUntilChanged(),
             // MIKO <--
-        ) { a, b, c, d -> arrayOf(a, b, c, d) }
+        ) { a, b, c, d, /* MIKO --> */ categoryCount /* MIKO <-- */ ->
+            // MIKO --> R4.5: counts on by default with more than five categories (never-set preference only)
+            val showCount = LibrarySheetRules.effectiveShowItemCount(
+                isSet = libraryPreferences.categoryNumberOfItems().isSet(),
+                stored = b,
+                categoryCount = categoryCount,
+            )
+            // MIKO <--
+            arrayOf(a, /* MIKO --> */ showCount /* MIKO <-- */, c, d)
+        }
             .onEach { (showCategoryTabs, showMangaCount, showMangaContinueButton, showCategoryDropdown) ->
                 mutableState.update { state ->
                     state.copy(

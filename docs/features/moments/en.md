@@ -58,6 +58,18 @@ restore preserves bookmark IDs so capture relationships survive.
 `BackupPageBookmark` fields `6`, `7` and `8` carry scroll, focus and capture data.
 Captures are included only when the `momentCaptures` backup option is selected.
 
+## Counts, preview and source filter (R4.4)
+
+- Header counts use plurals: "1 page bookmarked", "3 chapters bookmarked"
+  (`MKMR.plurals.page_bookmarks_total`, `favorites_chapters_total`).
+- The page preview has an almost opaque backdrop, so the app's bottom bar no longer shows through
+  under "Page 7" and the action pills; the page number is white on it in both themes.
+- The source-visibility (eye) dialog of Moments lists only the sources that own a page or chapter
+  bookmark, plus the ones hidden now so they can be shown again (`visibilitySourceIds`); History
+  keeps the full list.
+- Not done here: the reader still confirms a saved page with a toast; a snackbar with **Add note**
+  needs islands in `ReaderActivity`/`ReaderViewModel` and is left for a later batch.
+
 ## Verification and limitations
 
 SQL checks in `scripts/checks/` cover chapter types, page positions and captures

@@ -2,23 +2,31 @@ package eu.kanade.tachiyomi.ui.download
 
 import android.view.LayoutInflater
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Sort
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.animateFloatingActionButton
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -32,8 +40,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
@@ -54,13 +66,17 @@ import eu.kanade.presentation.theme.colorscheme.AndroidViewColorScheme
 import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.databinding.DownloadListBinding
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.flow.collectLatest
+import tachiyomi.core.common.i18n.pluralStringResource
+import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.lang.launchUI
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.miko.MKMR
 import tachiyomi.presentation.core.components.Pill
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
-import tachiyomi.presentation.core.screens.EmptyScreen
+import tachiyomi.presentation.core.screens.EmptyState
+import tachiyomi.presentation.core.screens.EmptyStateAction
 import kotlin.math.roundToInt
 
 object DownloadQueueScreen : Screen() {
@@ -82,6 +98,27 @@ object DownloadQueueScreen : Screen() {
         val downloadCount by remember {
             derivedStateOf { downloadList.sumOf { it.subItems.size } }
         }
+
+        // MIKO --> R4.4: the queue state drives the rows' text and the paused banner; cancels can be undone
+        val isQueueRunning by screenModel.isDownloaderRunning.collectAsState()
+        val snackbarHostState = remember { SnackbarHostState() }
+        val context = LocalContext.current
+        LaunchedEffect(Unit) {
+            screenModel.cancelled.collectLatest { batch ->
+                val result = snackbarHostState.showSnackbar(
+                    message = context.pluralStringResource(
+                        MKMR.plurals.download_cancelled,
+                        batch.cancelled.size,
+                        batch.cancelled.size,
+                    ),
+                    actionLabel = context.stringResource(MR.strings.action_undo),
+                    withDismissAction = true,
+                    duration = SnackbarDuration.Long,
+                )
+                if (result == SnackbarResult.ActionPerformed) screenModel.undoCancel(batch)
+            }
+        }
+        // MIKO <--
 
         val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(rememberTopAppBarState())
         var fabExpanded by remember { mutableStateOf(true) }
@@ -108,6 +145,9 @@ object DownloadQueueScreen : Screen() {
         }
 
         Scaffold(
+            // MIKO -->
+            snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+            // MIKO <--
             topBar = {
                 AppBar(
                     titleContent = {
@@ -253,10 +293,17 @@ object DownloadQueueScreen : Screen() {
             },
         ) { contentPadding ->
             if (downloadList.isEmpty()) {
-                EmptyScreen(
-                    stringRes = MR.strings.information_no_downloads,
+                // MIKO --> R4.4: the shared empty state (R4.2), with the one useful next step
+                EmptyState(
+                    message = stringResource(MR.strings.information_no_downloads),
                     modifier = Modifier.padding(contentPadding),
+                    primaryAction = EmptyStateAction(
+                        label = stringResource(MKMR.strings.action_download_library_unread),
+                        icon = Icons.Outlined.Download,
+                        onClick = screenModel::showLibraryUnreadDialog,
+                    ),
                 )
+                // MIKO <--
                 return@Scaffold
             }
 
@@ -265,13 +312,25 @@ object DownloadQueueScreen : Screen() {
             val left = with(density) { contentPadding.calculateLeftPadding(layoutDirection).toPx().roundToInt() }
             val top = with(density) { contentPadding.calculateTopPadding().toPx().roundToInt() }
             val right = with(density) { contentPadding.calculateRightPadding(layoutDirection).toPx().roundToInt() }
-            val bottom = with(density) { contentPadding.calculateBottomPadding().toPx().roundToInt() }
+            val bottom = with(density) {
+                // MIKO --> R4.4 (DL-15): the last row clears the FAB
+                (contentPadding.calculateBottomPadding() + DownloadQueueFabClearance).toPx().roundToInt()
+                // MIKO <--
+            }
 
             // KMK -->
             val colorScheme = AndroidViewColorScheme(MaterialTheme.colorScheme)
             // KMK <--
 
-            Box(modifier = Modifier.nestedScroll(nestedScrollConnection)) {
+            // MIKO --> R4.4: "Downloads paused · Resume" above the list while the queue is stopped
+            Column(modifier = Modifier.nestedScroll(nestedScrollConnection)) {
+                if (!isQueueRunning) {
+                    DownloadsPausedBanner(
+                        onResume = screenModel::startDownloads,
+                        modifier = Modifier.padding(top = contentPadding.calculateTopPadding()),
+                    )
+                }
+                // MIKO <--
                 AndroidView(
                     modifier = Modifier.fillMaxWidth(),
                     factory = { context ->
@@ -303,12 +362,17 @@ object DownloadQueueScreen : Screen() {
                         screenModel.controllerBinding.root
                             .updatePadding(
                                 left = left,
-                                top = top,
+                                // MIKO --> the banner already sits below the app bar
+                                top = if (isQueueRunning) top else 0,
+                                // MIKO <--
                                 right = right,
                                 bottom = bottom,
                             )
 
                         screenModel.adapter?.updateDataSet(downloadList)
+                        // MIKO -->
+                        screenModel.adapter?.setQueueRunning(isQueueRunning)
+                        // MIKO <--
                     },
                 )
             }
@@ -345,3 +409,38 @@ object DownloadQueueScreen : Screen() {
         // MIKO <--
     }
 }
+
+// MIKO --> R4.4: the FAB's height plus its margin, so the last row's icons are never under it
+private val DownloadQueueFabClearance = 88.dp
+
+/** C2-33 (DL-05): the paused state is said once, in words, with the way out next to it. */
+@Composable
+private fun DownloadsPausedBanner(onResume: () -> Unit, modifier: Modifier = Modifier) {
+    Surface(
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier.padding(start = 16.dp, end = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.Pause,
+                contentDescription = null,
+                modifier = Modifier.padding(end = 12.dp),
+            )
+            Text(
+                text = stringResource(MKMR.strings.download_queue_paused_banner),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics { liveRegion = LiveRegionMode.Polite },
+            )
+            TextButton(onClick = onResume) {
+                Text(text = stringResource(MR.strings.action_resume))
+            }
+        }
+    }
+}
+// MIKO <--

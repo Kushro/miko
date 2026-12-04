@@ -9,6 +9,8 @@ import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.databinding.DownloadItemBinding
 import eu.kanade.tachiyomi.util.view.popupMenu
 import eu.kanade.tachiyomi.util.waifu2x.progress.DownloadUpscaleProgress
+import tachiyomi.core.common.i18n.stringResource
+import tachiyomi.i18n.miko.MKMR
 
 /**
  * Class used to hold the data of a download.
@@ -47,7 +49,10 @@ class DownloadHolder(private val view: View, val adapter: DownloadAdapter) :
         if (pages == null) {
             binding.downloadProgress.progress = 0
             binding.downloadProgress.max = 1
-            binding.downloadProgressText.text = ""
+            // MIKO --> R4.4: "Waiting" / "Paused" instead of an empty label next to a 0 % bar
+            binding.downloadProgressText.text = rowStatus().label(view.context)
+            binding.downloadProgressText.contentDescription = null
+            // MIKO <--
         } else {
             binding.downloadProgress.max = pages.size * 100
             notifyProgress()
@@ -82,8 +87,19 @@ class DownloadHolder(private val view: View, val adapter: DownloadAdapter) :
             return
         }
         // MIKO <--
-        binding.downloadProgressText.text = "${download.downloadedImages}/${pages.size}"
+        // MIKO --> R4.4: the row's state in words ("Paused · 3 of 16", "Downloading 9 of 16 pages")
+        binding.downloadProgressText.text = rowStatus().label(view.context)
+        // MIKO <--
     }
+
+    // MIKO -->
+    private fun rowStatus(): DownloadRowStatus = downloadRowStatus(
+        state = download.status,
+        isQueueRunning = adapter.isQueueRunning,
+        downloaded = download.downloadedImages,
+        total = download.pages?.size,
+    )
+    // MIKO <--
 
     override fun onItemReleased(position: Int) {
         super.onItemReleased(position)
@@ -105,6 +121,12 @@ class DownloadHolder(private val view: View, val adapter: DownloadAdapter) :
                 findItem(R.id.move_to_top).isVisible = bindingAdapterPosition > 1
                 findItem(R.id.move_to_bottom).isVisible =
                     bindingAdapterPosition != adapter.itemCount - 1
+                // MIKO --> R4.4 (DL-09): the series moves say so ("Move to top" had a twin in Spanish)
+                findItem(R.id.move_to_top_series).title =
+                    view.context.stringResource(MKMR.strings.download_move_series_to_top)
+                findItem(R.id.move_to_bottom_series).title =
+                    view.context.stringResource(MKMR.strings.download_move_series_to_bottom)
+                // MIKO <--
             },
             onMenuItemClick = {
                 adapter.downloadItemListener.onMenuItemClick(bindingAdapterPosition, this)

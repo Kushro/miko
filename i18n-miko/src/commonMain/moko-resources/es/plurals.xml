@@ -1,10 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Similar-titles library grouping (C17) -->
-    <plurals name="group_ruiji_similar_suffix">
-        <item quantity="one">(+%1$d parecido)</item>
-        <item quantity="other">(+%1$d parecidos)</item>
-    </plurals>
     <!-- Moments storage stats & source-visibility eye (C20) -->
     <plurals name="moment_storage_usage">
         <item quantity="one">%1$s en %2$d captura</item>
@@ -171,5 +166,18 @@
     <plurals name="category_delete_some_to_default">
         <item quantity="one">%1$d de ellos no está en ninguna otra categoría y pasará a %2$s.</item>
         <item quantity="other">%1$d de ellos no están en ninguna otra categoría y pasarán a %2$s.</item>
+    </plurals>
+    <!-- R4.4: downloads, Moments, history and statistics -->
+    <plurals name="download_cancelled">
+        <item quantity="one">Descarga cancelada</item>
+        <item quantity="other">%1$d descargas canceladas</item>
+    </plurals>
+    <plurals name="page_bookmarks_total">
+        <item quantity="one">%1$d página marcada</item>
+        <item quantity="other">%1$d páginas marcadas</item>
+    </plurals>
+    <plurals name="favorites_chapters_total">
+        <item quantity="one">%1$d capítulo marcado</item>
+        <item quantity="other">%1$d capítulos marcados</item>
     </plurals>
 </resources>

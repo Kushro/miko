@@ -64,18 +64,29 @@ data class SourceVisibilityRow(
  * descending) then alphabetically. [recordCounts] maps sourceId -> number of records of the host
  * screen (callers already hold these counts; taking the map avoids materializing a multiset and
  * makes collapsing every count to 1 impossible). `getAll()` includes the ~1300 built-in Kotatsu
- * parsers — the dialog copes with that via lazy rows and the search field, never trim the list
- * here.
+ * parsers — the dialog copes with that via lazy rows and the search field.
+ *
+ * R4.4 (MOM-11): with [onlyWithRecords] the dialog lists only the sources that own a record, plus
+ * [alwaysInclude] (the ones hidden right now, so they can still be shown again) — see
+ * [visibilitySourceIds].
  */
 fun buildSourceVisibilityRows(
     sourceManager: SourceManager,
     recordCounts: Map<Long, Int>,
+    onlyWithRecords: Boolean = false,
+    alwaysInclude: Set<Long> = emptySet(),
 ): ImmutableList<SourceVisibilityRow> {
     val byId = LinkedHashMap<Long, SourceVisibilityRow>()
+    val wanted = if (onlyWithRecords) {
+        visibilitySourceIds(recordCounts, alwaysInclude)
+    } else {
+        null
+    }
     sourceManager.getAll().forEach { source ->
+        if (wanted != null && source.id !in wanted) return@forEach
         byId[source.id] = SourceVisibilityRow(source.toVisibilityRowSource(), recordCounts[source.id] ?: 0)
     }
-    recordCounts.keys.forEach { id ->
+    (recordCounts.keys + alwaysInclude).forEach { id ->
         if (id !in byId) {
             byId[id] = SourceVisibilityRow(sourceManager.getOrStub(id).toVisibilityRowSource(), recordCounts[id] ?: 0)
         }
@@ -87,6 +98,10 @@ fun buildSourceVisibilityRows(
         )
         .toImmutableList()
 }
+
+/** The sources worth a row when the dialog lists only what the host screen has records of. */
+fun visibilitySourceIds(recordCounts: Map<Long, Int>, alwaysInclude: Set<Long>): Set<Long> =
+    recordCounts.filterValues { it > 0 }.keys + alwaysInclude
 
 /** Minimal domain wrapper: exactly what [SourceIcon] and the row label need. */
 private fun eu.kanade.tachiyomi.source.Source.toVisibilityRowSource(): DomainSource = DomainSource(

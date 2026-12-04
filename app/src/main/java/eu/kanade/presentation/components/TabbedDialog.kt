@@ -45,8 +45,29 @@ fun TabbedDialog(
     modifier: Modifier = Modifier,
     tabOverflowMenuContent: (@Composable ColumnScope.(() -> Unit) -> Unit)? = null,
     pagerState: PagerState = rememberPagerState { tabTitles.size },
+    // MIKO --> R4.5: opt-in fixed-height sheet with scrollable tabs and a drag handle
+    mikoSheet: MikoTabbedSheetSpec? = null,
+    // MIKO <--
     content: @Composable (Int) -> Unit,
 ) {
+    // MIKO -->
+    if (mikoSheet != null) {
+        MikoTabbedSheet(
+            onDismissRequest = onDismissRequest,
+            tabTitles = tabTitles,
+            modifier = modifier,
+            pagerState = pagerState,
+            spec = mikoSheet,
+            trailing = if (tabOverflowMenuContent != null) {
+                { MoreMenu(tabOverflowMenuContent) }
+            } else {
+                null
+            },
+            content = content,
+        )
+        return
+    }
+    // MIKO <--
     AdaptiveSheet(
         modifier = modifier,
         onDismissRequest = onDismissRequest,

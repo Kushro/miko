@@ -49,6 +49,7 @@ import tachiyomi.i18n.MR
 import tachiyomi.i18n.miko.MKMR
 import tachiyomi.presentation.core.components.FastScrollLazyColumn
 import tachiyomi.presentation.core.components.material.padding
+import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.screens.LoadingScreen
@@ -261,7 +262,7 @@ private fun PageBookmarkHeader(
                 style = MaterialTheme.typography.bodyMedium,
             )
             Text(
-                text = stringResource(MKMR.strings.page_bookmarks_count, count),
+                text = pluralStringResource(MKMR.plurals.page_bookmarks_total, count, count),
                 modifier = Modifier.secondaryItemAlpha(),
                 style = MaterialTheme.typography.bodySmall,
             )

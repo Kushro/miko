@@ -50,7 +50,7 @@ import tachiyomi.presentation.core.components.ListGroupHeader
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
-import tachiyomi.presentation.core.screens.EmptyScreen
+import tachiyomi.presentation.core.screens.EmptyState
 import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.presentation.core.theme.active
 import java.time.LocalDate
@@ -192,8 +192,9 @@ fun HistoryScreen(
                             ),
                         )
                     }
-                    EmptyScreen(
-                        stringRes = msg,
+                    // R4.4: the shared empty state (R4.2)
+                    EmptyState(
+                        message = stringResource(msg),
                         modifier = Modifier.weight(1f),
                     )
                 }

@@ -17,8 +17,10 @@ import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.waifu2x.progress.DownloadUpscaleProgress
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
@@ -56,6 +58,16 @@ class DownloadQueueScreenModel(
     sealed interface Dialog {
         data class ConfirmLibraryUnread(val seriesCount: Int) : Dialog
     }
+
+    /** R4.4 (DL-10): a cancel the snackbar can undo; [before] is the queue as it was. */
+    class CancelledBatch(
+        val cancelled: List<Download>,
+        val before: List<Download>,
+        val wasRunning: Boolean,
+    )
+
+    private val _cancelled = MutableSharedFlow<CancelledBatch>(extraBufferCapacity = 1)
+    val cancelled = _cancelled.asSharedFlow()
     // MIKO <--
 
     lateinit var controllerBinding: DownloadListBinding
@@ -126,7 +138,9 @@ class DownloadQueueScreenModel(
                         }
                     }
                     R.id.cancel_download -> {
-                        cancel(listOf(item.download))
+                        // MIKO --> R4.4: with "Undo"
+                        cancelWithUndo(listOf(item.download))
+                        // MIKO <--
                     }
                     R.id.cancel_series -> {
                         val allDownloadsForSeries = adapter?.currentItems
@@ -134,7 +148,9 @@ class DownloadQueueScreenModel(
                             ?.filter { item.download.manga.id == it.download.manga.id }
                             ?.map(DownloadItem::download)
                         if (!allDownloadsForSeries.isNullOrEmpty()) {
-                            cancel(allDownloadsForSeries)
+                            // MIKO --> R4.4: with "Undo"
+                            cancelWithUndo(allDownloadsForSeries)
+                            // MIKO <--
                         }
                     }
                     // KMK -->
@@ -185,7 +201,13 @@ class DownloadQueueScreenModel(
     }
 
     val isDownloaderRunning = downloadManager.isDownloaderRunning
-        .stateIn(screenModelScope, SharingStarted.WhileSubscribed(5000), false)
+        .stateIn(
+            screenModelScope,
+            SharingStarted.WhileSubscribed(5000),
+            // MIKO --> R4.4: start from the real state, so the paused banner doesn't flash on open
+            downloadManager.isRunning,
+            // MIKO <--
+        )
 
     fun getDownloadStatusFlow() = downloadManager.statusFlow()
     fun getDownloadProgressFlow() = downloadManager.progressFlow()
@@ -234,8 +256,39 @@ class DownloadQueueScreenModel(
     }
 
     fun clearQueue() {
+        // MIKO --> R4.4: "Cancel all" can be undone too
+        val batch = CancelledBatch(
+            cancelled = downloadManager.queueState.value,
+            before = downloadManager.queueState.value,
+            wasRunning = downloadManager.isRunning,
+        )
+        // MIKO <--
         downloadManager.clearQueue()
+        // MIKO -->
+        if (batch.cancelled.isNotEmpty()) _cancelled.tryEmit(batch)
+        // MIKO <--
     }
+
+    // MIKO -->
+    /** Cancels [downloads] and offers "Undo"; partial pages stay on disk, so undo resumes them. */
+    fun cancelWithUndo(downloads: List<Download>) {
+        val batch = CancelledBatch(
+            cancelled = downloads,
+            before = downloadManager.queueState.value,
+            wasRunning = downloadManager.isRunning,
+        )
+        cancel(downloads)
+        _cancelled.tryEmit(batch)
+    }
+
+    /** Puts a cancelled batch back in its old place in the queue (see [restoreQueueOrder]). */
+    fun undoCancel(batch: CancelledBatch) {
+        val restored = restoreQueueOrder(batch.before, downloadManager.queueState.value, batch.cancelled)
+        if (restored.isEmpty()) return
+        downloadManager.reorderQueue(restored)
+        if (batch.wasRunning && !downloadManager.isRunning) startDownloads()
+    }
+    // MIKO <--
 
     fun reorder(downloads: List<Download>) {
         downloadManager.reorderQueue(downloads)
