@@ -30,7 +30,7 @@ class RunningJobModelsTest {
     }
 
     @Test
-    fun `buttons are pause or resume, then cancel; a ready job only views`() {
+    fun `buttons are pause or resume, then cancel, and a ready job only views`() {
         val running = RunningJob(RunningJobKind.RECOMMENDATIONS, null, null, canPause = true, canCancel = true)
         running.actions() shouldContainExactly listOf(JobAction.PAUSE, JobAction.CANCEL)
         running.copy(paused = true).actions() shouldContainExactly listOf(JobAction.RESUME, JobAction.CANCEL)

@@ -6,9 +6,9 @@ import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.ui.browse.source.collapseVariantsBy
 import eu.kanade.tachiyomi.ui.browse.source.parseVariantChoices
 import eu.kanade.tachiyomi.ui.browse.source.preferredVariantLanguages
-import tachiyomi.domain.source.model.Source as DomainSource
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
+import tachiyomi.domain.source.model.Source as DomainSource
 
 class GlobalSearchScreenModel(
     initialQuery: String = "",
