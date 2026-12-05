@@ -7,7 +7,7 @@ import eu.kanade.domain.source.interactor.GetIncognitoState
 import eu.kanade.domain.track.interactor.TrackChapter
 import eu.kanade.domain.track.service.TrackPreferences
 import eu.kanade.tachiyomi.data.download.DownloadManager
-import eu.kanade.tachiyomi.data.track.Tracker
+import eu.kanade.tachiyomi.data.track.BaseTracker
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.link.backend.FakePreference
 import eu.kanade.tachiyomi.link.backend.testChapter
@@ -69,7 +69,7 @@ class SaveReadingProgressTest {
     private var loggedIn = true
     private var trackerUpdateFails = false
     private val getTracks = mockk<GetTracks> { coEvery { await(1L) } answers { tracks } }
-    private val tracker = mockk<Tracker> { every { isLoggedIn } answers { loggedIn } }
+    private val tracker = mockk<BaseTracker> { every { isLoggedIn } answers { loggedIn } }
     private val trackerManager = mockk<TrackerManager>().also { every { it.get(any<Long>()) } returns tracker }
     private val trackChapter = mockk<TrackChapter> {
         coEvery { await(any(), any(), any(), any()) } answers {
