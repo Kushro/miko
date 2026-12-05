@@ -12,30 +12,59 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ## Miko 1.6.0 (2026-12-05)
 
-The section button (navigation style "Botón de sección") now shows the Miko mark instead of the
-section name, and you can choose its icon.
+Link gets better source filters and is quicker to search and add, and the section button
+(navigation style "Botón de sección") shows the Miko mark instead of the section name.
 
 **Upgrade notes**
 - If you use the section button, it now shows the Miko mark. To get the current section's icon
   back (without its name), go to Settings › Appearance › Navegación › "Icono del botón" ›
   Sección actual.
+- Link: groups of sources you create or edit from the web are the phone's own source groups.
+  They show up in Explore › Source groups on the phone too.
 
 ### Added
+- **Link: choose which sources to search.** Explore on the web offers:
+  - the phone's default (named after what it uses);
+  - Todas;
+  - Ancladas;
+  - any of the phone's source groups;
+  - **one specific source** (pick it by name, language or type);
+  - **your own selection**, which you can save as a new group on the phone, then rename, edit or
+    delete.
+  The web remembers your choice and updates by itself when the phone's sources or groups change.
 - **"Icono del botón"** for the section button: Miko (default), Paraguas or Sección actual, shown
-  as selectable cards. The style preview in the Navegación dialog shows the chosen icon.
+  as selectable cards. The style preview shows the chosen icon.
 
 ### Changed
 - **The collapsed section button is a round 56 dp button with an icon only.** The section name and
-  the three waving dots are gone. The icon pulses once when the button first appears, unless
-  animations are off. TalkBack still names the current section and whether the menu is open.
-- With the Miko mark or the umbrella, the dot on the button still shows when the current section
-  has news.
+  the waving dots are gone. The icon pulses once when the button first appears, unless animations
+  are off. TalkBack still names the current section and whether the menu is open.
+- **Link search shows each source as soon as it answers**, with its count, time and state. The
+  slowest sources come last, a source that takes more than 20 s is cut off with a notice, and you
+  can cancel a search.
+
+### Improved
+- **Link add to library is instant.** The title appears straight away, and details, chapters and
+  tracker binding finish in the background. The duplicate warning still comes before adding.
+- **Link search is faster.** Only the results shown are stored on the phone, and repeating a recent
+  search is instant.
+- **Link makes fewer requests:**
+  - refreshing a title goes from 12 requests to 4;
+  - adding a title goes from 5 to 3;
+  - coming back to Explore goes from 2 to none;
+  - unchanged lists and titles are not downloaded again.
 
 ### Fixed
-- On the More tab the section button no longer reads "··· Más ···": the More icon and the
-  indicator were both three dots.
+- On the More tab the section button no longer reads "··· Más ···".
+- Link:
+  - the category chip in a title's details no longer switches from "Predeterminada" to
+    "Sin categoría";
+  - deleting a group asks for confirmation in place;
+  - Esc closes dialogs again.
 
 ### Other
+- Link API: `/api/v1/presets` (create, update, delete), the `sources.changed` event,
+  `perSourceLimit`, `elapsedMs`, `detailsPending`, and weak ETags with 304 on the main GETs.
 - versionCode 7.
 
 ## Miko 1.5.0 (2026-12-05)
