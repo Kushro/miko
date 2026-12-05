@@ -70,7 +70,7 @@ class SaveReadingProgressTest {
     private var trackerUpdateFails = false
     private val getTracks = mockk<GetTracks> { coEvery { await(1L) } answers { tracks } }
     private val tracker = mockk<Tracker> { every { isLoggedIn } answers { loggedIn } }
-    private val trackerManager = mockk<TrackerManager> { every { get(any()) } returns tracker }
+    private val trackerManager = mockk<TrackerManager>().also { every { it.get(any<Long>()) } returns tracker }
     private val trackChapter = mockk<TrackChapter> {
         coEvery { await(any(), any(), any(), any()) } answers {
             val number = thirdArg<Double>()
