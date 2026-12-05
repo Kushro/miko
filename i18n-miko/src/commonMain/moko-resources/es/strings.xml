@@ -1334,6 +1334,11 @@
     <string name="link_settings_update_trackers_summary">Al terminar un capítulo en la web</string>
     <string name="link_settings_battery">Batería</string>
     <string name="link_settings_battery_ok">La optimización de batería ya está desactivada para Miko</string>
+    <string name="link_pairing_locked">Emparejamiento bloqueado · %1$s</string>
+    <string name="link_pairing_locked_summary">Demasiados códigos erróneos. El navegador podrá volver a intentarlo cuando acabe la espera.</string>
+    <string name="link_settings_auto_stop_summary">5, 15, 30 o 60 min, o Nunca</string>
+    <string name="link_settings_code_expiry_summary">1, 2 o 5 minutos</string>
+    <string name="link_settings_show_hidden_summary_on">Activado: la web recibe las categorías ocultas y sus títulos</string>
     <!-- wip/selectable-cards: single-choice lists as selectable cards -->
     <string name="pref_group_choice_style">Listas de opciones</string>
     <string name="pref_choice_style">Estilo de las opciones</string>

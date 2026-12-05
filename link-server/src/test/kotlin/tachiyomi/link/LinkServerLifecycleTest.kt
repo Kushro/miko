@@ -12,6 +12,9 @@ import java.net.HttpURLConnection
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.URI
+import java.net.http.HttpClient
+import java.net.http.HttpRequest
+import java.net.http.HttpResponse
 
 class LinkServerLifecycleTest {
 
@@ -85,6 +88,39 @@ class LinkServerLifecycleTest {
         server.pairingCode.value shouldNotBe null
         server.stop()
         server.pairingCode.value shouldBe null
+    }
+
+    @Test
+    fun `pairingLockedUntil follows the lockout started over HTTP and start clears it`() = runBlocking<Unit> {
+        val port = freePort()
+        val server = newServer(port)
+        server.pairingLockedUntil.value shouldBe null
+        server.start()
+        val code = server.openPairing().code
+        val wrong = if (code == "000000") "111111" else "000000"
+
+        val before = System.currentTimeMillis()
+        val statuses = (1..5).map { postPair(port, wrong) }
+        statuses shouldBe listOf(401, 401, 401, 401, 429)
+        val until = server.pairingLockedUntil.value!!
+        (until >= before + 60_000L) shouldBe true
+        (until <= System.currentTimeMillis() + 60_000L) shouldBe true
+        postPair(port, code) shouldBe 423
+
+        server.stop()
+        server.start()
+        server.pairingLockedUntil.value shouldBe null
+        server.stop()
+    }
+
+    private fun postPair(port: Int, code: String): Int {
+        // java.net.http, not HttpURLConnection: the latter silently drops the Origin header.
+        val request = HttpRequest.newBuilder(URI("http://127.0.0.1:$port/api/v1/pair"))
+            .header("Content-Type", "application/json")
+            .header("Origin", "http://127.0.0.1:$port")
+            .POST(HttpRequest.BodyPublishers.ofString("""{"code":"$code","deviceName":"Test"}"""))
+            .build()
+        return HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.discarding()).statusCode()
     }
 }
 // MIKO <--

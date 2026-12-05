@@ -51,6 +51,8 @@ function fresh(): State {
 }
 
 let S = fresh()
+const pendingFetch = new Map<number, () => void>()
+const pendingChapters = new Map<number, () => void>()
 const sockets = new Set<Duplex>()
 
 // ---------- helpers ----------
@@ -91,7 +93,7 @@ function categoriesDto() {
   const lib = library()
   const cats = visibleCats().map((c, i) => ({ id: c.id, name: c.name, order: i + 1, hidden: c.hidden, system: false, mangaCount: lib.filter((m) => m.categoryIds.includes(c.id)).length }))
   const uncategorised = lib.filter((m) => !m.categoryIds.some((c) => visibleCatIds().has(c)) && !m.categoryIds.length).length
-  return uncategorised ? [{ id: 0, name: 'Default', order: 0, hidden: false, system: true, mangaCount: uncategorised }, ...cats] : cats
+  return uncategorised ? [{ id: 0, name: '', order: 0, hidden: false, system: true, mangaCount: uncategorised }, ...cats] : cats
 }
 
 function libraryDto() {
@@ -155,9 +157,15 @@ function hitFor(title: string, srcIndex: number, author: string, hue: number, to
     dateAdded: 0,
     categoryIds: [],
     hue,
-    chapters: makeChapters(id, total, 0, 0, hue, false),
+    // Like a fresh search hit: no details and no chapters until something asks the source.
+    chapters: [],
     lastReadAt: null,
   }
+  pendingFetch.set(id, () => {
+    m.description = `${title}: sinopsis traída de la fuente al abrir el título (simulada).`
+    m.genres = ['Acción', 'Aventura']
+  })
+  pendingChapters.set(id, () => (m.chapters = makeChapters(id, total, 0, 0, hue, false)))
   S.manga.set(id, m)
   S.hits.set(key, id)
   return m
@@ -320,7 +328,7 @@ function sourceIconSvg(id: string) {
 }
 
 function sourcesDto() {
-  const dto = (s: (typeof SOURCES)[number]) => ({ id: s.id, name: s.name, lang: s.lang, kind: s.kind, nsfw: false, pinned: false, supportsLatest: true, iconUrl: `/img/source/${s.id}` })
+  const dto = (s: (typeof SOURCES)[number]) => ({ id: s.id, name: s.name, lang: s.lang, kind: s.kind, nsfw: false, pinned: !!s.pinned, supportsLatest: true, iconUrl: `/img/source/${s.id}` })
   return {
     groups: [
       { kind: 'built-in', sources: SOURCES.filter((s) => s.kind.startsWith('built-in')).map(dto) },
@@ -333,7 +341,7 @@ function sourcesDto() {
 function searchSource(srcIndex: number, q: string, page: number) {
   const s = SOURCES[srcIndex]
   if (s.challenge) return { sourceId: s.id, sourceName: s.name, page, status: 'challenge', manga: [], hasNextPage: false }
-  if (s.fail) return { sourceId: s.id, sourceName: s.name, page, status: 'error', manga: [], hasNextPage: false, error: 'HTTP 503' }
+  if (s.fail) return { sourceId: s.id, sourceName: s.name, page, status: 'error', manga: [], hasNextPage: false, error: 'parse: The source sent something that is not JSON (Value <!doctype of type java.lang.String cannot be converted to JSONObject)' }
   const nq = norm(q)
   const found = CATALOG.filter(([title, src]) => src === srcIndex && norm(title).includes(nq))
   const all = page === 1 ? found : found.length > 1 ? found.slice(0, 1).map(([t, ...rest]) => [`${t} (${page})`, ...rest] as typeof found[number]) : []
@@ -413,7 +421,11 @@ async function api(req: IncomingMessage, res: ServerResponse, path: string, url:
     const q = url.searchParams.get('q') ?? ''
     if (!q.trim()) return err(res, 400, 'bad_request')
     res.writeHead(200, { 'Content-Type': 'application/x-ndjson' })
-    const order = SOURCES.map((_, i) => i)
+    // Without `sources`, the phone's default: the pinned sources when there are any (global search).
+    const wanted = url.searchParams.get('sources')?.split(',')
+    const anyPinned = SOURCES.some((s) => s.pinned)
+    const order = SOURCES.map((_, i) => i).filter((i) => (wanted ? wanted.includes(SOURCES[i].id) : !anyPinned || SOURCES[i].pinned))
+    if (!order.length) return res.end()
     let left = order.length
     order.forEach((i) =>
       setTimeout(
@@ -431,7 +443,7 @@ async function api(req: IncomingMessage, res: ServerResponse, path: string, url:
     if (i < 0) return err(res, 404, 'not_found')
     const r = searchSource(i, url.searchParams.get('q') ?? '', Number(url.searchParams.get('page') ?? 1))
     if (r.status === 'challenge') return err(res, 503, 'challenge_required', { sourceName: r.sourceName })
-    if (r.status === 'error') return err(res, 502, 'source_error', { sourceName: r.sourceName })
+    if (r.status === 'error') return err(res, 502, 'source_error', { sourceName: r.sourceName, message: r.error ?? 'source_error' })
     return send(res, 200, r)
   }
   if (path === '/manga/check' && method === 'POST') {
@@ -562,6 +574,14 @@ async function api(req: IncomingMessage, res: ServerResponse, path: string, url:
     const x = S.manga.get(Number(m[1]))
     if (!x || (x.favorite && !isVisible(x))) return err(res, 404, 'not_found')
     const s = source(x.sourceId)
+    // An uninitialised title (or refresh=true) is fetched from the source first: that takes a while.
+    const fetchIt = pendingFetch.get(x.id)
+    if (fetchIt || url.searchParams.get('refresh') === 'true') {
+      pendingFetch.delete(x.id)
+      fetchIt?.()
+      await new Promise((r) => setTimeout(r, 1800))
+      emit({ type: 'manga.changed', mangaId: x.id })
+    }
     return send(res, 200, {
       id: x.id,
       title: x.title,
@@ -586,6 +606,12 @@ async function api(req: IncomingMessage, res: ServerResponse, path: string, url:
   if ((m = /^\/manga\/(\d+)\/chapters$/.exec(path))) {
     const x = S.manga.get(Number(m[1]))
     if (!x) return err(res, 404, 'not_found')
+    // Like the phone: a title with no chapters yet syncs them from the source first.
+    if (url.searchParams.get('refresh') === 'true' || pendingChapters.has(x.id)) {
+      pendingChapters.get(x.id)?.()
+      pendingChapters.delete(x.id)
+      await new Promise((r) => setTimeout(r, 1200))
+    }
     return send(res, 200, { mangaId: x.id, chapters: x.chapters.slice().reverse().map(chapterDto) })
   }
   if ((m = /^\/chapters\/(\d+)\/pages$/.exec(path))) {

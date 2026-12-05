@@ -17,6 +17,7 @@ import androidx.compose.material.icons.outlined.Computer
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Devices
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.LockOpen
 import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.outlined.QrCode2
@@ -46,6 +47,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -66,6 +68,7 @@ import tachiyomi.link.LinkPairedDevice
 import tachiyomi.link.LinkPairingCode
 import tachiyomi.link.api.LinkScope
 import tachiyomi.presentation.core.components.ScrollbarLazyColumn
+import tachiyomi.presentation.core.components.material.DISABLED_ALPHA
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.pluralStringResource
@@ -82,6 +85,8 @@ data class LinkUiState(
     /** The user asked for a code on this visit (so a closed pairing reads "paired" or "expired"). */
     val codeRequested: Boolean = false,
     val wifiConnected: Boolean = false,
+    /** Pairing is locked out after too many wrong codes until this epoch ms; null when not locked. */
+    val pairingLockedUntil: Long? = null,
     val autoStopMinutes: Int = 15,
 )
 
@@ -150,7 +155,7 @@ fun LinkScreenContent(
                 }
                 if (notificationsDenied) {
                     item(key = "notifications") {
-                        WarningCard(
+                        LinkWarningCard(
                             icon = Icons.Outlined.NotificationsOff,
                             text = stringResource(MKMR.strings.link_warning_notifications),
                             action = stringResource(MKMR.strings.link_warning_notifications_action),
@@ -160,7 +165,7 @@ fun LinkScreenContent(
                 }
                 if (batteryRestricted) {
                     item(key = "battery") {
-                        WarningCard(
+                        LinkWarningCard(
                             icon = Icons.Outlined.BatteryAlert,
                             text = stringResource(MKMR.strings.link_warning_battery),
                             action = stringResource(MKMR.strings.link_warning_battery_action),
@@ -175,6 +180,7 @@ fun LinkScreenContent(
                         url = link.url,
                         code = state.code,
                         codeRequested = state.codeRequested,
+                        lockedUntil = state.pairingLockedUntil,
                         now = now,
                         onShowCode = onShowCode,
                     )
@@ -347,11 +353,25 @@ private fun PairingSection(
     url: String,
     code: LinkPairingCode?,
     codeRequested: Boolean,
+    lockedUntil: Long?,
     now: Long,
     onShowCode: () -> Unit,
 ) {
     val remainingMs = code?.let { it.expiresAt - now } ?: 0L
+    val lockedMs = lockedUntil?.let { it - now }?.takeIf { it > 0L }
+    val lockedText = lockedMs?.let {
+        stringResource(MKMR.strings.link_pairing_locked, formatCountdown(it))
+    }
     if (code == null || remainingMs <= 0L) {
+        if (lockedText != null) {
+            // Too many wrong codes: no new code until the lockout ends.
+            TextPreferenceWidget(
+                title = lockedText,
+                subtitle = stringResource(MKMR.strings.link_pairing_locked_summary),
+                icon = Icons.Outlined.Lock,
+            )
+            return
+        }
         // Never asked, used by a browser (pairing closes on success) or expired.
         TextPreferenceWidget(
             title = stringResource(
@@ -379,9 +399,12 @@ private fun PairingSection(
                 .padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            // While locked out the code is dimmed: the server refuses every attempt until it ends.
+            val codeAlpha = if (lockedText != null) DISABLED_ALPHA else 1f
             LinkQrCode(
                 content = url,
                 contentDescription = stringResource(MKMR.strings.link_qr_description, url),
+                modifier = Modifier.alpha(codeAlpha),
             )
             Spacer(Modifier.height(12.dp))
             val spaced = code.code.chunked(3).joinToString(" ")
@@ -392,18 +415,34 @@ private fun PairingSection(
                     fontWeight = FontWeight.Medium,
                     letterSpacing = 2.sp,
                 ),
+                modifier = Modifier.alpha(codeAlpha),
             )
             Spacer(Modifier.height(8.dp))
-            val seconds = (remainingMs / 1000L).toInt()
-            Text(
-                text = stringResource(
-                    MKMR.strings.link_code_instructions,
-                    "%d:%02d".format(seconds / 60, seconds % 60),
-                ),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
+            if (lockedText != null) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Lock,
+                        contentDescription = null,
+                        tint = MaterialTheme.mikoColors.warning,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Text(
+                        text = lockedText,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.mikoColors.warning,
+                    )
+                }
+            } else {
+                Text(
+                    text = stringResource(MKMR.strings.link_code_instructions, formatCountdown(remainingMs)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+            }
         }
     }
 }
@@ -442,10 +481,7 @@ private fun DeviceRow(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 AssistChip(
                     onClick = onToggleScope,
                     label = { Text(scopeLabel) },
@@ -468,10 +504,10 @@ private fun DeviceRow(
                         )
                     },
                 )
-                TextButton(onClick = onRevoke) {
-                    Text(stringResource(MKMR.strings.link_revoke))
-                }
             }
+        }
+        TextButton(onClick = onRevoke, modifier = Modifier.align(Alignment.CenterVertically)) {
+            Text(stringResource(MKMR.strings.link_revoke))
         }
     }
 }
@@ -489,7 +525,7 @@ private fun StartErrorCard(error: LinkStartError, onUsePort: (Int) -> Unit, onDi
         is LinkStartError.Other -> stringResource(MKMR.strings.link_error_other, error.message)
     }
     val suggested = (error as? LinkStartError.PortInUse)?.suggestedPort
-    WarningCard(
+    LinkWarningCard(
         icon = Icons.Outlined.Warning,
         text = text,
         action = if (suggested != null) {
@@ -502,7 +538,7 @@ private fun StartErrorCard(error: LinkStartError, onUsePort: (Int) -> Unit, onDi
 }
 
 @Composable
-private fun WarningCard(icon: ImageVector, text: String, action: String, onAction: () -> Unit) {
+internal fun LinkWarningCard(icon: ImageVector, text: String, action: String, onAction: () -> Unit) {
     val colors = MaterialTheme.mikoColors
     Card(
         modifier = Modifier
@@ -530,6 +566,12 @@ private fun WarningCard(icon: ImageVector, text: String, action: String, onActio
             Text(action)
         }
     }
+}
+
+/** "m:ss" of [ms], rounded up so the last second still reads 0:01. */
+private fun formatCountdown(ms: Long): String {
+    val seconds = ((ms + 999L) / 1000L).toInt().coerceAtLeast(0)
+    return "%d:%02d".format(seconds / 60, seconds % 60)
 }
 
 /** The current time, ticking every second (code countdown, "active for", "last seen"). */

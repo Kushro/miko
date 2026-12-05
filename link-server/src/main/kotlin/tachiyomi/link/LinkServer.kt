@@ -67,6 +67,16 @@ class LinkServer(
     /** The code currently accepted by `POST /pair`, or null when pairing is closed. */
     val pairingCode: StateFlow<LinkPairingCode?> get() = runtime.pairing.code
 
+    // MIKO --> Link fix round (item 9): lets the phone show the pairing lockout.
+    /**
+     * Epoch ms at which the current pairing lockout ends (`POST /pair` answers `pairing_locked`
+     * until then), or null when pairing is not locked. It is set when the last allowed wrong code
+     * starts a lockout and reset on [start]; once the time has passed it turns null only on the next
+     * [openPairing] or `POST /pair`, so compare it with the clock to show a countdown.
+     */
+    val pairingLockedUntil: StateFlow<Long?> get() = runtime.pairing.lockedUntilFlow
+    // MIKO <--
+
     /** Binds and starts serving; returns once [state] is Running or Error. */
     suspend fun start() {
         lifecycle.withLock {

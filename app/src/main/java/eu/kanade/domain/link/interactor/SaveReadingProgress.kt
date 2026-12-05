@@ -7,6 +7,7 @@ import eu.kanade.domain.source.interactor.GetIncognitoState
 import eu.kanade.domain.track.interactor.TrackChapter
 import eu.kanade.domain.track.service.TrackPreferences
 import eu.kanade.tachiyomi.data.download.DownloadManager
+import eu.kanade.tachiyomi.data.track.TrackerManager
 import exh.source.isEhBasedManga
 import logcat.LogPriority
 import tachiyomi.core.common.util.lang.withNonCancellableContext
@@ -23,6 +24,7 @@ import tachiyomi.domain.history.model.HistoryUpdate
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.manga.interactor.GetManga
 import tachiyomi.domain.manga.model.Manga
+import tachiyomi.domain.track.interactor.GetTracks
 import java.util.Date
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -48,6 +50,8 @@ class SaveReadingProgress(
     private val updateChapter: UpdateChapter,
     private val upsertHistory: UpsertHistory,
     private val trackChapter: TrackChapter,
+    private val getTracks: GetTracks,
+    private val trackerManager: TrackerManager,
     private val downloadManager: DownloadManager,
     private val downloadPreferences: DownloadPreferences,
     private val libraryPreferences: LibraryPreferences,
@@ -143,13 +147,25 @@ class SaveReadingProgress(
         return trackersUpdated
     }
 
-    /** `updateTrackChapterRead`, gated by the Link setting on top of the phone's auto-update. */
+    /**
+     * `updateTrackChapterRead`, gated by the Link setting on top of the phone's auto-update.
+     * True only when a logged-in tracker bound to the title really moved to this chapter: the
+     * tracks TrackChapter would touch are noted first and read back afterwards (TrackChapter
+     * logs its own failures and reports nothing).
+     */
     private suspend fun updateTrackers(manga: Manga, chapter: Chapter): Boolean {
         if (!trackPreferences.autoUpdateTrack().get()) return false
         if (!linkPreferences.updateTrackers().get()) return false
+        val number = chapter.chapterNumber
+        val eligible = getTracks.await(manga.id)
+            .filter { track ->
+                trackerManager.get(track.trackerId)?.isLoggedIn == true && number > track.lastChapterRead
+            }
+            .mapTo(mutableSetOf()) { it.id }
+        if (eligible.isEmpty()) return false
         return try {
-            trackChapter.await(context, manga.id, chapter.chapterNumber)
-            true
+            trackChapter.await(context, manga.id, number)
+            getTracks.await(manga.id).any { it.id in eligible && it.lastChapterRead >= number }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

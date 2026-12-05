@@ -28,10 +28,14 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.shareIn
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import logcat.LogPriority
 import mihon.domain.migration.models.MigrationFlag
 import mihon.domain.migration.usecases.MigrateMangaUseCase
 import mihon.domain.source.interactor.UpdateMangaFromRemote
 import tachiyomi.core.common.util.lang.withIOContext
+import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.category.interactor.GetCategories
 import tachiyomi.domain.category.interactor.GetCategoryLibrarySettings
 import tachiyomi.domain.category.interactor.ReorderCategory
@@ -146,6 +150,10 @@ class AppLinkBackend(
     /** One set of database/download subscriptions, whatever the number of open sockets. */
     override val events: Flow<LinkEvent> = linkEvents.flow()
         .shareIn(scope, SharingStarted.WhileSubscribed(EVENTS_STOP_TIMEOUT_MS))
+
+    /** One source fetch per title at a time, and when the last automatic one failed. */
+    private val fetchLocks = ConcurrentHashMap<Long, Mutex>()
+    private val recentFetchFailures = ConcurrentHashMap<Long, Long>()
 
     /** First unread chapter per title, valid while the title's counters do not change. */
     private val nextChapterCache = ConcurrentHashMap<Long, Pair<List<Long>, Long?>>()
@@ -433,11 +441,13 @@ class AppLinkBackend(
 
     override suspend fun mangaDetail(mangaId: Long, refresh: Boolean): MangaDetailDto = withIOContext {
         val visibility = visibility()
-        var manga = requireVisibleManga(mangaId, visibility)
-        if (refresh) {
-            refreshFromSource(manga, fetchDetails = true, fetchChapters = false)
-            manga = getManga.await(mangaId) ?: throw LinkErrors.notFound()
-        }
+        // As opening a title on the phone; a failed fetch still answers with what is stored.
+        val manga = syncWithSource(
+            requireVisibleManga(mangaId, visibility),
+            refreshDetails = refresh,
+            refreshChapters = refresh,
+            throwOnError = false,
+        )
         val source = sourceManager.get(manga.source)
         val chapters = chaptersOf(manga)
         MangaDetailDto(
@@ -464,8 +474,13 @@ class AppLinkBackend(
 
     override suspend fun chapters(mangaId: Long, refresh: Boolean): ChaptersResponse = withIOContext {
         val visibility = visibility()
-        val manga = requireVisibleManga(mangaId, visibility)
-        if (refresh) refreshFromSource(manga, fetchDetails = false, fetchChapters = true)
+        // The explicit refresh reports its failure (the web shows it); the automatic fetch only logs.
+        val manga = syncWithSource(
+            requireVisibleManga(mangaId, visibility),
+            refreshDetails = false,
+            refreshChapters = refresh,
+            throwOnError = refresh,
+        )
         val chapters = chaptersOf(manga).sortedWith(getChapterSort(manga))
         val owners = mutableMapOf(manga.id to manga)
         ChaptersResponse(
@@ -682,16 +697,47 @@ class AppLinkBackend(
         getChaptersByMangaId.await(manga.id, applyFilter = false)
     }
 
-    private suspend fun refreshFromSource(manga: Manga, fetchDetails: Boolean, fetchChapters: Boolean) {
-        val result = updateMangaFromRemote(
-            manga = manga,
-            fetchDetails = fetchDetails,
-            fetchChapters = fetchChapters,
-        )
-        result.exceptionOrNull()?.let {
-            throw LinkErrors.fromSourceFailure(it, sourceManager.getOrStub(manga.source).name)
+    /**
+     * What `MangaScreenModel` does when a title opens: details from the source when the title is
+     * not initialised, chapters when it has none, in one `UpdateMangaFromRemote` call. A refresh
+     * asks for them regardless, as the phone's refresh does (`manualFetch`). One fetch per title at
+     * a time (the web asks for details and chapters together), and an automatic fetch that just
+     * failed is not retried for [AUTO_FETCH_RETRY_MS]. Emits `manga.changed` after a fetch.
+     *
+     * @return the title as stored after the fetch (or before it, when it failed and
+     *   [throwOnError] is false).
+     */
+    private suspend fun syncWithSource(
+        manga: Manga,
+        refreshDetails: Boolean,
+        refreshChapters: Boolean,
+        throwOnError: Boolean,
+    ): Manga = fetchLocks.getOrPut(manga.id) { Mutex() }.withLock {
+        val current = getManga.await(manga.id) ?: manga
+        val failedAt = recentFetchFailures[manga.id]
+        val plan = sourceFetchPlan(
+            initialized = current.initialized,
+            hasChapters = chaptersOf(current).isNotEmpty(),
+            refreshDetails = refreshDetails,
+            refreshChapters = refreshChapters,
+            recentlyFailed = failedAt != null && System.currentTimeMillis() - failedAt < AUTO_FETCH_RETRY_MS,
+        ) ?: return@withLock current
+
+        val error = updateMangaFromRemote(
+            manga = current,
+            fetchDetails = plan.details,
+            fetchChapters = plan.chapters,
+            manualFetch = plan.manual,
+        ).exceptionOrNull()
+        if (error != null) {
+            recentFetchFailures[manga.id] = System.currentTimeMillis()
+            if (throwOnError) throw LinkErrors.fromSourceFailure(error, sourceManager.getOrStub(current.source).name)
+            logcat(LogPriority.WARN, error) { "Link: could not fetch ${current.ogTitle} from its source" }
+            return@withLock current
         }
+        recentFetchFailures.remove(manga.id)
         linkEvents.emit(LinkEvent.MangaChanged(manga.id))
+        getManga.await(manga.id) ?: current
     }
 
     private suspend fun <T> sourceCall(manga: Manga, block: suspend () -> T): T = try {
@@ -812,7 +858,31 @@ class AppLinkBackend(
 
     private companion object {
         const val EVENTS_STOP_TIMEOUT_MS = 5_000L
+        const val AUTO_FETCH_RETRY_MS = 60_000L
     }
+}
+
+/** What to ask the source for; see [sourceFetchPlan]. */
+internal data class SourceFetchPlan(val details: Boolean, val chapters: Boolean, val manual: Boolean)
+
+/**
+ * `MangaScreenModel`'s rule when a title opens: details when it is not initialised, chapters when
+ * it has none; a refresh asks for its part regardless and counts as a manual fetch. Null when
+ * nothing is needed, or when an automatic fetch failed a moment ago.
+ */
+internal fun sourceFetchPlan(
+    initialized: Boolean,
+    hasChapters: Boolean,
+    refreshDetails: Boolean,
+    refreshChapters: Boolean,
+    recentlyFailed: Boolean,
+): SourceFetchPlan? {
+    val manual = refreshDetails || refreshChapters
+    val details = refreshDetails || !initialized
+    val chapters = refreshChapters || !hasChapters
+    if (!details && !chapters) return null
+    if (!manual && recentlyFailed) return null
+    return SourceFetchPlan(details = details, chapters = chapters, manual = manual)
 }
 
 /**

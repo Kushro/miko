@@ -34,6 +34,37 @@ class PairingGateTest {
     }
 
     @Test
+    fun `lockedUntilFlow exposes the lockout end and clears once it has passed`() {
+        gate.open()
+        gate.lockedUntilFlow.value shouldBe null
+        failure("000000")
+        gate.lockedUntilFlow.value shouldBe null
+        failure("000000").body.error shouldBe LinkErrorCode.TOO_MANY_ATTEMPTS
+        gate.lockedUntilFlow.value shouldBe 10_000L
+
+        now += 5_000
+        failure("424242").body.error shouldBe LinkErrorCode.PAIRING_LOCKED
+        gate.lockedUntilFlow.value shouldBe 10_000L
+
+        now += 5_000
+        gate.consume("424242")
+        gate.lockedUntilFlow.value shouldBe null
+
+        gate.open()
+        failure("000000")
+        failure("000000")
+        gate.lockedUntilFlow.value shouldBe now + 20_000L
+        now += 20_000
+        gate.open()
+        gate.lockedUntilFlow.value shouldBe null
+
+        failure("000000")
+        failure("000000")
+        gate.resetRun()
+        gate.lockedUntilFlow.value shouldBe null
+    }
+
+    @Test
     fun `a success resets the attempt counter and consumes the code`() {
         gate.open()
         failure("000000").body.attemptsLeft shouldBe 1

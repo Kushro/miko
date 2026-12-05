@@ -81,9 +81,10 @@ Link settings offer **Remove the restriction**. For long sessions, keep the phon
 
 ## Security
 
-- Link only listens on the phone's Wi-Fi address and only answers private (LAN) addresses. It is
-  plain HTTP: anyone on the same network can see the traffic, so use it only on networks you
-  trust.
+- The server listens on all of the phone's interfaces, but it only accepts requests whose `Host` is
+  the phone's Wi-Fi address and port, and only from private-network (LAN) peers; everything else is
+  refused. It is plain HTTP: anyone on the same network can see the traffic, so use it only on
+  networks you trust.
 - Each browser gets its own 256-bit token in an `HttpOnly; SameSite=Strict` cookie; the phone keeps
   only a hash of it. Requests from other sites are refused (Host and Origin checks).
 - Paired devices are app state: they are never included in backups, so restoring a backup never

@@ -84,9 +84,10 @@ sesiones largas, deja el teléfono en el cargador.
 
 ## Seguridad
 
-- Link solo escucha en la dirección Wi‑Fi del teléfono y solo responde a direcciones privadas (de
-  tu red local). Es HTTP sin cifrar: cualquiera en la misma red puede ver el tráfico, así que úsalo
-  solo en redes en las que confíes.
+- El servidor escucha en todas las interfaces del teléfono, pero solo acepta peticiones cuyo `Host`
+  sea la dirección Wi‑Fi y el puerto del teléfono, y solo desde equipos de una red privada (tu red
+  local); el resto se rechaza. Es HTTP sin cifrar: cualquiera en la misma red puede ver el tráfico,
+  así que úsalo solo en redes en las que confíes.
 - Cada navegador recibe su propio token de 256 bits en una cookie `HttpOnly; SameSite=Strict`; el
   teléfono guarda solo su hash. Las peticiones desde otros sitios se rechazan (comprobación de Host
   y Origin).

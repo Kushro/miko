@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { LibraryMangaDto, LibraryResponse } from './api/types'
-import { applyCategoryOrder, applyMove, commonCategories, idsIn, moveRequest, userCategories } from './library'
+import { applyCategoryOrder, applyMove, categoryName, commonCategories, displayName, idsIn, isAlphabetical, moveRequest, userCategories } from './library'
 
 function manga(id: number, categoryIds: number[]): LibraryMangaDto {
   return {
@@ -21,7 +21,7 @@ function manga(id: number, categoryIds: number[]): LibraryMangaDto {
 
 const lib: LibraryResponse = {
   categories: [
-    { id: 0, name: 'Default', order: 0, hidden: false, system: true, mangaCount: 1 },
+    { id: 0, name: '', order: 0, hidden: false, system: true, mangaCount: 1 },
     { id: 1, name: 'A', order: 1, hidden: false, system: false, mangaCount: 2 },
     { id: 2, name: 'B', order: 2, hidden: false, system: false, mangaCount: 1 },
   ],
@@ -66,5 +66,19 @@ describe('library views', () => {
     expect(commonCategories(lib, [10, 11])).toEqual([1])
     expect(commonCategories(lib, [11])).toEqual([1, 2])
     expect(commonCategories(lib, [])).toEqual([])
+  })
+
+  it('names the system Default category, which comes with an empty name', () => {
+    expect(displayName(lib.categories[0], 'Predeterminada')).toBe('Predeterminada')
+    expect(displayName(lib.categories[1], 'Predeterminada')).toBe('A')
+    expect(displayName({ name: 'Mine', system: true }, 'Default')).toBe('Mine')
+    expect(categoryName(lib, 0, 'Todas', 'Predeterminada')).toBe('Predeterminada')
+    expect(categoryName(lib, 'all', 'Todas', 'Predeterminada')).toBe('Todas')
+  })
+
+  it('tells whether the phone order is alphabetical', () => {
+    expect(isAlphabetical(['Akane', 'blue Box', 'Dandadan'], 'es')).toBe(true)
+    expect(isAlphabetical(['Dandadan', 'Akane'], 'es')).toBe(false)
+    expect(isAlphabetical(['Solo'], 'es')).toBe(false)
   })
 })

@@ -15,7 +15,7 @@ function titleOf(id: number): string {
 function where(ids: number[]): string {
   const lib = app.library
   if (!ids.length || !lib) return t.whereNone
-  return t.list(ids.map((id) => t.q(categoryName(lib, id, t.all))))
+  return t.list(ids.map((id) => t.q(categoryName(lib, id, t.all, t.defaultCategory))))
 }
 
 export async function moveTo(ids: number[], from: CatKey, to: number): Promise<boolean> {
@@ -25,7 +25,7 @@ export async function moveTo(ids: number[], from: CatKey, to: number): Promise<b
   const added = req.removeCategoryIds.length === 0
   const r = await app.write(() => api.move(req), {
     optimistic: () => app.patchLibrary((l) => applyMove(l, ids, req.addCategoryIds, req.removeCategoryIds)),
-    message: () => t.moved(ids.length, titleOf(ids[0]), categoryName(app.library, to, t.all), added),
+    message: () => t.moved(ids.length, titleOf(ids[0]), categoryName(app.library, to, t.all, t.defaultCategory), added),
     inverse: inverseOf.categories,
   })
   return r !== null
@@ -42,7 +42,7 @@ export async function reorderCategory(id: number, at: number): Promise<boolean> 
   const next = ids.slice()
   next.splice(from, 1)
   next.splice(to, 0, id)
-  const name = categoryName(lib, id, t.all)
+  const name = categoryName(lib, id, t.all, t.defaultCategory)
   const r = await app.write(() => api.reorderCategories(next), {
     optimistic: () => app.patchLibrary((l) => applyCategoryOrder(l, next)),
     message: () => t.catMoved(name, to + 1),
