@@ -25,6 +25,7 @@ tasks.npmInstall {
 
 val webSources = listOf(
     "src",
+    "mock",
     "index.html",
     "package.json",
     "package-lock.json",

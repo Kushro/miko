@@ -10,7 +10,10 @@ import tachiyomi.link.api.LinkScope
 data class LinkServerConfig(
     /** TCP port; the app proposes the next free one when it is taken. */
     val port: Int = DEFAULT_PORT,
-    /** Wi-Fi address to bind to (never 0.0.0.0); null only in tests. */
+    /**
+     * Phone Wi-Fi address that requests must name in Host and that the UI shows. The socket
+     * listens on all interfaces and every peer is checked to be private. Null only in tests.
+     */
     val bindAddress: String? = null,
     /** Lifetime of a pairing code. */
     val codeExpirySeconds: Int = 120,
