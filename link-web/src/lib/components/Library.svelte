@@ -5,8 +5,8 @@
   import { tick } from 'svelte'
   import { flip } from 'svelte/animate'
   import { prefersReducedMotion } from 'svelte/motion'
-  import { t } from '../i18n'
-  import { categoryName, commonCategories, idsIn, userCategories, type CatKey } from '../library'
+  import { lang, t } from '../i18n'
+  import { categoryName, commonCategories, displayName, idsIn, isAlphabetical, userCategories, type CatKey } from '../library'
   import {
     bandSelect,
     clipRect,
@@ -56,9 +56,10 @@
   const shown = $derived(ids.map((id) => app.mangaById.get(id)!))
   const cats = $derived(lib?.categories ?? [])
   const userCats = $derived(lib ? userCategories(lib) : [])
-  const catLabel = $derived(categoryName(lib, cat, t.all))
+  const catLabel = $derived(categoryName(lib, cat, t.all, t.defaultCategory))
   const ro = $derived(app.readOnly ? 'true' : undefined)
   const tabStop = $derived(focus !== null && ids.includes(focus) ? focus : (ids[0] ?? null))
+  const alpha = $derived(isAlphabetical(shown.map((m) => m.title), lang))
   const flipMs = $derived(prefersReducedMotion.current ? 0 : 340)
 
   // Category gone (deleted, hidden) → "All". Selection and detail follow what is still shown.
@@ -294,7 +295,7 @@
       const c = el?.closest<HTMLElement>('.cat')
       const to = c && !c.dataset.sys ? Number(c.dataset.cat) : null
       d.drop = to !== null && to !== cat ? to : null
-      d.label = d.drop === null ? '' : (cat === 'all' ? t.dragAdd : t.dragMove)(categoryName(lib, d.drop, t.all))
+      d.label = d.drop === null ? '' : (cat === 'all' ? t.dragAdd : t.dragMove)(categoryName(lib, d.drop, t.all, t.defaultCategory))
     } else if (catsEl) {
       const rows = [...catsEl.querySelectorAll<HTMLElement>('.cat:not([data-sys])')]
       if (!rows.length) return
@@ -352,7 +353,10 @@
         if (catBtn.dataset.sys) return
         const id = Number(catBtn.dataset.cat)
         const i = userCats.findIndex((c) => c.id === id)
-        void reorderCategory(id, i + (k === next ? 1 : -1))
+        // The keyed flip re-inserts the row that moves down, which drops focus: put it back.
+        const refocus = () => tick().then(() => catsEl?.querySelector<HTMLElement>(`.cat[data-cat="${id}"]`)?.focus({ preventScroll: true }))
+        void reorderCategory(id, i + (k === next ? 1 : -1)).then(refocus)
+        void refocus()
       } else {
         const all = [...(catsEl?.querySelectorAll<HTMLElement>('.cat') ?? [])]
         const i = all.indexOf(catBtn)
@@ -423,7 +427,7 @@
         onclick={() => !suppressClick && setCat(c.id)}
         animate:flip={{ duration: flipMs }}
       >
-        <Icon name="drag_indicator" class="grip" /><span class="nm">{c.name}</span>
+        <Icon name="drag_indicator" class="grip" /><span class="nm">{displayName(c, t.defaultCategory)}</span>
         {#if c.hidden}<span title={t.hiddenCategory}><Icon name="visibility_off" class="hid" /><span class="vh">{t.hiddenCategory}</span></span>{/if}
         <em>{c.mangaCount}</em>
       </button>
@@ -453,7 +457,7 @@
         <h2>{catLabel}</h2>
         <span class="cnt">{t.titlesCount(ids.length)}</span>
         <span class="sp"></span>
-        <span class="cnt order">{t.phoneOrder}</span>
+        <span class="cnt order">{alpha ? t.phoneOrderAlpha : t.phoneOrder}</span>
       </div>
     {/if}
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
@@ -527,7 +531,7 @@
   </div>
 {:else if drag?.on && drag.type === 'cat'}
   <div class="ghost catg" style:transform="translate({pointer.x + 10}px, {pointer.y + 10}px)">
-    <span class="lab">{categoryName(lib, drag.id, t.all)}</span>
+    <span class="lab">{categoryName(lib, drag.id, t.all, t.defaultCategory)}</span>
   </div>
 {:else if drag?.on && drag.type === 'band' && drag.rect}
   <div

@@ -15,9 +15,21 @@ export function userCategories(lib: LibraryResponse): CategoryDto[] {
   return lib.categories.filter((c) => !c.system)
 }
 
-export function categoryName(lib: LibraryResponse | null, cat: CatKey, allLabel: string): string {
+/** A category's shown name. The system "Default" category comes with an empty name: the web names it. */
+export function displayName(c: Pick<CategoryDto, 'name' | 'system'>, defaultLabel: string): string {
+  return c.system && !c.name.trim() ? defaultLabel : c.name
+}
+
+export function categoryName(lib: LibraryResponse | null, cat: CatKey, allLabel: string, defaultLabel: string): string {
   if (cat === 'all') return allLabel
-  return lib?.categories.find((c) => c.id === cat)?.name ?? ''
+  const c = lib?.categories.find((x) => x.id === cat)
+  return c ? displayName(c, defaultLabel) : ''
+}
+
+/** True when `ids` are in title order, so the bar can say the phone sorts alphabetically. */
+export function isAlphabetical(titles: string[], locale: string): boolean {
+  for (let i = 1; i < titles.length; i++) if (titles[i - 1].localeCompare(titles[i], locale, { sensitivity: 'base' }) > 0) return false
+  return titles.length > 1
 }
 
 /**

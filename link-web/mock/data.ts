@@ -36,14 +36,15 @@ export interface MockSource {
   lang: string
   kind: 'built-in' | 'built-in-dedicated' | 'extension' | 'extension-enhanced'
   challenge?: boolean
+  pinned?: boolean
   fail?: boolean
 }
 
 export const SOURCES: MockSource[] = [
-  { id: '2499283573021220255', name: 'MangaDex', lang: 'es', kind: 'built-in' },
+  { id: '2499283573021220255', name: 'MangaDex', lang: 'es', kind: 'built-in', pinned: true },
   { id: '7234719187253641734', name: 'Comick', lang: 'en', kind: 'built-in' },
   { id: '1998944621602463790', name: 'MANGA Plus', lang: 'es', kind: 'built-in-dedicated' },
-  { id: '9064882169246918586', name: 'Weeb Central', lang: 'en', kind: 'extension' },
+  { id: '9064882169246918586', name: 'Weeb Central', lang: 'en', kind: 'extension', pinned: true },
   { id: '4146344224513899730', name: 'TuMangaOnline', lang: 'es', kind: 'extension-enhanced' },
   { id: '6247824327199706550', name: 'Asura Scans', lang: 'en', kind: 'extension', challenge: true },
   { id: '5509224355268673176', name: 'Mangakakalot', lang: 'en', kind: 'extension', fail: true },
@@ -72,7 +73,7 @@ const LIBRARY: Seed[] = [
   ['Haikyu!!', 'Haruichi Furudate', 2, 22, [5], 40, 40, 0, 'completed', ['Deportes', 'Voleibol'], 'Un rematador bajito y un colocador genial que no se soportan descubren que juntos son imparables.'],
   ['Spy × Family', 'Tatsuya Endo', 2, 338, [1], 32, 25, 11, 'ongoing', ['Comedia', 'Acción'], 'Un espía necesita una familia falsa para una misión. Adopta a una niña que lee mentes y se casa con una asesina. Ninguno sabe lo de los otros.'],
   ['Dandadan', 'Yukinobu Tatsu', 2, 305, [2], 36, 4, 0, 'ongoing', ['Acción', 'Sobrenatural', 'Comedia'], 'Ella cree en fantasmas y no en extraterrestres. Él, al revés. Los dos tienen razón y los dos están en problemas.'],
-  ['Pluto', 'Naoki Urasawa', 1, 245, [2], 20, 0, 0, 'completed', ['Ciencia ficción', 'Misterio'], 'Alguien está destruyendo a los siete robots más avanzados del mundo. Un detective, que es uno de ellos, investiga el caso.'],
+  ['Pluto', 'Naoki Urasawa', 1, 245, [], 20, 0, 0, 'completed', ['Ciencia ficción', 'Misterio'], 'Alguien está destruyendo a los siete robots más avanzados del mundo. Un detective, que es uno de ellos, investiga el caso.'],
   ['Kusuriya no Hitorigoto', 'Natsu Hyuuga, Nekokurage', 4, 128, [2], 28, 6, 0, 'ongoing', ['Histórico', 'Misterio'], 'Una boticaria acaba de criada en el palacio imperial y no puede evitar resolver, con venenos y deducción, lo que ocurre a su alrededor.'],
   ['Barakamon', 'Satsuki Yoshino', 3, 182, [2], 24, 0, 0, 'completed', ['Cotidiano', 'Comedia'], 'Un calígrafo de ciudad con mal genio es enviado a una isla remota. Los niños del pueblo deciden que su casa es la suya.'],
   ['Silver Spoon', 'Hiromu Arakawa', 3, 75, [1], 28, 14, 4, 'completed', ['Escolar', 'Cotidiano'], 'Un chico de ciudad huye a un instituto agrícola en Hokkaido pensando que será fácil. Hay que levantarse a las cuatro.'],

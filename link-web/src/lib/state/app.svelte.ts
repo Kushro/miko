@@ -74,6 +74,8 @@ class AppState {
   queueCount = $state(0)
   /** Bumped after every write and every change event, so open panes refetch. */
   dataRev = $state(0)
+  /** Bumped on every successful (re)connection, so views refetch lists no event covers (sources). */
+  connRev = $state(0)
   /** Manga id to open in the library's detail pane (set by Explore's "Open", the reader's exit…). */
   pendingDetail = $state<number | null>(null)
 
@@ -282,6 +284,7 @@ class AppState {
     this.conn = 'ok'
     this.stopReason = null
     this.openSocket()
+    this.connRev++
     if (wasOffline) ui.toast(t.reconnected, t.fromPhone)
   }
 
