@@ -33,4 +33,10 @@ describe('i18n', () => {
     expect(deviceNameFromUA(firefoxWin, en)).toBe('Firefox on Windows')
     expect(deviceNameFromUA(edge, en)).toBe('Edge on Windows')
   })
+
+  it('only claims trackers were updated when the response says so', () => {
+    expect(es.chapterFinished('Capítulo 1', false)).toBe('Capítulo 1 leído.')
+    expect(es.chapterFinished('Capítulo 1', true)).toBe('Capítulo 1 leído. Seguimientos actualizados.')
+    expect(en.chapterFinished('Chapter 1', false)).not.toContain('Trackers')
+  })
 })
