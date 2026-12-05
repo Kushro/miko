@@ -10,6 +10,34 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - `Fixed` - for any bug fixes.
 - `Other` - for technical stuff.
 
+## Miko 1.6.0 (2026-12-05)
+
+The section button (navigation style "Botón de sección") now shows the Miko mark instead of the
+section name, and you can choose its icon.
+
+**Upgrade notes**
+- If you use the section button, it now shows the Miko mark. To get the current section's icon
+  back (without its name), go to Settings › Appearance › Navegación › "Icono del botón" ›
+  Sección actual.
+
+### Added
+- **"Icono del botón"** for the section button: Miko (default), Paraguas or Sección actual, shown
+  as selectable cards. The style preview in the Navegación dialog shows the chosen icon.
+
+### Changed
+- **The collapsed section button is a round 56 dp button with an icon only.** The section name and
+  the three waving dots are gone. The icon pulses once when the button first appears, unless
+  animations are off. TalkBack still names the current section and whether the menu is open.
+- With the Miko mark or the umbrella, the dot on the button still shows when the current section
+  has news.
+
+### Fixed
+- On the More tab the section button no longer reads "··· Más ···": the More icon and the
+  indicator were both three dots.
+
+### Other
+- versionCode 7.
+
 ## Miko 1.5.0 (2026-12-05)
 
 The Link release: manage and read your library from a PC browser on the same Wi‑Fi. Also new:
