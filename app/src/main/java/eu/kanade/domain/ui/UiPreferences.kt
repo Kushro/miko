@@ -11,6 +11,8 @@ import eu.kanade.domain.ui.model.ThemeMode
 import tachiyomi.core.common.preference.PreferenceStore
 import tachiyomi.core.common.preference.getEnum
 import tachiyomi.presentation.core.components.DEFAULT_CHOICE_STYLE
+import tachiyomi.presentation.core.components.DEFAULT_SHEET_PLACEMENT
+import tachiyomi.presentation.core.components.DEFAULT_SHEET_SIDE_ALIGNMENT
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
@@ -116,6 +118,15 @@ class UiPreferences(
      * cards, upgrades included; CLASSIC (the radio rows) stays available as an option.
      */
     fun choiceStyle() = preferenceStore.getEnum("pref_choice_style", DEFAULT_CHOICE_STYLE)
+
+    /**
+     * Side sheets: where menus and panels open (Automatic / Bottom / Left / Right). Automatic is
+     * the default for everyone, upgrades included; `resolveSheetSide` turns it into an edge.
+     */
+    fun sheetPlacement() = preferenceStore.getEnum("pref_sheet_placement", DEFAULT_SHEET_PLACEMENT)
+
+    /** Side sheets: vertical alignment of short (Wrap) side sheets: centre, top or bottom. */
+    fun sheetSideAlignment() = preferenceStore.getEnum("pref_sheet_side_alignment", DEFAULT_SHEET_SIDE_ALIGNMENT)
     // MIKO <--
 
     companion object {

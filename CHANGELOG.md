@@ -10,6 +10,73 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - `Fixed` - for any bug fixes.
 - `Other` - for technical stuff.
 
+## Miko 1.5.0 (2026-12-05)
+
+The Link release: manage and read your library from a PC browser on the same Wi‑Fi. Also new:
+menus and panels that open from the side, and selectable cards instead of radio buttons.
+
+**Upgrade notes**
+- **Sheets open from the right on tablets.** In 1.4.0 they slid up from the bottom. The new
+  default, Settings › Appearance › "Posición de menús y paneles" › Automática, opens them at the
+  bottom on narrow windows (phones in portrait) and on the right from 600 dp up. Choose Abajo to
+  keep the 1.4.0 behaviour, or Izquierda if you are left-handed.
+- **Single-choice lists now show selectable cards** for everyone. To get the old radio buttons
+  back, go to Settings › Appearance › "Listas de opciones" › Clásica.
+- **Link is off until you turn it on** in More › Link. It only works on your local network.
+
+### Added
+- **Miko Link**:
+  - **What it is:** More › Link starts a local-network server on the phone (port 4567).
+    Open `http://<phone-ip>:4567` on a PC and pair with the 6-digit code or the QR.
+  - **Library:** categories, drag and drop between categories, box, Shift and keyboard selection,
+    and bulk read, move and remove with undo.
+  - **Explore:** searches the phone's sources, both built-in and installed extensions, with the
+    same scope as global search, and warns about duplicates. A title can be added to several
+    categories at once.
+  - **Reader:** vertical and paged modes. Progress, history and trackers are saved on the phone,
+    so you can continue on the phone where you stopped on the PC, and the PC offers "Ir ahí" when
+    the phone moves ahead.
+  - **Download queue:** see it and pause, resume or cancel downloads.
+  - **Per-device scope:** full control or read-only. Revoke a device from the phone at any time.
+  - **The web is about 70 kB**, ships inside the app and works in light or dark theme, Spanish
+    or English.
+  - **On the phone:** Link runs as a foreground service with a Stop notification. It stops by
+    itself after a configurable idle time or when the phone leaves Wi‑Fi.
+  - **Link settings:** port, auto-stop, code expiry and attempts, default scope for new devices,
+    hidden categories, progress and trackers.
+- **Side panels**:
+  - Every sheet can open from the bottom, left or right ("Posición de menús y paneles").
+  - Short panels can sit at the top, centre or bottom of their side ("Alineación de los paneles
+    laterales").
+  - Side panels close by tapping outside, with back, or by dragging them towards their edge.
+- **Comments beside the page**: on a side, chapter comments open wide and full height with larger
+  text, and keep your place per chapter. Optionally they stay pinned beside the page while you
+  keep reading (Settings › Reader › Display, or the pin button in the comments).
+- **Selectable cards** replace radio buttons in single-choice lists across Settings and the
+  reader, including the app language list.
+
+### Changed
+- The reader's quick sheet, enhancement progress, chapter list, library settings and source
+  filters use the full height when they open on a side.
+- Navigation styles:
+  - the free position of the menu button stays in the lower part of the screen;
+  - a slimmer edge tab;
+  - two-letter initials in the stacked add button;
+  - badge dots on the menu button and the floating toolbar.
+
+### Fixed
+- Switching the navigation style between the edge tab and the menu button no longer crashes the
+  app.
+- The destination sheet always shows what the add button will really add to, and no longer offers
+  "Usar 0 categorías".
+- Modal navigation rails close when the navigation hides (reader, selection mode).
+
+### Other
+- New modules: `link-server` (Ktor 3.6.2, pure Kotlin/JVM, 51 tests) and `link-web` (Svelte 5
+  and TypeScript, built by Gradle through node-gradle, 53 tests). Use `-Pskip-link-web` for fast
+  local builds.
+- versionCode 6.
+
 ## Miko 1.4.0 (2026-12-04)
 
 The design-fidelity release: screens now match the redesign mockups (reader, image enhancement,

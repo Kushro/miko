@@ -18,9 +18,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.ProvideTextStyle
@@ -34,6 +37,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -55,6 +59,10 @@ import androidx.compose.ui.util.fastForEachIndexed
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.launch
 import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.components.LocalSheetSide
+import tachiyomi.presentation.core.components.LocalSideSheetDismiss
+import tachiyomi.presentation.core.components.SheetSide
+import tachiyomi.presentation.core.components.SheetSideHeight
 import tachiyomi.presentation.core.i18n.stringResource
 import kotlin.math.roundToInt
 
@@ -102,11 +110,15 @@ internal fun MikoTabbedSheet(
     content: @Composable (Int) -> Unit,
 ) {
     val heightDp = fixedSheetHeightDp(LocalConfiguration.current.screenHeightDp, spec.heightFraction)
+    // MIKO --> side sheets: the fixed height is the bottom sheet's; on a side it fills the window
+    val side = rememberSheetSide()
     AdaptiveSheet(
         onDismissRequest = onDismissRequest,
         enableSwipeDismiss = false,
-        modifier = modifier.height(heightDp.dp),
+        modifier = if (side.isSide) modifier else modifier.height(heightDp.dp),
+        sideHeight = SheetSideHeight.Fill,
     ) {
+        // MIKO <--
         val scope = rememberCoroutineScope()
         Column(modifier = Modifier.fillMaxSize()) {
             MikoSheetHandle(onDismiss = onDismissRequest)
@@ -262,9 +274,24 @@ private fun SheetTabLabel(title: String, badge: MikoSheetTabBadge?) {
 /**
  * The only place that drags the sheet closed; a tap closes it too, and TalkBack gets a "Close"
  * button with the same action. Same behaviour as the reader quick sheet's handle.
+ *
+ * In a side sheet ([LocalSheetSide]) it is a 48 dp header row with a close button on the sheet's
+ * inner side instead; [onDismiss] must be the sheet's own `onDismissRequest`, because the button
+ * closes with the side sheet's exit slide ([LocalSideSheetDismiss]) when there is one.
  */
 @Composable
 fun MikoSheetHandle(onDismiss: () -> Unit, closeLabel: String = stringResource(MR.strings.action_close)) {
+    // MIKO --> side sheets
+    val side = LocalSheetSide.current
+    if (side.isSide) {
+        SideSheetCloseRow(
+            side = side,
+            onClose = LocalSideSheetDismiss.current ?: onDismiss,
+            closeLabel = closeLabel,
+        )
+        return
+    }
+    // MIKO <--
     val threshold = with(LocalDensity.current) { HANDLE_DISMISS_DISTANCE.toPx() }
     var dragged by remember { mutableFloatStateOf(0f) }
     val currentOnDismiss by rememberUpdatedState(onDismiss)
@@ -296,3 +323,28 @@ fun MikoSheetHandle(onDismiss: () -> Unit, closeLabel: String = stringResource(M
 
 private val HANDLE_DISMISS_DISTANCE = 56.dp
 private const val HANDLE_DISMISS_VELOCITY = 1500f
+
+// MIKO --> side sheets
+
+/**
+ * The side variant of [MikoSheetHandle]: no pill (a side sheet is not dragged down), a close
+ * button on the inner side, away from the edge the sheet is attached to. Physical sides, as the
+ * placement setting.
+ */
+@Composable
+private fun SideSheetCloseRow(side: SheetSide, onClose: () -> Unit, closeLabel: String) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(SIDE_SHEET_HEADER_HEIGHT)
+            .padding(horizontal = 4.dp),
+        contentAlignment = if (side == SheetSide.LEFT) AbsoluteAlignment.CenterRight else AbsoluteAlignment.CenterLeft,
+    ) {
+        IconButton(onClick = onClose) {
+            Icon(imageVector = Icons.Outlined.Close, contentDescription = closeLabel)
+        }
+    }
+}
+
+private val SIDE_SHEET_HEADER_HEIGHT = 48.dp
+// MIKO <--

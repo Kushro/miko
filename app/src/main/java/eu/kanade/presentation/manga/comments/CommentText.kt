@@ -59,7 +59,8 @@ fun CommentText(
 
     Text(
         text = annotated,
-        style = MaterialTheme.typography.bodyMedium,
+        // Side sheets: one step up on a wide column (CommentsTextScale)
+        style = commentsTextStyles().body,
         onTextLayout = { layoutResult = it },
         modifier = modifier
             .then(

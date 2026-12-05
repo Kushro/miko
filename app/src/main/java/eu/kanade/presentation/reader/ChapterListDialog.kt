@@ -1,6 +1,7 @@
 package eu.kanade.presentation.reader
 
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -28,6 +29,8 @@ import kotlinx.coroutines.flow.map
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.chapter.model.ChapterBookmarkType
 import tachiyomi.domain.library.service.LibraryPreferences
+import tachiyomi.presentation.core.components.LocalSheetSide
+import tachiyomi.presentation.core.components.SheetSideHeight
 import tachiyomi.source.local.isLocal
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -59,10 +62,19 @@ fun ChapterListDialog(
 
     AdaptiveSheet(
         onDismissRequest = onDismissRequest,
+        // MIKO --> side sheets: full height on a side; the 500 dp cap is the bottom placement's only
+        sideHeight = SheetSideHeight.Fill,
+        // MIKO <--
     ) {
         LazyColumn(
             state = state,
-            modifier = Modifier.heightIn(min = 200.dp, max = 500.dp),
+            // MIKO --> side sheets
+            modifier = if (LocalSheetSide.current.isSide) {
+                Modifier.fillMaxHeight()
+            } else {
+                Modifier.heightIn(min = 200.dp, max = 500.dp)
+            },
+            // MIKO <--
             contentPadding = PaddingValues(vertical = 16.dp),
         ) {
             items(

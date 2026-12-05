@@ -118,6 +118,9 @@ object ReaderSettingsPartition {
             "pref_reader_flash_interval",
             "pref_reader_flash_mode",
             KEY_DOWNLOAD_NOTCH,
+            // MIKO --> side sheets
+            KEY_DOCKED_COMMENTS,
+            // MIKO <--
         )
         assign(
             ReaderSettingsPage.LOADING,
@@ -136,6 +139,10 @@ object ReaderSettingsPartition {
      */
     const val KEY_SMOOTH_AUTO_SCROLL = "smooth_auto_scroll"
     const val KEY_DOWNLOAD_NOTCH = "pref_reader_download_notch"
+
+    // MIKO --> side sheets: "Comments pinned beside the page" (ReaderPreferences.dockedComments)
+    const val KEY_DOCKED_COMMENTS = "pref_reader_comments_docked"
+    // MIKO <--
 
     /** The stable key list of a page, for the settings search index (R3.4). */
     fun keysOf(page: ReaderSettingsPage): List<String> = pageOfKey.filterValues { it == page }.keys.toList()

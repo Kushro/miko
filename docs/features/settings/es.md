@@ -66,6 +66,33 @@ mide al menos 48 dp y su texto se parte en varias líneas con letra grande. Con 
 animaciones" la tarjeta cambia al instante. Las listas en las que eliges varias cosas conservan
 sus casillas.
 
+## Menús y paneles: abajo, a la izquierda o a la derecha
+
+**Ajustes › Apariencia › Menús y paneles › Posición de menús y paneles** elige el borde desde el
+que se abren los menús, las hojas y los paneles:
+
+- **Automática** (la predeterminada, también al actualizar): abajo en ventanas estrechas y a la
+  derecha desde 600 dp de ancho (tablets y teléfonos en horizontal), la misma regla que el riel de
+  navegación.
+- **Abajo**: desde el borde inferior, como antes.
+- **Izquierda** / **Derecha**: pegados a ese borde, junto a la mano con la que sostienes el
+  dispositivo. Un lado elegido se respeta también en un teléfono en vertical. Izquierda y derecha
+  son bordes físicos y no se invierten en idiomas de derecha a izquierda.
+
+El resumen de la fila dice dónde se abren los paneles en esta ventana. Con menos de 336 dp de
+ancho no cabe un panel lateral, así que todo se abre desde abajo y el resumen lo indica.
+
+**Alineación de los paneles laterales** (Centro, la predeterminada; Arriba; Abajo) coloca los
+paneles laterales cortos. Los largos (comentarios, filtros, ajustes de la biblioteca, la hoja
+rápida del lector, la lista de capítulos, el progreso de la mejora) siempre ocupan todo el alto.
+La fila se desactiva, con el motivo, cuando en esta ventana los paneles se abren desde abajo.
+
+Los dos ajustes se guardan en `UiPreferences` (`pref_sheet_placement`,
+`pref_sheet_side_alignment`) y los resuelven las funciones puras `resolveSheetSide` /
+`resolveSheetVerticalPosition` de `SheetPlacement.kt` en `presentation-core`; el grupo es
+`screen/appearance/SheetPlacementGroup.kt`. La búsqueda encuentra el grupo con palabras como
+"zurdo", "lateral" o "panel".
+
 ## Buscar en los ajustes
 
 Toca la lupa en Ajustes y escribe parte de una palabra.

@@ -32,6 +32,7 @@ import tachiyomi.presentation.core.components.CollapsibleBox
 import tachiyomi.presentation.core.components.HeadingItem
 import tachiyomi.presentation.core.components.Scroller.STICKY_HEADER_KEY_PREFIX
 import tachiyomi.presentation.core.components.SelectItem
+import tachiyomi.presentation.core.components.SheetSideHeight
 import tachiyomi.presentation.core.components.SortItem
 import tachiyomi.presentation.core.components.TextItem
 import tachiyomi.presentation.core.components.TriStateItem
@@ -64,7 +65,12 @@ fun SourceFilterDialog(
 ) {
     val updateFilters = { onUpdate(filters) }
 
-    AdaptiveSheet(onDismissRequest = onDismissRequest) {
+    AdaptiveSheet(
+        onDismissRequest = onDismissRequest,
+        // MIKO --> side sheets: a long form, so full height when the sheet opens on a side
+        sideHeight = SheetSideHeight.Fill,
+        // MIKO <--
+    ) {
         LazyColumn {
             stickyHeader(
                 key = "$STICKY_HEADER_KEY_PREFIX-title",

@@ -1,10 +1,6 @@
 package eu.kanade.presentation.reader.settings
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.draggable
-import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,7 +18,6 @@ import androidx.compose.material.icons.outlined.Brightness6
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.ImportContacts
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -42,7 +37,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -50,7 +44,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -58,8 +51,6 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -79,6 +70,8 @@ import androidx.core.graphics.red
 import eu.kanade.domain.manga.model.readerOrientation
 import eu.kanade.domain.manga.model.readingMode
 import eu.kanade.presentation.components.AdaptiveSheet
+import eu.kanade.presentation.components.MikoSheetHandle
+import eu.kanade.presentation.components.rememberSheetSide
 import eu.kanade.presentation.reader.UpscaleProgressSheet
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderOrientation
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
@@ -98,6 +91,7 @@ import tachiyomi.presentation.core.components.SettingRowControl
 import tachiyomi.presentation.core.components.SettingRowDefaults
 import tachiyomi.presentation.core.components.SettingsChipRow
 import tachiyomi.presentation.core.components.SettingsItemsPaddings
+import tachiyomi.presentation.core.components.SheetSideHeight
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 import java.text.NumberFormat
@@ -171,11 +165,16 @@ private fun MikoReaderSheetContent(
     val windowHeightPx = LocalWindowInfo.current.containerSize.height
     val heightDp = readerSheetHeightDp(with(LocalDensity.current) { windowHeightPx.toDp() }.value.toInt())
 
+    // MIKO --> side sheets: on a side the sheet runs the window's full height; the 60 % rule is
+    // the bottom placement's only
+    val side = rememberSheetSide()
     AdaptiveSheet(
         onDismissRequest = dismiss,
         enableSwipeDismiss = false,
-        modifier = Modifier.height(heightDp.dp),
+        modifier = if (side.isSide) Modifier else Modifier.height(heightDp.dp),
+        sideHeight = SheetSideHeight.Fill,
     ) {
+        // MIKO <--
         // The Display tab keeps the page visible and undimmed: the colour filter previews live.
         val window = (LocalView.current.parent as? DialogWindowProvider)?.window
         LaunchedEffect(tab) {
@@ -189,7 +188,9 @@ private fun MikoReaderSheetContent(
         }
 
         Column(modifier = Modifier.fillMaxSize()) {
-            SheetHandle(onDismiss = dismiss)
+            // MIKO --> side sheets: the shared handle (a close button on a side)
+            MikoSheetHandle(onDismiss = dismiss, closeLabel = stringResource(MKMR.strings.reader_sheet_close))
+            // MIKO <--
             SheetTabs(
                 selected = tab,
                 onSelect = {
@@ -234,43 +235,6 @@ private object ReaderSheetMemory {
 
     fun save(screenModel: ReaderSettingsScreenModel, tab: MikoReaderSheetTab) {
         lastTabs[screenModel.sessionKey] = tab
-    }
-}
-
-/**
- * The only place that drags the sheet closed, and a tap on it closes it too (the phone test of
- * phase 3 found that only the drag worked). TalkBack gets a "close" button with the same action.
- */
-@Composable
-private fun SheetHandle(onDismiss: () -> Unit) {
-    val threshold = with(LocalDensity.current) { HANDLE_DISMISS_DISTANCE.toPx() }
-    var dragged by remember { mutableFloatStateOf(0f) }
-    val closeLabel = stringResource(MKMR.strings.reader_sheet_close)
-    val currentOnDismiss by rememberUpdatedState(onDismiss)
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .draggable(
-                state = rememberDraggableState { delta -> dragged += delta },
-                orientation = Orientation.Vertical,
-                onDragStarted = { dragged = 0f },
-                onDragStopped = { velocity ->
-                    if (dragged > threshold || velocity > HANDLE_DISMISS_VELOCITY) onDismiss()
-                },
-            )
-            // A tap that turns into a drag is cancelled by the draggable above, so both coexist.
-            .pointerInput(Unit) { detectTapGestures(onTap = { currentOnDismiss() }) }
-            .clearAndSetSemantics {
-                contentDescription = closeLabel
-                role = Role.Button
-                onClick(label = closeLabel) {
-                    onDismiss()
-                    true
-                }
-            },
-        contentAlignment = Alignment.Center,
-    ) {
-        BottomSheetDefaults.DragHandle()
     }
 }
 
@@ -874,5 +838,3 @@ private fun <T> SheetChoiceRow(
 // endregion
 
 private val DIRECTION_GLYPHS = listOf("→", "←", "↓")
-private val HANDLE_DISMISS_DISTANCE = 56.dp
-private const val HANDLE_DISMISS_VELOCITY = 1500f

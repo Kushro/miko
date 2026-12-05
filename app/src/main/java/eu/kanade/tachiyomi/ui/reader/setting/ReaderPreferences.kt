@@ -279,6 +279,11 @@ class ReaderPreferences(
     fun upscaleFirstRunShown() =
         preferenceStore.getBoolean(Preference.appStateKey("miko_upscale_first_run_shown"), false)
     // MIKO <--
+    // MIKO --> side sheets: chapter comments as a non-modal panel docked beside the page (the
+    // reader keeps taking touches and keys). Only when sheets open on a side; at the bottom the
+    // comments stay the modal sheet.
+    fun dockedComments() = preferenceStore.getBoolean("pref_reader_comments_docked", false)
+    // MIKO <--
     // Page-slider markers: download frontier (general) and upscaling frontier (enhancement only)
     fun showDownloadNotch() = preferenceStore.getBoolean("pref_reader_download_notch", true)
     fun showUpscaleNotch() = preferenceStore.getBoolean("pref_upscaling_slider_notch", true)
