@@ -31,6 +31,8 @@
   let naming = $state<{ kind: 'new' } | { kind: 'rename'; from: string } | null>(null)
   let name = $state('')
   let saving = $state(false)
+  /** The group waiting for "Delete?" to be confirmed, inline. */
+  let confirming = $state<string | null>(null)
 
   const shown = $derived(filterSources(all, { text, lang: lang || null, group: group || null }))
   const pickedSet = $derived(new Set(picked))
@@ -87,9 +89,12 @@
   }
 
   async function remove(presetName: string) {
+    confirming = null
     if (await explore.deletePreset(presetName)) {
       if (editing === presetName) editing = null
     }
+    // The button that had focus is gone with its row: keep focus inside the dialog.
+    document.querySelector<HTMLElement>('.sp-text')?.focus()
   }
 
   function apply() {
@@ -144,8 +149,15 @@
           <span><b>{p.name}</b> <small>{t.scopeCustom(p.sourceIds.length)}{p.active ? ` · ${t.activeOnPhone}` : ''}</small></span>
           <button class="tbtn" type="button" onclick={() => startNaming({ kind: 'rename', from: p.name })}>{t.renameGroup}</button>
           <button class="tbtn" type="button" onclick={() => editPreset(p.name)}>{t.editGroup}</button>
-          <button class="tbtn" type="button" onclick={() => remove(p.name)}>{t.deleteGroup}</button>
+          <button class="tbtn" type="button" aria-expanded={confirming === p.name} onclick={() => (confirming = confirming === p.name ? null : p.name)}>{t.deleteGroup}</button>
         </div>
+        {#if confirming === p.name}
+          <div class="sp-confirm" role="alert">
+            <span><b>{t.deleteGroupTitle(p.name)}</b> {t.deleteGroupBody}</span>
+            <button class="tbtn" type="button" onclick={() => (confirming = null)}>{t.cancel}</button>
+            <button class="tbtn fill" type="button" onclick={() => remove(p.name)}>{t.deleteGroup}</button>
+          </div>
+        {/if}
       {/each}
     </div>
   {/if}

@@ -259,6 +259,8 @@ button.chip:hover { background: var(--mh); }
 .sp-group { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; min-height: 44px; }
 .sp-group > span { flex: 1; min-width: 140px; }
 .sp-group small { color: var(--mov); }
+.sp-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; margin: 0 0 6px; border-radius: 12px; background: var(--mwc); color: var(--mowc); }
+.sp-confirm span { flex: 1 1 220px; }
 .sp-name { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 24px 0; }
 .sp-name label { flex-basis: 100%; font: 500 13px/18px var(--ui); color: var(--mov); }
 .sp-name input { flex: 1 1 200px; height: 40px; border-radius: 8px; border: 1px solid var(--mol); background: var(--mlo); padding: 0 10px; user-select: text; -webkit-user-select: text; }

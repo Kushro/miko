@@ -36,6 +36,16 @@
   }
 </script>
 
+<!-- Esc also works when focus fell out of the dialog (e.g. the focused button was removed). -->
+<svelte:window
+  onkeydown={(e) => {
+    if (e.key === 'Escape' && box && !box.contains(document.activeElement)) {
+      e.preventDefault()
+      onclose()
+    }
+  }}
+/>
+
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 <div class="scrim" onclick={(e) => e.target === e.currentTarget && onclose()}>
   <div bind:this={box} class="dlg" class:wide role="dialog" aria-modal="true" aria-labelledby={labelId} tabindex="-1" onkeydown={keydown}>
