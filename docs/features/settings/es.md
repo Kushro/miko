@@ -47,6 +47,25 @@ En **Seguridad › Días de bloqueo**, la semana empieza en el primer día de la
 En la pestaña Más, **Ajustes** es el primer enlace bajo los dos interruptores y el encabezado es
 más bajo, así que se ve sin desplazar. "Datos y almacenamiento" y "Acerca de" se abren desde Ajustes.
 
+## Listas de opciones: tarjetas seleccionables
+
+Toda lista en la que eliges una sola opción (tema, idioma, formato de fecha, cada ajuste de lista,
+los selectores "Navegación" y "Botón Añadir", el modo de lectura y la rotación del lector, la
+esquina del indicador en Mejora de imagen y los demás diálogos de elección única) muestra cada
+opción como una tarjeta. La que eliges se rellena y lleva un borde de color, esquinas más redondas
+y una marca, así que el color nunca va solo. Los selectores con vista previa la dibujan dentro de
+la tarjeta.
+
+**Ajustes › Apariencia › Listas de opciones › Estilo de las opciones** elige entre:
+
+- **Tarjetas** (la predeterminada, también al actualizar): las tarjetas seleccionables de arriba.
+- **Clásica**: las filas con botón redondo que Miko tenía antes, para quien las prefiera.
+
+Cada tarjeta es una sola parada de TalkBack que lee su nombre, su descripción y "seleccionado";
+mide al menos 48 dp y su texto se parte en varias líneas con letra grande. Con "Quitar
+animaciones" la tarjeta cambia al instante. Las listas en las que eliges varias cosas conservan
+sus casillas.
+
 ## Buscar en los ajustes
 
 Toca la lupa en Ajustes y escribe parte de una palabra.
@@ -61,6 +80,23 @@ Toca la lupa en Ajustes y escribe parte de una palabra.
 
 ## Referencia técnica y limitaciones
 
+- **Tarjetas seleccionables.** `SelectableCard` / `SelectableCardContainer` /
+  `SelectableCardGroup` (`presentation-core/.../components/SelectableCard.kt`): sin elegir,
+  `surfaceContainerLow` con borde de 1 dp `outlineVariant` y esquinas de 12 dp; elegida,
+  `secondaryContainer`, 2 dp `primary`, esquinas de 20 dp y una marca `primary`. Relleno, borde y
+  esquinas se animan 200 ms con la curva estándar y la marca 100 ms (entrada enfatizada, salida
+  con la curva de salida); con escala de animación 0 todo es un `snap()`. Semántica:
+  `selectable(role = Role.RadioButton)` en la tarjeta (una sola parada), `selectableGroup()` en la
+  lista y la vista previa bajo `clearAndSetSemantics {}`; las vistas previas no pueden ser
+  pulsables. El estilo es `ChoiceStyle` (`pref_choice_style`, `UiPreferences.choiceStyle()`), que
+  `ProvideMikoChoiceStyle` provee como `LocalChoiceStyle` dentro de `ProvideMikoColors`, así que
+  los diálogos y el cromo oscuro del lector lo leen en vivo; cada punto de llamada se bifurca con
+  `useSelectableCards()` y conserva su fila antigua para Clásica. `RadioItem` y la fila del diálogo
+  de `ListPreferenceWidget` se bifurcan en una isla MIKO, así que todos los llamadores heredados
+  la siguen. No hay migración heredada: quien nunca eligió recibe `CARDS`, también al
+  actualizar. Quedan igual: los elementos de radio de los menús
+  desplegables (son menús, no listas), `ConnectedChoiceRow` (dos o tres opciones son un grupo
+  conectado) y las listas de casillas de selección múltiple.
 - **Envolver, no mover.** Ninguna pantalla heredada se ha editado para el árbol. La tabla está en
   `screen/tree/SettingsTree.kt` (pura, con pruebas): `homeOf` da a cada antigua entrada raíz
   (`LegacySettingsEntry`) un solo hogar (`SettingsPage` + `Placement`: pantalla propia, fusionada o

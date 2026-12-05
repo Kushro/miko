@@ -1247,4 +1247,12 @@
     <string name="add_button_style_split_summary">La flecha cambia dónde añade. «Categoría…» pasa a «Más».</string>
     <string name="add_button_style_initials">Iniciales apiladas</string>
     <string name="add_button_style_initials_summary">Un disco por categoría con su inicial. Se abren en abanico un instante al empezar una selección.</string>
+    <!-- wip/selectable-cards: single-choice lists as selectable cards -->
+    <string name="pref_group_choice_style">Listas de opciones</string>
+    <string name="pref_choice_style">Estilo de las opciones</string>
+    <string name="choice_style_cards">Tarjetas</string>
+    <string name="choice_style_cards_summary">Cada opción es una tarjeta. La que eliges se rellena y lleva un borde de color y una marca.</string>
+    <string name="choice_style_classic">Clásica</string>
+    <string name="choice_style_classic_summary">Como antes: un botón redondo junto a cada opción.</string>
+    <string name="choice_style_preview_option">Opción</string>
 </resources>

@@ -212,6 +212,21 @@ fun CheckboxItem(label: String, checked: Boolean, onClick: () -> Unit) {
 
 @Composable
 fun RadioItem(label: String, selected: Boolean, onClick: () -> Unit) {
+    // MIKO --> selectable cards in every sheet and dialog that lists RadioItems;
+    // ChoiceStyle.CLASSIC keeps the radio row below
+    if (useSelectableCards()) {
+        SelectableCard(
+            title = label,
+            selected = selected,
+            onClick = onClick,
+            modifier = Modifier.padding(
+                horizontal = SettingsItemsPaddings.Horizontal,
+                vertical = SettingsItemsPaddings.Vertical / 2,
+            ),
+        )
+        return
+    }
+    // MIKO <--
     BaseSettingsItem(
         label = label,
         widget = {

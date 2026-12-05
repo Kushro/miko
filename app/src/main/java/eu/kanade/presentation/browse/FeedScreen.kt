@@ -2,6 +2,7 @@ package eu.kanade.presentation.browse
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
@@ -49,10 +51,14 @@ import tachiyomi.domain.source.model.SavedSearch
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.miko.MKMR
 import tachiyomi.presentation.core.components.ScrollbarLazyColumn
+import tachiyomi.presentation.core.components.SelectableCard
+import tachiyomi.presentation.core.components.SelectableCardContainer
+import tachiyomi.presentation.core.components.SelectableCardTokens
 import tachiyomi.presentation.core.components.material.PullRefresh
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.components.material.topSmallPaddingValues
 import tachiyomi.presentation.core.components.readableContentWidth
+import tachiyomi.presentation.core.components.useSelectableCards
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.screens.LoadingScreen
@@ -309,8 +315,26 @@ fun <T> RadioSelectorSearchable(
     selected: Int?,
     onSelectOption: (Int) -> Unit = {},
 ) {
-    Column(Modifier.verticalScroll(rememberScrollState())) {
+    // MIKO --> selectable cards (one radio group); Classic keeps the radio rows
+    val cards = useSelectableCards()
+    Column(
+        Modifier
+            .verticalScroll(rememberScrollState())
+            .selectableGroup(),
+        verticalArrangement = if (cards) Arrangement.spacedBy(SelectableCardTokens.Spacing) else Arrangement.Top,
+    ) {
+        // MIKO <--
         optionStrings.forEachIndexed { index, option ->
+            // MIKO -->
+            if (cards) {
+                SelectableCard(
+                    title = option,
+                    selected = selected == index,
+                    onClick = { onSelectOption(index) },
+                )
+                return@forEachIndexed
+            }
+            // MIKO <--
             Row(
                 Modifier
                     .fillMaxWidth()
@@ -339,7 +363,15 @@ fun RadioSelectorSearchable(
         onChangeSearchQuery?.invoke("")
     }
 
-    Column(Modifier.verticalScroll(rememberScrollState())) {
+    // MIKO --> selectable cards (one radio group); Classic keeps the radio rows
+    val cards = useSelectableCards()
+    Column(
+        Modifier
+            .verticalScroll(rememberScrollState())
+            .selectableGroup(),
+        verticalArrangement = if (cards) Arrangement.spacedBy(SelectableCardTokens.Spacing) else Arrangement.Top,
+    ) {
+        // MIKO <--
         SourcesSearchBox(
             searchQuery = queryString,
             onChangeSearchQuery = onChangeSearchQuery ?: {},
@@ -348,6 +380,17 @@ fun RadioSelectorSearchable(
                 .padding(bottom = MaterialTheme.padding.small),
         ).takeIf { onChangeSearchQuery != null }
         options.forEachIndexed { index, option ->
+            // MIKO -->
+            if (cards) {
+                SelectableCardContainer(
+                    selected = selected == index,
+                    onClick = { onSelectOption(index) },
+                ) {
+                    option()
+                }
+                return@forEachIndexed
+            }
+            // MIKO <--
             Row(
                 Modifier
                     .fillMaxWidth()

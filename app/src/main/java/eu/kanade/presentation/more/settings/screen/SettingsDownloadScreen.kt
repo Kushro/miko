@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -45,9 +46,11 @@ import tachiyomi.domain.download.service.DownloadPreferences
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.i18n.miko.MKMR
+import tachiyomi.presentation.core.components.SelectableCard
 import tachiyomi.presentation.core.components.SettingRow
 import tachiyomi.presentation.core.components.SettingRowControl
 import tachiyomi.presentation.core.components.SettingRowDefaults
+import tachiyomi.presentation.core.components.useSelectableCards
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
@@ -252,7 +255,11 @@ object SettingsDownloadScreen : SearchableSettings {
             onDismissRequest = onDismissRequest,
             title = { Text(text = stringResource(MKMR.strings.pref_download_storage_quota)) },
             text = {
-                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                Column(
+                    modifier = Modifier
+                        .verticalScroll(rememberScrollState())
+                        .selectableGroup(),
+                ) {
                     Text(
                         text = stringResource(MKMR.strings.download_quota_dialog_body),
                         style = MaterialTheme.typography.bodyMedium,
@@ -268,8 +275,24 @@ object SettingsDownloadScreen : SearchableSettings {
                             modifier = Modifier.padding(vertical = 8.dp),
                         )
                     }
+                    val cards = useSelectableCards()
                     choices.forEach { choice ->
                         val selected = choice.mb == quotaMb
+                        // Selectable cards; Classic keeps the radio row below.
+                        if (cards) {
+                            SelectableCard(
+                                title = quotaLabel(choice.mb),
+                                selected = selected,
+                                enabled = choice.allowed,
+                                disabledReason = stringResource(MKMR.strings.download_quota_below_usage),
+                                onClick = {
+                                    onQuotaChanged(choice.mb)
+                                    onDismissRequest()
+                                },
+                                modifier = Modifier.padding(vertical = 4.dp),
+                            )
+                            return@forEach
+                        }
                         SettingRow(
                             title = quotaLabel(choice.mb),
                             control = SettingRowControl.Radio(selected = selected),

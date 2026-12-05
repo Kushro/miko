@@ -802,3 +802,12 @@ references in `init()`, which already run inside `withIOContext`.
 Reader notices are dark cards in the reader's scheme (`surfaceContainerHighest`), not the light
 inverse snackbar. `ConnectedChoiceRow` keeps up to three options as one joined row even at font
 1.3 (the check's room is given back to unselected labels, then the smallest type).
+
+### Selectable cards
+
+With **Option style › Cards** (Settings › Appearance), the reading mode and rotation sheets show
+each choice as a card with its icon above its name, and the indicator corner on Image enhancement
+is a 2 × 2 grid of cards laid out like the screen (top corners above), next to the indicator
+preview (`IndicatorCornerCards.kt`, `IndicatorCornerRows`). The reader's list dialogs (`RadioItem`)
+become cards too. Cards use the reader's dark scheme, like the rest of its chrome. Classic keeps
+the toggle buttons and radio rows.

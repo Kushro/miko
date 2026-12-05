@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.HorizontalDivider
@@ -38,10 +39,13 @@ import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toImmutableList
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.ScrollbarLazyColumn
+import tachiyomi.presentation.core.components.SelectableCard
+import tachiyomi.presentation.core.components.SelectableCardTokens
 import tachiyomi.presentation.core.components.WheelNumberPicker
 import tachiyomi.presentation.core.components.WheelTextPicker
 import tachiyomi.presentation.core.components.material.AlertDialogContent
 import tachiyomi.presentation.core.components.material.padding
+import tachiyomi.presentation.core.components.useSelectableCards
 import tachiyomi.presentation.core.i18n.stringResource
 
 @Composable
@@ -56,10 +60,31 @@ fun TrackStatusSelector(
         title = stringResource(MR.strings.status),
         content = {
             val state = rememberLazyListState()
-            ScrollbarLazyColumn(state = state) {
+            // MIKO --> selectable cards (one radio group); Classic keeps the radio rows
+            val cards = useSelectableCards()
+            ScrollbarLazyColumn(
+                state = state,
+                modifier = Modifier.selectableGroup(),
+                verticalArrangement = if (cards) {
+                    Arrangement.spacedBy(SelectableCardTokens.Spacing)
+                } else {
+                    Arrangement.Top
+                },
+            ) {
+                // MIKO <--
                 selections.forEach { (key, value) ->
                     val isSelected = selection == key
                     item {
+                        // MIKO -->
+                        if (cards) {
+                            SelectableCard(
+                                title = value?.let { stringResource(it) } ?: "",
+                                selected = isSelected,
+                                onClick = { onSelectionChange(key) },
+                            )
+                            return@item
+                        }
+                        // MIKO <--
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
