@@ -111,6 +111,11 @@ class LinkController(
         .flatMapLatest { it?.pairingCode ?: flowOf(null) }
         .stateIn(scope, SharingStarted.Eagerly, null)
 
+    /** Epoch ms when the pairing lockout ends, or null when pairing is not locked (or Link is off). */
+    val pairingLockedUntil: StateFlow<Long?> = server
+        .flatMapLatest { it?.pairingLockedUntil ?: flowOf(null) }
+        .stateIn(scope, SharingStarted.Eagerly, null)
+
     /** W2 registers the store; resolved lazily so DI order does not matter. */
     private val pairingStore: LinkPairingStore by lazy { Injekt.get() }
 

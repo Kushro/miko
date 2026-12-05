@@ -53,6 +53,11 @@ class LinkScreenModel(
             controller.pairingCode.collect { code -> mutableState.update { it.copy(code = code) } }
         }
         screenModelScope.launch {
+            controller.pairingLockedUntil.collect { until ->
+                mutableState.update { it.copy(pairingLockedUntil = until) }
+            }
+        }
+        screenModelScope.launch {
             flow { emitAll(controller.devices) }
                 .catch { logcat(LogPriority.ERROR, it) { "Link: paired devices unavailable" } }
                 .collect { devices ->

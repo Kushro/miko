@@ -2,20 +2,23 @@
 package eu.kanade.presentation.more.link
 
 import android.content.Context
-import android.os.PowerManager
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Lan
+import androidx.compose.material.icons.outlined.BatteryAlert
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
-import androidx.core.content.getSystemService
+import cafe.adriel.voyager.navigator.LocalNavigator
+import cafe.adriel.voyager.navigator.currentOrThrow
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.domain.link.LinkPreferences
 import eu.kanade.presentation.more.settings.Preference
+import eu.kanade.presentation.more.settings.PreferenceScaffold
 import eu.kanade.presentation.more.settings.screen.SearchableSettings
 import eu.kanade.presentation.more.settings.widget.EditTextPreferenceWidget
+import eu.kanade.presentation.util.LocalBackPress
+import eu.kanade.tachiyomi.ui.link.rememberLinkSystemState
 import eu.kanade.tachiyomi.ui.link.requestIgnoreBatteryOptimizations
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.collections.immutable.persistentListOf
@@ -43,15 +46,32 @@ object LinkSettingsScreen : SearchableSettings {
     @Composable
     override fun getTitleRes(): StringResource = MKMR.strings.link_settings_title
 
+    /** Pushed from the Link screen, outside the Settings navigator: the up arrow pops it. */
+    @Composable
+    override fun Content() {
+        val navigator = LocalNavigator.currentOrThrow
+        val handleBack = LocalBackPress.current
+        PreferenceScaffold(
+            titleRes = getTitleRes(),
+            onBackPressed = {
+                if (handleBack != null) handleBack() else navigator.pop()
+            },
+            itemsProvider = { getPreferences() },
+        )
+    }
+
     @Composable
     override fun getPreferences(): List<Preference> {
         val context = LocalContext.current
         val preferences = remember { Injekt.get<LinkPreferences>() }
-        return listOf(
+        val system = rememberLinkSystemState()
+        // Like the inherited settings screens, no row has a leading icon; values go in the summary
+        // (SettingRowControl.Navigation), with the prototype's hint after them.
+        return listOfNotNull(
             connectionGroup(context, preferences),
             pairingGroup(preferences),
             libraryGroup(preferences),
-            batteryGroup(context),
+            batteryGroup(context, system.batteryRestricted),
         )
     }
 
@@ -73,7 +93,7 @@ object LinkSettingsScreen : SearchableSettings {
                         title = portTitle,
                         // The widget formats "%s" with the value.
                         subtitle = "%s · " + portSummary.replace("%", "%%"),
-                        icon = Icons.Outlined.Lan,
+                        icon = null,
                         value = port.toString(),
                         onConfirm = { text ->
                             val value = text.trim().toIntOrNull()
@@ -99,6 +119,8 @@ object LinkSettingsScreen : SearchableSettings {
                         }
                         .toImmutableMap(),
                     title = stringResource(MKMR.strings.link_settings_auto_stop),
+                    subtitle = "%s · " + stringResource(MKMR.strings.link_settings_auto_stop_summary)
+                        .replace("%", "%%"),
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = preferences.stopOnWifiLost(),
@@ -121,6 +143,8 @@ object LinkSettingsScreen : SearchableSettings {
                         .associateWith { stringResource(MKMR.strings.link_settings_minutes, it) }
                         .toImmutableMap(),
                     title = stringResource(MKMR.strings.link_settings_code_expiry),
+                    subtitle = "%s · " + stringResource(MKMR.strings.link_settings_code_expiry_summary)
+                        .replace("%", "%%"),
                 ),
                 Preference.PreferenceItem.ListPreference(
                     preference = preferences.maxAttempts(),
@@ -149,14 +173,21 @@ object LinkSettingsScreen : SearchableSettings {
     }
 
     @Composable
-    private fun libraryGroup(preferences: LinkPreferences): Preference.PreferenceGroup =
-        Preference.PreferenceGroup(
+    private fun libraryGroup(preferences: LinkPreferences): Preference.PreferenceGroup {
+        val showHidden by preferences.showHiddenCategories().collectAsState()
+        return Preference.PreferenceGroup(
             title = stringResource(MKMR.strings.link_settings_library),
             preferenceItems = persistentListOf(
                 Preference.PreferenceItem.SwitchPreference(
                     preference = preferences.showHiddenCategories(),
                     title = stringResource(MKMR.strings.link_settings_show_hidden),
-                    subtitle = stringResource(MKMR.strings.link_settings_show_hidden_summary),
+                    subtitle = stringResource(
+                        if (showHidden) {
+                            MKMR.strings.link_settings_show_hidden_summary_on
+                        } else {
+                            MKMR.strings.link_settings_show_hidden_summary
+                        },
+                    ),
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = preferences.saveProgress(),
@@ -170,23 +201,25 @@ object LinkSettingsScreen : SearchableSettings {
                 ),
             ),
         )
+    }
 
+    /** The same warning card as the Link screen, only while Android may stop Link in the background. */
     @Composable
-    private fun batteryGroup(context: Context): Preference.PreferenceGroup {
-        val restricted = remember {
-            context.getSystemService<PowerManager>()?.isIgnoringBatteryOptimizations(context.packageName) == false
-        }
+    private fun batteryGroup(context: Context, restricted: Boolean): Preference.PreferenceGroup? {
+        if (!restricted) return null
+        val text = stringResource(MKMR.strings.link_warning_battery)
         return Preference.PreferenceGroup(
             title = stringResource(MKMR.strings.link_settings_battery),
             preferenceItems = persistentListOf(
-                Preference.PreferenceItem.TextPreference(
-                    title = stringResource(MKMR.strings.link_warning_battery_action),
-                    subtitle = stringResource(
-                        if (restricted) MKMR.strings.link_warning_battery else MKMR.strings.link_settings_battery_ok,
-                    ),
-                    enabled = restricted,
-                    onClick = { context.requestIgnoreBatteryOptimizations() },
-                ),
+                // The title is what settings search finds; the card draws it.
+                Preference.PreferenceItem.CustomPreference(title = text) {
+                    LinkWarningCard(
+                        icon = Icons.Outlined.BatteryAlert,
+                        text = text,
+                        action = stringResource(MKMR.strings.link_warning_battery_action),
+                        onAction = { context.requestIgnoreBatteryOptimizations() },
+                    )
+                },
             ),
         )
     }
