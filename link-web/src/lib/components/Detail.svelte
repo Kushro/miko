@@ -52,6 +52,8 @@
   const gen: Record<Part, number> = { detail: 0, chapters: 0 }
   const inflight: Record<Part, 'plain' | 'refresh' | null> = { detail: null, chapters: null }
   const dirty = new Set<Part>()
+  /** Events for this title until then are the echo of our own refresh (the phone emits as it saves). */
+  let echoUntil = 0
   const burst = new Coalescer<Part>((parts) => parts.forEach((p) => fetchPart(p, false)), 250)
 
   /**
@@ -92,7 +94,10 @@
         if (my !== gen[part]) return
         inflight[part] = null
         busy[part] = false
-        if (!inflight.detail && !inflight.chapters) refreshing = false
+        if (!inflight.detail && !inflight.chapters) {
+          if (refreshing) echoUntil = Date.now() + 400
+          refreshing = false
+        }
         if (dirty.delete(part)) burst.add(part)
       })
   }
@@ -107,15 +112,18 @@
 
   onMount(() => loadAll(false))
 
+  /** While our refresh runs, and briefly after, the title's change events are its own echo. */
+  const isEcho = () => refreshing || Date.now() < echoUntil
+
   const offEvents = app.onEvent((ev) => {
     switch (ev.type) {
       case 'manga.changed':
-        if (ev.mangaId === mangaId) burst.add('detail', 'chapters')
+        if (ev.mangaId === mangaId && !isEcho()) burst.add('detail', 'chapters')
         break
       case 'library.changed':
         // The phone folds manga.changed into library.changed in the same 300 ms window, and an
         // empty list means everything: either way this title may have new details.
-        if (!ev.mangaIds?.length || ev.mangaIds.includes(mangaId)) burst.add('detail', 'chapters')
+        if ((!ev.mangaIds?.length || ev.mangaIds.includes(mangaId)) && !isEcho()) burst.add('detail', 'chapters')
         break
       case 'chapter.progress':
         if (ev.mangaId !== mangaId || ev.deviceId === app.session?.deviceId) break

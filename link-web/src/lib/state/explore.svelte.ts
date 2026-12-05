@@ -242,9 +242,8 @@ class ExploreState {
   }
 
   async deletePreset(name: string): Promise<boolean> {
+    // The caller (the source picker) asks for confirmation inline: a second modal would stack under it.
     if (!app.canWrite()) return false
-    const ok = await ui.confirm({ title: t.deleteGroupTitle(name), body: t.deleteGroupBody, confirm: t.deleteGroup })
-    if (!ok || !app.canWrite()) return false
     app.markOwnWrite()
     try {
       await api.deletePreset(name)
