@@ -7,6 +7,8 @@ import type { LibraryMangaDto, LibraryResponse, LinkEvent, SessionResponse, Stop
 import { t } from '../i18n'
 import { applyInverse, isNoop, type Inverse } from '../undo'
 import { prefersReducedMotion } from 'svelte/motion'
+import { SvelteSet } from 'svelte/reactivity'
+import { Coalescer } from '../coalesce'
 import { ui } from './ui.svelte'
 
 export type Conn = 'ok' | 'retry' | 'down'
@@ -72,10 +74,8 @@ class AppState {
   stopReason = $state<StopReason | null>(null)
   route = $state<Route>({ name: 'library' })
   queueCount = $state(0)
-  /** Bumped after every write and every change event, so open panes refetch. */
-  dataRev = $state(0)
-  /** Bumped on every successful (re)connection, so views refetch lists no event covers (sources). */
-  connRev = $state(0)
+  /** Titles just added whose details and chapters the phone is still fetching (`detailsPending`). */
+  pendingDetails = new SvelteSet<number>()
   /** Manga id to open in the library's detail pane (set by Explore's "Open", the reader's exit…). */
   pendingDetail = $state<number | null>(null)
 
@@ -86,9 +86,14 @@ class AppState {
   private watchdog: ReturnType<typeof setTimeout> | undefined
   private retryTimer: ReturnType<typeof setTimeout> | undefined
   private listeners = new Set<(e: LinkEvent) => void>()
+  private reconnectListeners = new Set<() => void>()
   private lastOwnWrite = 0
   private libraryFetch: Promise<void> | null = null
   private libraryDirty = false
+  private libraryAnnounce = false
+  /** Change events and own writes come in bursts: one library refetch per burst. */
+  private libraryBurst = new Coalescer<'library'>(() => void this.fetchLibrary(), 250)
+  private queueBurst = new Coalescer<'queue'>(() => void this.fetchQueueCount(), 250)
 
   // ---- boot, pairing, session ----
 
@@ -164,7 +169,10 @@ class AppState {
     this.session = session
     this.settings = settings
     this.library = library
-    this.dataRev++
+    this.queueBurst.add('queue')
+  }
+
+  private fetchQueueCount(): void {
     api
       .downloads()
       .then((d) => (this.queueCount = d.items.length))
@@ -284,7 +292,7 @@ class AppState {
     this.conn = 'ok'
     this.stopReason = null
     this.openSocket()
-    this.connRev++
+    for (const fn of this.reconnectListeners) fn()
     if (wasOffline) ui.toast(t.reconnected, t.fromPhone)
   }
 
@@ -302,6 +310,20 @@ class AppState {
     return () => this.listeners.delete(fn)
   }
 
+  /** After the connection comes back (no event replay: views refetch what they show). */
+  onReconnect(fn: () => void): () => void {
+    this.reconnectListeners.add(fn)
+    return () => this.reconnectListeners.delete(fn)
+  }
+
+  /**
+   * Tells open views about a change this browser just made, as the phone's own event would. Both
+   * land in the same burst, so the view refetches once.
+   */
+  localEvent(ev: LinkEvent): void {
+    for (const fn of this.listeners) fn(ev)
+  }
+
   private handleEvent(ev: LinkEvent): void {
     switch (ev.type) {
       case 'heartbeat':
@@ -311,16 +333,12 @@ class AppState {
         void this.refreshLibrary(ev.type === 'library.changed')
         break
       case 'manga.changed':
-        this.dataRev++
+        this.pendingDetails.delete(ev.mangaId)
         break
       case 'chapter.progress':
-        if (ev.deviceId !== this.session?.deviceId) this.dataRev++
         break
       case 'download.queue':
-        api
-          .downloads()
-          .then((d) => (this.queueCount = d.items.length))
-          .catch(() => {})
+        this.queueBurst.add('queue')
         break
       case 'settings.changed':
         api
@@ -351,19 +369,33 @@ class AppState {
     for (const fn of this.listeners) fn(ev)
   }
 
-  /** Coalesces refetches: one in flight, at most one more queued. */
-  refreshLibrary(announce = false): Promise<void> {
+  /**
+   * Asks for a library refetch. Requests within 250 ms make one call (a burst of events plus the
+   * echo of an own write), and while one is in flight at most one more follows. `now` skips the wait.
+   */
+  refreshLibrary(announce = false, now = false): Promise<void> {
+    this.libraryAnnounce ||= announce
+    if (now) {
+      this.libraryBurst.dispose()
+      return this.fetchLibrary()
+    }
+    this.libraryBurst.add('library')
+    return Promise.resolve()
+  }
+
+  private fetchLibrary(): Promise<void> {
     if (this.libraryFetch) {
       this.libraryDirty = true
       return this.libraryFetch
     }
+    const announce = this.libraryAnnounce
+    this.libraryAnnounce = false
     const before = new Set(this.library?.manga.map((m) => m.id) ?? [])
     const quiet = Date.now() - this.lastOwnWrite < 3000
     this.libraryFetch = api
       .library()
       .then((lib) => {
         this.library = lib
-        this.dataRev++
         if (announce && !quiet && before.size) {
           for (const m of lib.manga) if (!before.has(m.id)) ui.toast(t.libraryAdded(m.title), t.fromPhone)
         }
@@ -376,7 +408,7 @@ class AppState {
         this.libraryFetch = null
         if (this.libraryDirty) {
           this.libraryDirty = false
-          void this.refreshLibrary(false)
+          this.libraryBurst.add('library')
         }
       })
     return this.libraryFetch
@@ -434,7 +466,7 @@ class AppState {
    */
   async write<T>(
     call: () => Promise<T>,
-    opts: { message: (r: T) => string; inverse?: (r: T) => Inverse | null; optimistic?: () => void },
+    opts: { message: (r: T) => string; inverse?: (r: T) => Inverse | null; optimistic?: () => void; touch?: number[] },
   ): Promise<T | null> {
     if (!this.canWrite()) return null
     this.markOwnWrite()
@@ -447,15 +479,15 @@ class AppState {
       void this.refreshLibrary(false)
       return null
     }
-    this.announce(opts.message(r), opts.inverse?.(r) ?? null)
+    this.announce(opts.message(r), opts.inverse?.(r) ?? null, opts.touch)
     return r
   }
 
   /** After a successful write: refetch, and say what changed with Undo when there is an inverse. */
-  announce(message: string, inv: Inverse | null): void {
+  announce(message: string, inv: Inverse | null, touch?: number[]): void {
     this.markOwnWrite()
     void this.refreshLibrary(false)
-    this.dataRev++
+    if (touch) this.localEvent({ type: 'library.changed', mangaIds: touch })
     if (inv && isNoop(inv)) ui.showSnack(t.nothingChanged)
     else if (inv) ui.showSnack(message, { label: t.undo, run: () => void this.runInverse(inv, true) }, true)
     else ui.showSnack(message)
@@ -474,7 +506,8 @@ class AppState {
     }
     this.markOwnWrite()
     void this.refreshLibrary(false)
-    this.dataRev++
+    // Undo can touch any title (the inverse carries ids of several kinds): open views recheck.
+    this.localEvent({ type: 'library.changed', mangaIds: [] })
     ui.showSnack(isUndo ? t.undone : t.redone, { label: isUndo ? t.redo : t.undo, run: () => void this.runInverse(back, !isUndo) }, true)
   }
 

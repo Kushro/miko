@@ -27,6 +27,9 @@ interface State {
   running: boolean
   nextMangaId: number
   hits: Map<string, number>
+  presets: { name: string; sourceIds: string[] }[]
+  activePreset: string
+  requests: number
 }
 
 function fresh(): State {
@@ -47,6 +50,9 @@ function fresh(): State {
     running: true,
     nextMangaId: 100,
     hits: new Map(),
+    presets: [{ name: 'Favoritas', sourceIds: [SOURCES[0].id, SOURCES[1].id, SOURCES[4].id] }],
+    activePreset: '',
+    requests: 0,
   }
 }
 
@@ -273,9 +279,24 @@ function authed(req: IncomingMessage): boolean {
   return S.paired && (req.headers.cookie ?? '').split(/;\s*/).includes(`${COOKIE}=${TOKEN}`)
 }
 
+/** GETs that answer If-None-Match with 304, like the server (api.md, conditional GETs). */
+const ETAG_PATHS = [/^\/api\/v1\/(library|categories|sources)$/, /^\/api\/v1\/manga\/\d+(\/chapters)?$/]
+
 function send(res: ServerResponse, status: number, body?: unknown, headers: Record<string, string> = {}) {
+  const text = body === undefined ? '' : JSON.stringify(body)
+  const req = res.req
+  const path = new URL(req?.url ?? '/', 'http://mock').pathname
+  if (status === 200 && req?.method === 'GET' && ETAG_PATHS.some((r) => r.test(path))) {
+    const tag = `W/"${createHash('sha256').update(text).digest('base64url').slice(0, 22)}"`
+    headers = { ...headers, ETag: tag }
+    if (req.headers['if-none-match'] === tag) {
+      res.writeHead(304, { ETag: tag })
+      res.end()
+      return
+    }
+  }
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', ...headers })
-  res.end(body === undefined ? '' : JSON.stringify(body))
+  res.end(text)
 }
 
 const err = (res: ServerResponse, status: number, error: string, extra: Record<string, unknown> = {}) => send(res, status, { error, message: error, ...extra })
@@ -335,11 +356,22 @@ function sourcesDto() {
       { kind: 'extensions', sources: SOURCES.filter((s) => s.kind.startsWith('extension')).map(dto) },
     ],
     languages: ['es', 'en'],
+    presets: S.presets.map((p) => ({ name: p.name, sourceIds: p.sourceIds, active: p.name === S.activePreset })),
   }
 }
 
-function searchSource(srcIndex: number, q: string, page: number) {
+/** The phone's default global-search scope: active preset, else pinned, else all. */
+function defaultScope(): number[] {
+  const preset = S.presets.find((p) => p.name === S.activePreset)
+  const all = SOURCES.map((_, i) => i)
+  if (preset) return all.filter((i) => preset.sourceIds.includes(SOURCES[i].id))
+  const pinned = all.filter((i) => SOURCES[i].pinned)
+  return pinned.length ? pinned : all
+}
+
+function searchSource(srcIndex: number, q: string, page: number, limit = 20) {
   const s = SOURCES[srcIndex]
+  if (s.slow) return { sourceId: s.id, sourceName: s.name, page, status: 'error', manga: [], hasNextPage: false, error: 'timeout' }
   if (s.challenge) return { sourceId: s.id, sourceName: s.name, page, status: 'challenge', manga: [], hasNextPage: false }
   if (s.fail) return { sourceId: s.id, sourceName: s.name, page, status: 'error', manga: [], hasNextPage: false, error: 'parse: The source sent something that is not JSON (Value <!doctype of type java.lang.String cannot be converted to JSONObject)' }
   const nq = norm(q)
@@ -350,7 +382,7 @@ function searchSource(srcIndex: number, q: string, page: number) {
     sourceName: s.name,
     page,
     status: 'ok',
-    manga: all.map(([title, src, author, hue, total]) => {
+    manga: all.slice(0, limit).map(([title, src, author, hue, total]) => {
       const m = hitFor(title, src, author, hue, total)
       return { mangaId: m.id, sourceId: s.id, title: m.title, coverUrl: coverUrl(m), author: m.author, inLibrary: m.favorite }
     }),
@@ -417,25 +449,63 @@ async function api(req: IncomingMessage, res: ServerResponse, path: string, url:
     return send(res, 200, { previous })
   }
   if (path === '/sources') return send(res, 200, sourcesDto())
+  if (path === '/presets' && method === 'POST') {
+    if (!full()) return
+    const body = await readBody(req)
+    const name = String(body.name ?? '').trim()
+    const ids = ((body.sourceIds as string[]) ?? []).filter((id) => SOURCES.some((x) => x.id === id))
+    if (!name || !ids.length) return err(res, 400, 'bad_request')
+    if (S.presets.some((p) => p.name === name)) return err(res, 409, 'preset_exists')
+    S.presets.push({ name, sourceIds: ids })
+    emit({ type: 'sources.changed' })
+    return send(res, 201, { name, sourceIds: ids, active: false })
+  }
+  if ((m = /^\/presets\/(.+)$/.exec(path))) {
+    if (!full()) return
+    const name = decodeURIComponent(m[1])
+    const preset = S.presets.find((p) => p.name === name)
+    if (!preset) return err(res, 404, 'not_found')
+    if (method === 'DELETE') {
+      S.presets = S.presets.filter((p) => p !== preset)
+      if (S.activePreset === name) S.activePreset = ''
+      emit({ type: 'sources.changed' })
+      res.writeHead(204)
+      return res.end()
+    }
+    if (method === 'PUT') {
+      const body = await readBody(req)
+      const next = String(body.name ?? '').trim()
+      const ids = ((body.sourceIds as string[]) ?? []).filter((id) => SOURCES.some((x) => x.id === id))
+      if (!next || !ids.length) return err(res, 400, 'bad_request')
+      if (next !== name && S.presets.some((p) => p.name === next)) return err(res, 409, 'preset_exists')
+      if (S.activePreset === name) S.activePreset = next
+      preset.name = next
+      preset.sourceIds = ids
+      emit({ type: 'sources.changed' })
+      return send(res, 200, { name: next, sourceIds: ids, active: S.activePreset === next })
+    }
+  }
   if (path === '/search') {
     const q = url.searchParams.get('q') ?? ''
     if (!q.trim()) return err(res, 400, 'bad_request')
     res.writeHead(200, { 'Content-Type': 'application/x-ndjson' })
-    // Without `sources`, the phone's default: the pinned sources when there are any (global search).
+    // Without `sources`, the phone's default scope (active preset, else pinned, else all).
     const wanted = url.searchParams.get('sources')?.split(',')
-    const anyPinned = SOURCES.some((s) => s.pinned)
-    const order = SOURCES.map((_, i) => i).filter((i) => (wanted ? wanted.includes(SOURCES[i].id) : !anyPinned || SOURCES[i].pinned))
+    const limit = Math.min(50, Math.max(1, Number(url.searchParams.get('perSourceLimit') ?? 20)))
+    const order = wanted ? SOURCES.map((_, i) => i).filter((i) => wanted.includes(SOURCES[i].id)) : defaultScope()
     if (!order.length) return res.end()
     let left = order.length
-    order.forEach((i) =>
+    const started = Date.now()
+    const timers = order.map((i) =>
       setTimeout(
         () => {
-          res.write(`${JSON.stringify(searchSource(i, q, 1))}\n`)
+          res.write(`${JSON.stringify({ ...searchSource(i, q, 1, limit), elapsedMs: Date.now() - started })}\n`)
           if (--left === 0) res.end()
         },
-        350 + i * 260 + Math.round(Math.random() * 200),
+        SOURCES[i].slow ? 6000 : 350 + i * 260 + Math.round(Math.random() * 200),
       ),
     )
+    res.on('close', () => timers.forEach(clearTimeout))
     return
   }
   if ((m = /^\/sources\/(\d+)\/search$/.exec(path))) {
@@ -476,7 +546,19 @@ async function api(req: IncomingMessage, res: ServerResponse, path: string, url:
     hit.dateAdded = Date.now()
     hit.categoryIds = (body.categoryIds as number[] | null) ?? [2]
     libraryChanged([hit.id])
-    return send(res, 201, { mangaId: hit.id, categoryIds: hit.categoryIds.filter((c) => visibleCatIds().has(c)) })
+    // Like the phone: answer as soon as it is a favourite; details and chapters follow in the background.
+    const detailsPending = pendingFetch.has(hit.id) || pendingChapters.has(hit.id)
+    if (detailsPending) {
+      setTimeout(() => {
+        pendingFetch.get(hit.id)?.()
+        pendingChapters.get(hit.id)?.()
+        pendingFetch.delete(hit.id)
+        pendingChapters.delete(hit.id)
+        emit({ type: 'manga.changed', mangaId: hit.id })
+        libraryChanged([hit.id])
+      }, 1500)
+    }
+    return send(res, 201, { mangaId: hit.id, categoryIds: hit.categoryIds.filter((c) => visibleCatIds().has(c)), detailsPending })
   }
   if (path === '/manga/migrate' && method === 'POST') {
     if (!full()) return
@@ -580,7 +662,9 @@ async function api(req: IncomingMessage, res: ServerResponse, path: string, url:
       pendingFetch.delete(x.id)
       fetchIt?.()
       await new Promise((r) => setTimeout(r, 1800))
+      // The phone emits a burst: details saved, then library counts.
       emit({ type: 'manga.changed', mangaId: x.id })
+      libraryChanged([x.id])
     }
     return send(res, 200, {
       id: x.id,
@@ -611,6 +695,8 @@ async function api(req: IncomingMessage, res: ServerResponse, path: string, url:
       pendingChapters.get(x.id)?.()
       pendingChapters.delete(x.id)
       await new Promise((r) => setTimeout(r, 1200))
+      emit({ type: 'manga.changed', mangaId: x.id })
+      libraryChanged([x.id])
     }
     return send(res, 200, { mangaId: x.id, chapters: x.chapters.slice().reverse().map(chapterDto) })
   }
@@ -768,6 +854,19 @@ function control(path: string, url: URL, res: ServerResponse) {
       S.scope = S.scope === 'full' ? 'read-only' : 'full'
       emit({ type: 'scope.changed', scope: S.scope })
       return done(`scope: ${S.scope}`)
+    case '/preset': {
+      const name = url.searchParams.get('name') ?? ''
+      S.activePreset = S.presets.some((p) => p.name === name) ? name : ''
+      emit({ type: 'sources.changed' })
+      return done(`active preset: ${S.activePreset || '(none)'}`)
+    }
+    case '/pin': {
+      const s = SOURCES.find((x) => x.name === url.searchParams.get('name'))
+      if (!s) return done('usage: /__mock/pin?name=<source name>')
+      s.pinned = !s.pinned
+      emit({ type: 'sources.changed' })
+      return done(`${s.name} pinned: ${s.pinned}`)
+    }
     case '/hidden':
       S.showHidden = !S.showHidden
       emit({ type: 'settings.changed' })
@@ -818,7 +917,7 @@ function control(path: string, url: URL, res: ServerResponse) {
       S.down = false
       return done('phone reachable')
     default:
-      return done('controls: reset scope hidden incognito add read?chapter=&page= revoke silence down stop?reason= up')
+      return done('controls: reset scope preset?name= pin?name= hidden incognito add read?chapter=&page= revoke silence down stop?reason= up')
   }
 }
 

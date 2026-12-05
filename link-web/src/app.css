@@ -241,6 +241,28 @@ button.chip:hover { background: var(--mh); }
 .why { flex-basis: 100%; font: 400 12px/16px var(--ui); color: var(--mov); }
 .why summary { cursor: pointer; width: max-content; padding: 4px 0; }
 .why code { display: block; font-family: var(--mono); overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+.scopes .lbl { font: 500 12px/16px var(--ui); color: var(--mov); }
+.sstat { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-height: 44px; color: var(--mov); font: 400 13px/18px var(--ui); position: sticky; top: 0; background: var(--ms); z-index: 2; }
+.sstat .ms { font-size: 18px; }
+.srcspin { margin-left: auto; color: var(--mov); display: inline-flex; }
+.srcspin .ms { font-size: 18px; }
+.sp-filters { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 24px 10px; }
+.sp-filters input, .sp-filters select { height: 40px; border-radius: 8px; border: 1px solid var(--mol); background: var(--mlo); color: var(--mo); padding: 0 10px; font: 400 14px/20px var(--ui); }
+.sp-text { flex: 1 1 220px; min-width: 0; user-select: text; -webkit-user-select: text; }
+.sp-list { max-height: min(46vh, 420px); overflow-y: auto; border-block: 1px solid var(--molv); }
+.sp-list .opt { gap: 10px; }
+.sp-list .opt .ms { font-size: 16px; color: var(--mov); }
+.sp-list button.opt[aria-current='true'] { background: var(--msc); color: var(--mosc); }
+.sp-list p { padding: 16px 24px; margin: 0; color: var(--mov); }
+.sp-groups { padding: 8px 24px 0; }
+.sp-groups h4 { font: 500 14px/20px var(--ui); color: var(--mp); margin: 4px 0; }
+.sp-group { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; min-height: 44px; }
+.sp-group > span { flex: 1; min-width: 140px; }
+.sp-group small { color: var(--mov); }
+.sp-name { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 24px 0; }
+.sp-name label { flex-basis: 100%; font: 500 13px/18px var(--ui); color: var(--mov); }
+.sp-name input { flex: 1 1 200px; height: 40px; border-radius: 8px; border: 1px solid var(--mol); background: var(--mlo); padding: 0 10px; user-select: text; -webkit-user-select: text; }
+.sp-count { margin-right: auto; align-self: center; color: var(--mov); }
 .noneline { color: var(--mov); font: 400 12px/16px var(--ui); padding: 10px 0; border-bottom: 1px solid var(--molv); }
 
 /* ---------- reader ---------- */

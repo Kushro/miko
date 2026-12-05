@@ -37,6 +37,7 @@ export interface MockSource {
   kind: 'built-in' | 'built-in-dedicated' | 'extension' | 'extension-enhanced'
   challenge?: boolean
   pinned?: boolean
+  slow?: boolean
   fail?: boolean
 }
 
@@ -48,6 +49,7 @@ export const SOURCES: MockSource[] = [
   { id: '4146344224513899730', name: 'TuMangaOnline', lang: 'es', kind: 'extension-enhanced' },
   { id: '6247824327199706550', name: 'Asura Scans', lang: 'en', kind: 'extension', challenge: true },
   { id: '5509224355268673176', name: 'Mangakakalot', lang: 'en', kind: 'extension', fail: true },
+  { id: '3021898465103745337', name: 'NineManga', lang: 'es', kind: 'extension', slow: true },
 ]
 
 export const CATEGORIES = [

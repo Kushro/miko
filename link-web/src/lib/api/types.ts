@@ -21,6 +21,7 @@ export type LinkErrorCode =
   | 'challenge_required'
   | 'source_error'
   | 'internal'
+  | 'preset_exists'
 
 export interface ErrorResponse {
   error: LinkErrorCode
@@ -204,6 +205,21 @@ export interface SourceGroupDto {
 export interface SourcesResponse {
   groups: SourceGroupDto[]
   languages: string[]
+  /** The phone's source groups (SY source categories); `sourceIds` lists only sources visible to the web. */
+  presets?: SourcePresetDto[]
+}
+
+export interface SourcePresetDto {
+  name: string
+  sourceIds: string[]
+  /** The preset that filters the phone's Sources tab and global search. */
+  active: boolean
+}
+
+/** `POST /presets` and `PUT /presets/{name}`: the preset's (new) name and members. */
+export interface PresetRequest {
+  name: string
+  sourceIds: string[]
 }
 
 export interface SearchMangaDto {
@@ -226,6 +242,8 @@ export interface SourceSearchResultDto {
   manga?: SearchMangaDto[]
   hasNextPage?: boolean
   error?: string | null
+  /** How long this source took, set by the server on every line. */
+  elapsedMs?: number | null
 }
 
 export type DuplicateKind = 'exact' | 'possible'
@@ -254,6 +272,8 @@ export interface AddMangaRequest {
 export interface AddMangaResponse {
   mangaId: number
   categoryIds: number[]
+  /** Details, chapters and trackers still loading on the phone; `manga.changed` follows. */
+  detailsPending?: boolean
 }
 
 export type MigrationFlagDto =
@@ -401,6 +421,7 @@ export type LinkEvent =
   | { type: 'download.progress'; mangaId: number; chapterId: number; state: DownloadStateDto; progress: number }
   | { type: 'download.queue'; running: boolean }
   | { type: 'settings.changed' }
+  | { type: 'sources.changed' }
   | { type: 'session.revoked' }
   | { type: 'scope.changed'; scope: LinkScope }
   | { type: 'link.stopping'; reason: StopReason }
