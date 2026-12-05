@@ -75,9 +75,9 @@ fun navigationStylePreferenceItems(): List<Preference.PreferenceItem<out Any, ou
                 preference = preferences.fabPosition(),
                 entries = NavFabPosition.entries.associateWith { stringResource(it.titleRes) }.toImmutableMap(),
                 title = stringResource(MKMR.strings.pref_nav_fab_position),
-                subtitleProvider = { value, entries ->
-                    if (value == NavFabPosition.FREE) "${entries[value]} · $freeSummary" else entries[value]
-                },
+                // A format string for the default provider, not a typed lambda: a lambda taking
+                // NavFabPosition crashed when its row briefly held another style's value (r6).
+                subtitle = if (fabPosition == NavFabPosition.FREE) "%s · ${freeSummary.escapeFormat()}" else "%s",
             ),
         )
         NavStyle.FLOATING_TOOLBAR -> listOf(
@@ -97,9 +97,7 @@ fun navigationStylePreferenceItems(): List<Preference.PreferenceItem<out Any, ou
                 preference = preferences.edgeSide(),
                 entries = NavEdgeSide.entries.associateWith { stringResource(it.titleRes) }.toImmutableMap(),
                 title = stringResource(MKMR.strings.pref_nav_edge_side),
-                subtitleProvider = { value, entries ->
-                    "${entries[value]} · ${stringResource(MKMR.strings.pref_nav_edge_side_summary)}"
-                },
+                subtitle = "%s · ${stringResource(MKMR.strings.pref_nav_edge_side_summary).escapeFormat()}",
             ),
             Preference.PreferenceItem.SwitchPreference(
                 preference = preferences.edgeNudge(),
@@ -125,4 +123,7 @@ fun navigationStylePreferenceItems(): List<Preference.PreferenceItem<out Any, ou
 
     return listOf(styleRow) + options
 }
+
+/** Text placed inside a `String.format` pattern keeps its own percent signs. */
+private fun String.escapeFormat(): String = replace("%", "%%")
 // MIKO <--

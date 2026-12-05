@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -28,6 +29,8 @@ import eu.kanade.tachiyomi.util.system.LocaleHelper
 import tachiyomi.domain.source.model.Source
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.miko.MKMR
+import tachiyomi.presentation.core.components.SelectableCard
+import tachiyomi.presentation.core.components.useSelectableCards
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.icons.FlagEmoji
 
@@ -62,8 +65,20 @@ fun SourceVariantLanguageDialog(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                val cards = useSelectableCards()
                 variants.forEach { variant ->
                     val selected = variant.id == selectedId
+                    // Selectable cards; Classic keeps the radio row below.
+                    if (cards) {
+                        SelectableCard(
+                            title = FlagEmoji.getEmojiLangFlag(variant.lang) + " " +
+                                LocaleHelper.getSourceDisplayName(variant.lang, context),
+                            selected = selected,
+                            onClick = { selectedId = variant.id },
+                            modifier = Modifier.padding(top = 8.dp),
+                        )
+                        return@forEach
+                    }
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()

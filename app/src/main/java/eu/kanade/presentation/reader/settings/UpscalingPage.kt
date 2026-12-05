@@ -23,6 +23,7 @@ import tachiyomi.presentation.core.components.HeadingItem
 import tachiyomi.presentation.core.components.RadioItem
 import tachiyomi.presentation.core.components.SettingsItemsPaddings
 import tachiyomi.presentation.core.components.SliderItem
+import tachiyomi.presentation.core.components.useSelectableCards
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 
@@ -95,22 +96,35 @@ internal fun OverlaySettings(preferences: ReaderPreferences) {
             .padding(end = SettingsItemsPaddings.Horizontal),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .selectableGroup(),
-        ) {
-            listOf(
-                0 to stringResource(MKMR.strings.upscaling_overlay_position_bottom_start),
-                1 to stringResource(MKMR.strings.upscaling_overlay_position_bottom_end),
-                2 to stringResource(MKMR.strings.upscaling_overlay_position_top_start),
-                3 to stringResource(MKMR.strings.upscaling_overlay_position_top_end),
-            ).forEach { (value, label) ->
-                RadioItem(
-                    label = label,
-                    selected = overlayPosition == value,
-                    onClick = { preferences.enhancementOverlayPosition().set(value) },
-                )
+        val corners = listOf(
+            0 to stringResource(MKMR.strings.upscaling_overlay_position_bottom_start),
+            1 to stringResource(MKMR.strings.upscaling_overlay_position_bottom_end),
+            2 to stringResource(MKMR.strings.upscaling_overlay_position_top_start),
+            3 to stringResource(MKMR.strings.upscaling_overlay_position_top_end),
+        )
+        // Selectable cards: the corners as a 2 × 2 grid laid out like the screen.
+        if (useSelectableCards()) {
+            IndicatorCornerCards(
+                selected = overlayPosition,
+                labels = corners.toMap(),
+                onSelect = { preferences.enhancementOverlayPosition().set(it) },
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = SettingsItemsPaddings.Horizontal, end = 12.dp, top = 4.dp, bottom = 4.dp),
+            )
+        } else {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .selectableGroup(),
+            ) {
+                corners.forEach { (value, label) ->
+                    RadioItem(
+                        label = label,
+                        selected = overlayPosition == value,
+                        onClick = { preferences.enhancementOverlayPosition().set(value) },
+                    )
+                }
             }
         }
         UpscaleIndicatorPreview(

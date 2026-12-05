@@ -134,6 +134,23 @@ fun resolveAddDestination(stored: List<Long>, defaultCategory: Int, userCategory
     }
 }
 
+/**
+ * The rows ticked when the destination sheet opens: exactly what the button adds to today
+ * ([resolveAddDestination]), so the sheet and the button's label agree. With no user category
+ * that is "Default"; with nothing to add to ([AddDestination.Ask]) nothing is ticked.
+ */
+fun destinationSheetChecks(
+    stored: List<Long>,
+    defaultCategory: Int,
+    userCategoryIds: Set<Long>,
+): Map<Long, CategoryCheck> {
+    val ids = (resolveAddDestination(stored, defaultCategory, userCategoryIds) as? AddDestination.Categories)
+        ?.ids
+        .orEmpty()
+    val checks = ids.associateWith { CategoryCheck.CHECKED }
+    return checks + (DEFAULT_CATEGORY_ROW to (checks[DEFAULT_CATEGORY_ROW] ?: CategoryCheck.NONE))
+}
+
 // endregion
 
 // region Labels
@@ -192,9 +209,51 @@ const val MAX_STACKED_INITIALS = 3
 
 /** The discs of 1f: the first initials, and the count the last disc replaces with "+N" (0 = none). */
 fun stackedInitials(names: List<String>): Pair<List<String>, Int> {
-    if (names.size <= MAX_STACKED_INITIALS) return names.map(::categoryInitial) to 0
-    val shown = names.take(MAX_STACKED_INITIALS - 1).map(::categoryInitial)
+    if (names.size <= MAX_STACKED_INITIALS) return distinctInitials(names) to 0
+    val shown = distinctInitials(names.take(MAX_STACKED_INITIALS - 1))
     return shown to (names.size - shown.size)
+}
+
+/**
+ * The disc labels of [names]: one character ([categoryInitial]) unless two names share it, then
+ * two, so "QA" and "QB" read "QA" and "QB" rather than "Q" twice. The second character is the
+ * initial of the second word ("Shounen Ai" → "SA") or else the next letter or digit, as written
+ * ("Xianxia", "Xuanhuan" → "Xi", "Xu"); the first that no other disc uses wins. Names that cannot
+ * be told apart (equal, or a single character) keep their one-character initial.
+ */
+fun distinctInitials(names: List<String>): List<String> {
+    val singles = names.map(::categoryInitial)
+    val counts = singles.groupingBy { it }.eachCount()
+    val used = singles.filter { counts.getValue(it) == 1 }.toMutableSet()
+    return names.mapIndexed { index, name ->
+        val single = singles[index]
+        if (counts.getValue(single) == 1) return@mapIndexed single
+        val pick = twoCharacterInitials(name, single).firstOrNull { it !in used } ?: single
+        used += pick
+        pick
+    }
+}
+
+/** Two-character candidates for [name] whose first character is [first], best first. */
+private fun twoCharacterInitials(name: String, first: String): List<String> {
+    val words = name.trim().split(Regex("\\s+")).map(::lettersAndDigits).filter { it.isNotEmpty() }
+    val candidates = mutableListOf<String>()
+    if (words.size >= 2) candidates += first + words[1].first().uppercase()
+    words.firstOrNull()?.drop(1)?.forEach { candidates += first + it }
+    words.drop(1).forEach { word -> word.forEach { candidates += first + it } }
+    return candidates.distinct()
+}
+
+/** The letters and digits of [text], one string per code point. */
+private fun lettersAndDigits(text: String): List<String> {
+    val result = mutableListOf<String>()
+    var index = 0
+    while (index < text.length) {
+        val codePoint = text.codePointAt(index)
+        if (Character.isLetterOrDigit(codePoint)) result += String(Character.toChars(codePoint))
+        index += Character.charCount(codePoint)
+    }
+    return result
 }
 
 /** 1d draws at most this many dots; the name and TalkBack still carry the full list. */

@@ -10,6 +10,7 @@ import eu.kanade.domain.ui.model.TabletUiMode
 import eu.kanade.domain.ui.model.ThemeMode
 import tachiyomi.core.common.preference.PreferenceStore
 import tachiyomi.core.common.preference.getEnum
+import tachiyomi.presentation.core.components.DEFAULT_CHOICE_STYLE
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
@@ -109,6 +110,12 @@ class UiPreferences(
      * 1e (split button); `AddButtonStyleLegacyMigration` pins CLASSIC on upgrades.
      */
     fun addButtonStyle() = preferenceStore.getEnum("pref_add_button_style", DEFAULT_ADD_BUTTON_STYLE)
+
+    /**
+     * Selectable cards: how single-choice lists draw their options. Everyone who never chose gets
+     * cards, upgrades included; CLASSIC (the radio rows) stays available as an option.
+     */
+    fun choiceStyle() = preferenceStore.getEnum("pref_choice_style", DEFAULT_CHOICE_STYLE)
     // MIKO <--
 
     companion object {

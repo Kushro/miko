@@ -47,26 +47,48 @@ elegido aparecen bajo la fila.
 | Estilo | Qué hace | Opciones |
 |---|---|---|
 | `CLASSIC` · Clásica | Exactamente la navegación anterior: barra inferior en el teléfono, riel en ventanas anchas (regla de arriba) | ninguna |
-| `EDGE_TAB` · Pestaña en el borde (2A) | Una pestaña de 24 × 96 dp en el borde (zona táctil de 48 dp) abre el riel expandido como capa modal; Atrás o un toque fuera lo cierra | Lado; mantén pulsada la pestaña y arrástrala por el borde (se recuerda por orientación); "Animación de la pestaña": un empujón tres veces por visita, hasta abrirla 5 veces |
+| `EDGE_TAB` · Pestaña en el borde (2A) | Una pestaña en el borde (zona táctil de 48 × 96 dp) abre el riel expandido como capa modal; Atrás o un toque fuera lo cierra | Lado; mantén pulsada la pestaña y arrástrala por el borde (se recuerda por orientación); "Animación de la pestaña": un empujón tres veces por visita, hasta abrirla 5 veces |
 | `COLLAPSIBLE_RAIL` · Riel plegable (2B) | Riel de 56 dp solo con iconos y un botón de menú que abre el mismo riel modal con etiquetas; etiqueta emergente al mantener pulsado | "Mostrar etiquetas en el riel" (80 dp) |
 | `FLOATING_TOOLBAR` · Barra flotante (2C) | Barra flotante con todos los destinos y el actual con nombre; se encoge a una píldora al desplazar hacia abajo y vuelve al subir o al tocarla | Izquierda / Centro / Derecha; "Encoger al desplazar" |
 | `SHORT_BAR` · Barra corta (2D) | Barra de 64 dp; icono junto al nombre en ventanas de 600 dp o más, encima en el teléfono; se oculta al desplazar hacia abajo | "Ocultar al desplazar" |
 | `FAB_MENU` · Botón de sección (2E) | Un botón con la sección actual y tres puntos que ondean tres veces tras un cambio; abre un menú escalonado de destinos | Centro / Inferior izquierda / Inferior derecha / Libre |
 
-**Posición libre (2E).** Mantén pulsado el botón y arrástralo. Al soltarlo se ajusta a la esquina o
-al centro de borde más cercano, dentro de los márgenes seguros y de gestos del sistema y por debajo
-de la barra superior, y la zona se guarda por orientación como fracciones
-(`pref_nav_fab_free_portrait` / `_landscape`, "x,y"), así que sobrevive a la rotación y a otros
-tamaños de pantalla. Por debajo de la mitad de la pantalla el menú se abre hacia arriba
-(`FloatingActionButtonMenu` de Material 3); más arriba, un menú hecho a mano con las mismas
-píldoras se abre hacia abajo; nunca sale de la pantalla. TalkBack ofrece "Mover al otro lado".
+**Pestaña en reposo (2A).** Solo asoma una franja de 12 dp, más estrecha que el margen inicial de
+16 dp de las filas, así que nunca queda sobre sus iconos; crece hasta la pestaña de 24 dp del anexo,
+con su flecha, al tocarla, arrastrarla o durante el empujón, y se queda en 24 dp con TalkBack activo
+(`edgeTabWidthDp`).
+
+**Posición libre (2E).** Mantén pulsado el botón y arrástralo. Solo se mueve dentro de la franja
+inferior (`freeFabArea`): la mitad inferior de la ventana, nunca más arriba que la barra superior
+más una fila de pestañas (64 + 48 dp), dentro de los márgenes seguros y de gestos del sistema, así
+que no puede tapar controles como las pestañas o el buscador de Explorar. Al soltarlo se ajusta a
+la más cercana de cinco zonas: las esquinas inferiores, el centro inferior y el centro de cada
+borde lateral dentro de la franja (`NavFabZone`). La zona se guarda por orientación como fracciones
+de la franja (`pref_nav_fab_free_portrait` / `_landscape`, "x,y"), así que sobrevive a la rotación
+y a otros tamaños de pantalla. Los valores que 1.4.0 guardó arriba se corrigen al leerlos
+(`NavFabZone.clamp`): una esquina superior pasa al centro de su lado y el centro superior al centro
+inferior. El menú se abre hacia arriba (`FloatingActionButtonMenu` de Material 3) y puede subir
+hasta la barra superior sobre su velo; nunca sale de la pantalla. TalkBack ofrece "Mover al otro
+lado".
 Cuando una pestaña muestra su propio botón flotante en el mismo lado, el botón pasa a la otra
 esquina inferior (`avoidOwnFab`, alimentado por el `Scaffold` de las pestañas).
 
 **Las listas nunca quedan tapadas.** Los estilos flotantes (2C, y 2E en el borde inferior) dan a los
-`Scaffold` de las pestañas un margen inferior extra (`LocalFloatingNavBottomInset`: 96 dp y 88 dp),
-así que listas, botones flotantes y snackbars terminan por encima. 2B y 2D ocupan su sitio en el
-diseño.
+`Scaffold` de las pestañas un margen inferior extra (`LocalFloatingNavBottomInset`: 96 dp y 88 dp)
+en cualquier orientación, así que listas, botones flotantes y snackbars terminan por encima; una
+lista corta que no se desplaza termina igualmente sobre la barra, y una larga deja pasar su última
+fila. Todos los destinos principales pasan ese margen a su lista (páginas de Biblioteca, Novedades,
+Historial, Explorar mediante `TabbedScreen`, Más). 2B y 2D ocupan su sitio en el diseño.
+
+**Insignias.** Cada elemento muestra su insignia como la barra clásica (`rememberNavBadge`). Donde
+solo se ve el destino actual (el botón 2E contraído, la píldora 2C encogida) un punto pequeño avisa
+de que otro destino tiene una, y TalkBack la lee tras el nombre ("Navegación, Biblioteca.
+Novedades, 3 capítulos nuevos", `navSummaryDescription`).
+
+**Oculta.** Todos los estilos se ocultan en el lector (otra actividad), en modo selección (las
+pestañas llaman a `HomeScreen.showBottomNav(false)`, lo que cubre también el botón Añadir del
+catálogo en la pestaña Feed; el catálogo es una pantalla apilada sin navegación) y con el teclado
+abierto; un riel modal de 2A/2B abierto se cierra a la vez.
 
 **Accesibilidad y movimiento.** Todo objetivo mide al menos 48 dp. 2C y 2D nunca se encogen con
 TalkBack activo. Con "Quitar animaciones" no hay empujón ni ondas, y lo demás corta. La pestaña del

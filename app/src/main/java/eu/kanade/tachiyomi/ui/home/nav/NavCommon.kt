@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -91,6 +92,25 @@ internal fun rememberNavBadge(tab: Tab): NavBadge? {
         else -> pluralStringResource(MR.plurals.update_check_notification_ext_updates, count = count, count)
     }
     return NavBadge(count, description)
+}
+
+/**
+ * The badges of every destination but [current], in preset order, as TalkBack reads them
+ * ("Updates, 3 new chapters"). A collapsed control that shows only the current destination draws
+ * a dot when this is not empty, like the badges the classic bar always shows.
+ */
+@Composable
+internal fun rememberOtherNavBadges(tabs: List<Tab>, current: Tab): List<String> =
+    tabs.filter { it::class != current::class }.mapNotNull { tab ->
+        key(tab.key) {
+            rememberNavBadge(tab)?.let { navItemDescription(tab.options.title, it.description) }
+        }
+    }
+
+/** A small dot: another destination has something new. TalkBack reads [description]. */
+@Composable
+internal fun OtherNavBadgesDot(description: String, modifier: Modifier = Modifier) {
+    Badge(modifier = modifier.semantics { contentDescription = description })
 }
 
 /**

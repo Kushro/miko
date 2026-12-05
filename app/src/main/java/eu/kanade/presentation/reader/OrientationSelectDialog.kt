@@ -21,8 +21,10 @@ import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderOrientation
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderSettingsScreenModel
 import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.components.SelectableCard
 import tachiyomi.presentation.core.components.SettingsIconGrid
 import tachiyomi.presentation.core.components.material.IconToggleButton
+import tachiyomi.presentation.core.components.useSelectableCards
 import tachiyomi.presentation.core.i18n.stringResource
 
 private val ReaderOrientationsWithoutDefault = ReaderOrientation.entries - ReaderOrientation.DEFAULT
@@ -86,8 +88,24 @@ private fun DialogContent(
         onApply = null,
         // MIKO <--
     ) {
+        val cards = useSelectableCards() // MIKO
         SettingsIconGrid(MR.strings.rotation_type) {
             items(ReaderOrientationsWithoutDefault) { mode ->
+                // MIKO --> selectable cards (icon and name in one card); Classic keeps the toggle
+                if (cards) {
+                    SelectableCard(
+                        title = stringResource(mode.stringRes),
+                        selected = mode == selected,
+                        onClick = {
+                            selected = mode
+                            onChangeOrientation(mode)
+                        },
+                        icon = mode.icon,
+                        iconOnTop = true,
+                    )
+                    return@items
+                }
+                // MIKO <--
                 IconToggleButton(
                     checked = mode == selected,
                     onCheckedChange = {

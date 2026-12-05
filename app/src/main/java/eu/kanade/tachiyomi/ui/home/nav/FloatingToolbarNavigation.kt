@@ -58,6 +58,7 @@ import uy.kohesive.injekt.api.get
 // leading and trailing content, so "collapsed" leaves a pill with the current section. Scrolling
 // down collapses it, scrolling up or tapping the pill expands it; with TalkBack on it never
 // collapses (MikoNavContentHost). The lists add 96 dp at the bottom through the Scaffold inset.
+// Shrunk, the pill carries a dot when another destination has a badge.
 
 private val ScreenMargin = 16.dp
 private val ItemHeight = 48.dp
@@ -82,6 +83,7 @@ internal fun FloatingToolbarNavigation(
     val current = currentNavTab(tabs)
     val select = rememberTabSelector()
     val (before, after) = splitAroundCurrent(tabs, current)
+    val otherBadges = rememberOtherNavBadges(tabs, current)
 
     BoxWithConstraints(
         modifier = Modifier
@@ -127,6 +129,7 @@ internal fun FloatingToolbarNavigation(
                         expanded = expanded,
                         showLabel = showLabel,
                         labelMaxWidth = labelMax,
+                        otherBadges = otherBadges,
                         onActivate = { if (expanded) select(current) else onExpand() },
                     )
                 },
@@ -159,6 +162,7 @@ private fun ToolbarCurrentItem(
     expanded: Boolean,
     showLabel: Boolean,
     labelMaxWidth: Dp,
+    otherBadges: List<String>,
     onActivate: () -> Unit,
 ) {
     val badge = rememberNavBadge(tab)
@@ -192,6 +196,14 @@ private fun ToolbarCurrentItem(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.widthIn(max = labelMaxWidth),
+                )
+            }
+            // Shrunk to this pill, the other destinations' badges are out of sight: a dot says so.
+            if (!expanded && otherBadges.isNotEmpty()) {
+                Spacer(Modifier.width(4.dp))
+                OtherNavBadgesDot(
+                    description = otherBadges.joinToString(". "),
+                    modifier = Modifier.align(Alignment.Top).padding(top = 10.dp),
                 )
             }
         }

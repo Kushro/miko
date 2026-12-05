@@ -62,6 +62,36 @@ class AddButtonLogicTest {
     }
 
     @Nested
+    inner class SheetChecks {
+
+        @Test
+        fun `with no user category the sheet ticks Default, as the button says`() {
+            destinationSheetChecks(emptyList(), defaultCategory = -1, userCategoryIds = emptySet()) shouldBe
+                mapOf(DEFAULT_CATEGORY_ROW to CategoryCheck.CHECKED)
+        }
+
+        @Test
+        fun `the remembered categories that still exist are ticked`() {
+            destinationSheetChecks(listOf(chinese, 42L), defaultCategory = -1, userCategoryIds = existing) shouldBe
+                mapOf(chinese to CategoryCheck.CHECKED, DEFAULT_CATEGORY_ROW to CategoryCheck.NONE)
+        }
+
+        @Test
+        fun `nothing to add to ticks nothing`() {
+            destinationSheetChecks(emptyList(), defaultCategory = -1, userCategoryIds = existing) shouldBe
+                mapOf(DEFAULT_CATEGORY_ROW to CategoryCheck.NONE)
+        }
+
+        @Test
+        fun `an explicit default category is ticked`() {
+            destinationSheetChecks(emptyList(), defaultCategory = 0, userCategoryIds = existing) shouldBe
+                mapOf(DEFAULT_CATEGORY_ROW to CategoryCheck.CHECKED)
+            destinationSheetChecks(emptyList(), defaultCategory = murim.toInt(), userCategoryIds = existing) shouldBe
+                mapOf(murim to CategoryCheck.CHECKED, DEFAULT_CATEGORY_ROW to CategoryCheck.NONE)
+        }
+    }
+
+    @Nested
     inner class Recency {
 
         @Test
@@ -130,6 +160,25 @@ class AddButtonLogicTest {
         fun `three discs at most, the third one counts the rest`() {
             stackedInitials(listOf("Xianxia", "Chinese", "Murim")) shouldBe (listOf("X", "C", "M") to 0)
             stackedInitials(listOf("Xianxia", "Chinese", "Murim", "Wuxia")) shouldBe (listOf("X", "C") to 2)
+        }
+
+        @Test
+        fun `initials that collide take a second character`() {
+            stackedInitials(listOf("QA", "QB")) shouldBe (listOf("QA", "QB") to 0)
+            distinctInitials(listOf("Xianxia", "Xuanhuan", "Murim")) shouldBe listOf("Xi", "Xu", "M")
+            distinctInitials(listOf("Shounen Ai", "Shoujo")) shouldBe listOf("SA", "Sh")
+        }
+
+        @Test
+        fun `a second character already in use is skipped`() {
+            distinctInitials(listOf("Quest", "Queen")) shouldBe listOf("Qu", "Qe")
+            distinctInitials(listOf("Qa", "Qab", "Qb")) shouldBe listOf("Qa", "Qb", "Q")
+        }
+
+        @Test
+        fun `names that cannot be told apart keep one character`() {
+            distinctInitials(listOf("Q", "Q")) shouldBe listOf("Q", "Q")
+            distinctInitials(listOf("¡Q!", "Q")) shouldBe listOf("Q", "Q")
         }
 
         @Test

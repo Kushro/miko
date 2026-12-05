@@ -260,7 +260,7 @@ Every style but Classic shares one base:
 | 1c Category count | Add to 3 categories | none |
 | 1d Name and colour dots | Add to Xianxia ● ● ● | none |
 | 1e Split button | Add to Xianxia +2 │ ⌄ | chevron turns while pressed or while the sheet is open |
-| 1f Stacked initials | Add to (X)(C)(M) | fans out once when the selection starts |
+| 1f Stacked initials | Add to (X)(C)(M); initials two categories share take a second character, (QA)(QB) | fans out once when the selection starts |
 
 1d: categories have no colour of their own; `categoryColorIndex` derives a fixed one from the
 id (renaming keeps it) out of six tonal colours, a darker set on a light button. Each dot has a

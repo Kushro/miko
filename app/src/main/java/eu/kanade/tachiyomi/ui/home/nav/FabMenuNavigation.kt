@@ -94,16 +94,20 @@ import kotlin.math.roundToInt
 // button and unfolds every destination one after another. Opening upwards it is Material 3's
 // FloatingActionButtonMenu with FloatingActionButtonMenuItem; the expanded button is a
 // ToggleFloatingActionButton. The collapsed button is drawn by hand because the toggle button is
-// a fixed 56 dp square and cannot hold the section name. FloatingActionButtonMenu only grows
-// upwards, so a button dragged to the top of the screen ("Free") opens a hand-made menu with the
-// same pills downwards instead.
+// a fixed 56 dp square and cannot hold the section name. Every zone sits in the lower band, so
+// the menu opens upwards; the hand-made downward menu (same pills) is kept for a zone that would
+// open downwards (menuDirection).
 //
 // Position: Center / Bottom left / Bottom right, or Free: hold, then drag; on release it snaps to
-// the nearest corner or edge middle (NavFabZone), inside the safe drawing and system gesture
-// insets and below the top app bar, and the zone is stored per orientation.
+// the nearest bottom corner, bottom centre or side-edge middle (NavFabZone), inside the safe
+// drawing and system gesture insets and within the lower band (freeFabArea), never over the top
+// app bar or its tabs; the zone is stored per orientation.
 
 private val ScreenMargin = 16.dp
 private val TopBarReserve = 64.dp
+
+/** A tab row under the top app bar (Explore, Library categories): the free band stays below it. */
+private val TabRowReserve = 48.dp
 
 /** FloatingActionButtonMenu pads its button 16 dp on the sides and below (FabMenuPadding*). */
 private val MenuButtonPadding = 16.dp
@@ -174,19 +178,29 @@ private fun FabMenuLayout(
         val scope = rememberCoroutineScope()
         val haptic = LocalHapticFeedback.current
 
-        // The free area: safe drawing and system gesture insets, a 16 dp margin and the top app bar.
-        val insets = WindowInsets.safeDrawing.union(WindowInsets.systemGestures)
-        val margin = with(density) { ScreenMargin.roundToPx() }
-        val area = NavRect(
-            left = insets.getLeft(density, layoutDirection) + margin,
-            top = insets.getTop(density) + margin + with(density) { TopBarReserve.roundToPx() },
-            right = constraints.maxWidth - insets.getRight(density, layoutDirection) - margin,
-            bottom = constraints.maxHeight - insets.getBottom(density) - margin,
-        )
-
         var buttonSize by remember { mutableStateOf(IntSize.Zero) }
         val anchorWidth = buttonSize.width.takeIf { it > 0 } ?: with(density) { FallbackButtonWidth.roundToPx() }
         val anchorHeight = buttonSize.height.takeIf { it > 0 } ?: with(density) { ButtonHeight.roundToPx() }
+
+        // The window: safe drawing and system gesture insets and a 16 dp margin.
+        val insets = WindowInsets.safeDrawing.union(WindowInsets.systemGestures)
+        val margin = with(density) { ScreenMargin.roundToPx() }
+        val window = NavRect(
+            left = insets.getLeft(density, layoutDirection) + margin,
+            top = insets.getTop(density) + margin,
+            right = constraints.maxWidth - insets.getRight(density, layoutDirection) - margin,
+            bottom = constraints.maxHeight - insets.getBottom(density) - margin,
+        )
+        // The button lives in the lower band, clear of the top app bar and its tabs; the open menu
+        // (modal, over a scrim) may still rise up to the top bar.
+        val area = freeFabArea(
+            window = window,
+            topReserve = with(density) { (TopBarReserve + TabRowReserve).roundToPx() },
+            buttonHeight = anchorHeight,
+        )
+        val menuBounds = window.copy(
+            top = (window.top + with(density) { TopBarReserve.roundToPx() }).coerceAtMost(area.top),
+        )
 
         /** Zones speak of start and end; the layout below works in left/right pixels. */
         fun leftFraction(zone: NavFabZone): NavFraction =
@@ -306,10 +320,10 @@ private fun FabMenuLayout(
                 bottom = topLeft.y + anchorHeight + buttonPadding,
             )
             val menuArea = NavRect(
-                left = area.left - buttonPadding,
-                top = area.top - buttonPadding,
-                right = area.right + buttonPadding,
-                bottom = area.bottom + buttonPadding,
+                left = menuBounds.left - buttonPadding,
+                top = menuBounds.top - buttonPadding,
+                right = menuBounds.right + buttonPadding,
+                bottom = menuBounds.bottom + buttonPadding,
             )
             val placeable = measurables.first().measure(
                 Constraints(
@@ -468,7 +482,12 @@ private fun SectionButton(
     val current = currentNavTab(tabs)
     val badge = rememberNavBadge(current)
     val title = current.options.title
-    val description = navItemDescription(stringResource(MKMR.strings.nav_fab_description, title), badge?.description)
+    // The other destinations' badges: a dot on the collapsed button and read after its name.
+    val otherBadges = rememberOtherNavBadges(tabs, current)
+    val description = navSummaryDescription(
+        current = navItemDescription(stringResource(MKMR.strings.nav_fab_description, title), badge?.description),
+        others = otherBadges,
+    )
     val collapsedState = stringResource(MKMR.strings.nav_state_collapsed)
     val expandedState = stringResource(MKMR.strings.nav_state_expanded)
     val closeLabel = stringResource(MKMR.strings.nav_close_navigation)
@@ -525,24 +544,33 @@ private fun SectionButton(
                         }
                     },
             ) {
-                Row(
-                    modifier = Modifier
-                        .heightIn(min = ButtonHeight)
-                        .padding(start = 16.dp, end = 18.dp)
-                        .clearAndSetSemantics {},
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    NavTabIcon(tab = current, badge = badge, iconDescription = null)
-                    Spacer(Modifier.width(10.dp))
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.labelLarge,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.widthIn(max = 180.dp),
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    WavingDots(waveKey = current, reducedMotion = reducedMotion)
+                Box(modifier = Modifier.clearAndSetSemantics {}) {
+                    Row(
+                        modifier = Modifier
+                            .heightIn(min = ButtonHeight)
+                            .padding(start = 16.dp, end = 18.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        NavTabIcon(tab = current, badge = badge, iconDescription = null)
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.labelLarge,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.widthIn(max = 180.dp),
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        WavingDots(waveKey = current, reducedMotion = reducedMotion)
+                    }
+                    if (otherBadges.isNotEmpty()) {
+                        OtherNavBadgesDot(
+                            description = otherBadges.joinToString(". "),
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(top = 8.dp, end = 8.dp),
+                        )
+                    }
                 }
             }
         }
