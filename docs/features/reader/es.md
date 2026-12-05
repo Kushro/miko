@@ -850,3 +850,9 @@ las referencias fusionadas en `init()`, que ya corren dentro de `withIOContext`.
   apilar, así "Modo" sigue en una fila unida en un panel de 400 dp.
 - "Usar el predeterminado" es un enlace dentro del texto de la línea; el icono de Lectura es un
   libro con contorno; la fila de modo predeterminado de Ajustes › Lector es una fila de portada.
+
+### Lote N
+
+Los avisos del lector son tarjetas oscuras en el esquema del lector (`surfaceContainerHighest`), no
+el snackbar inverso claro. `ConnectedChoiceRow` mantiene hasta tres opciones en una fila unida incluso
+a escala 1,3 (las etiquetas no elegidas recuperan el sitio del check y, si no, el tipo más pequeño).

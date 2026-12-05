@@ -796,3 +796,9 @@ references in `init()`, which already run inside `withIOContext`.
   stacking, so "Mode" stays one joined row in a 400 dp pane.
 - "Use the default" is a link inside the line's text; the Reading tab icon is an outlined book;
   Settings › Reader's default-mode row is a hub row.
+
+### Batch N
+
+Reader notices are dark cards in the reader's scheme (`surfaceContainerHighest`), not the light
+inverse snackbar. `ConnectedChoiceRow` keeps up to three options as one joined row even at font
+1.3 (the check's room is given back to unselected labels, then the smallest type).

@@ -23,6 +23,7 @@ import exh.source.ExhPreferences
 import exh.source.MERGED_SOURCE_ID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,6 +33,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import logcat.LogPriority
 import tachiyomi.core.common.preference.getAndSet
 import tachiyomi.core.common.util.lang.withUIContext
@@ -87,7 +89,11 @@ class ExtensionManager(
     val untrustedExtensionsFlow = untrustedExtensionMapFlow.mapExtensions(scope)
 
     init {
-        initExtensions()
+        // MIKO --> batch N (cold start): loading ~90 extension APKs took 11.8 s on the main thread
+        // of Application.onCreate. They load on IO; consumers wait on [isInitialized] (the source
+        // manager only reports itself initialized after it) or react to the flows.
+        scope.launch(Dispatchers.IO) { initExtensions() }
+        // MIKO <--
         ExtensionInstallReceiver(InstallationListener()).register(context)
     }
 
@@ -165,6 +171,11 @@ class ExtensionManager(
             .filterNotBlacklisted()
         // SY <--
 
+        // MIKO --> batch N: the catalogue may have arrived while the extensions were loading;
+        // mark the installed ones with updates now instead of at the next refresh
+        availableExtensionMapFlow.value.values.toList().takeIf { it.isNotEmpty() }
+            ?.let(::updatedInstalledExtensionsStatuses)
+        // MIKO <--
         _isInitialized.value = true
     }
 

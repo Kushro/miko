@@ -45,6 +45,7 @@ import tachiyomi.source.kotatsu.mapping.buildFilterList
 import tachiyomi.source.kotatsu.mapping.kotatsuCall
 import tachiyomi.source.kotatsu.mapping.latestSortOrder
 import tachiyomi.source.kotatsu.mapping.popularSortOrder
+import tachiyomi.source.kotatsu.mapping.toListSMangas
 import tachiyomi.source.kotatsu.mapping.toManga
 import tachiyomi.source.kotatsu.mapping.toMangaChapter
 import tachiyomi.source.kotatsu.mapping.toMangaListFilter
@@ -287,7 +288,7 @@ open class KotatsuParserSource(
             emptyList()
         }
         if (related.isNotEmpty()) {
-            pushResults(Pair("", related.map { it.toSManga() }), false)
+            pushResults(Pair("", related.toListSMangas()), false) // MIKO: batch N
         }
     }
 
@@ -397,7 +398,8 @@ open class KotatsuParserSource(
         val mangas = if (currentPage == page) result else emptyList()
         mangas.forEach(::rememberRating)
         // Neither side reports a total count, so a non-empty page is the only "there may be more".
-        MangasPage(mangas.map { it.toSManga() }, mangas.isNotEmpty())
+        // MIKO: batch N, list pages drop authors that cover the whole page (Weeb Central)
+        MangasPage(mangas.toListSMangas(), mangas.isNotEmpty())
     }
 
     private fun switchPreference(

@@ -8,6 +8,7 @@ import androidx.compose.material.icons.outlined.AutoStories
 import androidx.compose.material.icons.outlined.Brightness6
 import androidx.compose.material.icons.outlined.Cached
 import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.ImportContacts
 import androidx.compose.material.icons.outlined.ScreenRotation
 import androidx.compose.material.icons.outlined.TouchApp
 import androidx.compose.material.icons.outlined.Tune
@@ -294,7 +295,8 @@ object ReaderSettingsCoverScreen : SearchableSettings {
         is Preference.PreferenceItem.ListPreference<*> -> {
             @Suppress("UNCHECKED_CAST")
             val item = (this as Preference.PreferenceItem.ListPreference<Any>).copy(
-                icon = Icons.AutoMirrored.Outlined.MenuBook,
+                // Batch N (mockup 18): an outlined book; Outlined.MenuBook draws a solid page
+                icon = Icons.Outlined.ImportContacts,
                 title = defaultModeTitle,
             )
             // Batch L (mockup 18): drawn as a hub row like the subpage rows (neutral icon, 14 sp

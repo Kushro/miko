@@ -46,6 +46,37 @@ fun Manga.toSManga(initialized: Boolean = false): SManga = SManga.create().also 
 }
 
 /**
+ * MIKO, batch N: a list page mapped for the catalog. Some parsers read the authors of a list item
+ * from the whole page instead of the item (Weeb Central selects `div:contains(author) a` on the
+ * document), so every item carries every author on the page and a title added from the catalog
+ * stored 14 lines of other titles' authors. When a page shows that pattern its authors are
+ * dropped; the details refresh fills in the real ones.
+ */
+fun List<Manga>.toListSMangas(): List<SManga> {
+    val pageWide = listAuthorsArePageWide(map { it.authors })
+    return map { manga ->
+        manga.toSManga().also { sManga ->
+            if (pageWide) {
+                sManga.author = null
+                sManga.artist = null
+            }
+        }
+    }
+}
+
+/**
+ * True when the authors of a list page cannot be per item: at least [MIN_ITEMS] items, all with
+ * the same set of more than one author.
+ */
+internal fun listAuthorsArePageWide(authors: List<Set<String>>): Boolean {
+    if (authors.size < MIN_ITEMS) return false
+    val first = authors.first()
+    return first.size > 1 && authors.all { it == first }
+}
+
+private const val MIN_ITEMS = 3
+
+/**
  * Rebuilds the minimal [Manga] a parser needs to resolve details, chapters or related manga.
  *
  * Only `id`, `url` and `source` are contractually required to be preserved by `getDetails`, and all

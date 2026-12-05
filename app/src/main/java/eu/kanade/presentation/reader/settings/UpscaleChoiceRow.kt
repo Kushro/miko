@@ -46,6 +46,9 @@ private val SegmentGap = 2.dp
 private val SegmentPadding = 8.dp
 private val CheckSize = 18.dp
 
+/** Batch N: up to this many options never stack. */
+private const val MAX_JOINED = 3
+
 // Batch K/L: the SegmentedButton's content padding (8 dp, M3's 12 stacked "Modo" in a 400 dp
 // pane) and the gap after its check.
 private val SegmentedPadding = 8.dp
@@ -75,11 +78,16 @@ internal fun <T> ConnectedChoiceRow(
             val textWidth = with(density) {
                 (segment - SegmentedPadding * 2 - CheckSize - CheckSpacing).roundToPx()
             }
-            styles.firstOrNull { style ->
-                ChoiceRowFit.fits(labels, textWidth, maxLines = 2) { text ->
+            // Batch N: the check shows on the chosen segment only, so the others get its room too
+            val textWidthNoCheck = with(density) { (segment - SegmentedPadding * 2).roundToPx() }
+            fun fitsIn(width: Int) = styles.firstOrNull { style ->
+                ChoiceRowFit.fits(labels, width, maxLines = 2) { text ->
                     measurer.measure(text, style, softWrap = false, maxLines = 1).size.width
                 }
             }
+            // Batch N (mockup 11): two or three options stay one joined row even at font 1.3, in
+            // the smallest type, rather than stacking into boxes
+            fitsIn(textWidth) ?: fitsIn(textWidthNoCheck) ?: styles.last().takeIf { count <= MAX_JOINED }
         }
         if (fittingStyle != null) {
             // Batch K (mockups 11, 15, 16): one segmented style everywhere, the M3 SegmentedButton

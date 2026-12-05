@@ -251,3 +251,16 @@ searching, not continuously within an already-open search. Site API changes can
 break enhancements independently of the source extension. Installing a multilingual
 extension is not narrowed further than the enabled languages. Only the
 built-in section of the kind grouping starts folded, not its per-language groups.
+
+### Batch N
+
+- **Extensions load off the main thread.** `ExtensionManager` loads the installed extensions on IO
+  at start, several at once (`limitedParallelism` of the cores), instead of one by one in
+  `Application.onCreate` (11.8 s on a tablet with ~90 extensions). `AndroidSourceManager` only
+  reports `isInitialized` once the extensions are in (or in parsers-only mode); the library, the
+  reader, the download cache, deep links and `SourceCapabilitiesCache` wait on it, and the Sources
+  and Extensions screens fill in when the flows update. `CrashLogUtil` resolves the manager lazily.
+- **Page-wide list authors.** Some parsers read a list item's authors from the whole page (Weeb
+  Central). `toListSMangas` drops the authors of a page where at least three items share the same
+  set of several authors; the details refresh then stores the real author and fixes rows saved
+  before.

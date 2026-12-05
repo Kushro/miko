@@ -8,6 +8,7 @@ import eu.kanade.tachiyomi.source.Source
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import tachiyomi.core.common.util.lang.withIOContext
@@ -45,6 +46,8 @@ class SourceCapabilitiesCache(
         return withIOContext {
             computing.getOrPut(source.id) { Mutex() }.withLock {
                 cache[source.id]?.let { return@withLock it }
+                // MIKO: batch N, the extension list is complete only once it has loaded
+                extensionManager.isInitialized.first { it }
                 val extension = extensionManager.installedExtensionsFlow.value
                     .find { ext -> ext.sources.any { it.id == source.id } }
                 val features = SourceCapabilities.of(source, extension, registry)
