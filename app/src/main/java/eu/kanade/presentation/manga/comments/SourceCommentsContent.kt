@@ -2,6 +2,7 @@ package eu.kanade.presentation.manga.comments
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.CircularProgressIndicator
@@ -21,6 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -41,6 +44,10 @@ import tachiyomi.presentation.core.screens.LoadingScreen
  * MIKO — the whole comment list: sort chips, the paged list itself and its loading/error/empty
  * states. Shared by the dedicated comments screen and the reader sheet, so it takes no navigation
  * and no source: everything comes from [state] and the callbacks.
+ *
+ * Side sheets: the text steps up one size when the column is wide enough ([commentsTextScale]),
+ * and [listState] lets the reader keep the scroll position across a close, a rotation or a switch
+ * between the sheet and the docked panel (null keeps a list state of its own).
  */
 @Composable
 fun SourceCommentsContent(
@@ -52,6 +59,35 @@ fun SourceCommentsContent(
     onRetry: () -> Unit,
     onOpenImage: (String) -> Unit,
     modifier: Modifier = Modifier,
+    listState: LazyListState? = null,
+) {
+    BoxWithConstraints(modifier = modifier, propagateMinConstraints = true) {
+        val widthDp = if (constraints.hasBoundedWidth) maxWidth.value.toInt() else 0
+        CompositionLocalProvider(LocalCommentsTextScale provides commentsTextScale(widthDp)) {
+            SourceCommentsColumn(
+                state = state,
+                contentPadding = contentPadding,
+                onSortChange = onSortChange,
+                onLoadMore = onLoadMore,
+                onToggleReplies = onToggleReplies,
+                onRetry = onRetry,
+                onOpenImage = onOpenImage,
+                listState = listState,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SourceCommentsColumn(
+    state: SourceCommentsUiState,
+    contentPadding: PaddingValues,
+    onSortChange: (CommentsSort) -> Unit,
+    onLoadMore: () -> Unit,
+    onToggleReplies: (SourceComment) -> Unit,
+    onRetry: () -> Unit,
+    onOpenImage: (String) -> Unit,
+    listState: LazyListState?,
 ) {
     // MIKO --> R4.3: the sort row sits below the top bar, not under it (C1-27, MNG-30). The top
     // inset moves from the list to the column, so the row and the list both start below the bar.
@@ -61,7 +97,7 @@ fun SourceCommentsContent(
         end = contentPadding.calculateEndPadding(layoutDirection),
         bottom = contentPadding.calculateBottomPadding(),
     )
-    Column(modifier = modifier.padding(top = contentPadding.calculateTopPadding())) {
+    Column(modifier = Modifier.padding(top = contentPadding.calculateTopPadding())) {
         // MIKO <--
         CommentsSortRow(
             sort = state.sort,
@@ -92,6 +128,7 @@ fun SourceCommentsContent(
                 onToggleReplies = onToggleReplies,
                 onRetry = onRetry,
                 onOpenImage = onOpenImage,
+                listState = listState ?: rememberLazyListState(),
             )
         }
     }
@@ -139,9 +176,8 @@ private fun CommentsList(
     onToggleReplies: (SourceComment) -> Unit,
     onRetry: () -> Unit,
     onOpenImage: (String) -> Unit,
+    listState: LazyListState,
 ) {
-    val listState = rememberLazyListState()
-
     // Infinite scroll: the explicit "Load more" button below stays as the manual fallback for when
     // the auto-trigger already fired and failed.
     LaunchedEffect(listState, state.comments.size, state.hasNextPage) {

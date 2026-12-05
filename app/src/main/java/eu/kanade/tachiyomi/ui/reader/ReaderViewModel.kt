@@ -198,6 +198,14 @@ class ReaderViewModel @JvmOverloads constructor(
     private var enhancementChapterId: Long? = null
     // MIKO <--
 
+    // MIKO --> side sheets: the chapter comments (loader, list position, docked panel) outlive the
+    // sheet, a rotation and a placement change; dropped when the chapter changes
+    val commentsSession = ReaderCommentsSession(
+        scope = viewModelScope,
+        currentChapterId = state.map { it.currentChapter?.chapter?.id },
+    )
+    // MIKO <--
+
     /**
      * The manga loaded in the reader. It can be null when instantiated for a short time.
      */

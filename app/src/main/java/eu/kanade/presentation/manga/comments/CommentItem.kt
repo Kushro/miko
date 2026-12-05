@@ -174,7 +174,7 @@ private fun CommentHeader(comment: SourceComment) {
     ) {
         Text(
             text = comment.author,
-            style = MaterialTheme.typography.labelLarge,
+            style = commentsTextStyles().author,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f, fill = false),
@@ -203,14 +203,14 @@ private fun CommentHeader(comment: SourceComment) {
         if (relativeDate.isNotEmpty()) {
             Text(
                 text = relativeDate,
-                style = MaterialTheme.typography.labelSmall,
+                style = commentsTextStyles().meta,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         if (comment.isEdited) {
             Text(
                 text = stringResource(MKMR.strings.comments_edited),
-                style = MaterialTheme.typography.labelSmall,
+                style = commentsTextStyles().meta,
                 fontStyle = FontStyle.Italic,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -240,7 +240,7 @@ private fun CommentFooter(
             )
             Text(
                 text = likes.toString(),
-                style = MaterialTheme.typography.labelSmall,
+                style = commentsTextStyles().meta,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -256,7 +256,7 @@ private fun CommentFooter(
             )
             Text(
                 text = dislikes.toString(),
-                style = MaterialTheme.typography.labelSmall,
+                style = commentsTextStyles().meta,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -293,7 +293,7 @@ private fun CommentPill(text: String) {
     ) {
         Text(
             text = text,
-            style = MaterialTheme.typography.labelSmall,
+            style = commentsTextStyles().meta,
             color = MaterialTheme.colorScheme.onSecondaryContainer,
             fontWeight = FontWeight.Medium,
             maxLines = 1,
