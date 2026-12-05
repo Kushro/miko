@@ -28,6 +28,7 @@ import cafe.adriel.voyager.core.screen.ScreenKey
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import dev.icerock.moko.resources.StringResource
+import eu.kanade.presentation.components.rememberSheetSide
 import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.presentation.more.settings.screen.SearchableSettings
 import eu.kanade.presentation.more.settings.screen.SettingsReaderScreen
@@ -367,8 +368,36 @@ data class ReaderSettingsSubpageScreen(val page: ReaderSettingsPage) : Searchabl
                         ),
                     ),
                 ),
+                // MIKO --> side sheets: chapter comments pinned beside the page (only when sheets
+                // open on a side; at the bottom they stay the regular sheet, and the row says so)
+                dockedCommentsGroup(readerPreferences),
+                // MIKO <--
             )
             else -> emptyList()
         }
     }
+
+    // MIKO --> side sheets
+    @Composable
+    private fun dockedCommentsGroup(readerPreferences: ReaderPreferences): Preference.PreferenceGroup {
+        val available = rememberSheetSide().isSide
+        return Preference.PreferenceGroup(
+            title = stringResource(MKMR.strings.comments),
+            preferenceItems = persistentListOf(
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = readerPreferences.dockedComments(),
+                    title = stringResource(MKMR.strings.pref_reader_comments_docked),
+                    subtitle = stringResource(
+                        if (available) {
+                            MKMR.strings.pref_reader_comments_docked_summary
+                        } else {
+                            MKMR.strings.pref_reader_comments_docked_unavailable
+                        },
+                    ),
+                    enabled = available,
+                ),
+            ),
+        )
+    }
+    // MIKO <--
 }

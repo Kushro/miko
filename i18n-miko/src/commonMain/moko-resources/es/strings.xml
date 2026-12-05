@@ -1349,4 +1349,36 @@
     <string name="choice_style_preview_option">Opción</string>
     <!-- fix/styles-followup (r6) -->
     <string name="add_button_sheet_pick_one">Elige al menos una categoría</string>
+    <!-- feat/side-sheets: menús y paneles abajo, a la izquierda o a la derecha -->
+    <string name="pref_group_sheet_placement">Menús y paneles</string>
+    <string name="pref_sheet_placement">Posición de menús y paneles</string>
+    <string name="sheet_placement_auto">Automática</string>
+    <string name="sheet_placement_auto_summary">Abajo en pantallas estrechas, a la derecha en las anchas (tablets, teléfono en horizontal)</string>
+    <string name="sheet_placement_bottom">Abajo</string>
+    <string name="sheet_placement_bottom_summary">Desde el borde inferior, como antes</string>
+    <string name="sheet_placement_left">Izquierda</string>
+    <string name="sheet_placement_left_summary">Pegados al borde izquierdo, junto a tu mano izquierda</string>
+    <string name="sheet_placement_right">Derecha</string>
+    <string name="sheet_placement_right_summary">Pegados al borde derecho, junto a tu mano derecha</string>
+    <string name="sheet_placement_effective">%1$s: %2$s en esta pantalla</string>
+    <string name="sheet_side_effective_bottom">abajo</string>
+    <string name="sheet_side_effective_left">a la izquierda</string>
+    <string name="sheet_side_effective_right">a la derecha</string>
+    <string name="sheet_placement_too_narrow">Esta ventana es demasiado estrecha para un panel lateral, así que se abren desde abajo</string>
+    <string name="pref_sheet_side_alignment">Alineación de los paneles laterales</string>
+    <string name="sheet_side_alignment_summary">Para los paneles cortos. Los largos siempre ocupan toda la altura.</string>
+    <string name="sheet_side_alignment_center">Centro</string>
+    <string name="sheet_side_alignment_top">Arriba</string>
+    <string name="sheet_side_alignment_bottom">Abajo</string>
+    <string name="sheet_side_alignment_unavailable">En esta pantalla los menús se abren desde abajo, así que no hay nada que alinear</string>
+    <string name="settings_search_sheet_placement_keywords">zurdo, diestro, lateral, hoja, menú, panel, mano, alineación</string>
+    <string name="side_sheet_pane_title">Panel lateral</string>
+    <string name="side_sheet_close">Cerrar panel</string>
+    <string name="pref_reader_comments_docked">Comentarios fijos al lado de la página</string>
+    <string name="pref_reader_comments_docked_summary">La página sigue activa: puedes seguir desplazándote o pasando páginas con ellos abiertos</string>
+    <string name="pref_reader_comments_docked_unavailable">Solo cuando los menús se abren a un lado. Aquí se abren desde abajo, así que los comentarios usan el panel normal.</string>
+    <string name="comments_docked_pane_title">Comentarios al lado de la página</string>
+    <string name="comments_docked_close">Cerrar comentarios</string>
+    <string name="comments_dock_beside_page">Fijar al lado de la página</string>
+    <string name="comments_undock">Soltar de la página</string>
 </resources>

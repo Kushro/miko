@@ -35,7 +35,9 @@ fun ProvideMikoColors(
         if (exact) original else original.harmonizedWith(scheme)
     }
     CompositionLocalProvider(LocalMikoColors provides colors) {
-        ProvideMikoChoiceStyle(content = content)
+        ProvideMikoChoiceStyle {
+            ProvideMikoSheetPlacement(content = content)
+        }
     }
 }
 

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -115,6 +116,8 @@ import tachiyomi.domain.upscale.model.UpscaleHistoryOrigin
 import tachiyomi.domain.upscale.repository.UpscaleHistoryRepository
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.miko.MKMR
+import tachiyomi.presentation.core.components.LocalSheetSide
+import tachiyomi.presentation.core.components.SheetSideHeight
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
@@ -153,9 +156,16 @@ fun UpscaleProgressSheet(
     val screenHeightDp = LocalConfiguration.current.screenHeightDp
     val fraction = if (screenHeightDp < COMPACT_HEIGHT_DP) 1f else SHEET_HEIGHT_FRACTION
     val context = LocalContext.current
-    AdaptiveSheet(onDismissRequest = onDismissRequest) {
+    // MIKO --> side sheets: full height on a side; the 75 % rule is the bottom placement's only
+    AdaptiveSheet(onDismissRequest = onDismissRequest, sideHeight = SheetSideHeight.Fill) {
+        val height = if (LocalSheetSide.current.isSide) {
+            Modifier.fillMaxHeight()
+        } else {
+            Modifier.height((screenHeightDp * fraction).dp)
+        }
+        // MIKO <--
         // Batch K (mockup 09): the same handle as the reader sheet above the title
-        Column(modifier = Modifier.height((screenHeightDp * fraction).dp)) {
+        Column(modifier = height) {
             MikoSheetHandle(onDismiss = onDismissRequest)
             UpscaleProgressContent(
                 inReader = true,

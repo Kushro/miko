@@ -1349,4 +1349,36 @@
     <string name="choice_style_preview_option">Option</string>
     <!-- fix/styles-followup (r6) -->
     <string name="add_button_sheet_pick_one">Pick at least one category</string>
+    <!-- feat/side-sheets: menus and panels on the bottom, left or right -->
+    <string name="pref_group_sheet_placement">Menus and panels</string>
+    <string name="pref_sheet_placement">Position of menus and panels</string>
+    <string name="sheet_placement_auto">Automatic</string>
+    <string name="sheet_placement_auto_summary">Bottom on narrow screens, on the right on wide ones (tablets, phones in landscape)</string>
+    <string name="sheet_placement_bottom">Bottom</string>
+    <string name="sheet_placement_bottom_summary">From the bottom edge, as before</string>
+    <string name="sheet_placement_left">Left</string>
+    <string name="sheet_placement_left_summary">Along the left edge, next to your left hand</string>
+    <string name="sheet_placement_right">Right</string>
+    <string name="sheet_placement_right_summary">Along the right edge, next to your right hand</string>
+    <string name="sheet_placement_effective">%1$s: %2$s on this screen</string>
+    <string name="sheet_side_effective_bottom">at the bottom</string>
+    <string name="sheet_side_effective_left">on the left</string>
+    <string name="sheet_side_effective_right">on the right</string>
+    <string name="sheet_placement_too_narrow">This window is too narrow for a side panel, so they open from the bottom</string>
+    <string name="pref_sheet_side_alignment">Alignment of side panels</string>
+    <string name="sheet_side_alignment_summary">For short panels. Long ones always take the full height.</string>
+    <string name="sheet_side_alignment_center">Centre</string>
+    <string name="sheet_side_alignment_top">Top</string>
+    <string name="sheet_side_alignment_bottom">Bottom</string>
+    <string name="sheet_side_alignment_unavailable">Menus open from the bottom on this screen, so there is nothing to align</string>
+    <string name="settings_search_sheet_placement_keywords">left-handed, right-handed, side, sheet, menu, panel, hand, alignment</string>
+    <string name="side_sheet_pane_title">Side panel</string>
+    <string name="side_sheet_close">Close panel</string>
+    <string name="pref_reader_comments_docked">Comments pinned beside the page</string>
+    <string name="pref_reader_comments_docked_summary">The page stays active: keep scrolling or turning pages while they are open</string>
+    <string name="pref_reader_comments_docked_unavailable">Only when menus open on a side. Here they open from the bottom, so comments use the regular panel.</string>
+    <string name="comments_docked_pane_title">Comments beside the page</string>
+    <string name="comments_docked_close">Close comments</string>
+    <string name="comments_dock_beside_page">Pin beside the page</string>
+    <string name="comments_undock">Unpin from the page</string>
 </resources>

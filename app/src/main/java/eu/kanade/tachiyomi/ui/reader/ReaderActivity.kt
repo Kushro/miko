@@ -83,8 +83,10 @@ import eu.kanade.presentation.favorites.PageBookmarkNoteDialog
 import eu.kanade.presentation.manga.components.ChapterBookmarkTypeDialog
 import eu.kanade.presentation.manga.components.labelRes
 import eu.kanade.presentation.reader.ChapterCommentsDialog
+import eu.kanade.presentation.reader.ChapterCommentsTarget
 import eu.kanade.presentation.reader.ChapterListDialog
 import eu.kanade.presentation.reader.DisplayRefreshHost
+import eu.kanade.presentation.reader.DockedChapterCommentsHost
 import eu.kanade.presentation.reader.DownloadEnhanceNoticeLine
 import eu.kanade.presentation.reader.LocalReaderSheetOpen
 import eu.kanade.presentation.reader.LocalUpscaleProgressOpener
@@ -99,6 +101,7 @@ import eu.kanade.presentation.reader.UpscaleIndicator
 import eu.kanade.presentation.reader.appbars.NavBarType
 import eu.kanade.presentation.reader.appbars.ReaderAppBars
 import eu.kanade.presentation.reader.pageIndicatorInsets
+import eu.kanade.presentation.reader.rememberDockedCommentsSide
 import eu.kanade.presentation.reader.resumeUpscaleUserPause
 import eu.kanade.presentation.reader.settings.MikoReaderSheet
 import eu.kanade.presentation.reader.settings.READER_SETTINGS_UPSCALE_PROGRESS_TAB
@@ -462,6 +465,23 @@ class ReaderActivity : BaseActivity() {
 
                 ContentOverlay(state = state)
 
+                // MIKO --> side sheets: chapter comments docked beside the page. Non-modal, drawn
+                // under the bars (every bar button stays reachable) and over the viewer, which
+                // keeps its size and its touches and keys outside the panel.
+                val dockComments by readerPreferences.dockedComments().collectAsState()
+                DockedChapterCommentsHost(
+                    session = viewModel.commentsSession,
+                    side = rememberDockedCommentsSide(dockComments),
+                    dialogOpen = state.dialog != null,
+                    chapterId = state.currentChapter?.chapter?.id,
+                    commentsAvailable = state.commentsAvailable,
+                    target = ::chapterCommentsTarget,
+                    onOpenImage = ::openCommentImage,
+                    onUnpin = { readerPreferences.dockedComments().set(false) },
+                    onFallbackToSheet = viewModel::openChapterCommentsDialog,
+                )
+                // MIKO <--
+
                 // MIKO --> R2.2: the strip's status row opens "Enhancement progress"
                 // L18: and draws nothing while a reader sheet or dialog is open over the bars
                 val readerDialogOpen = state.dialog != null
@@ -741,27 +761,20 @@ class ReaderActivity : BaseActivity() {
                     // Everything the sheet needs may have gone away between the tap and the
                     // composition (chapter switch, group toggled off): closing is the only sane
                     // fallback, and the button that opens this is hidden in that state anyway.
-                    val manga = viewModel.manga
-                    val chapter = viewModel.currentChapter
-                    val provider = manga
-                        ?.let { Injekt.get<SourceEnhancementRegistry>().commentsProvider(sourceManager.getOrStub(it.source)) }
-                    if (manga == null || chapter == null || provider == null) {
+                    // Side sheets: the loader and the list position live in the view model.
+                    val target = chapterCommentsTarget()
+                    if (target == null) {
                         LaunchedEffect(Unit) { onDismissRequest() }
                     } else {
                         ChapterCommentsDialog(
                             onDismissRequest = onDismissRequest,
-                            manga = manga.toSManga(),
-                            chapter = chapter.toSChapter(),
-                            provider = provider,
-                            onOpenImage = { url ->
-                                val intent = Intent(Intent.ACTION_VIEW, url.toUri())
-                                try {
-                                    startActivity(intent)
-                                } catch (e: Exception) {
-                                    // MIKO --> R0.5
-                                    toast(humanizeError(e))
-                                    // MIKO <--
-                                }
+                            session = viewModel.commentsSession,
+                            target = target,
+                            onOpenImage = ::openCommentImage,
+                            onPinBesidePage = {
+                                readerPreferences.dockedComments().set(true)
+                                viewModel.commentsSession.showDocked()
+                                onDismissRequest()
                             },
                         )
                     }
@@ -947,6 +960,10 @@ class ReaderActivity : BaseActivity() {
             else -> NavBarType.VerticalRight
         }
         // SY <--
+        // MIKO --> side sheets: where the comments button opens the comments
+        val dockComments by readerPreferences.dockedComments().collectAsState()
+        val commentsDockSide = rememberDockedCommentsSide(dockComments)
+        // MIKO <--
 
         ReaderAppBars(
             visible = state.menuVisible,
@@ -1051,7 +1068,14 @@ class ReaderActivity : BaseActivity() {
             onTogglePageBookmarked = viewModel::toggleCurrentPageBookmark,
             bookmarkType = state.currentChapterBookmarkType,
             onChangeBookmarkType = viewModel::openChapterBookmarkTypeDialog,
-            onOpenComments = viewModel::openChapterCommentsDialog.takeIf { state.commentsAvailable },
+            // Side sheets: while comments dock beside the page, the button opens and closes the panel
+            onOpenComments = {
+                if (commentsDockSide.isSide) {
+                    viewModel.commentsSession.toggleDocked()
+                } else {
+                    viewModel.openChapterCommentsDialog()
+                }
+            }.takeIf { state.commentsAvailable },
             onBarBoundsChanged = {
                 visibleBarBounds = it
                 // MIKO --> F-14
@@ -1077,6 +1101,37 @@ class ReaderActivity : BaseActivity() {
                 ?.let { ComposeColor(it) }
     }
     // KMK <--
+
+    // MIKO --> chapter comments (sheet and docked panel)
+    /**
+     * The comments of the chapter being read, or null when the entry, the chapter or the source's
+     * comments are gone.
+     */
+    private fun chapterCommentsTarget(): ChapterCommentsTarget? {
+        val manga = viewModel.manga ?: return null
+        val chapter = viewModel.currentChapter ?: return null
+        val provider = Injekt.get<SourceEnhancementRegistry>()
+            .commentsProvider(sourceManager.getOrStub(manga.source))
+            ?: return null
+        return ChapterCommentsTarget(
+            chapterId = chapter.id,
+            manga = manga.toSManga(),
+            chapter = chapter.toSChapter(),
+            provider = provider,
+        )
+    }
+
+    private fun openCommentImage(url: String) {
+        val intent = Intent(Intent.ACTION_VIEW, url.toUri())
+        try {
+            startActivity(intent)
+        } catch (e: Exception) {
+            // MIKO --> R0.5
+            toast(humanizeError(e))
+            // MIKO <--
+        }
+    }
+    // MIKO <--
 
     // EXH -->
     private fun enableExhAutoScroll() {
