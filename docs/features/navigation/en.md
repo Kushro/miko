@@ -49,9 +49,20 @@ live sketch of each style with your options; the options of the chosen style app
 | `COLLAPSIBLE_RAIL` · Collapsible rail (2B) | 56 dp icons-only rail with a menu button that opens the same modal rail with labels; tooltip on hold | "Show labels in the rail" (80 dp) |
 | `FLOATING_TOOLBAR` · Floating bar (2C) | Floating toolbar with every destination, the current one named; shrinks to a pill when scrolling down, comes back on scroll up or a tap | Left / Center / Right; "Shrink while scrolling" |
 | `SHORT_BAR` · Short bar (2D) | 64 dp bar; icon beside the name on windows ≥ 600 dp, above it on phones; hides when scrolling down | "Hide while scrolling" |
-| `FAB_MENU` · Section button (2E) | A button with the current section and three dots that wave three times after a change; opens a staggered menu of destinations | Center / Bottom left / Bottom right / Free |
+| `FAB_MENU` · Section button (2E) | A round 56 dp button with an icon only; pulses once the first time it shows; opens a staggered menu of destinations | Center / Bottom left / Bottom right / Free; "Button icon": Miko / Umbrella / Current section |
 
-**Edge tab at rest (2A).** Only a 12 dp sliver shows, narrower than the 16 dp start padding of list
+**Button icon (2E).** `pref_nav_fab_icon` (`NavFabIcon`, default `MIKO`) picks what the collapsed
+button shows: the Miko torii mark (`R.drawable.ic_komikku`, a single filled path tinted with the
+button's content colour and drawn about twice the glyph size, because the launcher vector pads the
+torii for the adaptive-icon safe zone), Material's umbrella (`Icons.Filled.Umbrella` from
+material-icons-extended) or the current section's own icon. The button never shows the section
+name; TalkBack still reads it ("Navigation, Library. Collapsed"). With the Miko mark or the umbrella
+the current section's badge number has nowhere to go, so it lights the badge dot as well
+(`showsFabBadgeDot`). The style preview in the Navigation dialog draws the chosen icon. The
+first time the button shows on the home screen its icon swells once and springs back, the hint that
+it opens something; it replaces the old waving dots and is skipped with "Remove animations".
+
+**Edge tab at rest (2A). Only a 12 dp sliver shows, narrower than the 16 dp start padding of list
 rows, so it never sits over their icons; it grows to the annex's 24 dp tab with its arrow while
 touched, dragged or nudging, and stays 24 dp while TalkBack is on (`edgeTabWidthDp`).
 
@@ -87,7 +98,7 @@ catalog itself is a pushed screen without navigation) and with the keyboard open
 modal rail closes at the same time.
 
 **Accessibility and motion.** Every target is at least 48 dp. 2C and 2D never collapse while
-TalkBack is on. With "Remove animations" there is no nudge and no waving, and the rest cuts. The
+TalkBack is on. With "Remove animations" there is no nudge and no 2E pulse, and the rest cuts. The
 edge tab reads "Open navigation. You're in Library" and has "Move up/down" actions; only its own
 touch area is a system-gesture exclusion rect, and a tap opens it, so the back gesture is kept.
 

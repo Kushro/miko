@@ -1,6 +1,11 @@
 package eu.kanade.tachiyomi.ui.home.nav
 
 import android.view.accessibility.AccessibilityManager
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Umbrella
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
@@ -16,15 +21,20 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import cafe.adriel.voyager.navigator.tab.LocalTabNavigator
 import eu.kanade.domain.source.service.SourcePreferences
+import eu.kanade.domain.ui.model.NavFabIcon
 import eu.kanade.presentation.util.Tab
+import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.ui.browse.BrowseTab
 import eu.kanade.tachiyomi.ui.updates.UpdatesBadgeCounter
 import eu.kanade.tachiyomi.ui.updates.UpdatesTab
@@ -54,7 +64,7 @@ internal fun rememberTouchExplorationEnabled(): Boolean {
     return enabled
 }
 
-/** "Remove animations" in the system settings: no nudge, no waving dots, only cuts and fades. */
+/** "Remove animations" in the system settings: no nudge, no 2E pulse, only cuts and fades. */
 @Composable
 internal fun rememberReducedMotion(): Boolean {
     val context = LocalContext.current
@@ -142,6 +152,45 @@ internal fun NavTabIcon(
             contentDescription = iconDescription,
             tint = LocalContentColor.current,
         )
+    }
+}
+
+/**
+ * `ic_komikku` is the launcher's torii mark: 208 of its 432 units wide, padded for the adaptive
+ * icon's safe circle (docs/miko/brand/torii_path.txt). It is drawn this much larger than the
+ * glyph it stands for so the torii itself fills the glyph.
+ */
+private const val MIKO_MARK_CANVAS_SCALE = 432f / 208f
+
+/**
+ * The glyph of the 2E button for [icon], [size] wide, tinted with [LocalContentColor] (the
+ * brand vector is a single filled path, so the tint replaces its white fill). [section] draws the
+ * current destination's icon for [NavFabIcon.SECTION].
+ */
+@Composable
+internal fun NavFabGlyph(
+    icon: NavFabIcon,
+    size: Dp,
+    modifier: Modifier = Modifier,
+    section: @Composable () -> Unit,
+) {
+    Box(modifier = modifier.size(size), contentAlignment = Alignment.Center) {
+        when (icon) {
+            NavFabIcon.MIKO -> Icon(
+                painter = painterResource(R.drawable.ic_komikku),
+                contentDescription = null,
+                // Larger than the box on purpose: the canvas padding overflows it evenly.
+                modifier = Modifier.requiredSize(size * MIKO_MARK_CANVAS_SCALE),
+                tint = LocalContentColor.current,
+            )
+            NavFabIcon.UMBRELLA -> Icon(
+                imageVector = Icons.Filled.Umbrella,
+                contentDescription = null,
+                modifier = Modifier.size(size),
+                tint = LocalContentColor.current,
+            )
+            NavFabIcon.SECTION -> section()
+        }
     }
 }
 

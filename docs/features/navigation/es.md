@@ -51,9 +51,21 @@ elegido aparecen bajo la fila.
 | `COLLAPSIBLE_RAIL` · Riel plegable (2B) | Riel de 56 dp solo con iconos y un botón de menú que abre el mismo riel modal con etiquetas; etiqueta emergente al mantener pulsado | "Mostrar etiquetas en el riel" (80 dp) |
 | `FLOATING_TOOLBAR` · Barra flotante (2C) | Barra flotante con todos los destinos y el actual con nombre; se encoge a una píldora al desplazar hacia abajo y vuelve al subir o al tocarla | Izquierda / Centro / Derecha; "Encoger al desplazar" |
 | `SHORT_BAR` · Barra corta (2D) | Barra de 64 dp; icono junto al nombre en ventanas de 600 dp o más, encima en el teléfono; se oculta al desplazar hacia abajo | "Ocultar al desplazar" |
-| `FAB_MENU` · Botón de sección (2E) | Un botón con la sección actual y tres puntos que ondean tres veces tras un cambio; abre un menú escalonado de destinos | Centro / Inferior izquierda / Inferior derecha / Libre |
+| `FAB_MENU` · Botón de sección (2E) | Un botón redondo de 56 dp solo con un icono; late una vez la primera vez que aparece; abre un menú escalonado de destinos | Centro / Inferior izquierda / Inferior derecha / Libre; "Icono del botón": Miko / Paraguas / Sección actual |
 
-**Pestaña en reposo (2A).** Solo asoma una franja de 12 dp, más estrecha que el margen inicial de
+**Icono del botón (2E).** `pref_nav_fab_icon` (`NavFabIcon`, por defecto `MIKO`) elige qué muestra
+el botón contraído: el torii de Miko (`R.drawable.ic_komikku`, un único trazado relleno teñido con
+el color de contenido del botón y dibujado al doble del tamaño del glifo, porque el vector del
+lanzador deja margen al torii para la zona segura del icono adaptable), el paraguas de Material
+(`Icons.Filled.Umbrella` de material-icons-extended) o el icono de la sección actual. El botón ya no
+muestra el nombre de la sección; TalkBack sigue leyéndolo ("Navegación, Biblioteca. Contraído").
+Con el torii o el paraguas el número de la insignia de la sección actual no tiene dónde ir, así que
+también enciende el punto de insignia (`showsFabBadgeDot`). El boceto del estilo en el diálogo de
+Navegación dibuja el icono elegido. La primera vez que el botón aparece en la pantalla principal su
+icono crece una vez y vuelve con un rebote, la pista de que abre algo; sustituye a los antiguos
+puntos que ondeaban y se omite con "Quitar animaciones".
+
+**Pestaña en reposo (2A). Solo asoma una franja de 12 dp, más estrecha que el margen inicial de
 16 dp de las filas, así que nunca queda sobre sus iconos; crece hasta la pestaña de 24 dp del anexo,
 con su flecha, al tocarla, arrastrarla o durante el empujón, y se queda en 24 dp con TalkBack activo
 (`edgeTabWidthDp`).
@@ -91,7 +103,7 @@ catálogo en la pestaña Feed; el catálogo es una pantalla apilada sin navegaci
 abierto; un riel modal de 2A/2B abierto se cierra a la vez.
 
 **Accesibilidad y movimiento.** Todo objetivo mide al menos 48 dp. 2C y 2D nunca se encogen con
-TalkBack activo. Con "Quitar animaciones" no hay empujón ni ondas, y lo demás corta. La pestaña del
+TalkBack activo. Con "Quitar animaciones" no hay empujón ni latido del 2E, y lo demás corta. La pestaña del
 borde dice "Abrir navegación. Estás en Biblioteca" y tiene las acciones "Subir/Bajar"; solo su zona
 táctil se excluye de los gestos del sistema, y se abre con un toque, así que el gesto Atrás se
 conserva.

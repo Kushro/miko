@@ -3,7 +3,6 @@ package eu.kanade.tachiyomi.ui.home.nav
 import eu.kanade.domain.ui.NavStylePreferences
 import eu.kanade.domain.ui.model.NavFabPosition
 import eu.kanade.domain.ui.model.NavStyle
-import io.kotest.matchers.floats.plusOrMinus
 import io.kotest.matchers.ints.shouldBeGreaterThanOrEqual
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
@@ -212,16 +211,6 @@ class NavGeometryTest {
         NavFabZone.BOTTOM_START.mirrored() shouldBe NavFabZone.BOTTOM_END
         NavFabZone.MIDDLE_END.mirrored() shouldBe NavFabZone.MIDDLE_START
         NavFabZone.BOTTOM_CENTER.mirrored() shouldBe NavFabZone.BOTTOM_CENTER
-    }
-
-    @Test
-    fun `the dots rest, rise 4 dp, dip 1 dp and settle`() {
-        dotWaveOffsetDp(0f) shouldBe 0f
-        dotWaveOffsetDp(0.5f) shouldBe 0f
-        dotWaveOffsetDp(0.72f) shouldBe (-4f plusOrMinus 0.001f)
-        dotWaveOffsetDp(0.84f) shouldBe (1f plusOrMinus 0.001f)
-        dotWaveOffsetDp(1f) shouldBe 0f
-        dotWaveOffsetDp(1.5f) shouldBe 0f
     }
 
     @Test
