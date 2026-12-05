@@ -168,6 +168,28 @@ opción; ya no hay botón "Aplicar". Las dos marcan como elegido el modo o la ro
 (si la serie usa el predeterminado, el del predeterminado), y **Restablecer vista** está siempre;
 sale atenuado mientras la serie ya usa el predeterminado.
 
+### Hojas del lector a un lado
+
+El lector sigue **Ajustes › Apariencia › Menús y paneles**, como el resto de la app; no hay un
+ajuste aparte para el lector. Con **Automática**, una tablet o un teléfono en horizontal (600 dp
+de ancho o más) abre las hojas del lector a la derecha; **Izquierda** y **Derecha** también se
+aplican con el teléfono en vertical, siempre que la ventana tenga al menos 336 dp de ancho.
+
+- **Toda la altura:** la hoja rápida, **Progreso de mejora** y la lista de capítulos van del borde
+  de arriba de la pantalla al de abajo, en una columna de 400 dp (menos en un teléfono, que
+  siempre deja 56 dp de la página a la vista). Las alturas del 60 % y del 75 % y el tope de 500 dp
+  de la lista de capítulos solo se aplican abajo. La lista de capítulos se sigue abriendo en el
+  capítulo que lees.
+- **Hojas cortas:** **Modo de lectura**, **Rotación**, las acciones de página (mantén pulsada una
+  página) y la hoja de primera activación de la mejora de imagen conservan su altura y se colocan
+  donde diga **Alineación de los paneles laterales** (centradas, si no la cambias).
+- **Pestaña Pantalla:** la página no se oscurece y las barras del lector se ocultan, igual que
+  abajo. A un lado, la página queda junto a la hoja y no debajo, así que ves el resultado entero
+  del filtro de color mientras mueves los deslizadores.
+- **Cerrar:** en la hoja rápida, el asa pasa a ser un botón de cerrar arriba; tocar la página que
+  queda al lado o el botón atrás también la cierran. Arrastrar la hoja nunca cierra la hoja
+  rápida, así que los deslizadores no corren peligro.
+
 ## Ajustes › Lector
 
 Ajustes › Lector es una portada con **Modo de lectura predeterminado**, una fila por página con
@@ -739,6 +761,48 @@ las referencias fusionadas en `init()`, que ya corren dentro de `withIOContext`.
   límite. Solo se pregunta a `/status` (como mucho una vez por minuto y servidor) por una página
   cuya respuesta depende de ella: lado mayor entre límite / 1,5 y el límite. Las estrategias por
   URL, donde el tamaño no se conoce antes, envían todas las páginas como antes.
+
+### Hojas a un lado en el lector (hojas laterales, paquete C)
+
+- **Ningún código del lector decide el lado.** `LocalSheetPlacement` se provee dentro de
+  `TachiyomiTheme`, así que el tema oscuro forzado del lector resuelve el mismo ajuste y el
+  `AdaptiveSheet` de la app elige abajo o `MikoSideSheet`. Las hojas del lector solo dicen cómo
+  usan un lado.
+- **Fill:** `MikoReaderSheet`, `UpscaleProgressSheet` y `ChapterListDialog` pasan
+  `sideHeight = SheetSideHeight.Fill`. Sus alturas de abajo pasan a ser condicionales:
+  `MikoReaderSheet` quita `Modifier.height(readerSheetHeightDp)` cuando
+  `rememberSheetSide().isSide` (el modificador está fuera de la hoja, así que tiene que preguntar
+  antes de que `AdaptiveSheet` resuelva); `UpscaleProgressSheet` y `ChapterListDialog` leen
+  `LocalSheetSide` dentro de la hoja y usan `fillMaxHeight()` en vez del 75 % o de
+  `heightIn(200.dp, 500.dp)`. `readerSheetHeightDp` y sus pruebas siguen describiendo la
+  posición de abajo sin cambios.
+- **Asa compartida.** Se quitó el `SheetHandle` privado del lector; la hoja rápida usa
+  `MikoSheetHandle(closeLabel = reader_sheet_close)`, que dibuja la píldora abajo y un botón de
+  cerrar a un lado. TalkBack sigue leyendo "Cerrar las opciones del lector".
+- **Pestaña Pantalla.** La regla no cambia: `LaunchedEffect(tab)` pone el oscurecido de la
+  ventana del diálogo en 0 y oculta los menús en Pantalla, y lo devuelve a 0.5 con los menús
+  visibles en las demás. La hoja lateral usa ese mismo oscurecido como fondo, así que la regla
+  no necesita una rama para el lado; tocar fuera sigue cerrando la hoja con el oscurecido en 0.
+  Al cerrar, `dismiss` vuelve a mostrar los menús, como antes.
+- **Modo inmersivo.** Una hoja lateral Fill deja el margen de las barras del sistema según los
+  insets de su propia ventana de diálogo. Con **Pantalla completa** activada, pasar a Pantalla y
+  volver muestra y oculta las barras del sistema; si la hoja usa el inset de la barra de estado
+  solo cuando es visible, su cabecera se mueve lo que mide esa barra. `MikoSideSheet` debería usar
+  `statusBarsIgnoringVisibility` arriba en Fill para que la cabecera no se mueva; hay que
+  comprobarlo en un dispositivo (lista de validación, "Reader, immersive").
+- **Rotación.** El lado se resuelve con la ventana en vivo, así que girar un teléfono en
+  Automática mueve la hoja rápida abierta entre abajo y la derecha. Su pestaña y la vista de
+  progreso son `rememberSaveable`, y la regla del oscurecido vuelve a correr para la pestaña
+  actual.
+- **Hojas cortas, sin cambios.** `ReadingModeSelectDialog`, `OrientationSelectDialog`,
+  `ReaderPageActionsDialog` y `UpscaleFirstRunSheet` no fijan altura propia (la de primera
+  activación se desplaza dentro de la altura que reciba), así que pasan por el envoltorio como
+  hojas Wrap. Los tres botones de las acciones de página se reparten 400 dp (355 dp en un
+  teléfono) igual que se repartían 460 dp.
+- **Barras.** Las hojas son ventanas de diálogo por encima de las barras del lector, y
+  `LocalReaderSheetOpen` sigue ocultando la fila de estado de la mejora. Una hoja en el mismo lado
+  que el navegador de capítulos vertical lo tapa mientras está abierta, lo cual está bien en una
+  hoja modal.
 
 ## Fidelidad al diseño, tanda A (cromo del lector y progreso de mejora)
 

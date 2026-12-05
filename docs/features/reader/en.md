@@ -159,6 +159,27 @@ a choice; there is no "Apply" button any more. Both show the mode or rotation in
 selected (when the series follows the default, the default's), and **Revert to default** is
 always there; it is greyed out while the series already uses the default.
 
+### Reader sheets on the side
+
+The reader follows **Settings › Appearance › Menus and panels**, like the rest of the app; there
+is no separate reader setting. On **Automatic** a tablet, or a phone in landscape (600 dp wide or
+more), opens the reader's sheets on the right; **Left** and **Right** apply on a phone in portrait
+too, as long as the window is at least 336 dp wide.
+
+- **Full height:** the quick sheet, **Enhancement progress** and the chapter list run from the top
+  of the screen to the bottom, on a 400 dp column (less on a phone, which always keeps 56 dp of the
+  page visible). The 60 % and 75 % heights and the chapter list's 500 dp cap only apply at the
+  bottom. The chapter list still opens on the chapter you are reading.
+- **Short sheets:** **Reading mode**, **Rotation**, the page actions (long press on a page) and the
+  image enhancement first-run sheet keep their own height and sit where **Alignment of side
+  panels** says (centred by default).
+- **Display tab:** the page is not dimmed and the reader's bars hide, as at the bottom. On the
+  side the page sits next to the sheet instead of under it, so you see the whole colour filter
+  result while you move the sliders.
+- **Closing:** in the quick sheet, the handle becomes a close button at the top; the page beside
+  the sheet and back close it too. Dragging the sheet itself never closes the quick sheet, so the
+  sliders are safe.
+
 ## Settings › Reader
 
 Settings › Reader is a cover with **Default reading mode**, one row per page with a preview
@@ -693,6 +714,42 @@ references in `init()`, which already run inside `withIOContext`.
   known scale only a page larger than the limit itself is skipped. `/status` is asked (at most once
   a minute per server) only for a page whose answer depends on it: longest side between limit / 1.5
   and the limit. URL strategies, where the size is unknown up front, send every page as before.
+
+### Side placement in the reader (side sheets, package C)
+
+- **No reader code decides the side.** `LocalSheetPlacement` is provided inside
+  `TachiyomiTheme`, so the reader's forced-dark theme resolves the same setting and the app
+  `AdaptiveSheet` picks bottom or `MikoSideSheet`. Reader sheets only say how they use a side.
+- **Fill:** `MikoReaderSheet`, `UpscaleProgressSheet` and `ChapterListDialog` pass
+  `sideHeight = SheetSideHeight.Fill`. Their bottom-only heights become conditional:
+  `MikoReaderSheet` drops `Modifier.height(readerSheetHeightDp)` when `rememberSheetSide().isSide`
+  (the modifier is outside the sheet, so it must ask before `AdaptiveSheet` resolves);
+  `UpscaleProgressSheet` and `ChapterListDialog` read `LocalSheetSide` inside the sheet and use
+  `fillMaxHeight()` instead of the 75 % height or `heightIn(200.dp, 500.dp)`.
+  `readerSheetHeightDp` and its tests still describe the bottom placement unchanged.
+- **Shared handle.** The reader's private `SheetHandle` is gone; the quick sheet uses
+  `MikoSheetHandle(closeLabel = reader_sheet_close)`, which draws the pill at the bottom and a
+  close button on a side. TalkBack still reads "Close reader options".
+- **Display tab.** The rule is unchanged: `LaunchedEffect(tab)` sets the dialog window's dim to 0
+  and hides the menus on Display, and back to 0.5 with the menus shown elsewhere. The side sheet
+  uses that same window dim as its scrim, so the rule needs no side-specific branch; a scrim tap
+  still closes the sheet with the dim at 0. On close, `dismiss` shows the menus again, as before.
+- **Immersive mode.** A Fill side sheet pads the system bars from its own dialog window's
+  insets. With **Fullscreen** on, switching to Display and back toggles the system bars; if the
+  sheet pads the visible-only status bar inset, its header moves by the status bar's height.
+  `MikoSideSheet` should pad the top with `statusBarsIgnoringVisibility` for Fill so the header
+  stays put; check on a device (validation checklist, "Reader, immersive").
+- **Rotation.** The side is resolved from the live window, so rotating a phone on Automatic moves
+  the open quick sheet between the bottom and the right. Its tab and the progress view are
+  `rememberSaveable`, and the dim rule runs again for the current tab.
+- **Short sheets, no edits.** `ReadingModeSelectDialog`, `OrientationSelectDialog`,
+  `ReaderPageActionsDialog` and `UpscaleFirstRunSheet` set no height of their own (the first-run
+  sheet scrolls inside whatever height it gets), so they move as Wrap sheets through the wrapper.
+  The page actions' three buttons share the 400 dp (355 dp on a phone) width as they shared
+  460 dp.
+- **Bars.** Sheets are dialog windows above the reader's bars, and `LocalReaderSheetOpen` still
+  hides the enhancement status row. A side sheet on the same side as the vertical chapter
+  navigator covers it while open, which is fine for a modal sheet.
 
 ## Design fidelity, batch A (reader chrome and enhancement progress)
 
