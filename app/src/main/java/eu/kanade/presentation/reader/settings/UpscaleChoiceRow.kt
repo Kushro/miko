@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -32,6 +33,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 // MIKO --> R2.6: single choice among two or three short options as a connected group of 48 dp
@@ -94,20 +96,38 @@ internal fun <T> ConnectedChoiceRow(
             // look the reader sheet's scope control uses (joined, shared borders, check when chosen)
             SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                 options.forEachIndexed { index, option ->
+                    val isSelected = option.value == selected
                     SegmentedButton(
-                        selected = option.value == selected,
+                        selected = isSelected,
                         onClick = { onSelect(option.value) },
                         shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
                         enabled = option.enabled,
                         contentPadding = PaddingValues(horizontal = SegmentedPadding),
                         modifier = Modifier.heightIn(min = 48.dp),
+                        // r4 nit: M3's own check shrank against the edge when a two-line label at
+                        // font 1.3 took the width; the check is drawn below at a fixed size instead
+                        icon = {},
                     ) {
-                        Text(
-                            text = option.label,
-                            style = fittingStyle,
-                            textAlign = TextAlign.Center,
-                            maxLines = 2,
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(CheckSpacing, Alignment.CenterHorizontally),
+                        ) {
+                            if (isSelected) {
+                                Icon(
+                                    imageVector = Icons.Filled.Check,
+                                    contentDescription = null,
+                                    modifier = Modifier.requiredSize(CheckSize),
+                                )
+                            }
+                            Text(
+                                text = option.label,
+                                style = fittingStyle,
+                                textAlign = TextAlign.Center,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false),
+                            )
+                        }
                     }
                 }
             }

@@ -8,6 +8,7 @@ import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.databinding.DownloadItemBinding
 import eu.kanade.tachiyomi.util.view.popupMenu
+import eu.kanade.tachiyomi.util.waifu2x.progress.DownloadEnhancePhase
 import eu.kanade.tachiyomi.util.waifu2x.progress.DownloadUpscaleProgress
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.i18n.miko.MKMR
@@ -70,6 +71,8 @@ class DownloadHolder(private val view: View, val adapter: DownloadAdapter) :
         if (binding.downloadProgress.max == 1) {
             binding.downloadProgress.max = pages.size * 100
         }
+        // MIKO: r4 nit, while enhancing the bar follows "Enhancing 13 of 18", not the full download
+        if (showEnhanceProgress(DownloadUpscaleProgress.phase(download.chapter.id))) return
         binding.downloadProgress.setProgressCompat(download.totalProgress, true)
     }
 
@@ -82,6 +85,7 @@ class DownloadHolder(private val view: View, val adapter: DownloadAdapter) :
         val phase = DownloadUpscaleProgress.phase(download.chapter.id)
         if (phase != null) {
             showStatus(phase.label(view.context), phase.description(view.context))
+            showEnhanceProgress(phase)
             return
         }
         // MIKO <--
@@ -98,6 +102,17 @@ class DownloadHolder(private val view: View, val adapter: DownloadAdapter) :
     private fun showStatus(status: String, description: String?) {
         binding.chapterTitle.text = downloadRowSubtitle(download.chapter.name, status)
         binding.chapterTitle.contentDescription = description?.let { "${download.chapter.name}. $it" }
+    }
+
+    /**
+     * r4 nit (V28): in the enhancing phase the bar shows [DownloadEnhancePhase.Enhancing.finished]
+     * of its total instead of the finished download. False (bar untouched) in any other phase.
+     */
+    private fun showEnhanceProgress(phase: DownloadEnhancePhase?): Boolean {
+        if (phase !is DownloadEnhancePhase.Enhancing || phase.total <= 0) return false
+        val max = binding.downloadProgress.max.coerceAtLeast(1)
+        binding.downloadProgress.setProgressCompat(enhanceBarProgress(phase.finished, phase.total, max), true)
+        return true
     }
 
     private fun rowStatus(): DownloadRowStatus = downloadRowStatus(

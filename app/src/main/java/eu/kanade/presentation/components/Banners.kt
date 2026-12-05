@@ -40,16 +40,22 @@ val DownloadedOnlyBannerBackgroundColor
     @Composable get() = MaterialTheme.colorScheme.tertiary
 val IncognitoModeBannerBackgroundColor
     @Composable get() = MaterialTheme.colorScheme.primary
+// MIKO --> r4 nit: the progress banner (indexing, syncing, updating) is the tonal container, so
+// it is a dark bar on the dark theme instead of a light `secondary`/`tertiary` box; MainActivity
+// reads these to pick the status bar icon colour, so it stays in step.
 val IndexingBannerBackgroundColor
-    @Composable get() = MaterialTheme.colorScheme.secondary
+    @Composable get() = MaterialTheme.colorScheme.secondaryContainer
+// MIKO <--
 
 // KMK -->
 val RestoringBannerBackgroundColor
     @Composable get() = MaterialTheme.colorScheme.error
+// MIKO --> r4 nit: same container as the banner they colour (was secondary / tertiary)
 val SyncingBannerBackgroundColor
-    @Composable get() = MaterialTheme.colorScheme.secondary
+    @Composable get() = MaterialTheme.colorScheme.secondaryContainer
 val UpdatingBannerBackgroundColor
-    @Composable get() = MaterialTheme.colorScheme.tertiary
+    @Composable get() = MaterialTheme.colorScheme.secondaryContainer
+// MIKO <--
 // KMK <--
 
 @Composable
@@ -218,7 +224,8 @@ private fun IndexingDownloadBanner(
         var textHeight by remember { mutableStateOf(0.dp) }
         CircularProgressIndicator(
             modifier = Modifier.requiredSize(textHeight),
-            color = MaterialTheme.colorScheme.onSecondary,
+            // MIKO: r4 nit, on the tonal container
+            color = MaterialTheme.colorScheme.onSecondaryContainer,
             strokeWidth = textHeight / 8,
         )
         Spacer(modifier = Modifier.width(8.dp))
@@ -226,7 +233,8 @@ private fun IndexingDownloadBanner(
             // KMK -->
             text = text,
             // KMK <--
-            color = MaterialTheme.colorScheme.onSecondary,
+            // MIKO: r4 nit, on the tonal container
+            color = MaterialTheme.colorScheme.onSecondaryContainer,
             textAlign = TextAlign.Center,
             style = MaterialTheme.typography.labelMedium,
             onTextLayout = {
