@@ -35,6 +35,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import eu.kanade.presentation.more.link.LinkMoreRow
 import eu.kanade.presentation.more.settings.widget.SwitchPreferenceWidget
 import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
@@ -202,6 +203,9 @@ fun MoreScreen(
                     onPreferenceClick = onClickDownloadQueue,
                 )
             }
+            // MIKO --> Link, right under the download queue, with its status (docs/features/link/en.md)
+            item { LinkMoreRow() }
+            // MIKO <--
             // MIKO --> R1.3: Activity, right after the download queue
             item { ActivityMoreRow() }
             // MIKO <--
