@@ -22,6 +22,7 @@ Para instalar o compilar la aplicación, empieza por el [README del proyecto](..
 | [Recomendaciones](./features/recommendations/es.md) | Configurar proveedores de títulos relacionados y su prioridad. |
 | [Sincronización de favoritos](./features/favorites-sync/es.md) | Vincular favoritos de E-Hentai con categorías locales. |
 | [Enlaces a títulos](./features/entry-links/es.md) | Abrir un título mediante un enlace de Miko. |
+| [Link](./features/link/es.md) | Organizar la biblioteca y leer desde el navegador de un PC en tu Wi‑Fi; emparejar dispositivos y elegir sus permisos. |
 
 ## Referencia del proyecto
 

@@ -1324,7 +1324,7 @@
     <string name="link_settings_lockout_summary">then a %1$d s wait that grows if it happens again</string>
     <string name="link_settings_default_scope">Permission of new devices</string>
     <string name="link_settings_default_scope_summary">change it later on each device</string>
-    <string name="link_settings_next_start">Port, code and attempts apply the next time Link starts. Changing the port does not unpair anyone.</string>
+    <string name="link_settings_next_start">Port, code, attempts and the permission of new devices apply the next time Link starts. Changing the port does not unpair anyone.</string>
     <string name="link_settings_library">Library and reading</string>
     <string name="link_settings_show_hidden">Show hidden categories in Link</string>
     <string name="link_settings_show_hidden_summary">Off: the web never receives hidden categories or the titles only in them</string>

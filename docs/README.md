@@ -22,6 +22,7 @@ For installation and build requirements, start with the [project README](../READ
 | [Recommendations](./features/recommendations/en.md) | Configure related-title providers and their priority. |
 | [Favorites synchronization](./features/favorites-sync/en.md) | Map E-Hentai favorites to local categories. |
 | [Entry links](./features/entry-links/en.md) | Open a title through a Miko link. |
+| [Link](./features/link/en.md) | Manage the library and read from a PC browser on your Wi-Fi; pair devices and set their permissions. |
 
 ## Project reference
 

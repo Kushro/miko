@@ -1324,7 +1324,7 @@
     <string name="link_settings_lockout_summary">luego %1$d s de espera, y crece si se repite</string>
     <string name="link_settings_default_scope">Permiso de los dispositivos nuevos</string>
     <string name="link_settings_default_scope_summary">se cambia luego en cada dispositivo</string>
-    <string name="link_settings_next_start">El puerto, el código y los intentos se aplican la próxima vez que Link arranque. Cambiar el puerto no desempareja a nadie.</string>
+    <string name="link_settings_next_start">El puerto, el código, los intentos y el permiso de los dispositivos nuevos se aplican la próxima vez que Link arranque. Cambiar el puerto no desempareja a nadie.</string>
     <string name="link_settings_library">Biblioteca y lectura</string>
     <string name="link_settings_show_hidden">Mostrar categorías ocultas en Link</string>
     <string name="link_settings_show_hidden_summary">Apagado: la web nunca recibe las categorías ocultas ni los títulos que solo están en ellas</string>
