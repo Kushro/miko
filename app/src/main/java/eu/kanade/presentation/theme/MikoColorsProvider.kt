@@ -34,7 +34,9 @@ fun ProvideMikoColors(
         val original = MikoColors.original(scheme)
         if (exact) original else original.harmonizedWith(scheme)
     }
-    CompositionLocalProvider(LocalMikoColors provides colors, content = content)
+    CompositionLocalProvider(LocalMikoColors provides colors) {
+        ProvideMikoChoiceStyle(content = content)
+    }
 }
 
 private fun MikoColors.harmonizedWith(scheme: ColorScheme): MikoColors {

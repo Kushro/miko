@@ -20,6 +20,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.core.os.LocaleListCompat
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
@@ -32,9 +33,11 @@ import kotlinx.collections.immutable.toImmutableList
 import org.xmlpull.v1.XmlPullParser
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.components.SelectableCard
 import tachiyomi.presentation.core.components.SettingRowControl
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.settingRowSemantics
+import tachiyomi.presentation.core.components.useSelectableCards
 import tachiyomi.presentation.core.i18n.stringResource
 
 class AppLanguageScreen : Screen() {
@@ -74,6 +77,7 @@ class AppLanguageScreen : Screen() {
                 )
             },
         ) { contentPadding ->
+            val cards = useSelectableCards() // MIKO
             LazyColumn(
                 modifier = Modifier.padding(contentPadding),
             ) {
@@ -84,6 +88,18 @@ class AppLanguageScreen : Screen() {
                 // MIKO <--
                 items(shownLangs) {
                     // MIKO: filtered by the search field
+                    // MIKO --> selectable cards, like every other single-choice list; Classic keeps the row below
+                    if (cards) {
+                        SelectableCard(
+                            title = it.displayName,
+                            subtitle = it.localizedDisplayName,
+                            selected = currentLanguage == it.langTag,
+                            onClick = { currentLanguage = it.langTag },
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                        )
+                        return@items
+                    }
+                    // MIKO <--
                     ListItem(
                         // MIKO --> one radio stop per language, its state read out
                         modifier = Modifier.settingRowSemantics(

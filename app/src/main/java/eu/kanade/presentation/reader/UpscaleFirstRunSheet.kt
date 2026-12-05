@@ -46,6 +46,8 @@ import eu.kanade.tachiyomi.util.waifu2x.UpscaleDeviceCapabilities
 import eu.kanade.tachiyomi.util.waifu2x.UpscaleDeviceRules
 import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.i18n.miko.MKMR
+import tachiyomi.presentation.core.components.SelectableCard
+import tachiyomi.presentation.core.components.useSelectableCards
 import tachiyomi.presentation.core.i18n.stringResource
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -189,6 +191,18 @@ private fun ModeOption(
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
+    // MIKO selectable cards; Classic keeps the radio row below.
+    if (useSelectableCards()) {
+        SelectableCard(
+            title = label,
+            subtitle = hint,
+            selected = selected,
+            enabled = enabled,
+            onClick = onClick,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+        )
+        return
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()

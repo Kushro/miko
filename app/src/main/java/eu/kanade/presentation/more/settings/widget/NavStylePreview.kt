@@ -227,7 +227,7 @@ private fun BoxScope.ToolbarSketch(anchor: NavToolbarAnchor) {
 private fun BoxScope.FabSketch(zone: NavFabZone) {
     Row(
         modifier = Modifier
-            .align(BiasAlignment(zone.fraction.x * 2f - 1f, zone.fraction.y * 2f - 1f))
+            .align(BiasAlignment(zone.screenFraction.x * 2f - 1f, zone.screenFraction.y * 2f - 1f))
             .padding(3.dp)
             .size(width = 22.dp, height = 9.dp)
             .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(3.dp)),

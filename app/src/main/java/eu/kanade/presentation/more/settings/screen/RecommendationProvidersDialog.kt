@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DragHandle
 import androidx.compose.material3.AlertDialog
@@ -37,9 +38,11 @@ import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.miko.MKMR
+import tachiyomi.presentation.core.components.SelectableCard
 import tachiyomi.presentation.core.components.SliderItem
 import tachiyomi.presentation.core.components.material.TextButton
 import tachiyomi.presentation.core.components.material.padding
+import tachiyomi.presentation.core.components.useSelectableCards
 import tachiyomi.presentation.core.i18n.stringResource
 
 // MIKO --> whole file is new (C14, Settings → Advanced → Suggestion system dialog)
@@ -117,9 +120,13 @@ fun RecommendationProvidersDialog(
                 )
 
                 // Provider list, always in priority order; drag handle only usable in MULTI mode.
+                val cards = useSelectableCards()
+                val group = if (mode == RecommendationMode.SINGLE) Modifier.selectableGroup() else Modifier
                 LazyColumn(
                     state = lazyListState,
-                    modifier = Modifier.heightIn(max = 320.dp),
+                    modifier = Modifier
+                        .heightIn(max = 320.dp)
+                        .then(group),
                 ) {
                     items(
                         items = order,
@@ -127,6 +134,18 @@ fun RecommendationProvidersDialog(
                     ) { providerId ->
                         ReorderableItem(reorderableState, key = providerId) { _ ->
                             val isMulti = mode == RecommendationMode.MULTI
+                            // Selectable cards for the single choice; the multi list keeps its
+                            // checkboxes, and Classic keeps the radio rows.
+                            if (!isMulti && cards) {
+                                SelectableCard(
+                                    title = stringResource(providerId.titleRes),
+                                    subtitle = stringResource(providerId.summaryRes),
+                                    selected = providerId == single,
+                                    onClick = { single = providerId },
+                                    modifier = Modifier.padding(vertical = 4.dp),
+                                )
+                                return@ReorderableItem
+                            }
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier

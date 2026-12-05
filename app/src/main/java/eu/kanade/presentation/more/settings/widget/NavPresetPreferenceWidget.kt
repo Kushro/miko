@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.RadioButton
@@ -19,9 +20,11 @@ import androidx.compose.ui.unit.dp
 import eu.kanade.domain.ui.model.NavPreset
 import eu.kanade.presentation.more.settings.screen.tree.splitChoiceLabel
 import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.components.SelectableCard
 import tachiyomi.presentation.core.components.SettingRow
 import tachiyomi.presentation.core.components.SettingRowControl
 import tachiyomi.presentation.core.components.SettingRowDefaults
+import tachiyomi.presentation.core.components.useSelectableCards
 import tachiyomi.presentation.core.i18n.stringResource
 
 // MIKO --> C3-41: the navigation bar layout as a list of name + tabs, not four run-on paragraphs.
@@ -52,12 +55,27 @@ fun NavPresetPreferenceWidget(
         title = { Text(text = title) },
         text = {
             Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .selectableGroup(),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                val cards = useSelectableCards()
                 NavPreset.entries.forEach { preset ->
                     val (name, tabs) = splitChoiceLabel(stringResource(preset.titleRes))
                     val selected = preset == value
+                    if (cards) {
+                        SelectableCard(
+                            title = name,
+                            subtitle = tabs,
+                            selected = selected,
+                            onClick = {
+                                onValueChange(preset)
+                                showDialog = false
+                            },
+                        )
+                        return@forEach
+                    }
                     SettingRow(
                         title = name,
                         summary = tabs,

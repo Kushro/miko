@@ -8,6 +8,7 @@ import androidx.compose.ui.platform.LocalContext
 import eu.kanade.domain.selection.CategoryCheck
 import eu.kanade.domain.selection.DEFAULT_CATEGORY_ROW
 import eu.kanade.domain.selection.decodeAddDestination
+import eu.kanade.domain.selection.destinationSheetChecks
 import eu.kanade.presentation.category.components.CategorySheet
 import eu.kanade.tachiyomi.ui.browse.BulkFavoriteScreenModel
 import tachiyomi.domain.category.interactor.GetCategories
@@ -39,7 +40,9 @@ fun AddDestinationSheet(
     val context = LocalContext.current
     val libraryPreferences = remember { Injekt.get<LibraryPreferences>() }
     val getCategories = remember { Injekt.get<GetCategories>() }
-    val allCategories by remember { getCategories.subscribe() }.collectAsState(initial = emptyList())
+    // The ticks depend on the user categories: wait for them rather than guess from an empty list.
+    val loadedCategories by remember { getCategories.subscribe() }.collectAsState(initial = null)
+    val allCategories = loadedCategories ?: return
     val names = remember(allCategories) {
         allCategories.filterNot(Category::isSystemCategory).associate { it.id to it.name }
     }
@@ -50,9 +53,10 @@ fun AddDestinationSheet(
         if (dialog.addOnConfirm) {
             mapOf(DEFAULT_CATEGORY_ROW to CategoryCheck.NONE)
         } else {
-            currentDestinationChecks(
+            destinationSheetChecks(
                 stored = decodeAddDestination(libraryPreferences.addButtonDestination().get()),
                 defaultCategory = libraryPreferences.defaultCategory().get(),
+                userCategoryIds = names.keys,
             )
         }
     }
@@ -71,6 +75,8 @@ fun AddDestinationSheet(
         onConfirm = {},
         checkedLabel = { checked ->
             when {
+                // Nothing ticked: the button is disabled and asks for a pick instead of "Use 0 categories".
+                checked.isEmpty() && !dialog.addOnConfirm -> stringResource(MKMR.strings.add_button_sheet_pick_one)
                 !dialog.addOnConfirm ->
                     pluralStringResource(MKMR.plurals.add_button_sheet_use, checked.size, checked.size)
                 checked.isEmpty() -> pluralStringResource(MKMR.plurals.add_button_sheet_add_n, fresh, fresh)
@@ -86,11 +92,4 @@ fun AddDestinationSheet(
             if (dialog.addOnConfirm) onAdd(dialog.mangas, checked) else onSave(checked)
         },
     )
-}
-
-/** The rows checked when the destination sheet opens: what the button adds to today. */
-private fun currentDestinationChecks(stored: List<Long>, defaultCategory: Int): Map<Long, CategoryCheck> {
-    val ids = stored.ifEmpty { if (defaultCategory >= 0) listOf(defaultCategory.toLong()) else emptyList() }
-    val checks = ids.associateWith { CategoryCheck.CHECKED }
-    return checks + (DEFAULT_CATEGORY_ROW to (checks[DEFAULT_CATEGORY_ROW] ?: CategoryCheck.NONE))
 }

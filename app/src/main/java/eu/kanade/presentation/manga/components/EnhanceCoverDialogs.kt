@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -33,7 +34,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.miko.MKMR
+import tachiyomi.presentation.core.components.SelectableCard
 import tachiyomi.presentation.core.components.material.padding
+import tachiyomi.presentation.core.components.useSelectableCards
 import tachiyomi.presentation.core.i18n.stringResource
 
 /**
@@ -122,6 +125,18 @@ private fun EnhanceModeRow(
     onClick: () -> Unit,
     secondaryLabel: String? = null,
 ) {
+    // Selectable cards; Classic keeps the radio row below.
+    if (useSelectableCards()) {
+        SelectableCard(
+            title = label,
+            subtitle = secondaryLabel,
+            selected = selected,
+            enabled = enabled,
+            onClick = onClick,
+            modifier = Modifier.padding(vertical = 4.dp),
+        )
+        return
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()

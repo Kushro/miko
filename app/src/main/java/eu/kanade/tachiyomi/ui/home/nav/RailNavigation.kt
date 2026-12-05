@@ -47,6 +47,7 @@ import androidx.compose.material3.rememberTooltipState
 import androidx.compose.material3.rememberWideNavigationRailState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -79,6 +80,8 @@ internal fun CollapsibleRailNavigation(tabs: List<Tab>, showLabels: Boolean, vis
     val railState = rememberWideNavigationRailState(WideNavigationRailValue.Collapsed)
     val current = currentNavTab(tabs)
     val select = rememberTabSelector()
+    // Selection mode or the keyboard hides the navigation: an open modal rail closes with it.
+    LaunchedEffect(visible) { if (!visible) railState.collapse() }
 
     AnimatedVisibility(visible = visible, enter = expandHorizontally(), exit = shrinkHorizontally()) {
         Surface(color = MaterialTheme.colorScheme.surfaceContainer) {

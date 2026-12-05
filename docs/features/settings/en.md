@@ -47,6 +47,23 @@ Spain, Sunday in the US), in the list and in the row's summary.
 In the More tab, **Settings** is the first link under the two switches and the header is smaller,
 so it is on screen without scrolling. "Data and storage" and "About" are reached from Settings.
 
+## Choice lists: selectable cards
+
+Every list where you pick one option (theme, language, date format, every list setting, the
+"Navigation" and "Add button" pickers, the reader's reading mode and rotation, the indicator
+corner of Image enhancement, and the other single-choice dialogs) shows each option as a card.
+The card you pick fills in, gets a coloured border, rounder corners and a check, so colour is
+never the only cue. Pickers with a live preview draw it inside the card.
+
+**Settings › Appearance › Choice lists › Option style** chooses between:
+
+- **Cards** (the default, also after an update): the selectable cards above.
+- **Classic**: the round radio button rows Miko had before, for whoever prefers them.
+
+Each card is one TalkBack stop that reads its name, its description and "selected"; it is at
+least 48 dp tall and its text wraps at large font sizes. With "Remove animations" the card
+changes at once. Lists where you can pick several things keep their checkboxes.
+
 ## Search settings
 
 Tap the magnifier in Settings and type part of a word.
@@ -61,6 +78,22 @@ Tap the magnifier in Settings and type part of a word.
 
 ## Technical reference and limitations
 
+- **Selectable cards.** `SelectableCard` / `SelectableCardContainer` / `SelectableCardGroup`
+  (`presentation-core/.../components/SelectableCard.kt`): unselected `surfaceContainerLow` with a
+  1 dp `outlineVariant` border and 12 dp corners; selected `secondaryContainer`, 2 dp `primary`,
+  20 dp corners and a `primary` check badge. Fill, border and corners animate 200 ms on the
+  standard curve, the badge 100 ms (emphasized decelerate in, exit curve out); with animator
+  scale 0 every change is a `snap()`. Semantics: `selectable(role = Role.RadioButton)` on the
+  card (one merged stop), `selectableGroup()` on the list, the preview slot under
+  `clearAndSetSemantics {}`; previews must not be clickable. The style is `ChoiceStyle`
+  (`pref_choice_style`, `UiPreferences.choiceStyle()`), provided as `LocalChoiceStyle` by
+  `ProvideMikoChoiceStyle` inside `ProvideMikoColors`, so dialogs and the reader's dark chrome
+  read it live; every call site branches on `useSelectableCards()` and keeps its old row for
+  Classic. `RadioItem` and `ListPreferenceWidget`'s dialog row branch inside a MIKO island, so
+  every inherited caller follows. There is no legacy migration: everyone who never chose gets
+  `CARDS`, upgrades included. Left as they are: dropdown radio menu
+  items (menus, not lists), `ConnectedChoiceRow` (two or three options are a connected group) and
+  multi-select checkbox lists.
 - **Wrap, do not move.** No inherited settings screen was edited for the tree. The table lives in
   `screen/tree/SettingsTree.kt` (pure, unit-tested): `homeOf` gives each former root entry
   (`LegacySettingsEntry`) one home (`SettingsPage` + `Placement`: own screen, merged or linked),

@@ -1198,7 +1198,7 @@
     <string name="nav_anchor_start">Left</string>
     <string name="nav_anchor_end">Right</string>
     <string name="pref_nav_fab_position">Button position</string>
-    <string name="pref_nav_fab_position_free_summary">Hold the button, then drag it anywhere</string>
+    <string name="pref_nav_fab_position_free_summary">Hold the button, then drag it to a bottom corner or a side in the lower half</string>
     <string name="pref_nav_toolbar_anchor">Bar position</string>
     <string name="pref_nav_toolbar_shrink">Shrink while scrolling</string>
     <string name="pref_nav_collapse_talkback_summary">Never while TalkBack is on</string>
@@ -1247,4 +1247,14 @@
     <string name="add_button_style_split_summary">The arrow changes where it adds. «Category…» moves to «More».</string>
     <string name="add_button_style_initials">Stacked initials</string>
     <string name="add_button_style_initials_summary">One disc per category with its initial. They fan out for a moment when a selection starts.</string>
+    <!-- wip/selectable-cards: single-choice lists as selectable cards -->
+    <string name="pref_group_choice_style">Choice lists</string>
+    <string name="pref_choice_style">Option style</string>
+    <string name="choice_style_cards">Cards</string>
+    <string name="choice_style_cards_summary">Each option is a card. The one you pick fills in, gets a coloured border and a check.</string>
+    <string name="choice_style_classic">Classic</string>
+    <string name="choice_style_classic_summary">As before: a round button next to each option.</string>
+    <string name="choice_style_preview_option">Option</string>
+    <!-- fix/styles-followup (r6) -->
+    <string name="add_button_sheet_pick_one">Pick at least one category</string>
 </resources>

@@ -20,10 +20,12 @@ import eu.kanade.tachiyomi.ui.library.LibrarySheetRules
 import tachiyomi.domain.library.model.LibraryGroupType
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.i18n.miko.MKMR
+import tachiyomi.presentation.core.components.SelectableCard
 import tachiyomi.presentation.core.components.SettingRow
 import tachiyomi.presentation.core.components.SettingRowControl
 import tachiyomi.presentation.core.components.SettingRowDefaults
 import tachiyomi.presentation.core.components.SettingsItemsPaddings
+import tachiyomi.presentation.core.components.useSelectableCards
 import tachiyomi.presentation.core.i18n.stringResource
 
 // MIKO --> R4.5: the Miko parts of the library settings sheet, kept out of the inherited
@@ -132,6 +134,20 @@ private fun groupTypeSummary(type: LibraryGroupType): String? = when (type) {
 
 @Composable
 private fun GroupTypeChoiceRow(label: String, summary: String?, selected: Boolean, onClick: () -> Unit) {
+    // Selectable cards; Classic keeps the radio row below.
+    if (useSelectableCards()) {
+        SelectableCard(
+            title = label,
+            subtitle = summary,
+            selected = selected,
+            onClick = onClick,
+            modifier = Modifier.padding(
+                horizontal = SettingsItemsPaddings.Horizontal,
+                vertical = SettingsItemsPaddings.Vertical / 2,
+            ),
+        )
+        return
+    }
     SettingRow(
         title = label,
         summary = summary,

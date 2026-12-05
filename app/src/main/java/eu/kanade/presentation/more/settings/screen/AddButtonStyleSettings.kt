@@ -1,6 +1,7 @@
 package eu.kanade.presentation.more.settings.screen
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
@@ -46,9 +48,12 @@ import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.miko.MKMR
 import tachiyomi.presentation.core.components.ScrollbarLazyColumn
+import tachiyomi.presentation.core.components.SelectableCard
+import tachiyomi.presentation.core.components.SelectableCardTokens
 import tachiyomi.presentation.core.components.SettingRow
 import tachiyomi.presentation.core.components.SettingRowControl
 import tachiyomi.presentation.core.components.SettingRowDefaults
+import tachiyomi.presentation.core.components.useSelectableCards
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 import tachiyomi.presentation.core.util.secondaryItemAlpha
@@ -58,9 +63,9 @@ import uy.kohesive.injekt.api.get
 /*
  * MIKO — annex Request 1: Settings › Appearance › "Buttons and navigation" › "Add button". The row
  * shows the current style as a live preview; tapping it opens a picker where every style is a
- * radio row with its own live preview (the real button, input and semantics off), so what you pick
- * is what the catalog shows. The previews use your destination when it has two or more
- * categories, else your first categories, else three sample names.
+ * selectable card (a radio row in Classic) with its own live preview (the real button, input and
+ * semantics off), so what you pick is what the catalog shows. The previews use your destination
+ * when it has two or more categories, else your first categories, else three sample names.
  */
 
 /** The "Add button" row of the "Buttons and navigation" group (`ButtonsNavigationGroup.kt`). */
@@ -110,7 +115,15 @@ private fun AddButtonStyleRow(uiPreferences: UiPreferences, title: String) {
             text = {
                 Box {
                     val listState = rememberLazyListState()
-                    ScrollbarLazyColumn(state = listState) {
+                    ScrollbarLazyColumn(
+                        state = listState,
+                        modifier = Modifier.selectableGroup(),
+                        verticalArrangement = if (useSelectableCards()) {
+                            Arrangement.spacedBy(SelectableCardTokens.Spacing)
+                        } else {
+                            Arrangement.Top
+                        },
+                    ) {
                         items(AddButtonStyle.entries, key = { it.name }) { option ->
                             StyleOption(
                                 option = option,
@@ -136,7 +149,7 @@ private fun AddButtonStyleRow(uiPreferences: UiPreferences, title: String) {
     }
 }
 
-/** One radio row of the picker: name, what it does, and the button as it will look. */
+/** One option of the picker (card, or radio row in Classic): name, what it does, the button as it looks. */
 @Composable
 private fun StyleOption(
     option: AddButtonStyle,
@@ -145,12 +158,24 @@ private fun StyleOption(
     onSelect: () -> Unit,
 ) {
     val name = stringResource(option.titleRes())
+    val title = if (option == DEFAULT_ADD_BUTTON_STYLE) {
+        stringResource(MKMR.strings.add_button_style_recommended, name)
+    } else {
+        name
+    }
+    // Selectable cards: the live button goes inside the card; Classic keeps the radio row.
+    if (useSelectableCards()) {
+        SelectableCard(
+            title = title,
+            subtitle = stringResource(option.summaryRes()),
+            selected = selected,
+            onClick = { if (!selected) onSelect() },
+            preview = { AddButtonPreview(style = option, sample = sample) },
+        )
+        return
+    }
     SettingRow(
-        title = if (option == DEFAULT_ADD_BUTTON_STYLE) {
-            stringResource(MKMR.strings.add_button_style_recommended, name)
-        } else {
-            name
-        },
+        title = title,
         summary = stringResource(option.summaryRes()),
         control = SettingRowControl.Radio(selected = selected),
         onClick = { if (!selected) onSelect() },

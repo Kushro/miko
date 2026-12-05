@@ -24,8 +24,10 @@ import eu.kanade.tachiyomi.ui.reader.setting.ReaderSettingsScreenModel
 import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
 import eu.kanade.tachiyomi.ui.reader.viewer.webtoon.WebtoonViewer
 import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.components.SelectableCard
 import tachiyomi.presentation.core.components.SettingsIconGrid
 import tachiyomi.presentation.core.components.material.IconToggleButton
+import tachiyomi.presentation.core.components.useSelectableCards
 import tachiyomi.presentation.core.i18n.stringResource
 
 private val ReadingModesWithoutDefault = ReadingMode.entries - ReadingMode.DEFAULT
@@ -85,8 +87,24 @@ private fun DialogContent(
         onApply = null,
         // MIKO <--
     ) {
+        val cards = useSelectableCards() // MIKO
         SettingsIconGrid(MR.strings.pref_category_reading_mode) {
             items(ReadingModesWithoutDefault) { mode ->
+                // MIKO --> selectable cards (icon and name in one card); Classic keeps the toggle
+                if (cards) {
+                    SelectableCard(
+                        title = stringResource(mode.stringRes),
+                        selected = mode == selected,
+                        onClick = {
+                            selected = mode
+                            onChangeReadingMode(mode)
+                        },
+                        icon = ImageVector.vectorResource(mode.iconRes),
+                        iconOnTop = true,
+                    )
+                    return@items
+                }
+                // MIKO <--
                 IconToggleButton(
                     checked = mode == selected,
                     onCheckedChange = {

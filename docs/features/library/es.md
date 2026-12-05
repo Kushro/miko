@@ -282,7 +282,7 @@ Todos los estilos menos Clásica comparten una base:
 | 1c Recuento de categorías | Añadir a 3 categorías | ninguno |
 | 1d Nombre y puntos de color | Añadir a Xianxia ● ● ● | ninguno |
 | 1e Botón partido | Añadir a Xianxia +2 │ ⌄ | la flecha gira al pulsarla o con la hoja abierta |
-| 1f Iniciales apiladas | Añadir a (X)(C)(M) | se abre en abanico una vez al empezar la selección |
+| 1f Iniciales apiladas | Añadir a (X)(C)(M); si dos categorías comparten inicial llevan un segundo carácter, (QA)(QB) | se abre en abanico una vez al empezar la selección |
 
 1d: las categorías no tienen color propio; `categoryColorIndex` deriva uno fijo del id (renombrar
 no lo cambia) entre seis colores tonales, con un juego más oscuro sobre un botón claro. Cada punto

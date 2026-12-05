@@ -856,3 +856,13 @@ las referencias fusionadas en `init()`, que ya corren dentro de `withIOContext`.
 Los avisos del lector son tarjetas oscuras en el esquema del lector (`surfaceContainerHighest`), no
 el snackbar inverso claro. `ConnectedChoiceRow` mantiene hasta tres opciones en una fila unida incluso
 a escala 1,3 (las etiquetas no elegidas recuperan el sitio del check y, si no, el tipo más pequeño).
+
+### Tarjetas seleccionables
+
+Con **Estilo de las opciones › Tarjetas** (Ajustes › Apariencia), las hojas de modo de lectura y de
+rotación muestran cada opción como una tarjeta con el icono encima del nombre, y la esquina del
+indicador en Mejora de imagen es una cuadrícula de 2 × 2 tarjetas dispuesta como la pantalla
+(esquinas de arriba, arriba), junto a la vista previa del indicador (`IndicatorCornerCards.kt`,
+`IndicatorCornerRows`). Los diálogos de lista del lector (`RadioItem`) también pasan a tarjetas. Las
+tarjetas usan el esquema oscuro del lector, como el resto de su cromo. Clásica conserva los botones
+de alternar y las filas con botón redondo.
