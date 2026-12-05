@@ -63,7 +63,7 @@
 
     <!-- Presets de barra de navegación + selector de categoría (C5) -->
     <string name="pref_nav_preset">Diseño de la barra de navegación</string>
-    <string name="nav_preset_mihon">Clásica — Biblioteca · Novedades · Historial · Explorar · Momentos · Más</string>
+    <string name="nav_preset_mihon">Legado — Biblioteca · Novedades · Historial · Explorar · Momentos · Más</string>
     <string name="nav_preset_kotatsu">Historial primero — Historial · Biblioteca · Explorar · Novedades · Momentos · Más</string>
     <string name="nav_preset_compact">Compacta — Biblioteca · Explorar · Momentos · Más</string>
     <string name="nav_preset_custom">Personalizada — usar los interruptores de abajo</string>

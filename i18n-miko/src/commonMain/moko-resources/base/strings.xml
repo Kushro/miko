@@ -63,7 +63,7 @@
 
     <!-- Navigation bar presets + library category dropdown (C5) -->
     <string name="pref_nav_preset">Navigation bar layout</string>
-    <string name="nav_preset_mihon">Classic — Library · Updates · History · Browse · Moments · More</string>
+    <string name="nav_preset_mihon">Legacy — Library · Updates · History · Browse · Moments · More</string>
     <string name="nav_preset_kotatsu">History first — History · Library · Browse · Updates · Moments · More</string>
     <string name="nav_preset_compact">Compact — Library · Browse · Moments · More</string>
     <string name="nav_preset_custom">Custom — use the switches below</string>

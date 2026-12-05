@@ -14,7 +14,7 @@ esta regla; los diseños de dos paneles y las hojas siguen usando `isTabletUi()`
 | Preset | Nombre visible | Orden |
 |---|---|---|
 | `STANDARD` (predeterminado en instalaciones nuevas) | Estándar | Biblioteca, Novedades, Historial, Explorar, Más |
-| `MIHON` | Clásica | Biblioteca, Novedades, Historial, Explorar, Momentos, Más |
+| `MIHON` | Legado | Biblioteca, Novedades, Historial, Explorar, Momentos, Más |
 | `KOTATSU` | Historial primero | Historial, Biblioteca, Explorar, Novedades, Momentos, Más |
 | `COMPACT` | Compacta | Biblioteca, Explorar, Momentos, Más |
 | `CUSTOM` (predeterminado anterior) | Personalizada | Orden MIHON, con Novedades e Historial opcionales |

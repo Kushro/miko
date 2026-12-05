@@ -14,7 +14,7 @@ use `isTabletUi()`.
 | Preset | Shown as | Order |
 |---|---|---|
 | `STANDARD` (default on fresh installs) | Standard | Library, Updates, History, Browse, More |
-| `MIHON` | Classic | Library, Updates, History, Browse, Moments, More |
+| `MIHON` | Legacy | Library, Updates, History, Browse, Moments, More |
 | `KOTATSU` | History first | History, Library, Browse, Updates, Moments, More |
 | `COMPACT` | Compact | Library, Browse, Moments, More |
 | `CUSTOM` (previous default) | Custom | MIHON order, with optional Updates and History |
