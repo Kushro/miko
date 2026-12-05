@@ -7,7 +7,7 @@ guess whether something lives under "Advanced", "Browse" or "Connections".
 
 | Entry | What you find there |
 |---|---|
-| **Appearance** | Theme, colours, language, date format, navigation bar |
+| **Appearance** | Theme, colours, language, date format, navigation bar, buttons and navigation style |
 | **Library** | Categories, grouping, updates |
 | **Reader** | A cover with "Default reading mode" and six pages (see [Reading](../reader/en.md#settings--reader)) |
 | **Image enhancement** | Mode, server, on-device options, cache and diagnostics, with the current state on the row |

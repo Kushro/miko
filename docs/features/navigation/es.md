@@ -35,6 +35,50 @@ directos. Si no están en la barra, se abren como pantallas independientes. Mome
 aparece antes de Más en todos los presets salvo `STANDARD`, donde es la primera fila
 de Más. Su ID interno sigue siendo `NavTabId.FAVORITES`.
 
+## Estilos de navegación
+
+El preset decide qué pestañas tienes; **Ajustes → Apariencia → Botones y navegación →
+Navegación** decide cómo se dibujan. Todos los estilos usan los destinos, el orden y las insignias
+del preset (contador de Novedades, actualizaciones de extensiones), funcionan en teléfono y en
+ventanas anchas, y se ocultan en el lector (otra actividad), en modo selección y con el teclado
+abierto. El diálogo muestra un boceto vivo de cada estilo con tus opciones; las opciones del estilo
+elegido aparecen bajo la fila.
+
+| Estilo | Qué hace | Opciones |
+|---|---|---|
+| `CLASSIC` · Clásica | Exactamente la navegación anterior: barra inferior en el teléfono, riel en ventanas anchas (regla de arriba) | ninguna |
+| `EDGE_TAB` · Pestaña en el borde (2A) | Una pestaña de 24 × 96 dp en el borde (zona táctil de 48 dp) abre el riel expandido como capa modal; Atrás o un toque fuera lo cierra | Lado; mantén pulsada la pestaña y arrástrala por el borde (se recuerda por orientación); "Animación de la pestaña": un empujón tres veces por visita, hasta abrirla 5 veces |
+| `COLLAPSIBLE_RAIL` · Riel plegable (2B) | Riel de 56 dp solo con iconos y un botón de menú que abre el mismo riel modal con etiquetas; etiqueta emergente al mantener pulsado | "Mostrar etiquetas en el riel" (80 dp) |
+| `FLOATING_TOOLBAR` · Barra flotante (2C) | Barra flotante con todos los destinos y el actual con nombre; se encoge a una píldora al desplazar hacia abajo y vuelve al subir o al tocarla | Izquierda / Centro / Derecha; "Encoger al desplazar" |
+| `SHORT_BAR` · Barra corta (2D) | Barra de 64 dp; icono junto al nombre en ventanas de 600 dp o más, encima en el teléfono; se oculta al desplazar hacia abajo | "Ocultar al desplazar" |
+| `FAB_MENU` · Botón de sección (2E) | Un botón con la sección actual y tres puntos que ondean tres veces tras un cambio; abre un menú escalonado de destinos | Centro / Inferior izquierda / Inferior derecha / Libre |
+
+**Posición libre (2E).** Mantén pulsado el botón y arrástralo. Al soltarlo se ajusta a la esquina o
+al centro de borde más cercano, dentro de los márgenes seguros y de gestos del sistema y por debajo
+de la barra superior, y la zona se guarda por orientación como fracciones
+(`pref_nav_fab_free_portrait` / `_landscape`, "x,y"), así que sobrevive a la rotación y a otros
+tamaños de pantalla. Por debajo de la mitad de la pantalla el menú se abre hacia arriba
+(`FloatingActionButtonMenu` de Material 3); más arriba, un menú hecho a mano con las mismas
+píldoras se abre hacia abajo; nunca sale de la pantalla. TalkBack ofrece "Mover al otro lado".
+Cuando una pestaña muestra su propio botón flotante en el mismo lado, el botón pasa a la otra
+esquina inferior (`avoidOwnFab`, alimentado por el `Scaffold` de las pestañas).
+
+**Las listas nunca quedan tapadas.** Los estilos flotantes (2C, y 2E en el borde inferior) dan a los
+`Scaffold` de las pestañas un margen inferior extra (`LocalFloatingNavBottomInset`: 96 dp y 88 dp),
+así que listas, botones flotantes y snackbars terminan por encima. 2B y 2D ocupan su sitio en el
+diseño.
+
+**Accesibilidad y movimiento.** Todo objetivo mide al menos 48 dp. 2C y 2D nunca se encogen con
+TalkBack activo. Con "Quitar animaciones" no hay empujón ni ondas, y lo demás corta. La pestaña del
+borde dice "Abrir navegación. Estás en Biblioteca" y tiene las acciones "Subir/Bajar"; solo su zona
+táctil se excluye de los gestos del sistema, y se abre con un toque, así que el gesto Atrás se
+conserva.
+
+**Valores iniciales.** Las instalaciones nuevas empiezan con `FAB_MENU` en el centro.
+`NavStyleLegacyDefaultMigration` (versión 5, el primer versionCode tras 1.3.0) escribe `CLASSIC` en
+las actualizaciones que nunca eligieron estilo; la versión publicada debe subir `versionCode` a 5 o
+más para que se ejecute.
+
 ## Predeterminado en instalaciones nuevas y actualizaciones
 
 `pref_bottom_nav_preset` tiene como valor predeterminado `DEFAULT_NAV_PRESET`
@@ -76,3 +120,9 @@ deben usar el resolver, no leer interruptores por separado.
 `NavPresetTest` comprueba pestañas obligatorias, unicidad, orden, el diseño `STANDARD`
 de cinco pestañas y el predeterminado en instalación nueva y actualización. Los accesos están
 en `app/shortcuts.xml`; `MainActivity` procesa `SHORTCUT_FAVORITES`.
+Estilos de navegación: `NavStyle.kt` (enums, `navStyleToPinOnUpgrade`), `NavStylePreferences`,
+`ui/home/nav/` (`MikoNavHost.kt` conecta las tres llamadas de `HomeScreen`; un archivo por estilo;
+`NavGeometry.kt` es la parte pura: zonas, colocación, dirección del menú, ocultar al desplazar), la
+isla de `Scaffold` y `FloatingNavInsets.kt` en `presentation-core`, y
+`settings/screen/appearance/ButtonsNavigationGroup.kt`. Pruebas: `NavGeometryTest`,
+`NavStyleLegacyDefaultMigrationTest`.

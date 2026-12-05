@@ -1176,4 +1176,46 @@
     <!-- fix/design-fidelity-2 (batch L): reader top bar like mockup 07 -->
     <string name="reader_menu_bookmark_chapter">Marcar capítulo</string>
     <string name="reader_menu_auto_scroll">Desplazamiento automático</string>
+    <!-- feat/navigation-and-add-styles: navigation styles (annex request 2) -->
+    <string name="pref_group_buttons_navigation">Botones y navegación</string>
+    <string name="pref_nav_style">Navegación</string>
+    <string name="nav_style_classic">Clásica</string>
+    <string name="nav_style_classic_summary">Barra inferior en el teléfono, riel lateral en pantallas anchas</string>
+    <string name="nav_style_edge_tab">Pestaña en el borde</string>
+    <string name="nav_style_edge_tab_summary">Una pestaña en el borde abre las secciones</string>
+    <string name="nav_style_collapsible_rail">Riel plegable</string>
+    <string name="nav_style_collapsible_rail_summary">Iconos en el lateral; el menú muestra sus nombres</string>
+    <string name="nav_style_floating_toolbar">Barra flotante</string>
+    <string name="nav_style_floating_toolbar_summary">Todas las secciones abajo; se encoge al desplazarte</string>
+    <string name="nav_style_short_bar">Barra corta</string>
+    <string name="nav_style_short_bar_summary">Icono y nombre en línea; se oculta al desplazarte</string>
+    <string name="nav_style_fab_menu">Botón de sección</string>
+    <string name="nav_style_fab_menu_summary">Dice dónde estás y abre un menú con las secciones</string>
+    <string name="nav_position_center">Centro</string>
+    <string name="nav_position_bottom_start">Inferior izquierda</string>
+    <string name="nav_position_bottom_end">Inferior derecha</string>
+    <string name="nav_position_free">Libre</string>
+    <string name="nav_anchor_start">Izquierda</string>
+    <string name="nav_anchor_end">Derecha</string>
+    <string name="pref_nav_fab_position">Posición del botón</string>
+    <string name="pref_nav_fab_position_free_summary">Mantén pulsado el botón y arrástralo donde quieras</string>
+    <string name="pref_nav_toolbar_anchor">Posición de la barra</string>
+    <string name="pref_nav_toolbar_shrink">Encoger al desplazar</string>
+    <string name="pref_nav_collapse_talkback_summary">Nunca con TalkBack activo</string>
+    <string name="pref_nav_edge_side">Lado de la pestaña</string>
+    <string name="pref_nav_edge_side_summary">Mantén pulsada la pestaña y arrástrala por el borde</string>
+    <string name="pref_nav_edge_nudge">Animación de la pestaña</string>
+    <string name="pref_nav_edge_nudge_summary">Un pequeño empujón hasta que la hayas abierto 5 veces</string>
+    <string name="pref_nav_rail_labels">Mostrar etiquetas en el riel</string>
+    <string name="pref_nav_short_bar_hide">Ocultar al desplazar</string>
+    <string name="nav_open_navigation_in">Abrir navegación. Estás en %1$s</string>
+    <string name="nav_open_menu">Abrir menú</string>
+    <string name="nav_close_navigation">Cerrar navegación</string>
+    <string name="nav_fab_description">Navegación, %1$s</string>
+    <string name="nav_state_collapsed">Contraído</string>
+    <string name="nav_state_expanded">Expandido</string>
+    <string name="nav_show_sections">Mostrar todas las secciones</string>
+    <string name="nav_move_up">Subir</string>
+    <string name="nav_move_down">Bajar</string>
+    <string name="nav_move_other_side">Mover al otro lado</string>
 </resources>

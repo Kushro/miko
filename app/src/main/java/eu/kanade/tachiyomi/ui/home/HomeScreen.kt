@@ -49,6 +49,7 @@ import cafe.adriel.voyager.navigator.tab.TabNavigator
 import eu.kanade.core.preference.asState
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.domain.ui.UiPreferences
+import eu.kanade.domain.ui.model.NavStyle
 import eu.kanade.domain.ui.model.NavTabId
 import eu.kanade.domain.ui.model.resolveNavTabs
 import eu.kanade.presentation.util.Screen
@@ -58,6 +59,11 @@ import eu.kanade.tachiyomi.ui.download.DownloadQueueScreen
 import eu.kanade.tachiyomi.ui.favorites.FavoritesScreen
 import eu.kanade.tachiyomi.ui.favorites.FavoritesTab
 import eu.kanade.tachiyomi.ui.history.HistoryTab
+import eu.kanade.tachiyomi.ui.home.nav.MikoNavBottomBar
+import eu.kanade.tachiyomi.ui.home.nav.MikoNavContentHost
+import eu.kanade.tachiyomi.ui.home.nav.MikoNavStartBar
+import eu.kanade.tachiyomi.ui.home.nav.rememberMikoNavController
+import eu.kanade.tachiyomi.ui.home.nav.rememberNavStyle
 import eu.kanade.tachiyomi.ui.library.LibraryTab
 import eu.kanade.tachiyomi.ui.libraryUpdateError.LibraryUpdateErrorScreen
 import eu.kanade.tachiyomi.ui.manga.MangaScreen
@@ -146,6 +152,9 @@ object HomeScreen : Screen() {
             tabCount = tabs.size,
             fontScale = LocalDensity.current.fontScale,
         )
+        // Annex request 2: "Classic" is the bar/rail below; the other styles live in ui/home/nav.
+        val navStyle = rememberNavStyle()
+        val mikoNav = rememberMikoNavController()
         // MIKO <--
 
         TabNavigator(
@@ -154,9 +163,14 @@ object HomeScreen : Screen() {
         ) { tabNavigator ->
             // Provide usable navigator to content screen
             CompositionLocalProvider(LocalNavigator provides navigator) {
+                // MIKO --> shared by the classic bar and the Miko styles (was inside bottomBar)
+                val bottomNavVisible by produceState(initialValue = true) {
+                    showBottomNavEvent.receiveAsFlow().collectLatest { value = it }
+                }
+                // MIKO <--
                 Scaffold(
                     startBar = {
-                        if (/* MIKO --> */ showNavRail /* MIKO <-- */) {
+                        if (/* MIKO --> */ showNavRail && navStyle == NavStyle.CLASSIC /* MIKO <-- */) {
                             // MIKO -->
                             val railSlotPx = with(LocalDensity.current) { NavRailSlotWidth.roundToPx() }
                             val labelSize = rememberNavLabelSize(tabs, railSlotPx)
@@ -175,12 +189,12 @@ object HomeScreen : Screen() {
                                 }
                             }
                         }
+                        // MIKO -->
+                        MikoNavStartBar(style = navStyle, tabs = tabs, visible = bottomNavVisible)
+                        // MIKO <--
                     },
                     bottomBar = {
-                        if (/* MIKO --> */ !showNavRail /* MIKO <-- */) {
-                            val bottomNavVisible by produceState(initialValue = true) {
-                                showBottomNavEvent.receiveAsFlow().collectLatest { value = it }
-                            }
+                        if (/* MIKO --> */ !showNavRail && navStyle == NavStyle.CLASSIC /* MIKO <-- */) {
                             AnimatedVisibility(
                                 visible = bottomNavVisible,
                                 enter = expandVertically(),
@@ -206,6 +220,14 @@ object HomeScreen : Screen() {
                                 }
                             }
                         }
+                        // MIKO -->
+                        MikoNavBottomBar(
+                            style = navStyle,
+                            tabs = tabs,
+                            visible = bottomNavVisible,
+                            controller = mikoNav,
+                        )
+                        // MIKO <--
                     },
                     contentWindowInsets = WindowInsets(0),
                 ) { contentPadding ->
@@ -214,22 +236,33 @@ object HomeScreen : Screen() {
                             .padding(contentPadding)
                             .consumeWindowInsets(contentPadding),
                     ) {
-                        AnimatedContent(
-                            targetState = tabNavigator.current,
-                            transitionSpec = {
-                                materialFadeThroughIn(
-                                    initialScale = 1f,
-                                    durationMillis = TAB_FADE_DURATION,
-                                ) togetherWith
-                                    materialFadeThroughOut(durationMillis = TAB_FADE_DURATION)
-                            },
-                            label = "tabContent",
-                            contentKey = { it.key },
+                        // MIKO --> scroll, bottom room and the floating styles (annex request 2)
+                        MikoNavContentHost(
+                            style = navStyle,
+                            tabs = tabs,
+                            visible = bottomNavVisible,
+                            controller = mikoNav,
                         ) {
-                            tabNavigator.saveableState(key = "currentTab", it) {
-                                it.Content()
+                            // MIKO <--
+                            AnimatedContent(
+                                targetState = tabNavigator.current,
+                                transitionSpec = {
+                                    materialFadeThroughIn(
+                                        initialScale = 1f,
+                                        durationMillis = TAB_FADE_DURATION,
+                                    ) togetherWith
+                                        materialFadeThroughOut(durationMillis = TAB_FADE_DURATION)
+                                },
+                                label = "tabContent",
+                                contentKey = { it.key },
+                            ) {
+                                tabNavigator.saveableState(key = "currentTab", it) {
+                                    it.Content()
+                                }
                             }
+                            // MIKO -->
                         }
+                        // MIKO <--
                     }
                 }
             }

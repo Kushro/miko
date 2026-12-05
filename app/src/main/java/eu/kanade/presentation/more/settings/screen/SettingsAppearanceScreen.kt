@@ -23,6 +23,7 @@ import eu.kanade.domain.ui.model.setAppCompatDelegateThemeMode
 import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.presentation.more.settings.screen.appearance.AppCustomThemeColorPickerScreen
 import eu.kanade.presentation.more.settings.screen.appearance.AppLanguageScreen
+import eu.kanade.presentation.more.settings.screen.appearance.getButtonsNavigationGroup
 import eu.kanade.presentation.more.settings.widget.AppThemeModePreferenceWidget
 import eu.kanade.presentation.more.settings.widget.AppThemePreferenceWidget
 import eu.kanade.tachiyomi.util.system.toast
@@ -59,6 +60,9 @@ object SettingsAppearanceScreen : SearchableSettings {
             getDisplayGroup(uiPreferences = uiPreferences),
             // SY -->
             getNavbarGroup(uiPreferences = uiPreferences),
+            // MIKO --> annex: navigation style and the catalog's Add button
+            getButtonsNavigationGroup(),
+            // MIKO <--
             getForkGroup(uiPreferences = uiPreferences),
             // SY <--
         )

@@ -1176,4 +1176,46 @@
     <!-- fix/design-fidelity-2 (batch L): reader top bar like mockup 07 -->
     <string name="reader_menu_bookmark_chapter">Bookmark chapter</string>
     <string name="reader_menu_auto_scroll">Auto-scroll</string>
+    <!-- feat/navigation-and-add-styles: navigation styles (annex request 2) -->
+    <string name="pref_group_buttons_navigation">Buttons and navigation</string>
+    <string name="pref_nav_style">Navigation</string>
+    <string name="nav_style_classic">Classic</string>
+    <string name="nav_style_classic_summary">Bottom bar on phones, side rail on wide screens</string>
+    <string name="nav_style_edge_tab">Edge tab</string>
+    <string name="nav_style_edge_tab_summary">A tab on the edge opens the sections</string>
+    <string name="nav_style_collapsible_rail">Collapsible rail</string>
+    <string name="nav_style_collapsible_rail_summary">Icons on the side; the menu shows their names</string>
+    <string name="nav_style_floating_toolbar">Floating bar</string>
+    <string name="nav_style_floating_toolbar_summary">Every section at the bottom; shrinks while you scroll</string>
+    <string name="nav_style_short_bar">Short bar</string>
+    <string name="nav_style_short_bar_summary">Icon and name side by side; hides while you scroll</string>
+    <string name="nav_style_fab_menu">Section button</string>
+    <string name="nav_style_fab_menu_summary">Shows where you are and opens a menu of sections</string>
+    <string name="nav_position_center">Center</string>
+    <string name="nav_position_bottom_start">Bottom left</string>
+    <string name="nav_position_bottom_end">Bottom right</string>
+    <string name="nav_position_free">Free</string>
+    <string name="nav_anchor_start">Left</string>
+    <string name="nav_anchor_end">Right</string>
+    <string name="pref_nav_fab_position">Button position</string>
+    <string name="pref_nav_fab_position_free_summary">Hold the button, then drag it anywhere</string>
+    <string name="pref_nav_toolbar_anchor">Bar position</string>
+    <string name="pref_nav_toolbar_shrink">Shrink while scrolling</string>
+    <string name="pref_nav_collapse_talkback_summary">Never while TalkBack is on</string>
+    <string name="pref_nav_edge_side">Tab side</string>
+    <string name="pref_nav_edge_side_summary">Hold the tab, then drag it along the edge</string>
+    <string name="pref_nav_edge_nudge">Tab animation</string>
+    <string name="pref_nav_edge_nudge_summary">A small nudge until you have opened it 5 times</string>
+    <string name="pref_nav_rail_labels">Show labels in the rail</string>
+    <string name="pref_nav_short_bar_hide">Hide while scrolling</string>
+    <string name="nav_open_navigation_in">Open navigation. You\'re in %1$s</string>
+    <string name="nav_open_menu">Open menu</string>
+    <string name="nav_close_navigation">Close navigation</string>
+    <string name="nav_fab_description">Navigation, %1$s</string>
+    <string name="nav_state_collapsed">Collapsed</string>
+    <string name="nav_state_expanded">Expanded</string>
+    <string name="nav_show_sections">Show all sections</string>
+    <string name="nav_move_up">Move up</string>
+    <string name="nav_move_down">Move down</string>
+    <string name="nav_move_other_side">Move to the other side</string>
 </resources>

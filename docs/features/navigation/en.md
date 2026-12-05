@@ -34,6 +34,45 @@ They open as pushed screens when absent from the bar. Moments appears before Mor
 in every preset except `STANDARD`, where it is the first row of More. Its internal
 identifier remains `NavTabId.FAVORITES`.
 
+## Navigation styles
+
+The preset decides which tabs you get; **Settings → Appearance → Buttons and navigation →
+Navigation** decides how they are drawn. Every style uses the preset's destinations, order and
+badges (Updates count, extension updates), works on phones and wide windows, and is hidden in the
+reader (its own activity), in selection mode and while the keyboard is open. The dialog shows a
+live sketch of each style with your options; the options of the chosen style appear under the row.
+
+| Style | What it does | Options |
+|---|---|---|
+| `CLASSIC` · Classic | Exactly the previous navigation: bottom bar on phones, rail on wide windows (rule above) | none |
+| `EDGE_TAB` · Edge tab (2A) | A 24 × 96 dp tab on the edge (48 dp touch area) opens the expanded rail as a modal layer; Back or a tap outside closes it | Side; hold and drag the tab along the edge (remembered per orientation); "Tab animation": a nudge three times per visit, until it was opened 5 times |
+| `COLLAPSIBLE_RAIL` · Collapsible rail (2B) | 56 dp icons-only rail with a menu button that opens the same modal rail with labels; tooltip on hold | "Show labels in the rail" (80 dp) |
+| `FLOATING_TOOLBAR` · Floating bar (2C) | Floating toolbar with every destination, the current one named; shrinks to a pill when scrolling down, comes back on scroll up or a tap | Left / Center / Right; "Shrink while scrolling" |
+| `SHORT_BAR` · Short bar (2D) | 64 dp bar; icon beside the name on windows ≥ 600 dp, above it on phones; hides when scrolling down | "Hide while scrolling" |
+| `FAB_MENU` · Section button (2E) | A button with the current section and three dots that wave three times after a change; opens a staggered menu of destinations | Center / Bottom left / Bottom right / Free |
+
+**Free position (2E).** Hold the button, then drag it. On release it snaps to the nearest corner or
+edge middle, inside the safe-drawing and system-gesture insets and below the top app bar, and the
+zone is stored per orientation as fractions (`pref_nav_fab_free_portrait` / `_landscape`, "x,y"),
+so it survives rotation and other screen sizes. Below the middle of the screen the menu opens
+upwards (Material 3 `FloatingActionButtonMenu`); higher up a hand-made menu with the same pills
+opens downwards; it is always clamped to the screen. TalkBack offers "Move to the other side".
+When a tab shows its own floating action button on the same side, the button moves to the other
+bottom corner (`avoidOwnFab`, fed by the tabs' `Scaffold`).
+
+**Lists are never covered.** The floating styles (2C, and 2E on the bottom edge) give the tabs'
+`Scaffold`s an extra bottom inset (`LocalFloatingNavBottomInset`: 96 dp and 88 dp), so lists,
+FABs and snackbars end above them. 2B and 2D take their room in the layout.
+
+**Accessibility and motion.** Every target is at least 48 dp. 2C and 2D never collapse while
+TalkBack is on. With "Remove animations" there is no nudge and no waving, and the rest cuts. The
+edge tab reads "Open navigation. You're in Library" and has "Move up/down" actions; only its own
+touch area is a system-gesture exclusion rect, and a tap opens it, so the back gesture is kept.
+
+**Defaults.** Fresh installs start with `FAB_MENU` at the center. `NavStyleLegacyDefaultMigration`
+(version 5, the first versionCode after 1.3.0) writes `CLASSIC` on upgrades that never chose a
+style; the release must raise `versionCode` to 5 or more for it to run.
+
 ## Default on fresh installs and upgrades
 
 `pref_bottom_nav_preset` defaults to `DEFAULT_NAV_PRESET` (`STANDARD`), which only
@@ -73,3 +112,9 @@ must all use the resolver rather than independently reading visibility switches.
 `NavPresetTest` checks required tabs, uniqueness, ordering, the five-tab `STANDARD`
 layout and the fresh-install/upgrade default. Launcher definitions
 live in `app/shortcuts.xml`; `MainActivity` handles `SHORTCUT_FAVORITES`.
+Navigation styles: `NavStyle.kt` (enums, `navStyleToPinOnUpgrade`), `NavStylePreferences`,
+`ui/home/nav/` (`MikoNavHost.kt` wires the three `HomeScreen` call sites; one file per style;
+`NavGeometry.kt` is the pure part: zones, placement, menu direction, hide-on-scroll), the
+`Scaffold` island and `FloatingNavInsets.kt` in `presentation-core`, and
+`settings/screen/appearance/ButtonsNavigationGroup.kt`. Tests: `NavGeometryTest`,
+`NavStyleLegacyDefaultMigrationTest`.

@@ -8,6 +8,7 @@ import eu.kanade.domain.source.enhancement.EnhancementPreferences
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.domain.sync.SyncPreferences
 import eu.kanade.domain.track.service.TrackPreferences
+import eu.kanade.domain.ui.NavStylePreferences
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.tachiyomi.core.security.PrivacyPreferences
 import eu.kanade.tachiyomi.core.security.SecurityPreferences
@@ -93,6 +94,11 @@ class PreferenceModule(val app: Application) : InjektModule {
         addSingletonFactory {
             UiPreferences(get())
         }
+        // MIKO --> annex request 2: navigation styles
+        addSingletonFactory {
+            NavStylePreferences(get())
+        }
+        // MIKO <--
         addSingletonFactory {
             BasePreferences(app, get())
         }
