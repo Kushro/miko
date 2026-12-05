@@ -151,11 +151,11 @@ class AppLinkBackend(
     override val events: Flow<LinkEvent> = linkEvents.flow()
         .shareIn(scope, SharingStarted.WhileSubscribed(EVENTS_STOP_TIMEOUT_MS))
 
-    /** First unread chapter per title, valid while the title's counters do not change. */
     /** One source fetch per title at a time, and when the last automatic one failed. */
     private val fetchLocks = ConcurrentHashMap<Long, Mutex>()
     private val recentFetchFailures = ConcurrentHashMap<Long, Long>()
 
+    /** First unread chapter per title, valid while the title's counters do not change. */
     private val nextChapterCache = ConcurrentHashMap<Long, Pair<List<Long>, Long?>>()
 
     // region Session and settings
