@@ -2,6 +2,7 @@ package eu.kanade.domain.ui
 
 import androidx.compose.material3.FabPosition
 import com.materialkolor.PaletteStyle
+import eu.kanade.domain.selection.DEFAULT_ADD_BUTTON_STYLE
 import eu.kanade.domain.ui.model.DEFAULT_APP_THEME
 import eu.kanade.domain.ui.model.DEFAULT_NAV_PRESET
 import eu.kanade.domain.ui.model.NavPreset
@@ -102,6 +103,12 @@ class UiPreferences(
      * page-preview corner and the empty states. Off, the bookmark-note bubble is still shown.
      */
     fun showMikoChibis() = preferenceStore.getBoolean("pref_show_miko_chibis", true)
+
+    /**
+     * Annex Request 1: how the catalog's "Add" button names its destination. Fresh installs get
+     * 1e (split button); `AddButtonStyleLegacyMigration` pins CLASSIC on upgrades.
+     */
+    fun addButtonStyle() = preferenceStore.getEnum("pref_add_button_style", DEFAULT_ADD_BUTTON_STYLE)
     // MIKO <--
 
     companion object {

@@ -9,6 +9,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import cafe.adriel.voyager.navigator.LocalNavigator
+import eu.kanade.presentation.browse.components.categoryNamesShort
 import eu.kanade.tachiyomi.ui.activity.ActivityScreen
 import kotlinx.coroutines.flow.collectLatest
 import tachiyomi.core.common.i18n.pluralStringResource
@@ -18,6 +19,7 @@ import tachiyomi.domain.journal.model.ActionEffect
 import tachiyomi.domain.journal.model.ActionKind
 import tachiyomi.domain.journal.model.ActionReceipt
 import tachiyomi.domain.journal.model.ChapterActionLabel
+import tachiyomi.domain.journal.model.JournalCodec
 import tachiyomi.domain.journal.model.RevertResult
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.miko.MKMR
@@ -130,6 +132,14 @@ private fun Context.receiptMessage(receipt: ActionReceipt): String? {
 /** Shared by the snackbar and the Activity screen rows, so both say exactly the same. */
 internal fun Context.receiptCopyText(copy: ReceiptCopy): String = when (copy) {
     is ReceiptCopy.Added -> when {
+        // MIKO --> annex Request 1: "12 titles added to Xianxia and Chinese" (and "… and 1 more")
+        copy.label != null && JournalCodec.decodeCategoryList(copy.label).size > 1 -> pluralStringResource(
+            MKMR.plurals.add_button_snackbar_added,
+            copy.count,
+            copy.count,
+            categoryNamesShort(JournalCodec.decodeCategoryList(copy.label)),
+        )
+        // MIKO <--
         copy.count == 1 && copy.label != null -> stringResource(MKMR.strings.journal_added_to_category, copy.label)
         copy.count == 1 -> stringResource(MKMR.strings.journal_added_to_library)
         copy.label != null ->

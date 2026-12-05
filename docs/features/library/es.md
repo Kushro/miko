@@ -246,6 +246,51 @@ Las reglas puras (tramo, tri-estado, resultado de la hoja, destino del añadido 
 acciones por superficie y escala de fuente) están en `eu.kanade.domain.selection.SelectionLogic`
 y las cubre `SelectionLogicTest`.
 
+### Estilos del botón «Añadir» (petición 1 del anexo)
+
+Ajustes › Apariencia › **Botones y navegación** › **Botón Añadir** (`pref_add_button_style`,
+`AddButtonStyle`) elige cómo nombra su destino la acción principal del catálogo. La fila y cada
+opción de su selector muestran el botón real como vista previa en vivo
+(`AddButtonStyleSettings.kt`). Las instalaciones nuevas reciben **1e Botón partido**;
+`AddButtonStyleLegacyMigration` (versión 5) escribe **Clásica** en las actualizaciones que nunca
+eligieron, así que su botón sigue exactamente como se describe arriba.
+
+Todos los estilos menos Clásica comparten una base:
+
+- **Destino**: `miko_add_destination` (estado de la app, ids del más reciente al más antiguo,
+  `"0"` = Predeterminada), lo escribe `LibraryActions.add` tras cualquier añadido desde un
+  catálogo, el feed de una fuente, la búsqueda global o la ficha de un título
+  (`nextAddDestination`: las categorías recién marcadas primero; el valor es exactamente el último
+  conjunto, así que las borradas desaparecen). `resolveAddDestination` lo cruza con las categorías
+  que siguen existiendo, luego `defaultCategory` y, si no, «Añadir a…».
+- **Tocar** añade ahí los títulos nuevos de la selección; los guardados no se tocan.
+- **Mantener 500 ms** (se encoge un 5 %, muelle con esquinas de 28 dp y halo, vibración) abre la
+  hoja «¿A dónde añade el botón?» con el destino marcado; «Usar N categorías» guarda sin añadir.
+  TalkBack recibe en su lugar la acción personalizada «Cambiar destino».
+- **Primer uso** («Añadir a…»): el toque abre «¿A qué categorías los añades?» sin nada marcado;
+  «Añadir 12 a Xianxia» añade y recuerda.
+- **Snackbar**: un añadido cuyos títulos acaban todos en las mismas 2+ categorías las registra
+  como etiqueta de lista (`JournalCodec.encodeCategoryList`), que se lee «12 títulos añadidos a
+  Xianxia y Chinese» o «… Xianxia, Chinese y 1 más», con el «Deshacer» de siempre.
+- **El texto hablado** nunca se abrevia: «Añadir 12 títulos a Xianxia, Chinese y Murim».
+
+| Estilo | Qué se lee (tres categorías) | Movimiento |
+|---|---|---|
+| Clásica | Añadir a ‹Leyendo› (reglas de arriba) | ninguno |
+| 1a Primer nombre y contador | Añadir a Xianxia **+2** | ninguno |
+| 1b Teleprónter | Añadir a Xianxia → Chinese → Murim, marcas de posición | cada 1,5 s; se detiene tras dos vueltas, al pulsar el botón o al cambiar la selección; «Quitar animaciones» muestra 1a |
+| 1c Recuento de categorías | Añadir a 3 categorías | ninguno |
+| 1d Nombre y puntos de color | Añadir a Xianxia ● ● ● | ninguno |
+| 1e Botón partido | Añadir a Xianxia +2 │ ⌄ | la flecha gira al pulsarla o con la hoja abierta |
+| 1f Iniciales apiladas | Añadir a (X)(C)(M) | se abre en abanico una vez al empezar la selección |
+
+1d: las categorías no tienen color propio; `categoryColorIndex` deriva uno fijo del id (renombrar
+no lo cambia) entre seis colores tonales, con un juego más oscuro sobre un botón claro. Cada punto
+lleva un anillo de 2 dp del color del texto del botón, así que mantiene 3:1 contra el botón. 1e es
+`SplitButtonLayout` (estable en material3 1.5.0-alpha22, sin opt-in): dos paradas de TalkBack, la
+flecha de al menos 48 dp, y «Categoría…» pasa a «Más» (`catalogActionOrder`). Las reglas puras
+están en `AddButtonLogic.kt` (`AddButtonLogicTest`).
+
 ### Lista de comprobación de merge
 
 `MangaBottomActionMenu.kt` (con `LibraryBottomActionMenu`), `BulkSelectionToolbar.kt` y el

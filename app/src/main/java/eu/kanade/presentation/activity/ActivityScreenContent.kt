@@ -66,6 +66,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import eu.kanade.presentation.browse.components.categoryNamesShort
 import eu.kanade.presentation.components.AdaptiveSheet
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.journal.ReceiptCopy
@@ -80,6 +81,7 @@ import tachiyomi.domain.journal.ActionJournalConfig
 import tachiyomi.domain.journal.model.ActionEffect
 import tachiyomi.domain.journal.model.ActionKind
 import tachiyomi.domain.journal.model.ActionOrigin
+import tachiyomi.domain.journal.model.JournalCodec
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.miko.MKMR
@@ -725,7 +727,9 @@ internal fun Context.activityTitleText(title: ActivityTitle): String = when (tit
 /** Batch G: the row wording of mockup 02 for titles; null keeps the snackbar's copy. */
 private fun Context.activityReceiptText(copy: ReceiptCopy): String? = when (copy) {
     is ReceiptCopy.Added -> if (copy.label != null) {
-        pluralStringResource(MKMR.plurals.activity_titles_added_to, copy.count, copy.count, copy.label)
+        // MIKO: annex Request 1, a several-category add lists them ("… to Xianxia and Chinese")
+        val names = categoryNamesShort(JournalCodec.decodeCategoryList(copy.label))
+        pluralStringResource(MKMR.plurals.activity_titles_added_to, copy.count, copy.count, names)
     } else {
         pluralStringResource(MKMR.plurals.activity_titles_added_to_library, copy.count, copy.count)
     }

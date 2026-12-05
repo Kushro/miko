@@ -152,6 +152,40 @@ class LibraryMutationsTest {
         db.categoriesOf(10) shouldContainExactly listOf(3L)
     }
 
+    // MIKO --> annex Request 1
+    @Test
+    fun `an add to the same several categories names all of them`() = runTest {
+        db.addManga(10, "A")
+        db.addManga(11, "B")
+
+        val receipt = add(listOf(10, 11), to = listOf(3, 1))
+
+        JournalCodec.decodeCategoryList(receipt.labelArg!!) shouldContainExactly listOf("Reading", "Action")
+        db.actions.getValue(receipt.actionId).labelArg shouldBe receipt.labelArg
+    }
+
+    @Test
+    fun `an add whose titles end in different categories has no label`() = runTest {
+        db.addManga(10, "A", chapterFlags = 0L, categoryIds = listOf(2))
+        db.addManga(11, "B")
+
+        val receipt = mutations.addToLibrary(
+            listOf(10, 11),
+            CategoryAssignment.Delta(add = listOf(1), remove = emptyList()),
+            ActionOrigin.CATALOG,
+        )
+
+        receipt.labelArg shouldBe null
+    }
+
+    @Test
+    fun `a single-name label decodes to itself`() {
+        JournalCodec.decodeCategoryList("Reading") shouldContainExactly listOf("Reading")
+        JournalCodec.decodeCategoryList(JournalCodec.encodeCategoryList(listOf("A", "B"))) shouldContainExactly
+            listOf("A", "B")
+    }
+    // MIKO <--
+
     @Test
     fun `undo is itself an entry that can be undone`() = runTest {
         db.addManga(10, "A", favorite = true, categoryIds = listOf(1))

@@ -1218,4 +1218,33 @@
     <string name="nav_move_up">Move up</string>
     <string name="nav_move_down">Move down</string>
     <string name="nav_move_other_side">Move to the other side</string>
+    <!-- wip/add-button-styles (annex Request 1): the catalog's "Add" button remembers its destination -->
+    <string name="add_button_ask">Add to…</string>
+    <string name="add_button_a11y_ask">Add to… Choose the categories</string>
+    <string name="add_button_list_pair">%1$s and %2$s</string>
+    <string name="add_button_change_destination">Change destination</string>
+    <string name="add_button_change_destination_of_add">Change destination of Add</string>
+    <string name="add_button_sheet_title">Where does the button add?</string>
+    <string name="add_button_sheet_summary">Pick one or more. The button remembers them until you change them.</string>
+    <string name="add_button_first_title">Which categories do you add them to?</string>
+    <string name="add_button_first_summary">Miko will remember your choice for the next «Add».</string>
+    <string name="add_button_sample_1">Reading</string>
+    <string name="add_button_sample_2">Action</string>
+    <string name="add_button_sample_3">Later</string>
+    <string name="pref_add_button_style">Add button</string>
+    <string name="add_button_style_recommended">%1$s (recommended)</string>
+    <string name="add_button_style_classic">Classic</string>
+    <string name="add_button_style_classic_summary">As before: adds to the default category or the last ones used. No long-press.</string>
+    <string name="add_button_style_first_name">First name and count</string>
+    <string name="add_button_style_first_name_summary">The category you used last and a pill with how many more. Hold it to change where it adds.</string>
+    <string name="add_button_style_teleprompter">Teleprompter</string>
+    <string name="add_button_style_teleprompter_summary">The names take turns every 1.5 s and stop after two rounds or when you touch the screen. With animations off it shows the first name and count.</string>
+    <string name="add_button_style_count">Category count</string>
+    <string name="add_button_style_count_summary">With two or more categories it only says how many. TalkBack still reads every name.</string>
+    <string name="add_button_style_color_dots">Name and colour dots</string>
+    <string name="add_button_style_color_dots_summary">The first name and one dot per category. Categories have no colour of their own: each one gets a fixed colour from its id.</string>
+    <string name="add_button_style_split">Split button</string>
+    <string name="add_button_style_split_summary">The arrow changes where it adds. «Category…» moves to «More».</string>
+    <string name="add_button_style_initials">Stacked initials</string>
+    <string name="add_button_style_initials_summary">One disc per category with its initial. They fan out for a moment when a selection starts.</string>
 </resources>

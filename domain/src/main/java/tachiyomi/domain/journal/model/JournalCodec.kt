@@ -47,6 +47,20 @@ object JournalCodec {
     }
     // MIKO <--
 
+    // MIKO --> annex Request 1
+    /**
+     * `label_arg` of an add whose titles all ended in the same two or more categories: the names
+     * joined by the unit separator, which no typed category name contains. A single name is
+     * stored as is, so older entries and single destinations read the same.
+     */
+    fun encodeCategoryList(names: List<String>): String = names.joinToString(CATEGORY_LIST_SEPARATOR.toString())
+
+    /** The names of an add label: one for a plain label, several for [encodeCategoryList]. */
+    fun decodeCategoryList(label: String): List<String> = label.split(CATEGORY_LIST_SEPARATOR)
+
+    private const val CATEGORY_LIST_SEPARATOR = '\u001F'
+    // MIKO <--
+
     /** The payload kind tag: chapter items carry `"level":"chapter"`, title items no `level` at all. */
     private fun isChapterPayload(value: String): Boolean = try {
         val level = json.parseToJsonElement(value).jsonObject["level"]

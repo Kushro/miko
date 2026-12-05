@@ -77,6 +77,14 @@ fun Screen.BulkFavoriteDialogs(
                 preselectLastUsed = true,
             )
         }
+
+        // annex Request 1: where the "Add" button adds
+        is Dialog.AddDestinationSheet -> AddDestinationSheet(
+            dialog = dialog,
+            onDismiss = bulkFavoriteScreenModel::dismissDialog,
+            onSave = bulkFavoriteScreenModel::setAddDestination,
+            onAdd = bulkFavoriteScreenModel::addToNewDestination,
+        )
         // MIKO <--
 
         is Dialog.BulkAllowDuplicate ->

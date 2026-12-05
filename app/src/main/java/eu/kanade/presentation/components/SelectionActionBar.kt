@@ -82,6 +82,9 @@ data class SelectionAction(
     // MIKO: the part of [label] that may be cut with an ellipsis on the FAB (a category name), so
     // "Add to «…»" keeps its verb. Null cuts the whole label at the end.
     val ellipsizedPart: String? = null,
+    // MIKO: annex Request 1, draws the primary action itself (the styled "Add" button) instead of
+    // the plain extended FAB; gets whether it is enabled, whether to show the icon and its width cap.
+    val fab: (@Composable (enabled: Boolean, showIcon: Boolean, modifier: Modifier) -> Unit)? = null,
 )
 
 /** Height of the bar without the navigation bar inset; lists reserve it as bottom padding. */
@@ -153,12 +156,19 @@ fun SelectionActionBar(
                     }
                     if (fab != null) {
                         Spacer(modifier = Modifier.weight(1f))
-                        PrimaryFab(
-                            action = fab,
-                            enabled = enabled && fab.enabled,
-                            showIcon = fontScale <= LARGE_FONT_SCALE,
-                            modifier = Modifier.widthIn(max = fabMaxWidth),
-                        )
+                        // MIKO --> annex Request 1
+                        val customFab = fab.fab
+                        if (customFab != null) {
+                            customFab(enabled, fontScale <= LARGE_FONT_SCALE, Modifier.widthIn(max = fabMaxWidth))
+                        } else {
+                            PrimaryFab(
+                                action = fab,
+                                enabled = enabled && fab.enabled,
+                                showIcon = fontScale <= LARGE_FONT_SCALE,
+                                modifier = Modifier.widthIn(max = fabMaxWidth),
+                            )
+                        }
+                        // MIKO <--
                     }
                 }
             }

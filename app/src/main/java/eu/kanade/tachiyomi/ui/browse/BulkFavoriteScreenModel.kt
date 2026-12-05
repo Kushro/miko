@@ -11,16 +11,23 @@ import cafe.adriel.voyager.core.model.StateScreenModel
 import cafe.adriel.voyager.core.model.screenModelScope
 import eu.kanade.domain.journal.LibraryActions
 import eu.kanade.domain.manga.interactor.UpdateManga
+import eu.kanade.domain.selection.AddDestination
 import eu.kanade.domain.selection.CategoryCheck
+import eu.kanade.domain.selection.DEFAULT_CATEGORY_ROW
 import eu.kanade.domain.selection.QuickAddTarget
 import eu.kanade.domain.selection.anchorAfterToggle
 import eu.kanade.domain.selection.categoryChecks
+import eu.kanade.domain.selection.decodeAddDestination
+import eu.kanade.domain.selection.encodeAddDestination
 import eu.kanade.domain.selection.invertSelectionOf
+import eu.kanade.domain.selection.nextAddDestination
 import eu.kanade.domain.selection.quickAddTarget
 import eu.kanade.domain.selection.rangeSelection
+import eu.kanade.domain.selection.resolveAddDestination
 import eu.kanade.domain.source.catalog.withLibraryState
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.domain.track.interactor.AddTracks
+import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.components.BulkSelectionToolbar
 import eu.kanade.presentation.manga.DuplicateMangaDialog
 import eu.kanade.tachiyomi.data.cache.CoverCache
@@ -71,6 +78,7 @@ class BulkFavoriteScreenModel(
     private val sourcePreferences: SourcePreferences = Injekt.get(),
     /** The screen this selection lives on, as the Activity screen names it ("From global search"). */
     private val origin: ActionOrigin = ActionOrigin.CATALOG,
+    private val uiPreferences: UiPreferences = Injekt.get(),
     // MIKO <--
 ) : StateScreenModel<BulkFavoriteScreenModel.State>(initialState) {
 
@@ -187,9 +195,26 @@ class BulkFavoriteScreenModel(
                 lastUsed = libraryPreferences.lastUsedCategories().get(),
                 userCategoryIds = categories.mapTo(HashSet()) { it.id },
             )
+            // annex Request 1: any style but "Classic" adds to the remembered destination
+            val addDestination = if (uiPreferences.addButtonStyle().get().remembersDestination) {
+                resolveAddDestination(
+                    stored = decodeAddDestination(libraryPreferences.addButtonDestination().get()),
+                    defaultCategory = defaultCategoryId,
+                    userCategoryIds = categories.mapTo(HashSet()) { it.id },
+                )
+            } else {
+                null
+            }
             // MIKO <--
 
             when {
+                // MIKO --> annex Request 1
+                addDestination is AddDestination.Categories -> {
+                    stopRunning()
+                    setMangasCategories(mangaList, addDestination.assignmentIds, emptyList())
+                }
+                // MIKO <--
+
                 // Default category set
                 defaultCategory != null -> {
                     stopRunning()
@@ -599,6 +624,32 @@ class BulkFavoriteScreenModel(
         }
     }
 
+    /**
+     * Annex Request 1: the destination sheet of the "Add" button. [addOnConfirm] false is the
+     * long-press / chevron ("Where does the button add?", saves only); true is the first use
+     * ("Add 12 to Xianxia", adds the new titles and remembers).
+     */
+    fun openAddDestinationSheet(addOnConfirm: Boolean) {
+        val mangas = state.value.selection.toList()
+        if (addOnConfirm && mangas.none { !it.favorite }) return
+        setDialog(Dialog.AddDestinationSheet(mangas, addOnConfirm))
+    }
+
+    /** "Use N categories": the new destination, without adding anything yet. */
+    fun setAddDestination(checked: List<Long>) {
+        val preference = libraryPreferences.addButtonDestination()
+        val previous = decodeAddDestination(preference.get())
+        preference.set(encodeAddDestination(nextAddDestination(previous, checked)))
+    }
+
+    /**
+     * First use: adds the new titles of [mangas] to [checked] (saved ones are left alone) and,
+     * through `LibraryActions`, remembers [checked] as the destination.
+     */
+    fun addToNewDestination(mangas: List<Manga>, checked: List<Long>) {
+        setMangasCategories(mangas, checked.filter { it != DEFAULT_CATEGORY_ROW }, emptyList())
+    }
+
     /** "Remove from library" of the selection bar; only the saved titles of the selection. */
     fun removeSelectionFromLibrary() {
         val saved = state.value.selection.filter(Manga::favorite)
@@ -622,6 +673,9 @@ class BulkFavoriteScreenModel(
 
         // MIKO --> R1.6: "Category…" of the selection bar
         data class SetCategoriesSheet(val mangas: List<Manga>, val initial: Map<Long, CategoryCheck>) : Dialog
+
+        // annex Request 1: the "Add" button's destination sheet
+        data class AddDestinationSheet(val mangas: List<Manga>, val addOnConfirm: Boolean) : Dialog
         // MIKO <--
     }
 

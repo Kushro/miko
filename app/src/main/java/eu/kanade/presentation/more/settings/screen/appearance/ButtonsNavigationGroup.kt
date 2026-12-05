@@ -4,11 +4,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import eu.kanade.domain.ui.NavStylePreferences
+import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.domain.ui.model.NavEdgeSide
 import eu.kanade.domain.ui.model.NavFabPosition
 import eu.kanade.domain.ui.model.NavStyle
 import eu.kanade.domain.ui.model.NavToolbarAnchor
 import eu.kanade.presentation.more.settings.Preference
+import eu.kanade.presentation.more.settings.screen.addButtonStylePreferenceItems
 import eu.kanade.presentation.more.settings.widget.NavStylePreferenceWidget
 import eu.kanade.presentation.more.settings.widget.NavStylePreview
 import eu.kanade.tachiyomi.ui.home.nav.NavFabZone
@@ -28,6 +30,7 @@ import uy.kohesive.injekt.api.get
 fun getButtonsNavigationGroup(): Preference.PreferenceGroup = Preference.PreferenceGroup(
     title = stringResource(MKMR.strings.pref_group_buttons_navigation),
     preferenceItems = buildList {
+        addAll(addButtonStylePreferenceItems(uiPreferences = remember { Injekt.get<UiPreferences>() }))
         addAll(navigationStylePreferenceItems())
     }.toImmutableList(),
 )

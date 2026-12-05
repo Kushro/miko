@@ -226,6 +226,49 @@ The pure rules (range, tri-state, sheet result, quick-add target, move, action l
 and font scale) live in `eu.kanade.domain.selection.SelectionLogic` and are covered by
 `SelectionLogicTest`.
 
+### The "Add" button styles (annex Request 1)
+
+Settings › Appearance › **Buttons and navigation** › **Add button** (`pref_add_button_style`,
+`AddButtonStyle`) picks how the catalog's primary action names its destination. The row and each
+choice in its picker show the real button as a live preview (`AddButtonStyleSettings.kt`).
+Fresh installs get **1e Split button**; `AddButtonStyleLegacyMigration` (version 5) writes
+**Classic** on upgrades that never chose, so their button stays exactly as described above.
+
+Every style but Classic shares one base:
+
+- **Destination**: `miko_add_destination` (app state, ids most recent first, `"0"` = Default),
+  written by `LibraryActions.add` after any add from a catalog, source feed, global search or a
+  title's details (`nextAddDestination`: newly marked categories first; the value is exactly the
+  last set, so deleted ones drop out). `resolveAddDestination` reads it against the categories
+  that still exist, then `defaultCategory`, else "Add to…".
+- **Tap** adds the new titles of the selection there; saved ones are untouched.
+- **Hold 500 ms** (shrink 5 %, spring with 28 dp corners and a halo, haptic tick) opens the sheet
+  "Where does the button add?" with the destination checked; "Use N categories" saves without
+  adding. TalkBack gets the custom action "Change destination" instead.
+- **First use** ("Add to…"): the tap opens "Which categories do you add them to?" with nothing
+  checked; "Add 12 to Xianxia" adds and remembers.
+- **Snackbar**: an add whose titles all end in the same 2+ categories journals them as a list
+  label (`JournalCodec.encodeCategoryList`), read as "12 titles added to Xianxia and Chinese" or
+  "… Xianxia, Chinese and 1 more", with the usual Undo.
+- **Spoken label** is never abbreviated: "Add 12 titles to Xianxia, Chinese and Murim".
+
+| Style | Reads (three categories) | Motion |
+|---|---|---|
+| Classic | Add to ‹Reading› (rules above) | none |
+| 1a First name and count | Add to Xianxia **+2** | none |
+| 1b Teleprompter | Add to Xianxia → Chinese → Murim, position marks | every 1.5 s; stops after two loops, on a press of the button or a change of selection; "Remove animations" shows 1a |
+| 1c Category count | Add to 3 categories | none |
+| 1d Name and colour dots | Add to Xianxia ● ● ● | none |
+| 1e Split button | Add to Xianxia +2 │ ⌄ | chevron turns while pressed or while the sheet is open |
+| 1f Stacked initials | Add to (X)(C)(M) | fans out once when the selection starts |
+
+1d: categories have no colour of their own; `categoryColorIndex` derives a fixed one from the
+id (renaming keeps it) out of six tonal colours, a darker set on a light button. Each dot has a
+2 dp ring in the button's text colour, so it keeps 3:1 against the button. 1e is
+`SplitButtonLayout` (stable in material3 1.5.0-alpha22, no opt-in): two TalkBack stops, the
+chevron at least 48 dp, and "Category…" moves to "More" (`catalogActionOrder`). The pure rules
+are in `AddButtonLogic.kt` (`AddButtonLogicTest`).
+
 ### Merge checklist
 
 `MangaBottomActionMenu.kt` (with `LibraryBottomActionMenu`), `BulkSelectionToolbar.kt` and the

@@ -7,7 +7,7 @@ algo está en "Avanzado", "Explorar" o "Conexiones".
 
 | Entrada | Qué encuentras |
 |---|---|
-| **Apariencia** | Tema, colores, idioma, formato de fecha, barra de navegación, botones y estilo de navegación |
+| **Apariencia** | Tema, colores, idioma, formato de fecha, barra de navegación, estilos del botón «Añadir» y de la navegación (Botones y navegación) |
 | **Biblioteca** | Categorías, agrupación, actualizaciones |
 | **Lector** | Una portada con "Modo de lectura predeterminado" y seis páginas (ver [Lectura](../reader/es.md)) |
 | **Mejora de imagen** | Modo, servidor, opciones en el dispositivo, caché y diagnóstico, con el estado actual en la fila |
