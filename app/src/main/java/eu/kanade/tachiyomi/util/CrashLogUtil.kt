@@ -25,7 +25,6 @@ class CrashLogUtil(
 ) {
     private val extensionManager by extensionManagerLazy // MIKO
 
-
     suspend fun dumpLogs(exception: Throwable? = null) = withNonCancellableContext {
         try {
             // MIKO --> derived from the applicationId so it survives future renames
