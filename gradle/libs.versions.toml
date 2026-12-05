@@ -14,6 +14,10 @@ flexibleAdapter = "5.1.0"
 markdown = "0.39.2"
 junit = "6.0.3"
 materialKolor = "5.0.0-alpha07"
+# MIKO --> Link: LAN server (link-server) and the Gradle build of its web app (link-web)
+ktor = "3.6.2"
+node_gradle = "7.1.0"
+# MIKO <--
 
 [libraries]
 desugar = "com.android.tools:desugar_jdk_libs:2.1.5"
@@ -50,6 +54,17 @@ injekt = "com.github.mihonapp:injekt:91edab2317"
 # camelCase alias on purpose: a `kotatsu-parsers` alias would generate `libs.kotatsu.parsers`
 # (Gradle turns `-` into an accessor separator), and `:source-kotatsu` expects `libs.kotatsuParsers`.
 kotatsuParsers = "com.github.clquwu:kotatsu-parsers-redo:204c9ee032"
+# MIKO <--
+
+# MIKO --> Link (link-server). Pure JVM artifacts; CIO avoids Netty on Android.
+ktor-server-core = { module = "io.ktor:ktor-server-core", version.ref = "ktor" }
+ktor-server-cio = { module = "io.ktor:ktor-server-cio", version.ref = "ktor" }
+ktor-server-websockets = { module = "io.ktor:ktor-server-websockets", version.ref = "ktor" }
+ktor-server-content-negotiation = { module = "io.ktor:ktor-server-content-negotiation", version.ref = "ktor" }
+ktor-server-status-pages = { module = "io.ktor:ktor-server-status-pages", version.ref = "ktor" }
+ktor-serialization-kotlinx-json = { module = "io.ktor:ktor-serialization-kotlinx-json", version.ref = "ktor" }
+ktor-server-test-host = { module = "io.ktor:ktor-server-test-host", version.ref = "ktor" }
+ktor-client-content-negotiation = { module = "io.ktor:ktor-client-content-negotiation", version.ref = "ktor" }
 # MIKO <--
 
 coil-bom = { module = "io.coil-kt.coil3:coil-bom", version = "3.5.0" }
@@ -126,6 +141,9 @@ aboutLibraries = { id = "com.mikepenz.aboutlibraries.plugin.android", version.re
 sqldelight = { id = "app.cash.sqldelight", version.ref = "sqldelight" }
 moko = { id = "dev.icerock.mobile.multiplatform-resources", version.ref = "moko" }
 firebase-crashlytics = { id = "com.google.firebase.crashlytics", version = "3.0.7" }
+# MIKO --> Link: downloads a pinned Node.js so `link-web` builds with no CI setup
+node-gradle = { id = "com.github.node-gradle.node", version.ref = "node_gradle" }
+# MIKO <--
 
 [bundles]
 okhttp = ["okhttp-core", "okhttp-logging", "okhttp-brotli", "okhttp-dnsoverhttps", "okhttp-zstd"]
@@ -137,3 +155,7 @@ sqldelight = ["sqldelight-android-driver", "sqldelight-coroutines", "sqldelight-
 voyager = ["voyager-navigator", "voyager-screenmodel", "voyager-tab-navigator", "voyager-transitions"]
 test = ["junit-jupiter", "kotest-assertions", "mockk"]
 markdown = ["markdown-core", "markdown-coil"]
+# MIKO -->
+ktor-server = ["ktor-server-core", "ktor-server-cio", "ktor-server-websockets", "ktor-server-content-negotiation", "ktor-server-status-pages", "ktor-serialization-kotlinx-json"]
+ktor-server-test = ["ktor-server-test-host", "ktor-client-content-negotiation"]
+# MIKO <--

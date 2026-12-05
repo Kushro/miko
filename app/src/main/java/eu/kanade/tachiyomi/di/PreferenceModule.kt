@@ -3,6 +3,7 @@ package eu.kanade.tachiyomi.di
 import android.app.Application
 import eu.kanade.domain.base.BasePreferences
 import eu.kanade.domain.connections.service.ConnectionsPreferences
+import eu.kanade.domain.link.LinkPreferences
 import eu.kanade.domain.recommendation.RecommendationPreferences
 import eu.kanade.domain.source.enhancement.EnhancementPreferences
 import eu.kanade.domain.source.service.SourcePreferences
@@ -97,6 +98,11 @@ class PreferenceModule(val app: Application) : InjektModule {
         // MIKO --> annex request 2: navigation styles
         addSingletonFactory {
             NavStylePreferences(get())
+        }
+        // MIKO <--
+        // MIKO --> Link
+        addSingletonFactory {
+            LinkPreferences(get())
         }
         // MIKO <--
         addSingletonFactory {

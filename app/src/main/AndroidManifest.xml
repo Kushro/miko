@@ -46,6 +46,14 @@
 
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
 
+    <!-- MIKO -> : Link (LAN web server). connectedDevice needs, on Android 14+, one prerequisite
+         permission from its list; CHANGE_NETWORK_STATE is a normal one and Link really uses it
+         (ConnectivityManager.requestNetwork to bind to the Wi-Fi network). WAKE_LOCK and
+         ACCESS_WIFI_STATE, also needed, are declared above already. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
+    <!-- MIKO <- -->
+
     <application
         android:name=".App"
         android:allowBackup="false"
@@ -294,6 +302,14 @@
             android:name=".extension.util.ExtensionInstallService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
+
+        <!-- MIKO -> : Link. If Google Play rejects connectedDevice, switch to dataSync (already
+             permitted above) and nothing else changes; specialUse is ruled out. -->
+        <service
+            android:name=".link.LinkService"
+            android:exported="false"
+            android:foregroundServiceType="connectedDevice" />
+        <!-- MIKO <- -->
 
         <service
             android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"

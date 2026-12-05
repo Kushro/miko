@@ -76,6 +76,8 @@ bash ./gradlew assembleDebug
 | `core-metadata/` | Comic-info metadata parsing |
 | `source-api/` / `source-local/` | Extension `Source` API + local source |
 | `source-kotatsu/` | **Miko**: built-in Kotatsu parsers exposed as `HttpSource` (`tachiyomi.source.kotatsu`) |
+| `link-server/` | **Miko**: Link LAN server (pure Kotlin/JVM, Ktor CIO) and its API contract types (`tachiyomi.link`) |
+| `link-web/` | **Miko**: Link web app (Svelte 5 + TypeScript + Vite), built by Gradle into the APK assets `link/` |
 | `presentation-core/` | Shared Compose components |
 | `presentation-widget/` | Home-screen Glance widget |
 | `i18n/` | Mihon strings → `MR` (moko-resources) |
@@ -137,6 +139,12 @@ Example: `DeepLinkScreen` + `DeepLinkScreenModel` in `app/src/main/java/eu/kanad
   lives in `ui/home/nav/`; `HomeScreen` only calls `MikoNavStartBar` / `MikoNavBottomBar` /
   `MikoNavContentHost`. Floating styles reserve room through `LocalFloatingNavBottomInset` in the
   `presentation-core` `Scaffold`. Read `docs/features/navigation/en.md` ("Navigation styles").
+- **Link** (Miko): the phone serves a web app on the LAN (port 4567) to manage the library and
+  read from a PC browser. `link-server/` holds the Ktor server and the contract (`LinkBackend`,
+  `LinkPairingStore`, DTOs, `LinkEvent`); the app implements the backend on the existing
+  interactors; `link-web/` is the Svelte client; settings are `LinkPreferences`. The wire format
+  is `docs/features/link/api.md` — change the Kotlin DTOs, `link-web/src/lib/api/types.ts` and
+  api.md together. `-Pskip-link-web` skips the Node build. Read `docs/features/link/en.md` first.
 
 ### Names kept on purpose (do NOT "clean these up")
 

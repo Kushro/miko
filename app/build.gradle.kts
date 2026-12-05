@@ -2,6 +2,7 @@ import mihon.buildlogic.Config
 import mihon.buildlogic.getBuildTime
 import mihon.buildlogic.getCommitCount
 import mihon.buildlogic.getGitSha
+import mihon.buildlogic.tasks.LinkWebAssetsTask
 import java.util.Properties
 
 plugins {
@@ -235,6 +236,7 @@ dependencies {
     implementation(projects.sourceLocal)
     // MIKO -->
     implementation(projects.sourceKotatsu)
+    implementation(projects.linkServer)
     // MIKO <--
     implementation(projects.data)
     implementation(projects.domain)
@@ -376,6 +378,25 @@ dependencies {
     // ZXing Android Embedded
     implementation(sylibs.zxing.android.embedded)
 }
+
+// MIKO --> Link: the web app built by :link-web, served by the phone from the assets folder `link/`.
+// `-Pskip-link-web` ships a placeholder page instead and skips Node entirely.
+val skipLinkWeb = project.hasProperty("skip-link-web")
+androidComponents {
+    onVariants { variant ->
+        val linkWebAssets = tasks.register<LinkWebAssetsTask>("${variant.name}LinkWebAssets") {
+            placeholder.set(skipLinkWeb)
+            if (!skipLinkWeb) {
+                webDist.from(
+                    files(rootProject.layout.projectDirectory.dir("link-web/dist"))
+                        .builtBy(":link-web:buildLinkWeb"),
+                )
+            }
+        }
+        variant.sources.assets?.addGeneratedSourceDirectory(linkWebAssets, LinkWebAssetsTask::outputDir)
+    }
+}
+// MIKO <--
 
 androidComponents {
     onVariants(selector().withFlavor("default" to "standard")) {
