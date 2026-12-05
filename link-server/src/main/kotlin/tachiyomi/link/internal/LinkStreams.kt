@@ -27,6 +27,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import tachiyomi.link.LinkApiException
 import tachiyomi.link.LinkBackend
 import tachiyomi.link.LinkImageRequest
@@ -42,7 +43,9 @@ import java.io.InputStream
 /**
  * Page 1 of every source in [sourceIds], at most [concurrency] at once, in completion order. Each
  * source yields at least one line; a failure becomes an `error`/`challenge` line instead of
- * failing the stream. Cancelling the collector cancels every pending source.
+ * failing the stream, and a source still running after [timeoutMs] becomes an `error` line whose
+ * `error` is `timeout`. Hits are cut to [perSourceLimit] and every line carries `elapsedMs`.
+ * Cancelling the collector cancels every pending source.
  */
 internal fun searchFlow(
     backend: LinkBackend,
@@ -50,42 +53,66 @@ internal fun searchFlow(
     sourceIds: List<String>,
     names: Map<String, String>,
     concurrency: Int,
+    // MIKO --> Link improvements
+    perSourceLimit: Int = DEFAULT_PER_SOURCE_LIMIT,
+    timeoutMs: Long = DEFAULT_SOURCE_TIMEOUT_MS,
+    // MIKO <--
 ): Flow<SourceSearchResultDto> = channelFlow {
     val permits = Semaphore(concurrency.coerceAtLeast(1))
     sourceIds.forEach { sourceId ->
         launch {
             permits.withPermit {
+                val started = System.nanoTime()
+                fun elapsed() = (System.nanoTime() - started) / 1_000_000
                 var answered = false
-                try {
-                    backend.search(query, listOf(sourceId)).collect { result ->
-                        send(result)
-                        answered = true
-                    }
+                val finished = try {
+                    withTimeoutOrNull(timeoutMs) {
+                        backend.search(query, listOf(sourceId), perSourceLimit).collect { result ->
+                            send(result.limitedTo(perSourceLimit).copy(elapsedMs = result.elapsedMs ?: elapsed()))
+                            answered = true
+                        }
+                        true
+                    } ?: false
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: LinkApiException) {
                     val challenge = e.body.error == LinkErrorCode.CHALLENGE_REQUIRED
-                    send(failedSearch(sourceId, e.body.sourceName ?: names[sourceId], challenge, e.body.message))
+                    val name = e.body.sourceName ?: names[sourceId]
+                    send(failedSearch(sourceId, name, challenge, e.body.message, elapsed()))
                     answered = true
+                    true
                 } catch (e: Exception) {
-                    send(failedSearch(sourceId, names[sourceId], false, "Search failed"))
+                    send(failedSearch(sourceId, names[sourceId], false, "Search failed", elapsed()))
                     answered = true
+                    true
                 }
                 if (!answered) {
-                    send(failedSearch(sourceId, names[sourceId], false, "Source not available"))
+                    val message = if (finished) "Source not available" else SEARCH_TIMEOUT
+                    send(failedSearch(sourceId, names[sourceId], false, message, elapsed()))
                 }
             }
         }
     }
 }
 
-private fun failedSearch(sourceId: String, name: String?, challenge: Boolean, message: String) =
+// MIKO --> Link improvements
+/** `error` of a search line whose source did not answer within the per-source timeout. */
+internal const val SEARCH_TIMEOUT = "timeout"
+internal const val DEFAULT_SOURCE_TIMEOUT_MS = 20_000L
+
+/** Cuts the hits to [limit]; a cut page reports `hasNextPage` so the web can still offer "more". */
+private fun SourceSearchResultDto.limitedTo(limit: Int): SourceSearchResultDto =
+    if (manga.size <= limit) this else copy(manga = manga.take(limit), hasNextPage = true)
+// MIKO <--
+
+private fun failedSearch(sourceId: String, name: String?, challenge: Boolean, message: String, elapsedMs: Long) =
     SourceSearchResultDto(
         sourceId = sourceId,
         sourceName = name ?: sourceId,
         page = 1,
         status = if (challenge) SearchStatus.CHALLENGE else SearchStatus.ERROR,
         error = message,
+        elapsedMs = elapsedMs,
     )
 
 // ---------------------------------------------------------------------------------------------
