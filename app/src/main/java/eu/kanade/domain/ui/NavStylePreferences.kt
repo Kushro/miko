@@ -2,6 +2,7 @@ package eu.kanade.domain.ui
 
 import eu.kanade.domain.ui.model.DEFAULT_NAV_STYLE
 import eu.kanade.domain.ui.model.NavEdgeSide
+import eu.kanade.domain.ui.model.NavFabIcon
 import eu.kanade.domain.ui.model.NavFabPosition
 import eu.kanade.domain.ui.model.NavToolbarAnchor
 import tachiyomi.core.common.preference.Preference
@@ -28,6 +29,8 @@ class NavStylePreferences(private val preferenceStore: PreferenceStore) {
         if (landscape) "pref_nav_fab_free_landscape" else "pref_nav_fab_free_portrait",
         "",
     )
+
+    fun fabIcon() = preferenceStore.getEnum("pref_nav_fab_icon", NavFabIcon.MIKO)
 
     // 2C: floating toolbar
     fun toolbarAnchor() = preferenceStore.getEnum("pref_nav_toolbar_anchor", NavToolbarAnchor.CENTER)

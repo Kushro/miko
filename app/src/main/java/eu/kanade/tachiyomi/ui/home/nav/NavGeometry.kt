@@ -262,20 +262,6 @@ fun <T> splitAroundCurrent(items: List<T>, current: T): Pair<List<T>, List<T>> {
     return items.subList(0, index) to items.subList(index + 1, items.size)
 }
 
-/**
- * Vertical offset in dp of one of the 2E button's "…" dots at [cycle] (0..1) of a wave, after the
- * annex keyframes: still until 60 %, up 4 dp at 72 %, down 1 dp at 84 %, back at rest.
- */
-fun dotWaveOffsetDp(cycle: Float): Float = when {
-    cycle <= 0.6f -> 0f
-    cycle <= 0.72f -> lerp(0f, -4f, (cycle - 0.6f) / 0.12f)
-    cycle <= 0.84f -> lerp(-4f, 1f, (cycle - 0.72f) / 0.12f)
-    cycle < 1f -> lerp(1f, 0f, (cycle - 0.84f) / 0.16f)
-    else -> 0f
-}
-
-private fun lerp(from: Float, to: Float, fraction: Float): Float = from + (to - from) * fraction
-
 /** What TalkBack reads for a destination: its name, then its badge ("Updates, 3 new chapters"). */
 fun navItemDescription(title: String, badge: String?): String =
     if (badge.isNullOrBlank()) title else "$title, $badge"
