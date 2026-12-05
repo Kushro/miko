@@ -1,10 +1,11 @@
 <script lang="ts">
   // Download queue on the phone: live progress from `download.progress`, pause/resume, cancel
   // (with Undo, which enqueues the same chapters again).
-  import { onDestroy } from 'svelte'
+  import { onDestroy, onMount } from 'svelte'
   import { flip } from 'svelte/animate'
   import { prefersReducedMotion } from 'svelte/motion'
   import { api } from '../api/client'
+  import { Coalescer } from '../coalesce'
   import type { DownloadItemDto, DownloadQueueResponse } from '../api/types'
   import { t } from '../i18n'
   import { inverseOf } from '../undo'
@@ -34,18 +35,17 @@
     }
   }
 
-  $effect(() => {
-    void app.dataRev
-    void load()
-  })
+  // One queue fetch per burst of events; progress events patch rows without fetching.
+  const burst = new Coalescer<'queue'>(() => void load(), 250)
+  onMount(() => void load())
 
   const off = app.onEvent((ev) => {
     if (ev.type === 'download.queue') {
       if (queue) queue.running = ev.running
-      void load()
+      burst.add('queue')
     } else if (ev.type === 'download.progress' && queue) {
       const item = queue.items.find((i) => i.chapterId === ev.chapterId)
-      if (!item) void load()
+      if (!item) burst.add('queue')
       else if (ev.state === 'downloaded') queue.items = queue.items.filter((i) => i.chapterId !== ev.chapterId)
       else {
         item.state = ev.state
@@ -54,7 +54,12 @@
       }
     }
   })
-  onDestroy(off)
+  const offReconnect = app.onReconnect(() => burst.add('queue'))
+  onDestroy(() => {
+    off()
+    offReconnect()
+    burst.dispose()
+  })
 
   async function toggleRunning() {
     if (!queue || !app.canWrite()) return

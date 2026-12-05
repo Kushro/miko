@@ -23,7 +23,7 @@
       return
     }
     if (e.key !== 'Tab') return
-    const items = [...box.querySelectorAll<HTMLElement>('button,input,[tabindex="0"]')].filter((x) => !(x as HTMLButtonElement).disabled)
+    const items = [...box.querySelectorAll<HTMLElement>('button,input,select,summary,[tabindex="0"]')].filter((x) => !(x as HTMLButtonElement).disabled)
     if (!items.length) return
     const i = items.indexOf(document.activeElement as HTMLElement)
     if (e.shiftKey && i <= 0) {
@@ -35,6 +35,16 @@
     }
   }
 </script>
+
+<!-- Esc also works when focus fell out of the dialog (e.g. the focused button was removed). -->
+<svelte:window
+  onkeydown={(e) => {
+    if (e.key === 'Escape' && box && !box.contains(document.activeElement)) {
+      e.preventDefault()
+      onclose()
+    }
+  }}
+/>
 
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 <div class="scrim" onclick={(e) => e.target === e.currentTarget && onclose()}>

@@ -1,8 +1,9 @@
 <script lang="ts">
   // Details pane: synopsis, tags, categories and chapters of one library title. Marking read and
   // downloading act on the phone; live download progress and progress from the phone patch the rows.
-  import { onDestroy, untrack } from 'svelte'
+  import { onDestroy, onMount } from 'svelte'
   import { api } from '../api/client'
+  import { Coalescer } from '../coalesce'
   import type { ChapterDto, MangaDetailDto } from '../api/types'
   import { t } from '../i18n'
   import { displayName } from '../library'
@@ -16,23 +17,26 @@
   let { mangaId, enter, onclose }: { mangaId: number; enter: boolean; onclose: () => void } = $props()
 
   const PAGE = 100
+  type Part = 'detail' | 'chapters'
   let detail = $state<MangaDetailDto | null>(null)
   let chapters = $state<ChapterDto[] | null>(null)
   let failed = $state(false)
-  let detailBusy = $state(true)
-  let chaptersBusy = $state(true)
+  let busy = $state<Record<Part, boolean>>({ detail: true, chapters: true })
   let refreshing = $state(false)
   let limit = $state(PAGE)
   let liveCh = $state<number | null>(null)
-  let token = 0
 
   const lm = $derived(app.mangaById.get(mangaId))
   const ro = $derived(app.readOnly ? 'true' : undefined)
   const catNames = $derived((app.library?.categories ?? []).filter((c) => (detail?.categoryIds ?? lm?.categoryIds ?? []).includes(c.id)))
+  /** Just added: the phone is still fetching details and chapters in the background (`detailsPending`). */
+  const pending = $derived(app.pendingDetails.has(mangaId))
   /** `GET /manga/{id}` may fetch from the source first (seconds): until then, skeletons, never "no synopsis". */
-  const synopsisPending = $derived(detailBusy && !detail?.description)
-  const chaptersPending = $derived(chaptersBusy && !chapters?.length)
+  const synopsisPending = $derived((busy.detail || pending) && !detail?.description)
+  const chaptersPending = $derived((busy.chapters || pending) && !chapters?.length)
   const head = $derived(detail ?? lm ?? null)
+  /** A title with no category is in the library rail's Default category: same name here. */
+  const noCategoryLabel = $derived(displayName(app.library?.categories.find((c) => c.system) ?? { name: '', system: true }, t.defaultCategory))
 
   /** Where "Continue" goes: the phone's next unread chapter, else the first one to read again. */
   const target = $derived.by(() => {
@@ -43,61 +47,106 @@
   })
   const anyRead = $derived(!!chapters?.some((c) => c.read))
 
+  // ---- loading: one request per part at a time, one refetch per burst of events ----
+
+  const gen: Record<Part, number> = { detail: 0, chapters: 0 }
+  const inflight: Record<Part, 'plain' | 'refresh' | null> = { detail: null, chapters: null }
+  const dirty = new Set<Part>()
+  /** Events for this title until then are the echo of our own refresh (the phone emits as it saves). */
+  let echoUntil = 0
+  const burst = new Coalescer<Part>((parts) => parts.forEach((p) => fetchPart(p, false)), 250)
+
   /**
-   * Details and chapters load independently, so each part shows as soon as it arrives. The phone
-   * fetches an uninitialised title and its chapters from the source on first open, which can take
-   * seconds; skeletons stand in meanwhile. `refresh` (the refresh button) refetches both.
+   * Fetches details or chapters. While a request for that part is in flight, an event marks it
+   * dirty and one more (cheap, ETag-revalidated) request follows; events during a refresh are the
+   * refresh's own echo and are dropped.
    */
-  function load(refresh: boolean) {
-    const my = ++token
-    failed = false
-    detailBusy = true
-    chaptersBusy = true
-    if (refresh) refreshing = true
-    const pd = api
-      .manga(mangaId, refresh)
-      .then((d) => {
-        if (my === token) detail = d
-      })
+  function fetchPart(part: Part, refresh: boolean) {
+    if (inflight[part] && !refresh) {
+      if (inflight[part] === 'plain') dirty.add(part)
+      return
+    }
+    const my = ++gen[part]
+    inflight[part] = refresh ? 'refresh' : 'plain'
+    busy[part] = true
+    const call =
+      part === 'detail'
+        ? api.manga(mangaId, refresh).then((d) => {
+            if (my === gen.detail) {
+              detail = d
+              failed = false
+            }
+          })
+        : api.chapters(mangaId, refresh).then((c) => {
+            if (my !== gen.chapters) return
+            chapters = c.chapters
+            // The background fetch after an add is done once chapters are there.
+            if (c.chapters.length) app.pendingDetails.delete(mangaId)
+          })
+    call
       .catch((e) => {
-        if (my !== token) return
-        if (!detail) failed = true
+        if (my !== gen[part]) return
+        if (part === 'detail' && !detail && !lm) failed = true
+        if (part === 'chapters' && !chapters) chapters = []
         app.fail(e)
       })
-      .finally(() => my === token && (detailBusy = false))
-    const pc = api
-      .chapters(mangaId, refresh)
-      .then((c) => {
-        if (my !== token) return
-        chapters = c.chapters
+      .finally(() => {
+        if (my !== gen[part]) return
+        inflight[part] = null
+        busy[part] = false
+        if (!inflight.detail && !inflight.chapters) {
+          if (refreshing) echoUntil = Date.now() + 400
+          refreshing = false
+        }
+        if (dirty.delete(part)) burst.add(part)
       })
-      .catch((e) => {
-        if (my !== token) return
-        if (!chapters) chapters = []
-        app.fail(e)
-      })
-      .finally(() => my === token && (chaptersBusy = false))
-    void Promise.allSettled([pd, pc]).then(() => my === token && (refreshing = false))
   }
 
-  // First load, then again on every change event (manga.changed, chapter.progress, own writes).
-  $effect(() => {
-    void app.dataRev
-    untrack(() => load(false))
-  })
+  function loadAll(refresh: boolean) {
+    burst.dispose()
+    dirty.clear()
+    if (refresh) refreshing = true
+    fetchPart('detail', refresh)
+    fetchPart('chapters', refresh)
+  }
 
-  const off = app.onEvent((ev) => {
-    if (!chapters) return
-    if (ev.type === 'download.progress' && ev.mangaId === mangaId) {
-      chapters = chapters.map((c) => (c.id === ev.chapterId ? { ...c, download: ev.state, downloadProgress: ev.progress } : c))
-    } else if (ev.type === 'chapter.progress' && ev.mangaId === mangaId && ev.deviceId !== app.session?.deviceId) {
-      liveCh = ev.chapterId
-      setTimeout(() => liveCh === ev.chapterId && (liveCh = null), 1500)
-      const ch = chapters.find((c) => c.id === ev.chapterId)
-      if (ch && lm) ui.toast(t.progressToast(lm.title, ch.name, ev.read, ev.page + 1), t.fromPhone)
+  onMount(() => loadAll(false))
+
+  /** While our refresh runs, and briefly after, the title's change events are its own echo. */
+  const isEcho = () => refreshing || Date.now() < echoUntil
+
+  const offEvents = app.onEvent((ev) => {
+    switch (ev.type) {
+      case 'manga.changed':
+        if (ev.mangaId === mangaId && !isEcho()) burst.add('detail', 'chapters')
+        break
+      case 'library.changed':
+        // The phone folds manga.changed into library.changed in the same 300 ms window, and an
+        // empty list means everything: either way this title may have new details.
+        if ((!ev.mangaIds?.length || ev.mangaIds.includes(mangaId)) && !isEcho()) burst.add('detail', 'chapters')
+        break
+      case 'chapter.progress':
+        if (ev.mangaId !== mangaId || ev.deviceId === app.session?.deviceId) break
+        burst.add('chapters')
+        liveCh = ev.chapterId
+        setTimeout(() => liveCh === ev.chapterId && (liveCh = null), 1500)
+        {
+          const ch = chapters?.find((c) => c.id === ev.chapterId)
+          if (ch && lm) ui.toast(t.progressToast(lm.title, ch.name, ev.read, ev.page + 1), t.fromPhone)
+        }
+        break
+      case 'download.progress':
+        if (ev.mangaId === mangaId && chapters)
+          chapters = chapters.map((c) => (c.id === ev.chapterId ? { ...c, download: ev.state, downloadProgress: ev.progress } : c))
+        break
     }
   })
-  onDestroy(off)
+  const offReconnect = app.onReconnect(() => burst.add('detail', 'chapters'))
+  onDestroy(() => {
+    offEvents()
+    offReconnect()
+    burst.dispose()
+  })
 
   function read(ch: ChapterDto) {
     app.navigate({ name: 'reader', chapterId: ch.id })
@@ -164,7 +213,7 @@
     <div class="d-sec">
       <h4>{t.secCategories}</h4>
       <div class="chips">
-        {#each catNames as c (c.id)}<span class="chip on">{displayName(c, t.defaultCategory)}</span>{:else}<span class="chip">{t.noCategory}</span>{/each}
+        {#each catNames as c (c.id)}<span class="chip on">{displayName(c, t.defaultCategory)}</span>{:else}<span class="chip on">{noCategoryLabel}</span>{/each}
         <button class="chip" aria-disabled={ro} onclick={() => editCategories([mangaId], lm?.categoryIds ?? detail?.categoryIds ?? [])}><Icon name="edit" />{t.edit}</button>
       </div>
     </div>
@@ -185,7 +234,7 @@
     <div class="d-sec" style="padding-bottom:0">
       <h4>
         {t.secChapters}
-        <button class="ibtn" onclick={() => load(true)} aria-label={t.checkNewChapters} title={t.checkNewChapters} disabled={refreshing}>
+        <button class="ibtn" onclick={() => loadAll(true)} aria-label={t.checkNewChapters} title={t.checkNewChapters} disabled={refreshing}>
           <Icon name="refresh" class={refreshing ? 'spin' : ''} />
         </button>
       </h4>
@@ -221,7 +270,7 @@
       {/if}
     {/if}
   {:else if failed}
-    <div class="empty"><Icon name="cloud_off" /><b>{t.loadFailed}</b><button class="tbtn out" onclick={() => load(false)}><Icon name="refresh" />{t.retry}</button></div>
+    <div class="empty"><Icon name="cloud_off" /><b>{t.loadFailed}</b><button class="tbtn out" onclick={() => loadAll(false)}><Icon name="refresh" />{t.retry}</button></div>
   {:else}
     <div class="empty" role="status"><Icon name="sync" class="spin" />{t.loading}</div>
   {/if}

@@ -26,7 +26,9 @@ import tachiyomi.link.api.CategoriesResponse
 import tachiyomi.link.api.ChaptersResponse
 import tachiyomi.link.api.DownloadQueueResponse
 import tachiyomi.link.api.DuplicateCheckResponse
+import tachiyomi.link.api.ErrorResponse
 import tachiyomi.link.api.LibraryResponse
+import tachiyomi.link.api.LinkErrorCode
 import tachiyomi.link.api.LinkEvent
 import tachiyomi.link.api.LinkScope
 import tachiyomi.link.api.MangaDetailDto
@@ -36,6 +38,7 @@ import tachiyomi.link.api.MigrateMangaResponse
 import tachiyomi.link.api.MoveMangaRequest
 import tachiyomi.link.api.PagesResponse
 import tachiyomi.link.api.PhoneInfoDto
+import tachiyomi.link.api.PresetRequest
 import tachiyomi.link.api.ProgressRequest
 import tachiyomi.link.api.ProgressResponse
 import tachiyomi.link.api.ReadStateChangeResponse
@@ -52,6 +55,7 @@ import tachiyomi.link.api.SourceDto
 import tachiyomi.link.api.SourceGroupDto
 import tachiyomi.link.api.SourceGroupKind
 import tachiyomi.link.api.SourceKindDto
+import tachiyomi.link.api.SourcePresetDto
 import tachiyomi.link.api.SourceSearchResultDto
 import tachiyomi.link.api.SourcesResponse
 import tachiyomi.link.api.WebSettingsDto
@@ -153,7 +157,38 @@ class FakeBackend : LinkBackend {
     override suspend fun sources() = SourcesResponse(
         groups = listOf(SourceGroupDto(SourceGroupKind.BUILT_IN, sourceList)),
         languages = listOf("en"),
+        presets = presets.toList(),
     )
+
+    // MIKO --> Link improvements
+    val presets = CopyOnWriteArrayList<SourcePresetDto>()
+    val searchLimits = CopyOnWriteArrayList<Int>()
+    var detailVersion = 0
+
+    override suspend fun createPreset(request: PresetRequest): SourcePresetDto {
+        calls += "createPreset:${request.name}"
+        if (presets.any { it.name == request.name }) throw presetExists()
+        return SourcePresetDto(request.name, request.sourceIds, active = false).also { presets += it }
+    }
+
+    override suspend fun updatePreset(name: String, request: PresetRequest): SourcePresetDto {
+        calls += "updatePreset:$name"
+        val index = presets.indexOfFirst { it.name == name }
+        if (index < 0) throw notFoundError()
+        if (request.name != name && presets.any { it.name == request.name }) throw presetExists()
+        return presets[index].copy(name = request.name, sourceIds = request.sourceIds).also { presets[index] = it }
+    }
+
+    override suspend fun deletePreset(name: String) {
+        calls += "deletePreset:$name"
+        if (!presets.removeIf { it.name == name }) throw notFoundError()
+    }
+
+    override fun search(query: String, sourceIds: List<String>?, perSourceLimit: Int): Flow<SourceSearchResultDto> {
+        searchLimits += perSourceLimit
+        return search(query, sourceIds)
+    }
+    // MIKO <--
 
     override fun search(query: String, sourceIds: List<String>?): Flow<SourceSearchResultDto> {
         val ids = sourceIds ?: sourceList.map { it.id }
@@ -212,7 +247,7 @@ class FakeBackend : LinkBackend {
         calls += "mangaDetail:$mangaId:$refresh"
         return MangaDetailDto(
             id = mangaId,
-            title = "Title $mangaId",
+            title = "Title $mangaId v$detailVersion",
             status = MangaStatusDto.ONGOING,
             sourceId = "1",
             sourceName = "Source 1",
@@ -274,6 +309,10 @@ class FakeBackend : LinkBackend {
     }
 
     companion object {
+        fun presetExists() = LinkApiException(409, ErrorResponse(LinkErrorCode.PRESET_EXISTS, "Preset exists"))
+
+        fun notFoundError() = LinkApiException(404, ErrorResponse(LinkErrorCode.NOT_FOUND, "Not found"))
+
         fun source(id: String) = SourceDto(
             id = id,
             name = "Source $id",

@@ -29,6 +29,10 @@ data class LinkServerConfig(
     val heartbeatSeconds: Int = 15,
     /** Sources searched at once by `GET /search` (same as global search). */
     val searchConcurrency: Int = 5,
+    // MIKO --> Link improvements
+    /** Longest one source may take in `GET /search` before its line becomes an `error` with `timeout`. */
+    val sourceTimeoutSeconds: Int = 20,
+    // MIKO <--
 ) {
     companion object {
         /** Port decided in the design. */

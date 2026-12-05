@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { LibraryMangaDto, LibraryResponse } from './api/types'
-import { applyCategoryOrder, applyMove, categoryName, commonCategories, displayName, idsIn, isAlphabetical, moveRequest, userCategories } from './library'
+import { applyCategoryOrder, applyMove, categoryName, commonCategories, displayName, idsIn, insertManga, isAlphabetical, libraryEntryFromHit, moveRequest, userCategories } from './library'
 
 function manga(id: number, categoryIds: number[]): LibraryMangaDto {
   return {
@@ -80,5 +80,25 @@ describe('library views', () => {
     expect(isAlphabetical(['Akane', 'blue Box', 'Dandadan'], 'es')).toBe(true)
     expect(isAlphabetical(['Dandadan', 'Akane'], 'es')).toBe(false)
     expect(isAlphabetical(['Solo'], 'es')).toBe(false)
+  })
+
+  it('inserts a just-added title into All and its categories at once', () => {
+    const hit = { mangaId: 20, sourceId: '9', title: 'Nuevo', coverUrl: '/img/cover/20', author: 'A', inLibrary: false }
+    const entry = libraryEntryFromHit(hit, 'Src', { mangaId: 20, categoryIds: [2], detailsPending: true }, 123)
+    expect(entry).toMatchObject({ id: 20, title: 'Nuevo', sourceName: 'Src', categoryIds: [2], chapterCount: 0, dateAdded: 123 })
+    const next = insertManga(lib, entry)
+    expect(idsIn(next, 'all')).toEqual([12, 10, 11, 20])
+    expect(idsIn(next, 2)).toEqual([11, 20])
+    expect(idsIn(next, 1)).toEqual([10, 11])
+    expect(next.categories.find((c) => c.id === 2)?.mangaCount).toBe(2)
+    expect(lib.manga).toHaveLength(3)
+  })
+
+  it('puts a title with no category into the system Default, and ignores a title already there', () => {
+    const entry = libraryEntryFromHit({ mangaId: 21, sourceId: '9', title: 'X', coverUrl: '', inLibrary: false }, 'S', { mangaId: 21, categoryIds: [] })
+    const next = insertManga(lib, entry)
+    expect(idsIn(next, 0)).toEqual([12, 21])
+    expect(next.categories.find((c) => c.id === 0)?.mangaCount).toBe(2)
+    expect(insertManga(next, entry)).toBe(next)
   })
 })

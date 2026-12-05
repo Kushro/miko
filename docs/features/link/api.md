@@ -20,6 +20,7 @@ The web app and the server ship in the same APK, so there is no protocol version
 | Scope | Each device is `full` or `read-only`. Endpoints marked **Full** answer **403 `read_only`** to a read-only device. Everything else, including `PUT /chapters/{id}/progress`, works for both. |
 | Hidden categories | When the Link setting *Show hidden categories* is off, hidden categories are never sent, a title whose only categories are hidden is never sent (not in the library, not as a duplicate, not by id: **404**), and ids of hidden categories in a request are **404**. Writes always **preserve** memberships the web cannot see: setting the visible categories of a title keeps its hidden ones. |
 | Concurrency | Last write wins, as between two screens of the app. |
+| Conditional GETs | `GET /library`, `/categories`, `/sources`, `/manga/{id}` and `/manga/{id}/chapters` send a weak `ETag` (`W/"…"`, a hash of the JSON body) with `Cache-Control: private, no-cache`; a matching `If-None-Match` (weak comparison, lists and `*` accepted) gets an empty **304**. Auth runs first, so a 304 still needs the cookie. Other endpoints and images keep their own caching. |
 | Incognito | When the phone is in incognito mode, progress is not saved (`ProgressResponse.saved = false`) and the reader shows it (`PagesResponse.incognito`). |
 
 ### Errors
@@ -47,6 +48,7 @@ Every non-2xx response with a body is an `ErrorResponse`:
 | 429 | `too_many_attempts` | The wrong code that used up the last attempt; the lockout starts now. | `retryAfterSeconds` |
 | 502 | `source_error` | The source failed (network, parse, HTTP error). | `sourceName` |
 | 503 | `challenge_required` | The source needs a Cloudflare/WebView check that only the phone can do. The phone shows a notification that opens the WebView. | `sourceName` |
+| 409 | `preset_exists` | `POST /presets`, or a rename by `PUT /presets/{name}`, to a name another preset already has. | |
 | 500 | `internal` | Anything else. | |
 
 ## Pairing and session
@@ -164,28 +166,61 @@ Response `SourcesResponse`:
 
 ```ts
 { groups: { kind: "built-in" | "extensions", sources: SourceDto[] }[],  // built-in first; empty groups omitted
-  languages: string[] }                                                   // enabled languages, for filter chips
+  languages: string[],                                                    // enabled languages, for filter chips
+  presets: SourcePresetDto[] }                                            // the phone's source groups; [] when none
 ```
+
+`SourcePresetDto`: `{ name: string, sourceIds: string[] /* only sources visible to the web */, active: boolean }`.
+A preset is a SY source category; `active` is the one in `SourcePreferences.activeSourcePreset()`.
 
 `SourceDto`: `{ id: string, name, lang, kind: SourceKind, nsfw, pinned, supportsLatest, iconUrl?: "/img/source/{id}" }`.
 `SourceKind`: `"built-in" | "built-in-dedicated" | "extension" | "extension-enhanced"`
 (`built-in*` go in the `built-in` group, `extension*` in `extensions`). Inside a group: pinned first,
 then the phone's source order.
 
-### `GET /api/v1/search?q={query}&sources={id,id,…}` — progressive
+### Source presets — **Full**
 
-Searches page 1 of every listed source (all visible sources when `sources` is absent), at most
-`searchConcurrency` (5) at once, like global search. Response **200**,
-`Content-Type: application/x-ndjson`, streamed: **one `SourceSearchResultDto` per line, per
-source, in completion order**. The stream ends when every source has answered. A failing source
-does not fail the request: it yields a line with `status: "error"` or `"challenge"`. An empty `q`
-is **400**.
+The phone's source groups (SY source categories), as listed in `SourcesResponse.presets`. Every
+successful call makes the backend emit `sources.changed`.
+
+| Call | Body | Answer | Errors |
+|---|---|---|---|
+| `POST /api/v1/presets` | `PresetRequest` | **201** `SourcePresetDto` | 400 `bad_request`, 409 `preset_exists` |
+| `PUT /api/v1/presets/{name}` | `PresetRequest` (renames when `name` differs) | **200** `SourcePresetDto` | 400, 404 `not_found`, 409 `preset_exists` |
+| `DELETE /api/v1/presets/{name}` | — | **204** (no body) | 404 `not_found` |
+
+`PresetRequest`: `{ name: string, sourceIds: string[] }`. `{name}` in the path is URL-encoded. The
+server trims the name and the ids, drops duplicate and blank ids, and answers **400** for a blank
+name, a name over 64 characters or with control characters, or an empty id list. Deleting the
+active preset leaves no preset active.
+
+Backend: `LinkBackend.createPreset(request)`, `updatePreset(name, request)`, `deletePreset(name)`;
+presets are listed through `sources()`.
+
+### `GET /api/v1/search?q={query}&sources={id,id,…}&perSourceLimit={n}` — progressive
+
+Searches page 1 of every listed source (the phone's default scope, i.e. every source of
+`GET /sources`, when `sources` is absent), at most `searchConcurrency` (5) at once, like global
+search. Response **200**, `Content-Type: application/x-ndjson`, streamed: **one
+`SourceSearchResultDto` per line, per source, in completion order**. The headers go out at once and
+each line is flushed as its source finishes. The stream ends when every source has answered. A
+failing source does not fail the request: it yields a line with `status: "error"` or
+`"challenge"`. A source still running after `LinkServerConfig.sourceTimeoutSeconds` (20 s) is
+abandoned and yields `status: "error"` with `error: "timeout"`, so one slow source never holds the
+stream. An empty `q` is **400**.
+
+`perSourceLimit` (default 20, 1–50, otherwise **400**) caps the hits of each source. The server
+passes it to `LinkBackend.search(query, sourceIds, perSourceLimit)` (the backend should cut the
+hits *before* storing them with `NetworkToLocalManga`, which is the slow part) and also cuts every
+line itself; a cut line reports `hasNextPage: true`. "Load more" continues at page 2, so hits past
+the limit on page 1 are not shown.
 
 `SourceSearchResultDto`:
 
 ```ts
 { sourceId: string, sourceName: string, page: number, status: "ok" | "error" | "challenge",
-  manga: SearchMangaDto[], hasNextPage: boolean, error?: string }
+  manga: SearchMangaDto[], hasNextPage: boolean, error?: string /* "timeout" after the per-source timeout */,
+  elapsedMs?: number /* time this source took; set by the server on every stream line */ }
 ```
 
 `SearchMangaDto`: `{ mangaId: number, sourceId: string, title: string, coverUrl: string, author?: string, inLibrary: boolean }`.
@@ -221,7 +256,10 @@ Request `AddMangaRequest`:
 { mangaId: number, categoryIds?: number[] | null /* null/absent = phone default behaviour */, force?: boolean /* default false */ }
 ```
 
-Response **201** `AddMangaResponse` `{ mangaId: number, categoryIds: number[] }`.
+Response **201** `AddMangaResponse` `{ mangaId: number, categoryIds: number[], detailsPending: boolean /* default false */ }`.
+It answers as soon as the title is a favourite with its categories set; fetching details and
+chapters and auto-binding trackers continue in the background (`detailsPending: true`), followed by
+`manga.changed`. The duplicate check stays synchronous: 409 `duplicate` comes before anything is added.
 Errors: **409 `duplicate`** with `duplicates` (unless `force: true`), **409 `already_in_library`**
 with `mangaId`, 404.
 
@@ -430,6 +468,7 @@ Events carry ids only; the web refetches what it shows.
 | `chapter.progress` | `mangaId, chapterId, page, read, deviceId?` | backend | Progress saved by the phone's reader (`deviceId` null) or by a browser. The web ignores its own `deviceId`; if another reader moved the chapter it has open, it offers *Go there* without moving. |
 | `download.progress` | `mangaId, chapterId, state, progress` | backend | Throttled to ≤ 2/s per chapter. |
 | `download.queue` | `running: boolean` | backend | Queue added to, paused, resumed, emptied. |
+| `sources.changed` | — | backend | Sources, pins, presets or the active preset changed, on the phone or through `/presets`. Refetch `GET /sources`. |
 | `settings.changed` | — | backend | A setting in `WebSettingsDto` changed (e.g. hidden categories → refetch library). |
 | `session.revoked` | — | server | This device was revoked. The socket closes right after with code 4401. |
 | `scope.changed` | `scope: "full" \| "read-only"` | server | This device's scope changed on the phone. |

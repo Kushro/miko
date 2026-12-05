@@ -54,6 +54,13 @@ sealed interface LinkEvent {
     @SerialName("settings.changed")
     data object SettingsChanged : LinkEvent
 
+    // MIKO --> Link improvements
+    /** Sources, pins, presets or the active preset changed; refetch `GET /sources`. */
+    @Serializable
+    @SerialName("sources.changed")
+    data object SourcesChanged : LinkEvent
+    // MIKO <--
+
     /** This browser was revoked on the phone; the server closes the socket right after. */
     @Serializable
     @SerialName("session.revoked")

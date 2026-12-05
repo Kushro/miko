@@ -1,5 +1,5 @@
 // Pure views over LibraryResponse, plus the optimistic patches used while a write is in flight.
-import type { CategoryDto, LibraryResponse } from './api/types'
+import type { AddMangaResponse, CategoryDto, LibraryMangaDto, LibraryResponse, SearchMangaDto } from './api/types'
 
 /** A category id, or "All". */
 export type CatKey = number | 'all'
@@ -80,4 +80,32 @@ export function commonCategories(lib: LibraryResponse, ids: number[]): number[] 
   const sets = ids.map((id) => new Set(lib.manga.find((m) => m.id === id)?.categoryIds ?? []))
   if (!sets.length) return []
   return [...sets[0]].filter((c) => sets.every((s) => s.has(c)))
+}
+
+/** A library row for a title just added from search, until the phone's own row arrives. */
+export function libraryEntryFromHit(hit: SearchMangaDto, sourceName: string, r: AddMangaResponse, now = Date.now()): LibraryMangaDto {
+  return {
+    id: r.mangaId,
+    title: hit.title,
+    author: hit.author ?? null,
+    sourceId: hit.sourceId,
+    sourceName,
+    coverUrl: hit.coverUrl,
+    status: 'unknown',
+    categoryIds: r.categoryIds,
+    unreadCount: 0,
+    readCount: 0,
+    chapterCount: 0,
+    downloadedCount: 0,
+    dateAdded: now,
+  }
+}
+
+/** Optimistic add: the title shows in "All" and in its categories (or Default) right away. */
+export function insertManga(lib: LibraryResponse, m: LibraryMangaDto): LibraryResponse {
+  if (lib.manga.some((x) => x.id === m.id)) return lib
+  const targets = m.categoryIds.length ? m.categoryIds : lib.categories.filter((c) => c.system).map((c) => c.id)
+  const order = lib.order.map((o) => (targets.includes(o.categoryId) ? { ...o, mangaIds: [...o.mangaIds, m.id] } : o))
+  const categories = lib.categories.map((c) => (targets.includes(c.id) ? { ...c, mangaCount: c.mangaCount + 1 } : c))
+  return { ...lib, manga: [...lib.manga, m], allOrder: [...lib.allOrder, m.id], order, categories }
 }

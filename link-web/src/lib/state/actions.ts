@@ -1,9 +1,9 @@
 // Library actions shared by the grid, the detail pane, Explore and the reader. Each one is a single
 // write through `app.write`, which announces it and offers Undo from api.md's inverse calls.
 import { api, isApiError } from '../api/client'
-import type { ChapterDto, SearchMangaDto } from '../api/types'
+import type { AddMangaResponse, ChapterDto, DuplicateDto, SearchMangaDto } from '../api/types'
 import { t } from '../i18n'
-import { applyCategoryOrder, applyMove, categoryName, moveRequest, userCategories, type CatKey } from '../library'
+import { applyCategoryOrder, applyMove, categoryName, insertManga, libraryEntryFromHit, moveRequest, userCategories, type CatKey } from '../library'
 import { inverseOf } from '../undo'
 import { app } from './app.svelte'
 import { ui } from './ui.svelte'
@@ -55,6 +55,7 @@ export function markRead(mangaIds: number[], read: boolean): Promise<unknown> {
   return app.write(() => api.setRead({ read, mangaIds }), {
     message: () => t.markedRead(mangaIds.length, titleOf(mangaIds[0]), read),
     inverse: inverseOf.read,
+    touch: mangaIds,
   })
 }
 
@@ -62,6 +63,7 @@ export function markChapters(chapters: ChapterDto[], read: boolean, label: strin
   return app.write(() => api.setRead({ read, chapterIds: chapters.map((c) => c.id) }), {
     message: () => t.chapterMarked(label, read),
     inverse: inverseOf.read,
+    touch: [...new Set(chapters.map((c) => c.mangaId))],
   })
 }
 
@@ -101,12 +103,22 @@ export function downloadChapters(chapters: ChapterDto[], label: string): Promise
   })
 }
 
+/** The phone asks for categories on add (`defaultCategoryId` null = "ask") and there are some to pick. */
+function phoneAsksCategories(): boolean {
+  const lib = app.library
+  return app.settings?.defaultCategoryId == null && !!lib && userCategories(lib).length > 0
+}
+
 /**
  * The add flow, in the app's order (BrowseSourceScreen): already in library → duplicates →
- * categories. Resolves with the library id when the title ended up in the library.
+ * categories. When the phone has a default category, "Añadir" is one click: `POST /manga` straight
+ * away to the phone's default categories, and the 409s bring up the same dialogs. When the phone
+ * asks for categories, the duplicate check comes first so the sheet follows it, as on the phone.
+ * Resolves with the library id as soon as the phone answers 201 (details may still be loading).
  */
 export async function addFromSearch(hit: SearchMangaDto, sourceName: string): Promise<number | null> {
   if (!app.canWrite()) return null
+  if (!phoneAsksCategories()) return postAdd(hit, sourceName, null, false)
   let check
   try {
     check = await api.checkDuplicates(hit.mangaId)
@@ -121,62 +133,66 @@ export async function addFromSearch(hit: SearchMangaDto, sourceName: string): Pr
   }
   let force = false
   if (check.duplicates.length) {
-    const choice = await ui.askDuplicates({ title: hit.title, sourceName, duplicates: check.duplicates })
-    if (choice.action === 'cancel') return null
-    if (choice.action === 'open') {
-      app.openInLibrary(choice.mangaId)
-      return choice.mangaId
-    }
-    if (choice.action === 'migrate') return migrate(choice.fromMangaId, hit, sourceName)
+    const choice = await resolveDuplicates(hit, sourceName, check.duplicates)
+    if (choice !== 'anyway') return choice
     force = true
   }
-  return addWithCategories(hit.mangaId, hit.title, check.defaultCategoryIds, force, sourceName, hit)
+  const lib = app.library
+  const picked = await ui.askCategories({
+    title: t.catsAddTitle(hit.title),
+    body: t.catsPickMany,
+    confirm: t.addToLibrary,
+    categories: lib ? userCategories(lib) : [],
+    checked: check.defaultCategoryIds,
+    defaultIds: check.defaultCategoryIds,
+  })
+  if (!picked) return null
+  return postAdd(hit, sourceName, picked, force)
 }
 
-async function addWithCategories(
-  mangaId: number,
-  title: string,
-  defaults: number[],
-  force: boolean,
-  sourceName: string,
-  hit: SearchMangaDto,
-): Promise<number | null> {
-  const lib = app.library
-  const cats = lib ? userCategories(lib) : []
-  let categoryIds: number[] | null = null
-  if (cats.length) {
-    const picked = await ui.askCategories({
-      title: t.catsAddTitle(title),
-      body: t.catsPickMany,
-      confirm: t.addToLibrary,
-      categories: cats,
-      checked: defaults,
-      defaultIds: defaults,
-    })
-    if (!picked) return null
-    categoryIds = picked
+/** The duplicates dialog: "anyway" to go on adding, else what the flow resolves with. */
+async function resolveDuplicates(hit: SearchMangaDto, sourceName: string, duplicates: DuplicateDto[]): Promise<'anyway' | number | null> {
+  const choice = await ui.askDuplicates({ title: hit.title, sourceName, duplicates })
+  if (choice.action === 'cancel') return null
+  if (choice.action === 'open') {
+    app.openInLibrary(choice.mangaId)
+    return choice.mangaId
   }
+  if (choice.action === 'migrate') return migrate(choice.fromMangaId, hit, sourceName)
+  return 'anyway'
+}
+
+async function postAdd(hit: SearchMangaDto, sourceName: string, categoryIds: number[] | null, force: boolean): Promise<number | null> {
   if (!app.canWrite()) return null
   app.markOwnWrite()
+  let r: AddMangaResponse
   try {
-    const r = await api.addManga({ mangaId, categoryIds, force })
-    app.announce(t.added(title, where(r.categoryIds)), inverseOf.add(r))
-    return r.mangaId
+    r = await api.addManga({ mangaId: hit.mangaId, categoryIds, force })
   } catch (e) {
-    return addRetryOnConflict(hit, sourceName, e)
+    if (isApiError(e, 'already_in_library')) {
+      ui.showSnack(t.alreadyInLibrary(hit.title))
+      const id = e.body?.mangaId ?? hit.mangaId
+      app.openInLibrary(id)
+      return id
+    }
+    if (isApiError(e, 'duplicate') && !force) {
+      const choice = await resolveDuplicates(hit, sourceName, e.body?.duplicates ?? [])
+      return choice === 'anyway' ? postAdd(hit, sourceName, categoryIds, true) : choice
+    }
+    app.fail(e)
+    return null
   }
+  // Show it at once; the coalesced library refetch then brings the phone's own row.
+  app.patchLibrary((lib) => insertManga(lib, libraryEntryFromHit(hit, sourceName, r)))
+  if (r.detailsPending) markDetailsPending(r.mangaId)
+  app.announce(t.added(hit.title, where(r.categoryIds)), inverseOf.add(r), [r.mangaId])
+  return r.mangaId
 }
 
-/** Handles the two 409s of `POST /manga` that can only happen in a race (the phone changed meanwhile). */
-export async function addRetryOnConflict(hit: SearchMangaDto, sourceName: string, e: unknown): Promise<number | null> {
-  if (isApiError(e, 'already_in_library')) {
-    ui.showSnack(t.alreadyInLibrary(hit.title))
-    if (e.body?.mangaId) app.openInLibrary(e.body.mangaId)
-    return e.body?.mangaId ?? null
-  }
-  if (isApiError(e, 'duplicate')) return addFromSearch(hit, sourceName)
-  app.fail(e)
-  return null
+/** Skeletons in the details pane until the phone's background fetch ends (or a minute passes). */
+function markDetailsPending(id: number) {
+  app.pendingDetails.add(id)
+  setTimeout(() => app.pendingDetails.delete(id), 60_000)
 }
 
 async function migrate(fromMangaId: number, hit: SearchMangaDto, sourceName: string): Promise<number | null> {
@@ -188,7 +204,7 @@ async function migrate(fromMangaId: number, hit: SearchMangaDto, sourceName: str
   try {
     const r = await api.migrate({ fromMangaId, toMangaId: hit.mangaId })
     app.markOwnWrite()
-    await app.refreshLibrary(false)
+    await app.refreshLibrary(false, true)
     ui.showSnack(t.migrated(hit.title))
     app.openInLibrary(r.mangaId)
     return r.mangaId

@@ -7,6 +7,7 @@ import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.application.install
 import io.ktor.server.plugins.statuspages.StatusPages
+import io.ktor.server.response.respond
 import io.ktor.server.response.respondBytesWriter
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.delete
@@ -26,6 +27,7 @@ import tachiyomi.link.api.MigrateMangaRequest
 import tachiyomi.link.api.MoveMangaRequest
 import tachiyomi.link.api.OkResponse
 import tachiyomi.link.api.PairRequest
+import tachiyomi.link.api.PresetRequest
 import tachiyomi.link.api.ProgressRequest
 import tachiyomi.link.api.RemoveFromLibraryRequest
 import tachiyomi.link.api.ReorderCategoriesRequest
@@ -80,8 +82,10 @@ private fun Route.apiRoutes(rt: LinkRuntime) {
 
     // Settings, library and categories
     get("/settings") { call.respondJson(backend.settings()) }
-    get("/library") { call.respondJson(backend.library()) }
-    get("/categories") { call.respondJson(backend.categories()) }
+    // MIKO --> Link improvements: conditional GETs (weak ETag / 304) on the polled reads.
+    get("/library") { call.respondJsonConditional(backend.library()) }
+    get("/categories") { call.respondJsonConditional(backend.categories()) }
+    // MIKO <--
     put("/categories/order") {
         call.requireFull()
         val request = call.receiveJson<ReorderCategoriesRequest>()
@@ -90,7 +94,25 @@ private fun Route.apiRoutes(rt: LinkRuntime) {
     }
 
     // Sources and search
-    get("/sources") { call.respondJson(backend.sources()) }
+    // MIKO --> Link improvements
+    get("/sources") { call.respondJsonConditional(backend.sources()) }
+    post("/presets") {
+        call.requireFull()
+        val request = call.receiveJson<PresetRequest>().validated()
+        call.respondJson(backend.createPreset(request), HttpStatusCode.Created)
+    }
+    put("/presets/{name}") {
+        call.requireFull()
+        val name = call.presetNameParam()
+        val request = call.receiveJson<PresetRequest>().validated()
+        call.respondJson(backend.updatePreset(name, request))
+    }
+    delete("/presets/{name}") {
+        call.requireFull()
+        backend.deletePreset(call.presetNameParam())
+        call.respond(HttpStatusCode.NoContent)
+    }
+    // MIKO <--
     get("/search") { searchStream(rt, call) }
     get("/sources/{sourceId}/search") {
         val sourceId = call.parameters["sourceId"]?.takeIf { it.isNotBlank() } ?: throw badRequest("Missing source")
@@ -168,10 +190,14 @@ private fun Route.apiRoutes(rt: LinkRuntime) {
 
     // Details, chapters and the reader
     get("/manga/{id}") {
-        call.respondJson(backend.mangaDetail(call.idParam("id"), call.refreshParam()))
+        // MIKO --> Link improvements: conditional
+        call.respondJsonConditional(backend.mangaDetail(call.idParam("id"), call.refreshParam()))
+        // MIKO <--
     }
     get("/manga/{id}/chapters") {
-        call.respondJson(backend.chapters(call.idParam("id"), call.refreshParam()))
+        // MIKO --> Link improvements: conditional
+        call.respondJsonConditional(backend.chapters(call.idParam("id"), call.refreshParam()))
+        // MIKO <--
     }
     get("/chapters/{id}/pages") {
         call.respondJson(backend.pages(call.idParam("id")))
@@ -278,10 +304,24 @@ private suspend fun searchStream(rt: LinkRuntime, call: ApplicationCall) {
         names = emptyMap()
     }
     checkSize(sourceIds.size)
+    // MIKO --> Link improvements: per-source hit cap, per-source timeout, headers sent at once.
+    val perSourceLimit = call.perSourceLimitParam()
 
-    val results = searchFlow(rt.backend, query, sourceIds, names, rt.config.searchConcurrency)
+    val results = searchFlow(
+        backend = rt.backend,
+        query = query,
+        sourceIds = sourceIds,
+        names = names,
+        concurrency = rt.config.searchConcurrency,
+        perSourceLimit = perSourceLimit,
+        timeoutMs = rt.config.sourceTimeoutSeconds.coerceAtLeast(1) * 1000L,
+    )
     call.response.headers.append(HttpHeaders.CacheControl, "no-store")
+    call.response.headers.append("X-Content-Type-Options", "nosniff")
     call.respondBytesWriter(contentType = NdJson, status = HttpStatusCode.OK) {
+        // Commit the headers now so the browser's fetch resolves before the first source answers.
+        flush()
+        // MIKO <--
         results.collect { result ->
             writeStringUtf8(LinkJson.encodeToString(SourceSearchResultDto.serializer(), result) + "\n")
             flush()
@@ -298,6 +338,35 @@ private fun ApplicationCall.queryParam(): String {
 
 internal fun ApplicationCall.idParam(name: String): Long =
     parameters[name]?.toLongOrNull() ?: throw badRequest("Bad id")
+
+// MIKO --> Link improvements
+internal const val DEFAULT_PER_SOURCE_LIMIT = 20
+internal const val MAX_PER_SOURCE_LIMIT = 50
+private const val MAX_PRESET_NAME = 64
+
+private fun ApplicationCall.perSourceLimitParam(): Int {
+    val raw = parameters["perSourceLimit"] ?: return DEFAULT_PER_SOURCE_LIMIT
+    val limit = raw.toIntOrNull() ?: throw badRequest("Bad perSourceLimit")
+    if (limit !in 1..MAX_PER_SOURCE_LIMIT) throw badRequest("perSourceLimit must be 1..$MAX_PER_SOURCE_LIMIT")
+    return limit
+}
+
+private fun ApplicationCall.presetNameParam(): String =
+    parameters["name"]?.trim()?.takeIf { it.isNotEmpty() } ?: throw badRequest("Missing preset name")
+
+/** Trimmed name (1..64 chars, no control characters) and a non-empty, de-duplicated id list. */
+private fun PresetRequest.validated(): PresetRequest {
+    val cleanName = name.trim()
+    if (cleanName.isEmpty()) throw badRequest("The preset name is empty")
+    if (cleanName.length > MAX_PRESET_NAME || cleanName.any { it.isISOControl() }) {
+        throw badRequest("Bad preset name")
+    }
+    val ids = sourceIds.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+    if (ids.isEmpty()) throw badRequest("A preset needs at least one source")
+    checkSize(ids.size)
+    return PresetRequest(cleanName, ids)
+}
+// MIKO <--
 
 private fun ApplicationCall.refreshParam(): Boolean =
     parameters["refresh"]?.equals("true", ignoreCase = true) == true

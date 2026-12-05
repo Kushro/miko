@@ -17,6 +17,7 @@ import tachiyomi.link.api.MigrateMangaResponse
 import tachiyomi.link.api.MoveMangaRequest
 import tachiyomi.link.api.PagesResponse
 import tachiyomi.link.api.PhoneInfoDto
+import tachiyomi.link.api.PresetRequest
 import tachiyomi.link.api.ProgressRequest
 import tachiyomi.link.api.ProgressResponse
 import tachiyomi.link.api.ReadStateChangeResponse
@@ -27,6 +28,7 @@ import tachiyomi.link.api.RestoreReadStateRequest
 import tachiyomi.link.api.RestoreToLibraryRequest
 import tachiyomi.link.api.SetCategoriesRequest
 import tachiyomi.link.api.SetReadRequest
+import tachiyomi.link.api.SourcePresetDto
 import tachiyomi.link.api.SourceSearchResultDto
 import tachiyomi.link.api.SourcesResponse
 import tachiyomi.link.api.WebSettingsDto
@@ -62,6 +64,29 @@ interface LinkBackend {
 
     /** `GET /search`: page 1 of each of [sourceIds] (null = all visible), one item per source as it finishes. */
     fun search(query: String, sourceIds: List<String>?): Flow<SourceSearchResultDto>
+
+    // MIKO --> Link improvements
+    /**
+     * [search] with at most [perSourceLimit] hits per source. The server calls this one (with one
+     * source id at a time) and also truncates what comes back, so the default, which ignores the
+     * limit, is correct. Override it to cut the source's hits *before* storing them with
+     * `NetworkToLocalManga`, which is where the time goes.
+     */
+    fun search(query: String, sourceIds: List<String>?, perSourceLimit: Int): Flow<SourceSearchResultDto> =
+        search(query, sourceIds)
+
+    /** `POST /presets`; throws [LinkApiException] `preset_exists` (409) or `bad_request` (400, unknown sources). */
+    suspend fun createPreset(request: PresetRequest): SourcePresetDto
+
+    /** `PUT /presets/{name}`, renaming when `request.name` differs; `not_found` (404) or `preset_exists` (409). */
+    suspend fun updatePreset(name: String, request: PresetRequest): SourcePresetDto
+
+    /**
+     * `DELETE /presets/{name}`; `not_found` (404). Deleting the active preset leaves no preset active.
+     * All three preset calls emit [LinkEvent.SourcesChanged] through [events] (the server does not).
+     */
+    suspend fun deletePreset(name: String)
+    // MIKO <--
 
     /** `GET /sources/{id}/search`: one page of one source (retry or "more"). */
     suspend fun searchSource(sourceId: String, query: String, page: Int): SourceSearchResultDto
