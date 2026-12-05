@@ -55,7 +55,30 @@ data class SourceGroupDto(
 data class SourcesResponse(
     val groups: List<SourceGroupDto>,
     val languages: List<String>,
+    // MIKO --> Link improvements: the phone's source groups (SY source categories).
+    val presets: List<SourcePresetDto> = emptyList(),
+    // MIKO <--
 )
+
+// MIKO --> Link improvements: source presets.
+/**
+ * A group of sources the phone keeps (a SY source category). [sourceIds] lists only sources visible
+ * to the web; [active] is the preset that filters the phone's Sources tab and global search.
+ */
+@Serializable
+data class SourcePresetDto(
+    val name: String,
+    val sourceIds: List<String>,
+    val active: Boolean,
+)
+
+/** `POST /api/v1/presets` and `PUT /api/v1/presets/{name}`: the preset's (new) name and members. */
+@Serializable
+data class PresetRequest(
+    val name: String,
+    val sourceIds: List<String>,
+)
+// MIKO <--
 
 /** A search hit, already stored locally (like the app's browse), so it has a manga id. */
 @Serializable
@@ -91,6 +114,9 @@ data class SourceSearchResultDto(
     val manga: List<SearchMangaDto> = emptyList(),
     val hasNextPage: Boolean = false,
     val error: String? = null,
+    // MIKO --> Link improvements: how long this source took, so the web can show slow sources.
+    val elapsedMs: Long? = null,
+    // MIKO <--
 )
 
 /** Exact title match (`GetDuplicateLibraryManga`) or a similar title (`PossibleDuplicates`). */
@@ -135,6 +161,9 @@ data class AddMangaRequest(
 data class AddMangaResponse(
     val mangaId: Long,
     val categoryIds: List<Long>,
+    // MIKO --> Link improvements: details, chapters and trackers still loading; `manga.changed` follows.
+    val detailsPending: Boolean = false,
+    // MIKO <--
 )
 
 /** What a migration carries over, mirroring `MigrationFlag`. */

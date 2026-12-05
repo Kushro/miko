@@ -58,6 +58,11 @@ enum class LinkErrorCode {
 
     @SerialName("internal")
     INTERNAL,
+
+    // MIKO --> Link improvements: a source preset with that name already exists.
+    @SerialName("preset_exists")
+    PRESET_EXISTS,
+    // MIKO <--
 }
 
 /** Body of every error response; the optional fields are set only by the errors that need them. */
