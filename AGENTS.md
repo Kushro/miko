@@ -139,6 +139,12 @@ Example: `DeepLinkScreen` + `DeepLinkScreenModel` in `app/src/main/java/eu/kanad
   lives in `ui/home/nav/`; `HomeScreen` only calls `MikoNavStartBar` / `MikoNavBottomBar` /
   `MikoNavContentHost`. Floating styles reserve room through `LocalFloatingNavBottomInset` in the
   `presentation-core` `Scaffold`. Read `docs/features/navigation/en.md` ("Navigation styles").
+- **Side sheets** (Miko): every `AdaptiveSheet` opens from the bottom, left or right per
+  `UiPreferences.sheetPlacement()` (+ `sheetSideAlignment()` for short side sheets), resolved by
+  the pure `resolveSheetSide` / `resolveSheetVerticalPosition` in `presentation-core`
+  `SheetPlacement.kt` and drawn by `MikoSideSheet`. Content reads `LocalSheetSide`; callers that
+  size the sheet from outside use `rememberSheetSide()`. The setting lives in Settings ›
+  Appearance (`SheetPlacementGroup`). Read `docs/features/settings/en.md` ("Menus and panels").
 - **Link** (Miko): the phone serves a web app on the LAN (port 4567) to manage the library and
   read from a PC browser. `link-server/` holds the Ktor server and the contract (`LinkBackend`,
   `LinkPairingStore`, DTOs, `LinkEvent`); the app implements the backend on the existing

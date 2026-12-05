@@ -35,6 +35,10 @@ internal fun settingsSearchIndex(isLtr: Boolean): List<Entry<VoyagerScreen>> {
         // The theme picker sits in a group called "Colour scheme" in Spanish ("Esquema de colores").
         groupKeywords = mapOf(
             stringResource(MR.strings.pref_category_theme) to stringResource(MKMR.strings.settings_search_theme_keywords),
+            // MIKO --> side sheets
+            stringResource(MKMR.strings.pref_group_sheet_placement) to
+                stringResource(MKMR.strings.settings_search_sheet_placement_keywords),
+            // MIKO <--
         ),
     )
 

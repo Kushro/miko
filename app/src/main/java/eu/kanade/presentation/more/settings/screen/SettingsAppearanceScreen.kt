@@ -25,6 +25,7 @@ import eu.kanade.presentation.more.settings.screen.appearance.AppCustomThemeColo
 import eu.kanade.presentation.more.settings.screen.appearance.AppLanguageScreen
 import eu.kanade.presentation.more.settings.screen.appearance.getButtonsNavigationGroup
 import eu.kanade.presentation.more.settings.screen.appearance.getChoiceStyleGroup
+import eu.kanade.presentation.more.settings.screen.appearance.getSheetPlacementGroup
 import eu.kanade.presentation.more.settings.widget.AppThemeModePreferenceWidget
 import eu.kanade.presentation.more.settings.widget.AppThemePreferenceWidget
 import eu.kanade.tachiyomi.util.system.toast
@@ -64,6 +65,7 @@ object SettingsAppearanceScreen : SearchableSettings {
             // MIKO --> annex: navigation style and the catalog's Add button; selectable cards
             getButtonsNavigationGroup(),
             getChoiceStyleGroup(),
+            getSheetPlacementGroup(),
             // MIKO <--
             getForkGroup(uiPreferences = uiPreferences),
             // SY <--
