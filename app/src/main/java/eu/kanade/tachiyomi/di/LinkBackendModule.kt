@@ -36,6 +36,8 @@ class LinkBackendModule(val app: Application) : InjektModule {
                 updateChapter = get(),
                 upsertHistory = get(),
                 trackChapter = get(),
+                getTracks = get(),
+                trackerManager = get(),
                 downloadManager = get(),
                 downloadPreferences = get(),
                 libraryPreferences = get(),
