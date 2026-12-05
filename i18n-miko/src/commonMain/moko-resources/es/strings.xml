@@ -1190,7 +1190,7 @@
     <string name="nav_style_short_bar">Barra corta</string>
     <string name="nav_style_short_bar_summary">Icono y nombre en línea; se oculta al desplazarte</string>
     <string name="nav_style_fab_menu">Botón de sección</string>
-    <string name="nav_style_fab_menu_summary">Dice dónde estás y abre un menú con las secciones</string>
+    <string name="nav_style_fab_menu_summary">Un botón redondo que abre un menú con las secciones</string>
     <string name="nav_position_center">Centro</string>
     <string name="nav_position_bottom_start">Inferior izquierda</string>
     <string name="nav_position_bottom_end">Inferior derecha</string>
@@ -1199,6 +1199,10 @@
     <string name="nav_anchor_end">Derecha</string>
     <string name="pref_nav_fab_position">Posición del botón</string>
     <string name="pref_nav_fab_position_free_summary">Mantén pulsado el botón y arrástralo a una esquina inferior o a un lado de la mitad inferior</string>
+    <string name="pref_nav_fab_icon">Icono del botón</string>
+    <string name="nav_fab_icon_miko">Miko</string>
+    <string name="nav_fab_icon_umbrella">Paraguas</string>
+    <string name="nav_fab_icon_section">Sección actual</string>
     <string name="pref_nav_toolbar_anchor">Posición de la barra</string>
     <string name="pref_nav_toolbar_shrink">Encoger al desplazar</string>
     <string name="pref_nav_collapse_talkback_summary">Nunca con TalkBack activo</string>

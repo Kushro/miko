@@ -157,6 +157,7 @@ internal fun MikoNavContentHost(
     val shortBarHide by remember { preferences.shortBarHideOnScroll().asState(scope) }
     val fabPosition by remember { preferences.fabPosition().asState(scope) }
     val fabFree by remember(landscape) { preferences.fabFreePosition(landscape).asState(scope) }
+    val fabIcon by remember { preferences.fabIcon().asState(scope) }
 
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
@@ -208,6 +209,7 @@ internal fun MikoNavContentHost(
                 tabs = tabs,
                 visible = navVisible,
                 zone = fabZone,
+                icon = fabIcon,
                 draggable = fabPosition == NavFabPosition.FREE,
                 onZoneChange = { preferences.fabFreePosition(landscape).set(it.fraction.encode()) },
                 reducedMotion = reducedMotion,

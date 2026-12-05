@@ -28,12 +28,14 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import eu.kanade.domain.ui.model.NavEdgeSide
+import eu.kanade.domain.ui.model.NavFabIcon
 import eu.kanade.domain.ui.model.NavStyle
 import eu.kanade.domain.ui.model.NavToolbarAnchor
+import eu.kanade.tachiyomi.ui.home.nav.NavFabGlyph
 import eu.kanade.tachiyomi.ui.home.nav.NavFabZone
 
 // MIKO --> Annex request 2: a phone-sized sketch of each navigation style, drawn with the options
-// the user has picked (button zone, bar anchor, tab side, rail labels), so the settings row and
+// the user has picked (button zone and icon, bar anchor, tab side, rail labels), so the settings row and
 // the style dialog show what the choice looks like. Decorative: the row says it in words.
 
 private val PreviewWidth = 48.dp
@@ -43,6 +45,7 @@ private val PreviewHeight = 80.dp
 internal fun NavStylePreview(
     style: NavStyle,
     fabZone: NavFabZone,
+    fabIcon: NavFabIcon,
     toolbarAnchor: NavToolbarAnchor,
     edgeSide: NavEdgeSide,
     railLabels: Boolean,
@@ -69,7 +72,7 @@ internal fun NavStylePreview(
                     NavStyle.SHORT_BAR -> BottomBarSketch(height = 9.dp, inline = true)
                     NavStyle.EDGE_TAB -> EdgeTabSketch(edgeSide)
                     NavStyle.FLOATING_TOOLBAR -> ToolbarSketch(toolbarAnchor)
-                    NavStyle.FAB_MENU -> FabSketch(fabZone)
+                    NavStyle.FAB_MENU -> FabSketch(fabZone, fabIcon)
                     NavStyle.COLLAPSIBLE_RAIL -> Unit
                 }
             }
@@ -223,23 +226,26 @@ private fun BoxScope.ToolbarSketch(anchor: NavToolbarAnchor) {
     }
 }
 
+/** The round 2E button with the chosen icon; the current section is a plain square glyph. */
 @Composable
-private fun BoxScope.FabSketch(zone: NavFabZone) {
-    Row(
+private fun BoxScope.FabSketch(zone: NavFabZone, icon: NavFabIcon) {
+    Surface(
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.primaryContainer,
         modifier = Modifier
             .align(BiasAlignment(zone.screenFraction.x * 2f - 1f, zone.screenFraction.y * 2f - 1f))
             .padding(3.dp)
-            .size(width = 22.dp, height = 9.dp)
-            .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(3.dp)),
-        horizontalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically,
+            .size(13.dp),
     ) {
-        Box(
-            Modifier
-                .size(width = 8.dp, height = 2.dp)
-                .background(MaterialTheme.colorScheme.onPrimaryContainer),
-        )
-        repeat(3) { Dot(2.dp, MaterialTheme.colorScheme.onPrimaryContainer) }
+        Box(contentAlignment = Alignment.Center) {
+            NavFabGlyph(icon = icon, size = 8.dp) {
+                Box(
+                    Modifier
+                        .size(6.dp)
+                        .background(MaterialTheme.colorScheme.onPrimaryContainer, RoundedCornerShape(1.dp)),
+                )
+            }
+        }
     }
 }
 // MIKO <--

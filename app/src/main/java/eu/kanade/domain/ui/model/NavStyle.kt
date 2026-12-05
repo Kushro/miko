@@ -27,7 +27,7 @@ enum class NavStyle(val titleRes: StringResource, val summaryRes: StringResource
     /** 2D: the 64 dp short navigation bar that hides while scrolling down. */
     SHORT_BAR(MKMR.strings.nav_style_short_bar, MKMR.strings.nav_style_short_bar_summary),
 
-    /** 2E: one button naming the current section that opens a menu of every destination. */
+    /** 2E: one round button (Miko mark, umbrella or the section's icon) that opens a menu of every destination. */
     FAB_MENU(MKMR.strings.nav_style_fab_menu, MKMR.strings.nav_style_fab_menu_summary),
 }
 
@@ -44,6 +44,26 @@ enum class NavFabPosition(val titleRes: StringResource) {
     BOTTOM_END(MKMR.strings.nav_position_bottom_end),
     FREE(MKMR.strings.nav_position_free),
 }
+
+/** What the collapsed 2E button shows. Only [SECTION] changes with the destination. */
+enum class NavFabIcon(val titleRes: StringResource) {
+    /** The Miko torii mark (the brand drawable `ic_komikku`). */
+    MIKO(MKMR.strings.nav_fab_icon_miko),
+
+    /** A wagasa: Material's umbrella glyph. */
+    UMBRELLA(MKMR.strings.nav_fab_icon_umbrella),
+
+    /** The current destination's own icon, with its badge number. */
+    SECTION(MKMR.strings.nav_fab_icon_section),
+}
+
+/**
+ * Whether the collapsed 2E button draws its small badge dot. With [NavFabIcon.SECTION] the
+ * current destination's badge number sits on its icon, so only the other destinations count;
+ * the Miko mark and the umbrella carry no number, so the current destination's badge joins them.
+ */
+fun showsFabBadgeDot(icon: NavFabIcon, currentHasBadge: Boolean, othersHaveBadges: Boolean): Boolean =
+    othersHaveBadges || (currentHasBadge && icon != NavFabIcon.SECTION)
 
 /** Where the 2C floating toolbar is anchored along the bottom edge. */
 enum class NavToolbarAnchor(val titleRes: StringResource) {

@@ -6,6 +6,7 @@ import androidx.compose.runtime.remember
 import eu.kanade.domain.ui.NavStylePreferences
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.domain.ui.model.NavEdgeSide
+import eu.kanade.domain.ui.model.NavFabIcon
 import eu.kanade.domain.ui.model.NavFabPosition
 import eu.kanade.domain.ui.model.NavStyle
 import eu.kanade.domain.ui.model.NavToolbarAnchor
@@ -45,6 +46,7 @@ fun navigationStylePreferenceItems(): List<Preference.PreferenceItem<out Any, ou
     val style by preferences.navStyle().collectAsState()
     val fabPosition by preferences.fabPosition().collectAsState()
     val fabFree by preferences.fabFreePosition(landscape = false).collectAsState()
+    val fabIcon by preferences.fabIcon().collectAsState()
     val toolbarAnchor by preferences.toolbarAnchor().collectAsState()
     val edgeSide by preferences.edgeSide().collectAsState()
     val railLabels by preferences.railLabels().collectAsState()
@@ -61,6 +63,7 @@ fun navigationStylePreferenceItems(): List<Preference.PreferenceItem<out Any, ou
                 NavStylePreview(
                     style = shown,
                     fabZone = NavFabZone.of(fabPosition, fabFree),
+                    fabIcon = fabIcon,
                     toolbarAnchor = toolbarAnchor,
                     edgeSide = edgeSide,
                     railLabels = railLabels,
@@ -78,6 +81,11 @@ fun navigationStylePreferenceItems(): List<Preference.PreferenceItem<out Any, ou
                 // A format string for the default provider, not a typed lambda: a lambda taking
                 // NavFabPosition crashed when its row briefly held another style's value (r6).
                 subtitle = if (fabPosition == NavFabPosition.FREE) "%s · ${freeSummary.escapeFormat()}" else "%s",
+            ),
+            Preference.PreferenceItem.ListPreference(
+                preference = preferences.fabIcon(),
+                entries = NavFabIcon.entries.associateWith { stringResource(it.titleRes) }.toImmutableMap(),
+                title = stringResource(MKMR.strings.pref_nav_fab_icon),
             ),
         )
         NavStyle.FLOATING_TOOLBAR -> listOf(
