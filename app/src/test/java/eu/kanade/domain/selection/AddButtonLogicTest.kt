@@ -62,6 +62,36 @@ class AddButtonLogicTest {
     }
 
     @Nested
+    inner class SheetChecks {
+
+        @Test
+        fun `with no user category the sheet ticks Default, as the button says`() {
+            destinationSheetChecks(emptyList(), defaultCategory = -1, userCategoryIds = emptySet()) shouldBe
+                mapOf(DEFAULT_CATEGORY_ROW to CategoryCheck.CHECKED)
+        }
+
+        @Test
+        fun `the remembered categories that still exist are ticked`() {
+            destinationSheetChecks(listOf(chinese, 42L), defaultCategory = -1, userCategoryIds = existing) shouldBe
+                mapOf(chinese to CategoryCheck.CHECKED, DEFAULT_CATEGORY_ROW to CategoryCheck.NONE)
+        }
+
+        @Test
+        fun `nothing to add to ticks nothing`() {
+            destinationSheetChecks(emptyList(), defaultCategory = -1, userCategoryIds = existing) shouldBe
+                mapOf(DEFAULT_CATEGORY_ROW to CategoryCheck.NONE)
+        }
+
+        @Test
+        fun `an explicit default category is ticked`() {
+            destinationSheetChecks(emptyList(), defaultCategory = 0, userCategoryIds = existing) shouldBe
+                mapOf(DEFAULT_CATEGORY_ROW to CategoryCheck.CHECKED)
+            destinationSheetChecks(emptyList(), defaultCategory = murim.toInt(), userCategoryIds = existing) shouldBe
+                mapOf(murim to CategoryCheck.CHECKED, DEFAULT_CATEGORY_ROW to CategoryCheck.NONE)
+        }
+    }
+
+    @Nested
     inner class Recency {
 
         @Test

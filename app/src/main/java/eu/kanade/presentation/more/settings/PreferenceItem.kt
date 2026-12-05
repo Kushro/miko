@@ -12,6 +12,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.structuralEqualityPolicy
 import androidx.compose.ui.Modifier
@@ -103,21 +104,27 @@ internal fun PreferenceItem(
                 )
             }
             is Preference.PreferenceItem.ListPreference<*> -> {
-                val value by item.preference.collectAsState()
-                ListPreferenceWidget(
-                    value = value,
-                    title = item.title,
-                    subtitle = item.internalSubtitleProvider(value, item.entries),
-                    icon = item.icon,
-                    entries = item.entries,
-                    onValueChange = { newValue ->
-                        scope.launch {
-                            if (item.internalOnValueChanged(newValue!!)) {
-                                item.internalSet(newValue)
+                // MIKO --> a reused slot (rows switched by style) must not show the old preference's value
+                key(item.preference.key()) {
+                    // MIKO <--
+                    val value by item.preference.collectAsState()
+                    ListPreferenceWidget(
+                        value = value,
+                        title = item.title,
+                        subtitle = item.internalSubtitleProvider(value, item.entries),
+                        icon = item.icon,
+                        entries = item.entries,
+                        onValueChange = { newValue ->
+                            scope.launch {
+                                if (item.internalOnValueChanged(newValue!!)) {
+                                    item.internalSet(newValue)
+                                }
                             }
-                        }
-                    },
-                )
+                        },
+                    )
+                    // MIKO -->
+                }
+                // MIKO <--
             }
             is Preference.PreferenceItem.BasicListPreference -> {
                 ListPreferenceWidget(

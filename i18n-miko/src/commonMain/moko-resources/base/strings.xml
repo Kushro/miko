@@ -1255,4 +1255,6 @@
     <string name="choice_style_classic">Classic</string>
     <string name="choice_style_classic_summary">As before: a round button next to each option.</string>
     <string name="choice_style_preview_option">Option</string>
+    <!-- fix/styles-followup (r6) -->
+    <string name="add_button_sheet_pick_one">Pick at least one category</string>
 </resources>

@@ -134,6 +134,23 @@ fun resolveAddDestination(stored: List<Long>, defaultCategory: Int, userCategory
     }
 }
 
+/**
+ * The rows ticked when the destination sheet opens: exactly what the button adds to today
+ * ([resolveAddDestination]), so the sheet and the button's label agree. With no user category
+ * that is "Default"; with nothing to add to ([AddDestination.Ask]) nothing is ticked.
+ */
+fun destinationSheetChecks(
+    stored: List<Long>,
+    defaultCategory: Int,
+    userCategoryIds: Set<Long>,
+): Map<Long, CategoryCheck> {
+    val ids = (resolveAddDestination(stored, defaultCategory, userCategoryIds) as? AddDestination.Categories)
+        ?.ids
+        .orEmpty()
+    val checks = ids.associateWith { CategoryCheck.CHECKED }
+    return checks + (DEFAULT_CATEGORY_ROW to (checks[DEFAULT_CATEGORY_ROW] ?: CategoryCheck.NONE))
+}
+
 // endregion
 
 // region Labels
