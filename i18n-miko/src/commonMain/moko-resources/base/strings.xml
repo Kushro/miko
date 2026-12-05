@@ -1334,6 +1334,11 @@
     <string name="link_settings_update_trackers_summary">When a chapter is finished in the web</string>
     <string name="link_settings_battery">Battery</string>
     <string name="link_settings_battery_ok">Battery optimisation is already off for Miko</string>
+    <string name="link_pairing_locked">Pairing locked · %1$s</string>
+    <string name="link_pairing_locked_summary">Too many wrong codes. The browser can try again when the wait ends.</string>
+    <string name="link_settings_auto_stop_summary">5, 15, 30 or 60 min, or Never</string>
+    <string name="link_settings_code_expiry_summary">1, 2 or 5 minutes</string>
+    <string name="link_settings_show_hidden_summary_on">On: the web receives hidden categories and the titles in them</string>
     <!-- wip/selectable-cards: single-choice lists as selectable cards -->
     <string name="pref_group_choice_style">Choice lists</string>
     <string name="pref_choice_style">Option style</string>
