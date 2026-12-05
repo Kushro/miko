@@ -1,10 +1,12 @@
 import { svelte } from '@sveltejs/vite-plugin-svelte'
 import { defineConfig } from 'vitest/config'
+import { linkMock } from './mock/plugin.ts'
 
 // The phone serves the build at `/` from the APK assets folder `link/`.
 // Gradle (link-web/build.gradle.kts) runs `vite build` and copies `dist/` into the app's generated assets.
 export default defineConfig({
-  plugins: [svelte()],
+  // `npm run dev` without a phone uses the mock in mock/ (pairing code 123456, controls at /__mock/help).
+  plugins: [svelte(), ...(process.env.LINK_PHONE ? [] : [linkMock()])],
   base: '/',
   build: {
     outDir: 'dist',
