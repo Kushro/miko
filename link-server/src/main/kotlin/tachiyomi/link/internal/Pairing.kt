@@ -60,16 +60,33 @@ internal class PairingGate(
     private var lockouts = 0
     private var lockedUntil = 0L
 
+    // MIKO --> Link fix round: the phone shows the lockout (epoch ms; null when not locked).
+    private val lockedUntilState = MutableStateFlow<Long?>(null)
+
+    /**
+     * End of the current lockout, or null. Cleared on the next [open] or [consume] after it ends,
+     * so readers compare it with the clock instead of waiting for it to turn null.
+     */
+    val lockedUntilFlow: StateFlow<Long?> = lockedUntilState.asStateFlow()
+
+    private fun clearEndedLockout(now: Long) {
+        if (lockedUntilState.value != null && now >= lockedUntil) lockedUntilState.value = null
+    }
+    // MIKO <--
+
     /** Clears attempts and lockouts: a new server run starts from scratch. */
     fun resetRun() = synchronized(lock) {
         _code.value = null
         failedAttempts = 0
         lockouts = 0
         lockedUntil = 0L
+        lockedUntilState.value = null
     }
 
     fun open(): LinkPairingCode = synchronized(lock) {
-        val code = LinkPairingCode(newCode(), clock() + config.codeExpirySeconds * 1000L)
+        val now = clock()
+        clearEndedLockout(now)
+        val code = LinkPairingCode(newCode(), now + config.codeExpirySeconds * 1000L)
         _code.value = code
         code
     }
@@ -84,6 +101,7 @@ internal class PairingGate(
      */
     fun consume(attempt: String) = synchronized(lock) {
         val now = clock()
+        clearEndedLockout(now)
         if (now < lockedUntil) {
             throw pairingError(
                 HttpStatusCode.Locked,
@@ -118,6 +136,7 @@ internal class PairingGate(
             lockouts++
             failedAttempts = 0
             lockedUntil = now + seconds * 1000L
+            lockedUntilState.value = lockedUntil
             throw pairingError(
                 HttpStatusCode.TooManyRequests,
                 LinkErrorCode.TOO_MANY_ATTEMPTS,

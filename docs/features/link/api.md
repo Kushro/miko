@@ -71,6 +71,8 @@ Rules (server-enforced, values from `LinkServerConfig`):
   works **once**. A successful pairing closes pairing until the phone issues a new code.
 - `maxAttempts` (default 5) wrong codes start a lockout of `lockoutSeconds` (default 60); each
   further lockout in the same server run doubles it. Attempts are counted globally, not per IP.
+  The phone shows the lockout from `LinkServer.pairingLockedUntil` (epoch ms of its end, null when
+  not locked); it is not visible in this API beyond `retryAfterSeconds`.
 - The new device gets `defaultScope` (default `full`).
 
 ### `GET /api/v1/session`
