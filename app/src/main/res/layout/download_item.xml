@@ -29,6 +29,7 @@
             app:tint="?android:attr/textColorHint"
             tools:ignore="ContentDescription" />
 
+        <!-- MIKO: r4 nit (mockup 13/V28), title 16 sp (bodyLarge, was bodyMedium 14 sp) -->
         <TextView
             android:id="@+id/manga_full_title"
             android:layout_width="0dp"
@@ -37,12 +38,13 @@
             android:layout_toEndOf="@id/reorder"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textAppearance="?attr/textAppearanceBodyMedium"
+            android:textAppearance="?attr/textAppearanceBodyLarge"
             app:layout_constraintEnd_toStartOf="@+id/download_progress_text"
             app:layout_constraintStart_toEndOf="@+id/reorder"
             app:layout_constraintTop_toTopOf="parent"
             tools:text="Manga title" />
 
+        <!-- MIKO: r4 nit (mockup 13/V28), chapter line 14 sp in the secondary colour (was 12 sp) -->
         <TextView
             android:id="@+id/chapter_title"
             android:layout_width="0dp"
@@ -52,7 +54,7 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:textAppearance="?attr/textAppearanceBodyMedium"
-            android:textSize="12sp"
+            android:textColor="?android:textColorSecondary"
             app:layout_constraintEnd_toStartOf="@+id/menu"
             app:layout_constraintStart_toStartOf="@+id/manga_full_title"
             app:layout_constraintTop_toBottomOf="@+id/manga_full_title"

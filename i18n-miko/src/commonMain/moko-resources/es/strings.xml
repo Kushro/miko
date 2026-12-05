@@ -63,7 +63,7 @@
 
     <!-- Presets de barra de navegación + selector de categoría (C5) -->
     <string name="pref_nav_preset">Diseño de la barra de navegación</string>
-    <string name="nav_preset_mihon">Clásica — Biblioteca · Novedades · Historial · Explorar · Momentos · Más</string>
+    <string name="nav_preset_mihon">Legado — Biblioteca · Novedades · Historial · Explorar · Momentos · Más</string>
     <string name="nav_preset_kotatsu">Historial primero — Historial · Biblioteca · Explorar · Novedades · Momentos · Más</string>
     <string name="nav_preset_compact">Compacta — Biblioteca · Explorar · Momentos · Más</string>
     <string name="nav_preset_custom">Personalizada — usar los interruptores de abajo</string>
@@ -1176,4 +1176,75 @@
     <!-- fix/design-fidelity-2 (batch L): reader top bar like mockup 07 -->
     <string name="reader_menu_bookmark_chapter">Marcar capítulo</string>
     <string name="reader_menu_auto_scroll">Desplazamiento automático</string>
+    <!-- feat/navigation-and-add-styles: navigation styles (annex request 2) -->
+    <string name="pref_group_buttons_navigation">Botones y navegación</string>
+    <string name="pref_nav_style">Navegación</string>
+    <string name="nav_style_classic">Clásica</string>
+    <string name="nav_style_classic_summary">Barra inferior en el teléfono, riel lateral en pantallas anchas</string>
+    <string name="nav_style_edge_tab">Pestaña en el borde</string>
+    <string name="nav_style_edge_tab_summary">Una pestaña en el borde abre las secciones</string>
+    <string name="nav_style_collapsible_rail">Riel plegable</string>
+    <string name="nav_style_collapsible_rail_summary">Iconos en el lateral; el menú muestra sus nombres</string>
+    <string name="nav_style_floating_toolbar">Barra flotante</string>
+    <string name="nav_style_floating_toolbar_summary">Todas las secciones abajo; se encoge al desplazarte</string>
+    <string name="nav_style_short_bar">Barra corta</string>
+    <string name="nav_style_short_bar_summary">Icono y nombre en línea; se oculta al desplazarte</string>
+    <string name="nav_style_fab_menu">Botón de sección</string>
+    <string name="nav_style_fab_menu_summary">Dice dónde estás y abre un menú con las secciones</string>
+    <string name="nav_position_center">Centro</string>
+    <string name="nav_position_bottom_start">Inferior izquierda</string>
+    <string name="nav_position_bottom_end">Inferior derecha</string>
+    <string name="nav_position_free">Libre</string>
+    <string name="nav_anchor_start">Izquierda</string>
+    <string name="nav_anchor_end">Derecha</string>
+    <string name="pref_nav_fab_position">Posición del botón</string>
+    <string name="pref_nav_fab_position_free_summary">Mantén pulsado el botón y arrástralo donde quieras</string>
+    <string name="pref_nav_toolbar_anchor">Posición de la barra</string>
+    <string name="pref_nav_toolbar_shrink">Encoger al desplazar</string>
+    <string name="pref_nav_collapse_talkback_summary">Nunca con TalkBack activo</string>
+    <string name="pref_nav_edge_side">Lado de la pestaña</string>
+    <string name="pref_nav_edge_side_summary">Mantén pulsada la pestaña y arrástrala por el borde</string>
+    <string name="pref_nav_edge_nudge">Animación de la pestaña</string>
+    <string name="pref_nav_edge_nudge_summary">Un pequeño empujón hasta que la hayas abierto 5 veces</string>
+    <string name="pref_nav_rail_labels">Mostrar etiquetas en el riel</string>
+    <string name="pref_nav_short_bar_hide">Ocultar al desplazar</string>
+    <string name="nav_open_navigation_in">Abrir navegación. Estás en %1$s</string>
+    <string name="nav_open_menu">Abrir menú</string>
+    <string name="nav_close_navigation">Cerrar navegación</string>
+    <string name="nav_fab_description">Navegación, %1$s</string>
+    <string name="nav_state_collapsed">Contraído</string>
+    <string name="nav_state_expanded">Expandido</string>
+    <string name="nav_show_sections">Mostrar todas las secciones</string>
+    <string name="nav_move_up">Subir</string>
+    <string name="nav_move_down">Bajar</string>
+    <string name="nav_move_other_side">Mover al otro lado</string>
+    <!-- wip/add-button-styles (annex Request 1): el botón «Añadir» del catálogo recuerda su destino -->
+    <string name="add_button_ask">Añadir a…</string>
+    <string name="add_button_a11y_ask">Añadir a… Elige las categorías</string>
+    <string name="add_button_list_pair">%1$s y %2$s</string>
+    <string name="add_button_change_destination">Cambiar destino</string>
+    <string name="add_button_change_destination_of_add">Cambiar destino de Añadir</string>
+    <string name="add_button_sheet_title">¿A dónde añade el botón?</string>
+    <string name="add_button_sheet_summary">Elige una o varias. El botón las recuerda hasta que las cambies.</string>
+    <string name="add_button_first_title">¿A qué categorías los añades?</string>
+    <string name="add_button_first_summary">Miko recordará tu elección para el próximo «Añadir».</string>
+    <string name="add_button_sample_1">Leyendo</string>
+    <string name="add_button_sample_2">Acción</string>
+    <string name="add_button_sample_3">Pendientes</string>
+    <string name="pref_add_button_style">Botón Añadir</string>
+    <string name="add_button_style_recommended">%1$s (recomendada)</string>
+    <string name="add_button_style_classic">Clásica</string>
+    <string name="add_button_style_classic_summary">Como antes: añade a la categoría predeterminada o a las últimas usadas. Sin pulsación larga.</string>
+    <string name="add_button_style_first_name">Primer nombre y contador</string>
+    <string name="add_button_style_first_name_summary">La última categoría que usaste y una pastilla con cuántas más hay. Mantenlo pulsado para cambiar dónde añade.</string>
+    <string name="add_button_style_teleprompter">Teleprónter</string>
+    <string name="add_button_style_teleprompter_summary">Los nombres se turnan cada 1,5 s y se detienen tras dos vueltas o al tocar la pantalla. Sin animaciones, muestra el primer nombre y el contador.</string>
+    <string name="add_button_style_count">Recuento de categorías</string>
+    <string name="add_button_style_count_summary">Con dos o más categorías solo dice cuántas son. TalkBack sigue leyendo todos los nombres.</string>
+    <string name="add_button_style_color_dots">Nombre y puntos de color</string>
+    <string name="add_button_style_color_dots_summary">El primer nombre y un punto por categoría. Las categorías no tienen color propio: cada una recibe un color fijo según su identificador.</string>
+    <string name="add_button_style_split">Botón partido</string>
+    <string name="add_button_style_split_summary">La flecha cambia dónde añade. «Categoría…» pasa a «Más».</string>
+    <string name="add_button_style_initials">Iniciales apiladas</string>
+    <string name="add_button_style_initials_summary">Un disco por categoría con su inicial. Se abren en abanico un instante al empezar una selección.</string>
 </resources>

@@ -21,6 +21,7 @@ package tachiyomi.presentation.core.components.material
 import androidx.compose.foundation.layout.MutableWindowInsets
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
@@ -121,6 +122,10 @@ fun Scaffold(
 ) {
     // Tachiyomi: Handle consumed window insets
     val remainingWindowInsets = remember { MutableWindowInsets() }
+    // MIKO --> annex request 2: room under the content for a floating navigation
+    val consumedWindowInsets = remember { MutableWindowInsets() }
+    val floatingNavInset = LocalFloatingNavBottomInset.current
+    // MIKO <--
     androidx.compose.material3.Surface(
         modifier = Modifier
             .nestedScroll(topBarScrollBehavior.nestedScrollConnection)
@@ -128,6 +133,9 @@ fun Scaffold(
                 remainingWindowInsets.insets = contentWindowInsets.exclude(
                     it,
                 )
+                // MIKO -->
+                consumedWindowInsets.insets = it
+                // MIKO <--
             }
             .then(modifier),
         color = containerColor,
@@ -140,8 +148,14 @@ fun Scaffold(
             bottomBar = bottomBar,
             content = content,
             snackbar = snackbarHost,
-            contentWindowInsets = remainingWindowInsets,
-            fab = floatingActionButton,
+            // MIKO --> annex request 2
+            contentWindowInsets = if (floatingNavInset > 0.dp) {
+                contentWindowInsets.add(WindowInsets(bottom = floatingNavInset)).exclude(consumedWindowInsets)
+            } else {
+                remainingWindowInsets
+            },
+            fab = { ReportedFab(floatingActionButton) },
+            // MIKO <--
         )
     }
 }

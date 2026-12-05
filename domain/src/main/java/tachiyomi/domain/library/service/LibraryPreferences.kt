@@ -209,6 +209,13 @@ class LibraryPreferences(
         Preference.appStateKey("miko_last_used_categories"),
         emptySet(),
     )
+
+    /**
+     * Annex Request 1: where the catalog's "Add" button adds, the categories of the last add from
+     * a catalog or a title's details, most recent first ("3,7"; "0" = Default). App state, like
+     * [lastUsedCategories]: category ids are not stable across a backup restore.
+     */
+    fun addButtonDestination() = preferenceStore.getString(Preference.appStateKey("miko_add_destination"), "")
     // MIKO <--
 
     fun categoryTabs() = preferenceStore.getBoolean("display_category_tabs", true)

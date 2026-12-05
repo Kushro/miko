@@ -57,4 +57,12 @@ class DownloadQueueRulesTest {
         downloadRowSubtitle("Cap. 329", "Mejorando 4 de 16") shouldBe "Cap. 329 · Mejorando 4 de 16"
         downloadRowSubtitle("Cap. 331", "") shouldBe "Cap. 331"
     }
+
+    @Test
+    fun `while enhancing the bar follows the enhanced pages`() {
+        enhanceBarProgress(finished = 13, total = 18, max = 1800) shouldBe 1300
+        enhanceBarProgress(finished = 0, total = 18, max = 1800) shouldBe 0
+        enhanceBarProgress(finished = 25, total = 18, max = 1800) shouldBe 1800
+        enhanceBarProgress(finished = 3, total = 0, max = 1800) shouldBe 0
+    }
 }

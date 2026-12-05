@@ -1,6 +1,10 @@
 package eu.kanade.domain.journal
 
 import eu.kanade.domain.manga.model.hasCustomCover
+import eu.kanade.domain.selection.decodeAddDestination
+import eu.kanade.domain.selection.destinationIdsOf
+import eu.kanade.domain.selection.encodeAddDestination
+import eu.kanade.domain.selection.nextAddDestination
 import eu.kanade.domain.track.interactor.AddTracks
 import eu.kanade.tachiyomi.data.cache.CoverCache
 import eu.kanade.tachiyomi.util.removeCovers
@@ -58,9 +62,25 @@ class LibraryActions(
         val receipt = mutations.addToLibrary(mangas.map(Manga::id), assignment, origin)
         if (receipt.applied > 0) {
             followUp(mangas.filterNot(Manga::favorite), bindTrackers, fetchRemote)
+            // MIKO --> annex Request 1
+            rememberAddDestination(assignment, origin)
+            // MIKO <--
         }
         receipt
     }
+
+    // MIKO --> annex Request 1
+    /**
+     * The catalog's "Add" button adds where the last add from a catalog or a title's details went
+     * (`miko_add_destination`, most recent first). Library, history and updates adds don't count.
+     */
+    private fun rememberAddDestination(assignment: CategoryAssignment, origin: ActionOrigin) {
+        if (origin !in ADD_DESTINATION_ORIGINS) return
+        val preference = libraryPreferences.addButtonDestination()
+        val previous = decodeAddDestination(preference.get())
+        preference.set(encodeAddDestination(nextAddDestination(previous, destinationIdsOf(assignment))))
+    }
+    // MIKO <--
 
     /**
      * Removes [mangas] from the library and deletes their cached and custom covers, as the
@@ -137,5 +157,14 @@ class LibraryActions(
 
     companion object {
         const val MAX_REMOTE_PER_SOURCE = 2
+
+        // MIKO --> annex Request 1
+        private val ADD_DESTINATION_ORIGINS = setOf(
+            ActionOrigin.CATALOG,
+            ActionOrigin.SOURCE_FEED,
+            ActionOrigin.GLOBAL_SEARCH,
+            ActionOrigin.DETAILS,
+        )
+        // MIKO <--
     }
 }

@@ -96,6 +96,12 @@ fun CategorySheet(
     supportingText: String? = null,
     offerAlwaysUse: Boolean = false,
     preselectLastUsed: Boolean = false,
+    // MIKO --> annex Request 1: the "Add" button's destination sheet. [checkedLabel] names the
+    // confirm button from the checked rows ("Use 2 categories", "Add 12 to Xianxia") and disables
+    // it while nothing is checked; [onConfirmChecked] gets those rows (Default as 0), display order.
+    checkedLabel: (@Composable (checked: List<Long>) -> String)? = null,
+    onConfirmChecked: ((checked: List<Long>) -> Unit)? = null,
+    // MIKO <--
 ) {
     val libraryPreferences = remember { Injekt.get<LibraryPreferences>() }
     val getCategories = remember { Injekt.get<GetCategories>() }
@@ -227,6 +233,12 @@ fun CategorySheet(
                     }
                 }
             }
+            // MIKO --> annex Request 1
+            val checkedIds = remember(visibleStates, categories) {
+                (listOf(DEFAULT_CATEGORY_ROW) + categories.map { it.id })
+                    .filter { visibleStates[it] == CategoryCheck.CHECKED }
+            }
+            // MIKO <--
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -244,10 +256,15 @@ fun CategorySheet(
                             libraryPreferences.defaultCategory().set(candidate.toInt())
                         }
                         onConfirm(sheetAssignment(base.filterKeys { it in existingIds }, visibleStates))
+                        // MIKO: annex Request 1
+                        onConfirmChecked?.invoke(checkedIds)
                         onDismissRequest()
                     },
+                    // MIKO: annex Request 1, a destination needs at least one row
+                    enabled = checkedLabel == null || checkedIds.isNotEmpty(),
                 ) {
-                    Text(confirmLabel)
+                    // MIKO: annex Request 1
+                    Text(checkedLabel?.invoke(checkedIds) ?: confirmLabel)
                 }
             }
         }

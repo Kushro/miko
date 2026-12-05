@@ -132,6 +132,11 @@ Example: `DeepLinkScreen` + `DeepLinkScreenModel` in `app/src/main/java/eu/kanad
   `docs/features/settings/en.md` before touching `SettingsMainScreen`, `SettingsSearchScreen` or
   adding a Settings root entry.
 - **Navigation bar presets** (Miko): the bottom bar / rail is no longer the hardcoded `HomeScreen.TABS`. Order and visibility come from `UiPreferences.bottomNavPreset()` resolved by the pure `resolveNavTabs(...)` in `eu.kanade.domain.ui.model.NavPreset`; the SY switches `showNavUpdates` / `showNavHistory` only apply to the `CUSTOM` preset. Read `docs/features/navigation/en.md` before touching `HomeScreen`, `UpdatesTab`/`HistoryTab.isEnabled()` or `SettingsAppearanceScreen.getNavbarGroup()`.
+- **Navigation styles** (Miko): how the preset's tabs are drawn (`NavStyle`: Classic, edge tab,
+  collapsible rail, floating bar, short bar, section button) comes from `NavStylePreferences` and
+  lives in `ui/home/nav/`; `HomeScreen` only calls `MikoNavStartBar` / `MikoNavBottomBar` /
+  `MikoNavContentHost`. Floating styles reserve room through `LocalFloatingNavBottomInset` in the
+  `presentation-core` `Scaffold`. Read `docs/features/navigation/en.md` ("Navigation styles").
 
 ### Names kept on purpose (do NOT "clean these up")
 

@@ -291,4 +291,29 @@
         <item quantity="one">Ya está en tu biblioteca: no hay nada que añadir</item>
         <item quantity="other">Los %1$d ya están en tu biblioteca: no hay nada que añadir</item>
     </plurals>
+    <!-- wip/add-button-styles (annex Request 1) -->
+    <plurals name="add_button_list_more">
+        <item quantity="one">%1$s, %2$s y %3$d más</item>
+        <item quantity="other">%1$s, %2$s y %3$d más</item>
+    </plurals>
+    <plurals name="add_button_a11y_add_n_to">
+        <item quantity="one">Añadir %1$d título a %2$s</item>
+        <item quantity="other">Añadir %1$d títulos a %2$s</item>
+    </plurals>
+    <plurals name="add_button_snackbar_added">
+        <item quantity="one">%1$d título añadido a %2$s</item>
+        <item quantity="other">%1$d títulos añadidos a %2$s</item>
+    </plurals>
+    <plurals name="add_button_sheet_use">
+        <item quantity="one">Usar %1$d categoría</item>
+        <item quantity="other">Usar %1$d categorías</item>
+    </plurals>
+    <plurals name="add_button_sheet_add_n">
+        <item quantity="one">Añadir %1$d título</item>
+        <item quantity="other">Añadir %1$d títulos</item>
+    </plurals>
+    <plurals name="add_button_sheet_add_n_to">
+        <item quantity="one">Añadir %1$d a %2$s</item>
+        <item quantity="other">Añadir %1$d a %2$s</item>
+    </plurals>
 </resources>

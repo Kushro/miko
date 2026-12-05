@@ -54,6 +54,15 @@ fun downloadRowSubtitle(chapterName: String, status: String): String =
     if (status.isEmpty()) chapterName else "$chapterName · $status"
 
 /**
+ * r4 nit (V28): the bar while enhancing, [finished] of [total] pages on a bar of [max] steps,
+ * clamped so a stale count never overflows it.
+ */
+fun enhanceBarProgress(finished: Int, total: Int, max: Int): Int {
+    if (total <= 0 || max <= 0) return 0
+    return (finished.coerceIn(0, total).toLong() * max / total).toInt()
+}
+
+/**
  * The queue after "Undo" of a cancel: the order it had [before] the cancel, keeping only what is
  * still queued ([current]) or was [cancelled]; anything queued since then stays, at the end.
  * Downloads that finished in between are not put back.

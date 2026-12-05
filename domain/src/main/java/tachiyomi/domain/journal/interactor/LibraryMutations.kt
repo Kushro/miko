@@ -9,6 +9,7 @@ import tachiyomi.domain.journal.model.ActionReceipt
 import tachiyomi.domain.journal.model.ActionState
 import tachiyomi.domain.journal.model.CategoryAssignment
 import tachiyomi.domain.journal.model.CategoryRef
+import tachiyomi.domain.journal.model.JournalCodec
 import tachiyomi.domain.journal.model.MangaLibraryState
 import tachiyomi.domain.journal.model.MangaSnapshot
 import tachiyomi.domain.journal.model.NewAction
@@ -65,7 +66,8 @@ class LibraryMutations(
             replaceCategoriesIfChanged(state, after)
             state.toItem(after)
         }
-        record(ActionKind.ADD_TO_LIBRARY, origin, now, items, singleDestination(items), skipped, emptySet())
+        // MIKO: annex Request 1, several shared categories are named too ("added to X and Y")
+        record(ActionKind.ADD_TO_LIBRARY, origin, now, items, sharedDestinations(items), skipped, emptySet())
     }
 
     /**
@@ -229,6 +231,21 @@ private fun singleDestination(items: List<NewActionItem>): String? {
     val destinations = items.map { it.after.categories }.distinct()
     return destinations.singleOrNull()?.singleOrNull()?.name
 }
+
+// MIKO --> annex Request 1
+/**
+ * The add label when every title ended in exactly the same categories: the one name, or all of
+ * them as a [JournalCodec.encodeCategoryList] list. Null when they differ or none was given.
+ */
+private fun sharedDestinations(items: List<NewActionItem>): String? {
+    val shared = items.map { it.after.categories }.distinct().singleOrNull() ?: return null
+    return when (shared.size) {
+        0 -> null
+        1 -> shared.single().name
+        else -> JournalCodec.encodeCategoryList(shared.map(CategoryRef::name))
+    }
+}
+// MIKO <--
 
 private fun emptyReceipt(kind: ActionKind, skipped: Int) = ActionReceipt(
     actionId = 0L,

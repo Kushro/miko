@@ -10,14 +10,21 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import eu.kanade.domain.selection.AddButtonStyle
+import eu.kanade.domain.selection.AddDestination
+import eu.kanade.domain.selection.DEFAULT_CATEGORY_ROW
 import eu.kanade.domain.selection.QuickAddTarget
 import eu.kanade.domain.selection.SelectionActionId
 import eu.kanade.domain.selection.SelectionContext
 import eu.kanade.domain.selection.SelectionSurface
-import eu.kanade.domain.selection.primaryActionCount
+import eu.kanade.domain.selection.catalogActionOrder
+import eu.kanade.domain.selection.catalogPreferredVisible
+import eu.kanade.domain.selection.decodeAddDestination
 import eu.kanade.domain.selection.quickAddTarget
+import eu.kanade.domain.selection.resolveAddDestination
 import eu.kanade.domain.selection.selectionActionIds
 import eu.kanade.domain.source.service.SourcePreferences
+import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.SelectionAction
 import eu.kanade.presentation.components.SelectionActionBar
@@ -126,7 +133,20 @@ fun CatalogSelectionActionBar(
 
     val hasSaved = state.selection.any(Manga::favorite)
     val hasNew = state.selection.any { !it.favorite }
-    val ids = selectionActionIds(SelectionSurface.CATALOG, SelectionContext(hasSavedTitles = hasSaved))
+    // MIKO --> annex Request 1: the "Add" button style and the destination it remembers
+    val uiPreferences = remember { Injekt.get<UiPreferences>() }
+    val addButtonStyle by uiPreferences.addButtonStyle().collectAsState()
+    val addButton = rememberAddButtonModel(
+        style = addButtonStyle,
+        state = state,
+        defaultCategory = defaultCategory,
+        categories = categories,
+    )
+    val ids = catalogActionOrder(
+        addButtonStyle,
+        selectionActionIds(SelectionSurface.CATALOG, SelectionContext(hasSavedTitles = hasSaved)),
+    )
+    // MIKO <--
     val actions = ids.map { id ->
         when (id) {
             SelectionActionId.ADD_TO_LIBRARY -> SelectionAction(
@@ -137,6 +157,31 @@ fun CatalogSelectionActionBar(
                 // Adding never touches saved titles, so a selection of only saved ones has nothing to add.
                 enabled = hasNew && !state.isRunning,
                 onClick = { bulkFavoriteScreenModel.addFavorite() },
+                // MIKO --> annex Request 1
+                fab = if (addButton == null) {
+                    null
+                } else {
+                    { barEnabled, showIcon, fabModifier ->
+                        AddDestinationButton(
+                            model = addButton,
+                            addEnabled = barEnabled && hasNew && !state.isRunning,
+                            changeEnabled = barEnabled && !state.isRunning,
+                            showIcon = showIcon,
+                            onAdd = {
+                                if (addButton.asks) {
+                                    bulkFavoriteScreenModel.openAddDestinationSheet(addOnConfirm = true)
+                                } else {
+                                    bulkFavoriteScreenModel.addFavorite()
+                                }
+                            },
+                            onChangeDestination = {
+                                bulkFavoriteScreenModel.openAddDestinationSheet(addOnConfirm = false)
+                            },
+                            modifier = fabModifier,
+                        )
+                    }
+                },
+                // MIKO <--
             )
             SelectionActionId.SET_CATEGORIES -> SelectionAction(
                 id = id,
@@ -159,10 +204,51 @@ fun CatalogSelectionActionBar(
         visible = state.selectionMode,
         selectedCount = state.selection.size,
         actions = actions,
-        preferredVisible = primaryActionCount(SelectionSurface.CATALOG),
+        // MIKO: annex Request 1, 1e keeps only "More" beside the split button
+        preferredVisible = catalogPreferredVisible(addButtonStyle),
         primaryAsFab = true,
     )
 }
+
+// MIKO --> annex Request 1
+/**
+ * The styled "Add" button's model, or null for "Classic" (the plain extended FAB above). The
+ * destination is `miko_add_destination` resolved against the categories that still exist.
+ */
+@Composable
+private fun rememberAddButtonModel(
+    style: AddButtonStyle,
+    state: BulkFavoriteScreenModel.State,
+    defaultCategory: Int,
+    categories: List<Category>,
+): AddButtonModel? {
+    if (!style.remembersDestination) return null
+    val libraryPreferences = remember { Injekt.get<LibraryPreferences>() }
+    val stored by libraryPreferences.addButtonDestination().collectAsState()
+    val defaultName = stringResource(MKMR.strings.category_default_name)
+    val destination = remember(stored, defaultCategory, categories) {
+        resolveAddDestination(
+            stored = decodeAddDestination(stored),
+            defaultCategory = defaultCategory,
+            userCategoryIds = categories.mapTo(HashSet()) { it.id },
+        )
+    }
+    val ids = (destination as? AddDestination.Categories)?.ids.orEmpty()
+    val names = remember(ids, categories, defaultName) {
+        ids.map { id ->
+            if (id == DEFAULT_CATEGORY_ROW) defaultName else categories.find { it.id == id }?.name.orEmpty()
+        }
+    }
+    return AddButtonModel(
+        style = style,
+        names = names,
+        ids = ids,
+        freshCount = state.selection.count { !it.favorite },
+        sheetOpen = state.dialog is BulkFavoriteScreenModel.Dialog.AddDestinationSheet,
+        selectionKey = state.selectedIds.hashCode(),
+    )
+}
+// MIKO <--
 
 /**
  * The toolbar entry that starts a selection without a long-press (C1-04). With "Select" the
