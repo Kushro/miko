@@ -10,6 +10,66 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - `Fixed` - for any bug fixes.
 - `Other` - for technical stuff.
 
+## Miko 1.4.0 (2026-12-04)
+
+The design-fidelity release: screens now match the redesign mockups (reader, image enhancement,
+Settings, Activity, Explore, sheets on tablets), a much faster cold start, and selectable styles
+for the catalog's add button and for navigation.
+
+**Upgrade notes**
+- The catalog's add button and the navigation keep their current look (**Clásica**) on upgrade.
+  New installs get the split add button and the menu button navigation; change either in
+  Settings › Appearance › Buttons and navigation.
+- The navigation-bar preset formerly named "Classic" is now **Legacy**; nothing else changes.
+- The reader's bottom bar keeps your custom buttons; if you never customised it, it now shows the
+  four labelled buttons of the redesign.
+- Library tabs show their counts unless you turned them off.
+
+### Added
+- **Selectable add-button styles**: the catalog's highlighted add button remembers the last
+  categories you added to; long-press (or the TalkBack action) changes the destination. Styles:
+  Clásica, name + count, teleprompter, count only, name + colour dots, split button, stacked
+  initials, each with a live preview.
+- **Selectable navigation styles**: Clásica, edge tab with an expanded rail, collapsible rail,
+  floating toolbar, short bar, and a menu button that can sit centre, left, right or anywhere
+  (drag it; the position is remembered per orientation).
+- **Activity**: "In progress" section for long jobs with a dot on More, retention line, migrations
+  recorded with undo, and a notification with Pause / Resume / Cancel for recommendation searches.
+- **Image enhancement**: Pause / Resume, a history with days, retry, summary and real byte counts,
+  and a status card with model and latency on the settings screen.
+- **Explore**: same-site source variants merged in the list, grid, global search and migration,
+  with a language choice on first use; capability legend; "Possible duplicate" by title similarity.
+- Download queue: a folded "Completed today" section and rows that follow the enhancement phase.
+
+### Changed
+- **Sheets are bottom sheets on tablets too**, flush with the bottom edge (no more centred popups).
+- Reader: dark chrome in every theme, four labelled bottom buttons by default, page number in a
+  contrast pill, first-open tap-zone hint, notices as snackbars, the chapter bookmark moved into
+  the top bar menu, the tools strip only for E-Hentai titles.
+- Reader quick sheet (Lectura · Pantalla · Mejora), first-activation sheet, "Enhancement
+  progress", the image enhancement screen and the connection-failure state redrawn to the mockups.
+- Settings root with live summaries and neutral icons; Settings › Reader cover with icons.
+- Explore toolbar with two visible actions and the rest in a menu; scrollable tabs.
+- Tablets: navigation rail on wide windows, width-capped Feed and source grid.
+
+### Improved
+- **Cold start**: installed extensions load in parallel off the main thread (a tablet with 87
+  extensions went from about 27 s to about 6 s to the first frame).
+- A single cached colour scheme instead of one per reader view (fixes slow rotation on tablets).
+
+### Fixed
+- After "Not now" on the first-activation sheet, the next Enhance tap no longer starts on-device
+  enhancement silently.
+- "Set up" in the first-activation sheet no longer crashes.
+- Weeb Central titles no longer store the authors of a whole page; the title header no longer
+  shrinks when chapters load.
+- Settings search no longer crashes when the font size changes; the enhancement indicator
+  recovers after the server comes back; locale decimal separators; many mockup mismatches.
+
+### Other
+- Binary-safe `TachiyomiTheme` overloads; legacy-default migrations for the new styles
+  (versionCode 5).
+
 ## Miko 1.3.0 (2026-12-04)
 
 The UX and performance overhaul from the 2026-12 review: selection and undo everywhere, one
