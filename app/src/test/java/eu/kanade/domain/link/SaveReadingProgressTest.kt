@@ -7,6 +7,8 @@ import eu.kanade.domain.source.interactor.GetIncognitoState
 import eu.kanade.domain.track.interactor.TrackChapter
 import eu.kanade.domain.track.service.TrackPreferences
 import eu.kanade.tachiyomi.data.download.DownloadManager
+import eu.kanade.tachiyomi.data.track.Tracker
+import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.link.backend.FakePreference
 import eu.kanade.tachiyomi.link.backend.testChapter
 import eu.kanade.tachiyomi.link.backend.testManga
@@ -29,6 +31,8 @@ import tachiyomi.domain.history.interactor.UpsertHistory
 import tachiyomi.domain.history.model.HistoryUpdate
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.manga.interactor.GetManga
+import tachiyomi.domain.track.interactor.GetTracks
+import tachiyomi.domain.track.model.Track
 import java.lang.reflect.Modifier
 import java.util.Date
 
@@ -60,7 +64,20 @@ class SaveReadingProgressTest {
         coEvery { awaitAll(any()) } just runs
     }
     private val upsertHistory = mockk<UpsertHistory> { coEvery { await(any()) } just runs }
-    private val trackChapter = mockk<TrackChapter> { coEvery { await(any(), any(), any(), any()) } just runs }
+    // One tracker bound to the title; TrackChapter moves it to the chapter unless told to fail.
+    private var tracks = listOf(track(lastChapterRead = 2.0))
+    private var loggedIn = true
+    private var trackerUpdateFails = false
+    private val getTracks = mockk<GetTracks> { coEvery { await(1L) } answers { tracks } }
+    private val tracker = mockk<Tracker> { every { isLoggedIn } answers { loggedIn } }
+    private val trackerManager = mockk<TrackerManager> { every { get(any()) } returns tracker }
+    private val trackChapter = mockk<TrackChapter> {
+        coEvery { await(any(), any(), any(), any()) } answers {
+            val number = thirdArg<Double>()
+            if (!trackerUpdateFails) tracks = tracks.map { it.copy(lastChapterRead = number) }
+            Unit
+        }
+    }
     private val downloadManager = mockk<DownloadManager>(relaxed = true)
 
     private val removeAfterReadSlots = FakePreference("remove_after_read_slots", -1)
@@ -78,6 +95,8 @@ class SaveReadingProgressTest {
         updateChapter = updateChapter,
         upsertHistory = upsertHistory,
         trackChapter = trackChapter,
+        getTracks = getTracks,
+        trackerManager = trackerManager,
         downloadManager = downloadManager,
         downloadPreferences = mockk<DownloadPreferences> {
             every { removeAfterReadSlots() } returns removeAfterReadSlots
@@ -155,6 +174,36 @@ class SaveReadingProgressTest {
     }
 
     @Test
+    fun `trackers are not reported when every tracker is logged out`() = runTest {
+        loggedIn = false
+
+        useCase.await(3, 19, 20, finished = true, readDurationMs = 0)!!.trackersUpdated shouldBe false
+        coVerify(exactly = 0) { trackChapter.await(any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun `trackers are not reported when the title has no tracker`() = runTest {
+        tracks = emptyList()
+
+        useCase.await(3, 19, 20, finished = true, readDurationMs = 0)!!.trackersUpdated shouldBe false
+    }
+
+    @Test
+    fun `trackers are not reported when they are already past the chapter`() = runTest {
+        tracks = listOf(track(lastChapterRead = 5.0))
+
+        useCase.await(3, 19, 20, finished = true, readDurationMs = 0)!!.trackersUpdated shouldBe false
+    }
+
+    @Test
+    fun `trackers are not reported when the update failed`() = runTest {
+        trackerUpdateFails = true
+
+        useCase.await(3, 19, 20, finished = true, readDurationMs = 0)!!.trackersUpdated shouldBe false
+        coVerify { trackChapter.await(context, 1L, 3.0, any()) }
+    }
+
+    @Test
     fun `delete after read removes the chapter the slots point at`() = runTest {
         removeAfterReadSlots.set(1)
 
@@ -208,6 +257,9 @@ class SaveReadingProgressTest {
             GetChapter::class.java, // the web sends a chapter id; the reader already holds the chapter.
             LinkPreferences::class.java,
             Function0::class.java, // clock
+            // Read before and after TrackChapter only to tell whether a tracker really moved.
+            GetTracks::class.java,
+            TrackerManager::class.java,
         )
         val useCaseTypes = SaveReadingProgress::class.java.declaredConstructors
             .filterNot { it.isSynthetic }
@@ -225,4 +277,21 @@ class SaveReadingProgressTest {
         )
     }
 }
+
+private fun track(lastChapterRead: Double) = Track(
+    id = 10,
+    mangaId = 1,
+    trackerId = 2,
+    remoteId = 3,
+    libraryId = null,
+    title = "Title",
+    lastChapterRead = lastChapterRead,
+    totalChapters = 0,
+    status = 0,
+    score = 0.0,
+    remoteUrl = "",
+    startDate = 0,
+    finishDate = 0,
+    private = false,
+)
 // MIKO <--
