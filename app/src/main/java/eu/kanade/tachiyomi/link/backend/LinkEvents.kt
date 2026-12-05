@@ -27,6 +27,7 @@ import tachiyomi.domain.history.interactor.GetHistory
 import tachiyomi.domain.library.model.LibraryManga
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.manga.interactor.GetLibraryManga
+import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.link.api.LinkEvent
 import java.util.concurrent.ConcurrentHashMap
 
@@ -47,7 +48,16 @@ class LinkEvents(
     private val libraryPreferences: LibraryPreferences,
     private val readerPreferences: ReaderPreferences,
     private val sourcePreferences: SourcePreferences,
+    private val sourceManager: SourceManager,
 ) {
+
+    /**
+     * The last library the event stream saw (null until it runs). Cheap reads that tolerate a
+     * debounce of staleness, such as the duplicate cards, use it instead of re-running the view.
+     */
+    @Volatile
+    var latestLibrary: List<LibraryManga>? = null
+        private set
 
     /** Events the backend raises itself (progress saved by a browser, a refreshed title). */
     private val local = MutableSharedFlow<LinkEvent>(extraBufferCapacity = LOCAL_BUFFER)
@@ -78,7 +88,11 @@ class LinkEvents(
         downloadQueueEvents(),
         downloadProgressEvents(),
         settingsEvents(),
-    ).flowOn(Dispatchers.IO)
+        sourcesEvents(),
+    )
+        // One add, refresh or bulk edit is at most one event per title.
+        .conflateChanges(CONFLATE_MS)
+        .flowOn(Dispatchers.IO)
 
     /** `library.changed` with the ids whose row changed (membership, counters, details). */
     private fun libraryEvents(): Flow<LinkEvent> = channelFlow {
@@ -90,6 +104,7 @@ class LinkEvents(
                     showHidden = linkPreferences.showHiddenCategories().get(),
                     categories = getCategories.await(),
                 )
+                latestLibrary = list
                 val current = list.associateBy { it.id }
                 hiddenMangaIds = current.values
                     .filterNot { visibility.isMangaVisible(favorite = true, categoryIds = it.categories) }
@@ -197,7 +212,27 @@ class LinkEvents(
         .debounce(DEBOUNCE_MS)
         .map { LinkEvent.SettingsChanged }
 
+    /**
+     * `sources.changed`: presets and their members, the active preset, pins, enabled and disabled
+     * sources, languages, the NSFW setting, the search filter, and installed sources.
+     */
+    private fun sourcesEvents(): Flow<LinkEvent> = merge(
+        sourcePreferences.sourcesTabCategories().changes().drop(1).map { },
+        sourcePreferences.sourcesTabSourcesInCategories().changes().drop(1).map { },
+        sourcePreferences.activeSourcePreset().changes().drop(1).map { },
+        sourcePreferences.pinnedSources().changes().drop(1).map { },
+        sourcePreferences.disabledSources().changes().drop(1).map { },
+        sourcePreferences.enabledLanguages().changes().drop(1).map { },
+        sourcePreferences.showNsfwSource().changes().drop(1).map { },
+        sourcePreferences.showAdultBuiltInSources().changes().drop(1).map { },
+        sourcePreferences.globalSearchPinnedState().changes().drop(1).map { },
+        sourceManager.sources.map { sources -> sources.map { it.id }.toSet() }.distinctUntilChanged().drop(1).map { },
+    )
+        .debounce(DEBOUNCE_MS)
+        .map { LinkEvent.SourcesChanged }
+
     private companion object {
+        const val CONFLATE_MS = 300L
         const val DEBOUNCE_MS = 300L
         const val PROGRESS_INTERVAL_MS = 500L
         const val LOCAL_BUFFER = 64

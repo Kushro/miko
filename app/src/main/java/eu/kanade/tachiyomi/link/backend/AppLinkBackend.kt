@@ -14,6 +14,7 @@ import eu.kanade.domain.manga.model.toSManga
 import eu.kanade.domain.source.interactor.GetIncognitoState
 import eu.kanade.domain.source.model.kind
 import eu.kanade.domain.source.service.SourcePreferences
+import eu.kanade.domain.track.interactor.AddTracks
 import eu.kanade.tachiyomi.BuildConfig
 import eu.kanade.tachiyomi.data.cache.CoverCache
 import eu.kanade.tachiyomi.data.download.DownloadManager
@@ -28,6 +29,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.shareIn
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import logcat.LogPriority
@@ -58,6 +60,7 @@ import tachiyomi.domain.manga.interactor.GetLibraryManga
 import tachiyomi.domain.manga.interactor.GetManga
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.MangaUpdate
+import tachiyomi.domain.manga.model.MangaWithChapterCount
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.link.LinkApiException
 import tachiyomi.link.LinkBackend
@@ -88,6 +91,7 @@ import tachiyomi.link.api.MoveMangaRequest
 import tachiyomi.link.api.PageDto
 import tachiyomi.link.api.PagesResponse
 import tachiyomi.link.api.PhoneInfoDto
+import tachiyomi.link.api.PresetRequest
 import tachiyomi.link.api.ProgressRequest
 import tachiyomi.link.api.ProgressResponse
 import tachiyomi.link.api.ReadStateChangeResponse
@@ -100,6 +104,7 @@ import tachiyomi.link.api.RestoreReadStateRequest
 import tachiyomi.link.api.RestoreToLibraryRequest
 import tachiyomi.link.api.SetCategoriesRequest
 import tachiyomi.link.api.SetReadRequest
+import tachiyomi.link.api.SourcePresetDto
 import tachiyomi.link.api.SourceSearchResultDto
 import tachiyomi.link.api.SourcesResponse
 import tachiyomi.link.api.WebSettingsDto
@@ -143,6 +148,7 @@ class AppLinkBackend(
     private val linkSearch: LinkSearch,
     private val images: LinkImageProvider,
     private val linkEvents: LinkEvents,
+    private val addTracks: AddTracks,
 ) : LinkBackend {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -150,6 +156,9 @@ class AppLinkBackend(
     /** One set of database/download subscriptions, whatever the number of open sockets. */
     override val events: Flow<LinkEvent> = linkEvents.flow()
         .shareIn(scope, SharingStarted.WhileSubscribed(EVENTS_STOP_TIMEOUT_MS))
+
+    /** `POST /manga/check` and the `POST /manga` that follows it share one duplicate scan. */
+    private val duplicateMemo = TtlMemo<Long, List<MangaWithChapterCount>>(DUPLICATE_MEMO_MS)
 
     /** One source fetch per title at a time, and when the last automatic one failed. */
     private val fetchLocks = ConcurrentHashMap<Long, Mutex>()
@@ -290,6 +299,20 @@ class AppLinkBackend(
         return linkSearch.search(query, sourceIds)
     }
 
+    /** Cuts each source's hits to [perSourceLimit] before they are stored, which is where the time goes. */
+    override fun search(query: String, sourceIds: List<String>?, perSourceLimit: Int): Flow<SourceSearchResultDto> {
+        if (query.isBlank()) throw LinkErrors.badRequest("Empty query")
+        return linkSearch.search(query, sourceIds, perSourceLimit.coerceAtLeast(1))
+    }
+
+    override suspend fun createPreset(request: PresetRequest): SourcePresetDto =
+        withIOContext { linkSearch.createPreset(request) }
+
+    override suspend fun updatePreset(name: String, request: PresetRequest): SourcePresetDto =
+        withIOContext { linkSearch.updatePreset(name, request) }
+
+    override suspend fun deletePreset(name: String): Unit = withIOContext { linkSearch.deletePreset(name) }
+
     override suspend fun searchSource(sourceId: String, query: String, page: Int): SourceSearchResultDto {
         if (query.isBlank()) throw LinkErrors.badRequest("Empty query")
         return linkSearch.searchSource(sourceId, query, page)
@@ -320,10 +343,42 @@ class AppLinkBackend(
         }
         val categoryIds = request.categoryIds?.filter { it != Category.UNCATEGORIZED_ID } ?: defaultCategoryIds()
         // As BrowseSourceScreenModel's add: favourite + dateAdded + default chapter flags in one
-        // journaled transaction, then enhanced trackers and "fetch on add" in the background.
-        libraryActions.add(listOf(manga), CategoryAssignment.Replace(categoryIds), ActionOrigin.GLOBAL_SEARCH)
-            ?: throw LinkErrors.internal("Could not add to the library")
-        AddMangaResponse(mangaId = manga.id, categoryIds = visibility.visibleCategoryIds(categoryIds))
+        // journaled transaction. The network part (enhanced trackers, details, chapters) follows in
+        // the background, so the web gets its answer as soon as the title is in the library.
+        libraryActions.add(
+            mangas = listOf(manga),
+            assignment = CategoryAssignment.Replace(categoryIds),
+            origin = ActionOrigin.GLOBAL_SEARCH,
+            bindTrackers = false,
+            fetchRemote = false,
+        ) ?: throw LinkErrors.internal("Could not add to the library")
+        duplicateMemo.remove(manga.id)
+        val pending = !manga.initialized || chaptersOf(manga).isEmpty()
+        completeAddInBackground(manga)
+        AddMangaResponse(
+            mangaId = manga.id,
+            categoryIds = visibility.visibleCategoryIds(categoryIds),
+            detailsPending = pending,
+        )
+    }
+
+    /**
+     * What LibraryActions' follow-up does after an add, on the backend's scope: enhanced trackers,
+     * then details and chapters by the same rule as opening the title ([syncWithSource]), then one
+     * `manga.changed`. Failures are logged; the title is already in the library.
+     */
+    private fun completeAddInBackground(manga: Manga) {
+        scope.launch {
+            try {
+                addTracks.bindEnhancedTrackers(manga, sourceManager.getOrStub(manga.source))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                logcat(LogPriority.WARN, e) { "Link: could not bind trackers for ${manga.ogTitle}" }
+            }
+            syncWithSource(manga, refreshDetails = false, refreshChapters = false, throwOnError = false)
+            linkEvents.emit(LinkEvent.MangaChanged(manga.id))
+        }
     }
 
     override suspend fun migrateManga(request: MigrateMangaRequest): MigrateMangaResponse = withIOContext {
@@ -763,9 +818,13 @@ class AppLinkBackend(
 
     /** Same list the phone's DuplicateMangaDialog shows, minus titles hidden from the web. */
     private suspend fun duplicatesOf(manga: Manga, visibility: LinkLibraryVisibility): List<DuplicateDto> {
-        val found = getDuplicateLibraryManga(manga).filter { it.manga.id != manga.id }
+        val found = duplicateMemo.getOrCompute(manga.id) { getDuplicateLibraryManga(manga) }
+            .filter { it.manga.id != manga.id }
         if (found.isEmpty()) return emptyList()
-        val library = getLibraryManga.await().associateBy { it.id }
+        // The event stream's snapshot (at most a debounce old) instead of running the library view again.
+        val library = (linkEvents.latestLibrary ?: getLibraryManga.await()).associateBy { it.id }
+            .takeIf { snapshot -> found.all { it.manga.id in snapshot } }
+            ?: getLibraryManga.await().associateBy { it.id }
         return found.mapNotNull { duplicate ->
             val entry = library[duplicate.manga.id] ?: return@mapNotNull null
             if (!visibility.isMangaVisible(favorite = true, categoryIds = entry.categories)) return@mapNotNull null
@@ -859,6 +918,7 @@ class AppLinkBackend(
     private companion object {
         const val EVENTS_STOP_TIMEOUT_MS = 5_000L
         const val AUTO_FETCH_RETRY_MS = 60_000L
+        const val DUPLICATE_MEMO_MS = 15_000L
     }
 }
 

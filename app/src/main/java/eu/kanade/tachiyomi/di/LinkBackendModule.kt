@@ -49,7 +49,17 @@ class LinkBackendModule(val app: Application) : InjektModule {
         addSingletonFactory<LinkPairingStore> { PreferenceLinkPairingStore(get()) }
         addSingletonFactory<LinkAssetSource> { AndroidLinkAssetSource(app.assets) }
 
-        addSingletonFactory { LinkSearch(get(), get(), get(), get()) }
+        addSingletonFactory {
+            LinkSearch(
+                sourceManager = get(),
+                sourcePreferences = get(),
+                extensionManager = get(),
+                networkToLocalManga = get(),
+                createSourceCategory = get(),
+                renameSourceCategory = get(),
+                deleteSourceCategory = get(),
+            )
+        }
         addSingletonFactory {
             LinkImageProvider(
                 context = app,
@@ -72,6 +82,7 @@ class LinkBackendModule(val app: Application) : InjektModule {
                 libraryPreferences = get(),
                 readerPreferences = get(),
                 sourcePreferences = get(),
+                sourceManager = get(),
             )
         }
         addSingletonFactory<LinkBackend> {
@@ -106,6 +117,7 @@ class LinkBackendModule(val app: Application) : InjektModule {
                 linkSearch = get(),
                 images = get(),
                 linkEvents = get(),
+                addTracks = get(),
             )
         }
     }

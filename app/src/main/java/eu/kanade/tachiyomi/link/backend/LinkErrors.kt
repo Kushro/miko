@@ -26,6 +26,11 @@ object LinkErrors {
         ErrorResponse(LinkErrorCode.DUPLICATE, "The library already has similar titles", duplicates = duplicates),
     )
 
+    fun presetExists(name: String) = LinkApiException(
+        409,
+        ErrorResponse(LinkErrorCode.PRESET_EXISTS, "A group named \"$name\" already exists"),
+    )
+
     fun alreadyInLibrary(mangaId: Long) = LinkApiException(
         409,
         ErrorResponse(LinkErrorCode.ALREADY_IN_LIBRARY, "Already in the library", mangaId = mangaId),
