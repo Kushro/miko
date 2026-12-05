@@ -64,6 +64,31 @@ Each card is one TalkBack stop that reads its name, its description and "selecte
 least 48 dp tall and its text wraps at large font sizes. With "Remove animations" the card
 changes at once. Lists where you can pick several things keep their checkboxes.
 
+## Menus and panels: bottom, left or right
+
+**Settings › Appearance › Menus and panels › Position of menus and panels** chooses the edge that
+menus, sheets and panels open from:
+
+- **Automatic** (the default, also after an update): bottom on narrow windows, on the right from
+  600 dp wide (tablets and phones in landscape), the same rule as the navigation rail.
+- **Bottom**: from the bottom edge, as before.
+- **Left** / **Right**: along that edge, next to the hand that holds the device. An explicit side
+  is honoured on a phone in portrait too. Left and right are physical edges and do not flip in a
+  right-to-left language.
+
+The row's summary says where panels open on this window. Under 336 dp wide no side panel fits,
+so everything opens from the bottom and the summary says so.
+
+**Alignment of side panels** (Centre, the default; Top; Bottom) places short side panels. Long
+ones (comments, filters, library settings, the reader's quick sheet, the chapter list, the
+enhancement progress) always take the full height. The row is disabled, with the reason, when
+panels open from the bottom on this window.
+
+Both settings are stored in `UiPreferences` (`pref_sheet_placement`, `pref_sheet_side_alignment`)
+and resolved by the pure `resolveSheetSide` / `resolveSheetVerticalPosition` in
+`presentation-core` `SheetPlacement.kt`; the group is `screen/appearance/SheetPlacementGroup.kt`.
+Search finds the group with words like "left-handed", "side" or "panel".
+
 ## Search settings
 
 Tap the magnifier in Settings and type part of a word.
