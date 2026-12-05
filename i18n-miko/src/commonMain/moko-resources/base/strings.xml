@@ -1198,7 +1198,7 @@
     <string name="nav_anchor_start">Left</string>
     <string name="nav_anchor_end">Right</string>
     <string name="pref_nav_fab_position">Button position</string>
-    <string name="pref_nav_fab_position_free_summary">Hold the button, then drag it anywhere</string>
+    <string name="pref_nav_fab_position_free_summary">Hold the button, then drag it to a bottom corner or a side in the lower half</string>
     <string name="pref_nav_toolbar_anchor">Bar position</string>
     <string name="pref_nav_toolbar_shrink">Shrink while scrolling</string>
     <string name="pref_nav_collapse_talkback_summary">Never while TalkBack is on</string>

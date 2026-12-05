@@ -1198,7 +1198,7 @@
     <string name="nav_anchor_start">Izquierda</string>
     <string name="nav_anchor_end">Derecha</string>
     <string name="pref_nav_fab_position">Posición del botón</string>
-    <string name="pref_nav_fab_position_free_summary">Mantén pulsado el botón y arrástralo donde quieras</string>
+    <string name="pref_nav_fab_position_free_summary">Mantén pulsado el botón y arrástralo a una esquina inferior o a un lado de la mitad inferior</string>
     <string name="pref_nav_toolbar_anchor">Posición de la barra</string>
     <string name="pref_nav_toolbar_shrink">Encoger al desplazar</string>
     <string name="pref_nav_collapse_talkback_summary">Nunca con TalkBack activo</string>

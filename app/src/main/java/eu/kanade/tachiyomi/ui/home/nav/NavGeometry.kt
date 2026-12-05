@@ -28,11 +28,14 @@ data class NavFraction(val x: Float, val y: Float) {
     }
 }
 
-/** The eight places a dragged section button snaps to: the corners and the middle of each edge. */
+/**
+ * The five places a dragged section button snaps to: the bottom corners, the bottom centre and the
+ * middle of the side edges. Fractions are measured inside the free band ([freeFabArea]), the lower
+ * part of the window, so the middle of a side edge sits in the lower half of the screen and no
+ * zone reaches the top app bar or its tabs (r5: at the top right the button hid Explore's
+ * "Migrate" tab and the end of the search field).
+ */
 enum class NavFabZone(val fraction: NavFraction) {
-    TOP_START(NavFraction(0f, 0f)),
-    TOP_CENTER(NavFraction(0.5f, 0f)),
-    TOP_END(NavFraction(1f, 0f)),
     MIDDLE_START(NavFraction(0f, 0.5f)),
     MIDDLE_END(NavFraction(1f, 0.5f)),
     BOTTOM_START(NavFraction(0f, 1f)),
@@ -41,6 +44,12 @@ enum class NavFabZone(val fraction: NavFraction) {
     ;
 
     val isBottom: Boolean get() = fraction.y == 1f
+
+    /**
+     * Where the zone sits on the whole screen (0..1 each way) for the settings sketch: the free
+     * band is the lower half, so its middle is three quarters down.
+     */
+    val screenFraction: NavFraction get() = NavFraction(fraction.x, 0.5f + fraction.y / 2f)
 
     /** The same zone on the other side (TalkBack's "Move to the other side"); centres stay. */
     fun mirrored(): NavFabZone = entries.first {
@@ -58,14 +67,27 @@ enum class NavFabZone(val fraction: NavFraction) {
             dx * dx + dy * dy
         }
 
+        /**
+         * A stored free position brought back into the allowed zones. Values saved before the band
+         * existed (1.4.0 had top corners and a top centre) move down: a top corner to the middle
+         * of its side edge, the top centre to the bottom centre; anything else snaps to the nearest.
+         */
+        fun clamp(stored: NavFraction): NavFabZone {
+            entries.firstOrNull { it.fraction == stored }?.let { return it }
+            if (stored.y >= 0.5f) return nearest(stored, 1f, 1f)
+            return when {
+                stored.x < 1f / 3f -> MIDDLE_START
+                stored.x > 2f / 3f -> MIDDLE_END
+                else -> BOTTOM_CENTER
+            }
+        }
+
         /** The zone the button uses for a [position]; [FREE] reads the stored [free] value. */
         fun of(position: NavFabPosition, free: String): NavFabZone = when (position) {
             NavFabPosition.CENTER -> BOTTOM_CENTER
             NavFabPosition.BOTTOM_START -> BOTTOM_START
             NavFabPosition.BOTTOM_END -> BOTTOM_END
-            NavFabPosition.FREE -> NavFraction.decode(free)
-                ?.let { stored -> entries.firstOrNull { it.fraction == stored } ?: nearest(stored, 1f, 1f) }
-                ?: BOTTOM_CENTER
+            NavFabPosition.FREE -> NavFraction.decode(free)?.let(::clamp) ?: BOTTOM_CENTER
         }
     }
 }
@@ -95,13 +117,26 @@ fun fractionInArea(point: NavPoint, width: Int, height: Int, area: NavRect): Nav
     )
 }
 
+/**
+ * The band the 2E button may be dragged in: [window] (already inside the safe and gesture insets
+ * and the screen margin) from its vertical middle down, and never higher than [topReserve] below
+ * its top (top app bar plus a tab row), so it cannot cover screen controls. The band always keeps
+ * room for a [buttonHeight] tall button.
+ */
+fun freeFabArea(window: NavRect, topReserve: Int, buttonHeight: Int): NavRect {
+    val top = maxOf(window.top + topReserve, window.top + window.height / 2)
+        .coerceAtMost(window.bottom - buttonHeight)
+        .coerceAtLeast(window.top)
+    return NavRect(window.left, top, window.right, window.bottom)
+}
+
 /** Which way the destinations of the 2E menu unfold from the button. */
 enum class NavMenuDirection { UP, DOWN }
 
 /** How the menu lines up with the button: from its start edge, its centre or its end edge. */
 enum class NavMenuAlign { START, CENTER, END }
 
-/** Buttons in the lower half (and the middle of the side edges) open upwards, the rest downwards. */
+/** Every zone sits in the lower band, so the menu opens upwards; downwards stays for a band at the top. */
 fun menuDirection(zone: NavFabZone): NavMenuDirection =
     if (zone.fraction.y >= 0.5f) NavMenuDirection.UP else NavMenuDirection.DOWN
 
@@ -176,6 +211,14 @@ fun clampEdgeOffset(offset: Float): Float =
 fun shouldNudgeEdgeTab(enabled: Boolean, openCount: Int, reducedMotion: Boolean): Boolean =
     enabled && !reducedMotion && openCount < NavStylePreferences.EDGE_NUDGE_MAX_OPENINGS
 
+/**
+ * Width in dp of the 2A tab before the nudge: a 12 dp sliver at rest, which stays inside the 16 dp
+ * start padding of list rows, and the annex's 24 dp tab (with its arrow) while it is touched or
+ * dragged, or always while TalkBack is on.
+ */
+fun edgeTabWidthDp(active: Boolean, touchExploration: Boolean): Float =
+    if (active || touchExploration) 24f else 12f
+
 /** 2C and 2D collapse on scroll only when the user allows it and TalkBack is off. */
 fun canCollapseOnScroll(enabled: Boolean, touchExploration: Boolean): Boolean = enabled && !touchExploration
 
@@ -236,4 +279,12 @@ private fun lerp(from: Float, to: Float, fraction: Float): Float = from + (to - 
 /** What TalkBack reads for a destination: its name, then its badge ("Updates, 3 new chapters"). */
 fun navItemDescription(title: String, badge: String?): String =
     if (badge.isNullOrBlank()) title else "$title, $badge"
+
+/**
+ * What TalkBack reads for a collapsed control that names only the [current] destination (the 2E
+ * button, the shrunk 2C pill): that, then each other destination with a badge, as the small dot
+ * on the control shows ("Navigation, Library. Updates, 3 new chapters").
+ */
+fun navSummaryDescription(current: String, others: List<String>): String =
+    (listOf(current) + others).filter { it.isNotBlank() }.joinToString(". ")
 // MIKO <--

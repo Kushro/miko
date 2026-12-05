@@ -45,24 +45,46 @@ live sketch of each style with your options; the options of the chosen style app
 | Style | What it does | Options |
 |---|---|---|
 | `CLASSIC` · Classic | Exactly the previous navigation: bottom bar on phones, rail on wide windows (rule above) | none |
-| `EDGE_TAB` · Edge tab (2A) | A 24 × 96 dp tab on the edge (48 dp touch area) opens the expanded rail as a modal layer; Back or a tap outside closes it | Side; hold and drag the tab along the edge (remembered per orientation); "Tab animation": a nudge three times per visit, until it was opened 5 times |
+| `EDGE_TAB` · Edge tab (2A) | A tab on the edge (48 × 96 dp touch area) opens the expanded rail as a modal layer; Back or a tap outside closes it | Side; hold and drag the tab along the edge (remembered per orientation); "Tab animation": a nudge three times per visit, until it was opened 5 times |
 | `COLLAPSIBLE_RAIL` · Collapsible rail (2B) | 56 dp icons-only rail with a menu button that opens the same modal rail with labels; tooltip on hold | "Show labels in the rail" (80 dp) |
 | `FLOATING_TOOLBAR` · Floating bar (2C) | Floating toolbar with every destination, the current one named; shrinks to a pill when scrolling down, comes back on scroll up or a tap | Left / Center / Right; "Shrink while scrolling" |
 | `SHORT_BAR` · Short bar (2D) | 64 dp bar; icon beside the name on windows ≥ 600 dp, above it on phones; hides when scrolling down | "Hide while scrolling" |
 | `FAB_MENU` · Section button (2E) | A button with the current section and three dots that wave three times after a change; opens a staggered menu of destinations | Center / Bottom left / Bottom right / Free |
 
-**Free position (2E).** Hold the button, then drag it. On release it snaps to the nearest corner or
-edge middle, inside the safe-drawing and system-gesture insets and below the top app bar, and the
-zone is stored per orientation as fractions (`pref_nav_fab_free_portrait` / `_landscape`, "x,y"),
-so it survives rotation and other screen sizes. Below the middle of the screen the menu opens
-upwards (Material 3 `FloatingActionButtonMenu`); higher up a hand-made menu with the same pills
-opens downwards; it is always clamped to the screen. TalkBack offers "Move to the other side".
+**Edge tab at rest (2A).** Only a 12 dp sliver shows, narrower than the 16 dp start padding of list
+rows, so it never sits over their icons; it grows to the annex's 24 dp tab with its arrow while
+touched, dragged or nudging, and stays 24 dp while TalkBack is on (`edgeTabWidthDp`).
+
+**Free position (2E).** Hold the button, then drag it. It moves only inside the lower band
+(`freeFabArea`): the lower half of the window, never higher than the top app bar plus a tab row
+(64 + 48 dp), inside the safe-drawing and system-gesture insets, so it cannot cover screen controls
+such as Explore's tabs or search field. On release it snaps to the nearest of five zones: the
+bottom corners, the bottom centre and the middle of each side edge within the band (`NavFabZone`).
+The zone is stored per orientation as fractions of the band (`pref_nav_fab_free_portrait` /
+`_landscape`, "x,y"), so it survives rotation and other screen sizes. Values saved by 1.4.0 at the
+top are clamped when read (`NavFabZone.clamp`): a top corner becomes the middle of its side, the
+top centre the bottom centre. The menu opens upwards (Material 3 `FloatingActionButtonMenu`) and
+may rise up to the top app bar over its scrim; it is always clamped to the screen. TalkBack offers
+"Move to the other side".
 When a tab shows its own floating action button on the same side, the button moves to the other
 bottom corner (`avoidOwnFab`, fed by the tabs' `Scaffold`).
 
 **Lists are never covered.** The floating styles (2C, and 2E on the bottom edge) give the tabs'
-`Scaffold`s an extra bottom inset (`LocalFloatingNavBottomInset`: 96 dp and 88 dp), so lists,
-FABs and snackbars end above them. 2B and 2D take their room in the layout.
+`Scaffold`s an extra bottom inset (`LocalFloatingNavBottomInset`: 96 dp and 88 dp) in every
+orientation, so lists, FABs and snackbars end above them; a short list that does not scroll still
+ends above the toolbar, and a long one scrolls its last row clear. Every top-level destination
+passes that padding to its list (Library pager, Updates, History, Explore through `TabbedScreen`,
+More). 2B and 2D take their room in the layout.
+
+**Badges.** Every item shows its badge as the classic bar does (`rememberNavBadge`). Where only the
+current destination is visible (the collapsed 2E button, the shrunk 2C pill) a small dot says
+that another destination has one, and TalkBack reads it after the name ("Navigation, Library.
+Updates, 3 new chapters", `navSummaryDescription`).
+
+**Hidden.** All styles hide in the reader (another activity), in selection mode (the tabs call
+`HomeScreen.showBottomNav(false)`, which also covers the catalog's add button in the Feed tab; the
+catalog itself is a pushed screen without navigation) and with the keyboard open; an open 2A/2B
+modal rail closes at the same time.
 
 **Accessibility and motion.** Every target is at least 48 dp. 2C and 2D never collapse while
 TalkBack is on. With "Remove animations" there is no nudge and no waving, and the rest cuts. The

@@ -133,6 +133,25 @@ class AddButtonLogicTest {
         }
 
         @Test
+        fun `initials that collide take a second character`() {
+            stackedInitials(listOf("QA", "QB")) shouldBe (listOf("QA", "QB") to 0)
+            distinctInitials(listOf("Xianxia", "Xuanhuan", "Murim")) shouldBe listOf("Xi", "Xu", "M")
+            distinctInitials(listOf("Shounen Ai", "Shoujo")) shouldBe listOf("SA", "Sh")
+        }
+
+        @Test
+        fun `a second character already in use is skipped`() {
+            distinctInitials(listOf("Quest", "Queen")) shouldBe listOf("Qu", "Qe")
+            distinctInitials(listOf("Qa", "Qab", "Qb")) shouldBe listOf("Qa", "Qb", "Q")
+        }
+
+        @Test
+        fun `names that cannot be told apart keep one character`() {
+            distinctInitials(listOf("Q", "Q")) shouldBe listOf("Q", "Q")
+            distinctInitials(listOf("¡Q!", "Q")) shouldBe listOf("Q", "Q")
+        }
+
+        @Test
         fun `a category keeps its colour and neighbours differ`() {
             categoryColorIndex(xianxia, 6) shouldBe categoryColorIndex(xianxia, 6)
             (1L..60L).map { categoryColorIndex(it, 6) }.distinct().size shouldBe 6
