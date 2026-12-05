@@ -1,6 +1,7 @@
 package eu.kanade.presentation.more.settings.screen.tree
 
 import androidx.compose.runtime.Composable
+import eu.kanade.presentation.more.link.LinkSettingsScreen
 import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.presentation.more.settings.screen.SearchableSettings
 import eu.kanade.presentation.more.settings.screen.UpscalingHubScreen
@@ -11,6 +12,7 @@ import eu.kanade.presentation.more.settings.screen.reader.ReaderSettingsCoverScr
 import eu.kanade.presentation.more.settings.screen.reader.readerSettingsSearchScreens
 import eu.kanade.presentation.more.settings.screen.tree.SettingsSearchMatcher.Entry
 import eu.kanade.presentation.more.settings.screen.tree.SettingsSearchMatcher.Kind
+import eu.kanade.tachiyomi.ui.link.LinkScreen
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.miko.MKMR
 import tachiyomi.presentation.core.i18n.stringResource
@@ -113,6 +115,22 @@ internal fun settingsSearchIndex(isLtr: Boolean): List<Entry<VoyagerScreen>> {
             }
         }
     }
+    // MIKO --> Link lives in More, not in the Settings root: "Link" opens its screen and the
+    // rows of Link settings open that page (docs/features/link/en.md).
+    val moreTitle = stringResource(MR.strings.label_more)
+    val linkTitle = stringResource(MKMR.strings.link_title)
+    index.addScreen(
+        route = LinkScreen(),
+        path = listOf(moreTitle, linkTitle),
+        preferences = emptyList(),
+        keywords = stringResource(MKMR.strings.link_search_keywords),
+    )
+    index.addScreen(
+        route = LinkSettingsScreen,
+        path = listOf(moreTitle, linkTitle, stringResource(LinkSettingsScreen.getTitleRes())),
+        preferences = LinkSettingsScreen.getPreferences(),
+    )
+    // MIKO <--
     return index.entries
 }
 

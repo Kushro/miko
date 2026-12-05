@@ -11,6 +11,7 @@ import eu.kanade.tachiyomi.util.system.buildNotificationChannel
 import eu.kanade.tachiyomi.util.system.buildNotificationChannelGroup
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.miko.MKMR
 
 /**
  * Class to manage the basic information of all the notifications used in the app.
@@ -82,6 +83,12 @@ object Notifications {
     const val CHANNEL_DISCORD_RPC = "${RICH_PRESENCE_TAG}_channel"
     const val ID_DISCORD_RPC = -1701
     // <-- AM (DISCORD)
+
+    // MIKO --> Link: the foreground service's notification and the "Link stopped" notice
+    const val CHANNEL_LINK = "link_channel"
+    const val ID_LINK_RUNNING = -1801
+    const val ID_LINK_STOPPED = -1802
+    // MIKO <--
 
     /**
      * Notification channel and ids used for app and extension updates.
@@ -202,6 +209,12 @@ object Notifications {
                     setName(context.getString(R.string.pref_discord_rpc))
                 },
                 // <-- AM (DISCORD)
+                // MIKO --> Link
+                buildNotificationChannel(CHANNEL_LINK, IMPORTANCE_LOW) {
+                    setName(context.stringResource(MKMR.strings.link_title))
+                    setShowBadge(false)
+                },
+                // MIKO <--
                 // SY -->
                 buildNotificationChannel(CHANNEL_LIBRARY_EHENTAI, IMPORTANCE_LOW) {
                     setName("EHentai")

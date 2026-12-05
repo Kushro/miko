@@ -316,4 +316,17 @@
         <item quantity="one">Añadir %1$d a %2$s</item>
         <item quantity="other">Añadir %1$d a %2$s</item>
     </plurals>
+    <!-- Link -->
+    <plurals name="link_browsers_connected">
+        <item quantity="one">%1$d navegador conectado</item>
+        <item quantity="other">%1$d navegadores conectados</item>
+    </plurals>
+    <plurals name="link_status_active_for">
+        <item quantity="one">Activo desde hace %1$d min</item>
+        <item quantity="other">Activo desde hace %1$d min</item>
+    </plurals>
+    <plurals name="link_settings_attempts">
+        <item quantity="one">%1$d intento</item>
+        <item quantity="other">%1$d intentos</item>
+    </plurals>
 </resources>

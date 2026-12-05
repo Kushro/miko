@@ -61,6 +61,8 @@ import eu.kanade.tachiyomi.data.connections.discord.DiscordRPCService
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.data.sync.SyncDataJob
 import eu.kanade.tachiyomi.di.AppModule
+import eu.kanade.tachiyomi.di.LinkBackendModule
+import eu.kanade.tachiyomi.di.LinkServiceModule
 import eu.kanade.tachiyomi.di.PreferenceModule
 import eu.kanade.tachiyomi.di.SYPreferenceModule
 import eu.kanade.tachiyomi.network.NetworkHelper
@@ -152,6 +154,10 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
         Injekt.importModule(SYPreferenceModule(this))
         Injekt.importModule(SYDomainModule())
         // SY <--
+        // MIKO --> Link: W2 fills the backend module, W4 the service module (docs/features/link/)
+        Injekt.importModule(LinkBackendModule(this))
+        Injekt.importModule(LinkServiceModule(this))
+        // MIKO <--
 
         setupExhLogging() // EXH logging
         if (!LogcatLogger.isInstalled) {

@@ -47,3 +47,8 @@ app/standard/preview/*
 
 # MIKO: locally signed APKs (scripts/sign-apk.sh)
 /dist/
+
+# MIKO --> Link web app: npm dependencies and the Vite build (copied into the APK assets by Gradle)
+/link-web/node_modules/
+/link-web/dist/
+# MIKO <--

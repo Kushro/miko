@@ -35,6 +35,22 @@ dependencyResolutionManagement {
         mavenCentral()
         google()
         maven(url = "https://www.jitpack.io")
+        // MIKO --> Link: Node.js for `:link-web`. Declared here because FAIL_ON_PROJECT_REPOS forbids
+        // the node-gradle plugin from adding it itself (`distBaseUrl = null` in link-web/build.gradle.kts).
+        ivy {
+            name = "Node.js"
+            setUrl("https://nodejs.org/dist/")
+            patternLayout {
+                artifact("v[revision]/[artifact](-v[revision]-[classifier]).[ext]")
+            }
+            metadataSources {
+                artifact()
+            }
+            content {
+                includeModule("org.nodejs", "node")
+            }
+        }
+        // MIKO <--
     }
 }
 
@@ -67,5 +83,7 @@ include(":source-api")
 include(":source-local")
 // MIKO -->
 include(":source-kotatsu")
+include(":link-server")
+include(":link-web")
 // MIKO <--
 include(":telemetry")
