@@ -284,6 +284,10 @@ data class BrowseSourceScreen(
                                     screenModel.resetFilters()
                                     screenModel.setListing(Listing.Latest)
                                 },
+                                // MIKO: batch L (mockup 01) a neutral clock
+                                colors = FilterChipDefaults.filterChipColors(
+                                    iconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                ),
                                 leadingIcon = {
                                     Icon(
                                         // MIKO: batch K (mockup 01) the clock of "Recientes"
@@ -305,6 +309,10 @@ data class BrowseSourceScreen(
                                     (state.listing as Listing.Search).savedSearchId == null,
                                 // KMK <--
                                 onClick = screenModel::openFilterSheet,
+                                // MIKO: batch L (mockup 01) a neutral icon, not the chip's primary
+                                colors = FilterChipDefaults.filterChipColors(
+                                    iconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                ),
                                 leadingIcon = {
                                     Icon(
                                         imageVector = Icons.Outlined.FilterList,

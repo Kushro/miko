@@ -9,6 +9,7 @@ import eu.kanade.tachiyomi.source.model.SChapter
 import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.source.online.ResolvableSource
 import eu.kanade.tachiyomi.source.online.UriType
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import mihon.domain.manga.model.toDomainManga
 import mihon.domain.source.interactor.UpdateMangaFromRemote
@@ -32,6 +33,9 @@ class DeepLinkScreenModel(
     init {
         screenModelScope.launchIO {
             // MIKO -->
+            // Batch N: extensions load in the background after a cold start; a link opened then
+            // waits for them instead of reporting "source not installed"
+            sourceManager.isInitialized.first { it }
             // Resolution order: (1) a `miko://entry` link, which names its source by id and
             // therefore needs no ResolvableSource; (2) the upstream ResolvableSource path;
             // (3) a host-to-baseUrl match against the installed online sources, which is the only

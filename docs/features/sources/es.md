@@ -269,3 +269,16 @@ preset se actualiza al buscar, no continuamente en una búsqueda abierta. Los ca
 de API de un sitio pueden romper sus mejoras independientemente de la extensión.
 Instalar una extensión multilingüe no se acota más allá de los idiomas activos. Solo empieza plegada la sección de integradas de la agrupación por
 tipo, no sus grupos por idioma.
+
+### Lote N
+
+- **Las extensiones cargan fuera del hilo principal.** `ExtensionManager` carga las extensiones
+  instaladas en IO al arrancar, varias a la vez (`limitedParallelism` de los núcleos), en vez de una
+  a una en `Application.onCreate` (11,8 s en una tablet con ~90 extensiones). `AndroidSourceManager`
+  solo marca `isInitialized` cuando ya están (o en modo solo analizadores); la biblioteca, el lector,
+  la caché de descargas, los enlaces y `SourceCapabilitiesCache` lo esperan, y Fuentes y Extensiones
+  se completan cuando se actualizan los flujos. `CrashLogUtil` resuelve el gestor de forma perezosa.
+- **Autores de toda la página.** Algunos analizadores leen los autores de cada elemento de la lista
+  en la página entera (Weeb Central). `toListSMangas` descarta los autores de una página donde al
+  menos tres elementos comparten el mismo conjunto de varios autores; el refresco de detalles guarda
+  luego el autor real y corrige las filas guardadas antes.

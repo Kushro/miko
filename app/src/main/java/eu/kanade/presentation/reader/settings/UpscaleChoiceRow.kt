@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -45,8 +46,12 @@ private val SegmentGap = 2.dp
 private val SegmentPadding = 8.dp
 private val CheckSize = 18.dp
 
-// Batch K: the M3 SegmentedButton's content padding and the gap after its check.
-private val SegmentedPadding = 12.dp
+/** Batch N: up to this many options never stack. */
+private const val MAX_JOINED = 3
+
+// Batch K/L: the SegmentedButton's content padding (8 dp, M3's 12 stacked "Modo" in a 400 dp
+// pane) and the gap after its check.
+private val SegmentedPadding = 8.dp
 private val CheckSpacing = 8.dp
 
 @Composable
@@ -57,24 +62,34 @@ internal fun <T> ConnectedChoiceRow(
     modifier: Modifier = Modifier,
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-        val style = MaterialTheme.typography.labelLarge
+        val typography = MaterialTheme.typography
+        // Batch L (mockup 11): the row stays joined in a 400 dp pane and at font 1.3 by trying a
+        // smaller label before stacking (it stacked "Modo" into three boxes on the tablet)
+        val styles = listOf(typography.labelLarge, typography.labelMedium, typography.labelSmall)
         val measurer = rememberTextMeasurer()
         val density = LocalDensity.current
         val labels = options.map { it.label }
         val count = options.size.coerceAtLeast(1)
         val available = maxWidth
-        val sideBySide = remember(labels, available, style, density) {
+        val fittingStyle = remember(labels, available, styles, density) {
             // Batch K: joined M3 segments, no gap; the button's own padding and check are kept on
             // every segment, so selecting one never re-wraps it.
             val segment = available / count
             val textWidth = with(density) {
                 (segment - SegmentedPadding * 2 - CheckSize - CheckSpacing).roundToPx()
             }
-            ChoiceRowFit.fits(labels, textWidth, maxLines = 2) { text ->
-                measurer.measure(text, style, softWrap = false, maxLines = 1).size.width
+            // Batch N: the check shows on the chosen segment only, so the others get its room too
+            val textWidthNoCheck = with(density) { (segment - SegmentedPadding * 2).roundToPx() }
+            fun fitsIn(width: Int) = styles.firstOrNull { style ->
+                ChoiceRowFit.fits(labels, width, maxLines = 2) { text ->
+                    measurer.measure(text, style, softWrap = false, maxLines = 1).size.width
+                }
             }
+            // Batch N (mockup 11): two or three options stay one joined row even at font 1.3, in
+            // the smallest type, rather than stacking into boxes
+            fitsIn(textWidth) ?: fitsIn(textWidthNoCheck) ?: styles.last().takeIf { count <= MAX_JOINED }
         }
-        if (sideBySide) {
+        if (fittingStyle != null) {
             // Batch K (mockups 11, 15, 16): one segmented style everywhere, the M3 SegmentedButton
             // look the reader sheet's scope control uses (joined, shared borders, check when chosen)
             SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
@@ -84,11 +99,12 @@ internal fun <T> ConnectedChoiceRow(
                         onClick = { onSelect(option.value) },
                         shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
                         enabled = option.enabled,
+                        contentPadding = PaddingValues(horizontal = SegmentedPadding),
                         modifier = Modifier.heightIn(min = 48.dp),
                     ) {
                         Text(
                             text = option.label,
-                            style = MaterialTheme.typography.labelLarge,
+                            style = fittingStyle,
                             textAlign = TextAlign.Center,
                             maxLines = 2,
                         )

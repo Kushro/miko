@@ -782,3 +782,23 @@ references in `init()`, which already run inside `withIOContext`.
   model carries its scale ("Real-ESRGAN Anime ×2", `ServerTestRules.modelName`), the server mode
   has no mode helper line, the sending questions share one helper, "Pages ahead" heads "While you
   read", and a finished chapter reads "Chapter enhanced · 19 of 19 pages" instead of "Enhancing".
+
+### Batch L (audit round 2)
+
+- `TachiyomiTheme` keeps its upstream signatures; `forceDark` lives in separate MIKO overloads, so
+  code compiled against the old ones still links. The reader sets light system-bar icons
+  (`SystemBarStyle.dark`), its chrome being always dark.
+- Error and offline indicators are outlined in `error`; the status row's title stays `onSurface`
+  and the offline row adds "· Check". An active "Enhance" button sits on a tonal pill.
+- Progress sheet: the error chip is filled only above 0; no "⋮" (re-enhance lives in the Enhance
+  tab). Server form: filled result marks, bold success line, no "Details" toggle.
+- `ConnectedChoiceRow` tries `labelLarge`, `labelMedium`, `labelSmall` (8 dp padding) before
+  stacking, so "Mode" stays one joined row in a 400 dp pane.
+- "Use the default" is a link inside the line's text; the Reading tab icon is an outlined book;
+  Settings › Reader's default-mode row is a hub row.
+
+### Batch N
+
+Reader notices are dark cards in the reader's scheme (`surfaceContainerHighest`), not the light
+inverse snackbar. `ConnectedChoiceRow` keeps up to three options as one joined row even at font
+1.3 (the check's room is given back to unselected labels, then the smallest type).

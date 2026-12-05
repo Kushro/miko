@@ -8,6 +8,7 @@ import androidx.compose.material.icons.outlined.AutoStories
 import androidx.compose.material.icons.outlined.Brightness6
 import androidx.compose.material.icons.outlined.Cached
 import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.ImportContacts
 import androidx.compose.material.icons.outlined.ScreenRotation
 import androidx.compose.material.icons.outlined.TouchApp
 import androidx.compose.material.icons.outlined.Tune
@@ -17,7 +18,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
@@ -33,15 +36,18 @@ import eu.kanade.presentation.more.settings.screen.reader.ReaderSettingsPartitio
 import eu.kanade.presentation.more.settings.screen.reader.ReaderSettingsPartition.Slot
 import eu.kanade.presentation.more.settings.screen.reader.ReaderSettingsPartition.SourceGroup
 import eu.kanade.presentation.more.settings.screen.upscaleSettingsSummary
+import eu.kanade.presentation.more.settings.widget.ListPreferenceWidget
 import eu.kanade.presentation.more.settings.widget.SettingsHubRow
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableMap
+import kotlinx.coroutines.launch
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.miko.MKMR
 import tachiyomi.i18n.sy.SYMR
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.collectAsState
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 
@@ -288,10 +294,28 @@ object ReaderSettingsCoverScreen : SearchableSettings {
     private fun ReaderSettingsItem.withCoverIcon(defaultModeTitle: String): ReaderSettingsItem = when (this) {
         is Preference.PreferenceItem.ListPreference<*> -> {
             @Suppress("UNCHECKED_CAST")
-            (this as Preference.PreferenceItem.ListPreference<Any>).copy(
-                icon = Icons.AutoMirrored.Outlined.MenuBook,
+            val item = (this as Preference.PreferenceItem.ListPreference<Any>).copy(
+                // Batch N (mockup 18): an outlined book; Outlined.MenuBook draws a solid page
+                icon = Icons.Outlined.ImportContacts,
                 title = defaultModeTitle,
             )
+            // Batch L (mockup 18): drawn as a hub row like the subpage rows (neutral icon, 14 sp
+            // summary); the title stays on the CustomPreference for the settings search
+            Preference.PreferenceItem.CustomPreference(title = defaultModeTitle) {
+                val scope = rememberCoroutineScope()
+                val value by item.preference.collectAsState()
+                ListPreferenceWidget(
+                    value = value,
+                    title = item.title,
+                    subtitle = item.subtitleProvider(value, item.entries),
+                    icon = item.icon,
+                    entries = item.entries,
+                    onValueChange = { newValue ->
+                        scope.launch { if (item.onValueChanged(newValue)) item.preference.set(newValue) }
+                    },
+                    hubRow = true,
+                )
+            }
         }
         else -> this
     }

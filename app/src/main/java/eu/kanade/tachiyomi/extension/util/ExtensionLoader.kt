@@ -15,6 +15,7 @@ import eu.kanade.tachiyomi.source.SourceFactory
 import eu.kanade.tachiyomi.util.lang.Hash
 import eu.kanade.tachiyomi.util.storage.copyAndSetReadOnlyTo
 import eu.kanade.tachiyomi.util.system.ChildFirstPathClassLoader
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
@@ -176,7 +177,9 @@ internal object ExtensionLoader {
             val extStores = getExtensionStores.get()
             // KMK <--
             val deferred = extPkgs.map {
-                async {
+                // MIKO: batch N, in parallel on a bounded pool (runBlocking's own loop ran them
+                // one after the other on the caller's thread)
+                async(extensionLoadDispatcher) {
                     loadExtension(
                         context,
                         it,
@@ -194,6 +197,12 @@ internal object ExtensionLoader {
      * Attempts to load an extension from the given package name. It checks if the extension
      * contains the required feature flag before trying to load it.
      */
+    // MIKO --> batch N: as many extension loads at once as there are cores
+    private val extensionLoadDispatcher by lazy {
+        Dispatchers.IO.limitedParallelism(Runtime.getRuntime().availableProcessors().coerceAtLeast(2))
+    }
+    // MIKO <--
+
     suspend fun loadExtensionFromPkgName(context: Context, pkgName: String): LoadResult {
         // MIKO --> Batch K: callers such as ExtensionManager.trust run on the main dispatcher
         val extensionPackage = withIOContext { getExtensionInfoFromPkgName(context, pkgName) }

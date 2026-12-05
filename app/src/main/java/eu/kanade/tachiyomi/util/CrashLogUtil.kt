@@ -18,8 +18,12 @@ import java.time.ZoneId
 
 class CrashLogUtil(
     private val context: Context,
-    private val extensionManager: ExtensionManager = Injekt.get(),
+    // MIKO --> batch N: resolved only when a log is written; App.onCreate builds this class, and
+    // resolving the manager there forced the extension load on the main thread
+    extensionManagerLazy: Lazy<ExtensionManager> = lazy { Injekt.get() },
+    // MIKO <--
 ) {
+    private val extensionManager by extensionManagerLazy // MIKO
 
     suspend fun dumpLogs(exception: Throwable? = null) = withNonCancellableContext {
         try {

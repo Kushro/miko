@@ -7,10 +7,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Comment
 import androidx.compose.material.icons.outlined.BookmarkAdd
-import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.BookmarkRemove
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -19,8 +17,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
-import eu.kanade.presentation.manga.components.ChapterBookmarkTypeIcon
-import eu.kanade.presentation.manga.components.labelRes
 import kotlinx.collections.immutable.persistentListOf
 import tachiyomi.domain.chapter.model.ChapterBookmarkType
 import tachiyomi.i18n.MR
@@ -45,6 +41,8 @@ fun ReaderTopBar(
     onChangeBookmarkType: (() -> Unit)? = null,
     /** null when the source has no comments enhancement, which hides the button. */
     onOpenComments: (() -> Unit)? = null,
+    /** Batch L: opens the auto-scroll tools strip where it is not always shown; null hides it. */
+    onOpenReaderTools: (() -> Unit)? = null,
     // MIKO <--
 ) {
     AppBar(
@@ -78,32 +76,7 @@ fun ReaderTopBar(
                                 },
                             )
                         }
-                        add(
-                            AppBar.ActionCompose(
-                                title = if (bookmarked) {
-                                    stringResource(bookmarkType.labelRes)
-                                } else {
-                                    stringResource(MR.strings.action_bookmark)
-                                },
-                            ) {
-                                BarIconButton(onClick = onToggleBookmarked) {
-                                    if (bookmarked) {
-                                        ChapterBookmarkTypeIcon(
-                                            type = bookmarkType,
-                                            size = 24.dp,
-                                            tint = LocalContentColor.current,
-                                            showTooltip = false,
-                                        )
-                                    } else {
-                                        Icon(
-                                            imageVector = Icons.Outlined.BookmarkBorder,
-                                            contentDescription = stringResource(MR.strings.action_bookmark),
-                                        )
-                                    }
-                                }
-                            },
-                        )
-                        // bookmark of the page on screen, next to the chapter one
+                        // bookmark of the page on screen
                         onTogglePageBookmarked?.let { onToggle ->
                             val pageTitle = stringResource(
                                 if (pageBookmarked) {
@@ -125,6 +98,28 @@ fun ReaderTopBar(
                                         )
                                     }
                                 },
+                            )
+                        }
+                        // Batch L (mockup 07): the top bar shows only the page bookmark; the chapter
+                        // bookmark is the first entry of "⋮", same toggle
+                        add(
+                            AppBar.OverflowAction(
+                                title = stringResource(
+                                    if (bookmarked) {
+                                        MKMR.strings.chapter_bookmark_remove
+                                    } else {
+                                        MKMR.strings.reader_menu_bookmark_chapter
+                                    },
+                                ),
+                                onClick = onToggleBookmarked,
+                            ),
+                        )
+                        onOpenReaderTools?.let {
+                            add(
+                                AppBar.OverflowAction(
+                                    title = stringResource(MKMR.strings.reader_menu_auto_scroll),
+                                    onClick = it,
+                                ),
                             )
                         }
                         onChangeBookmarkType?.let {

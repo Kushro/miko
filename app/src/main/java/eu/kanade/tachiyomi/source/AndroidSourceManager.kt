@@ -105,7 +105,11 @@ class AndroidSourceManager(
                 .combine(sourcePreferences.sourceMode().changes()) { extensionsState, sourceMode ->
                     extensionsState to sourceMode
                 }
-                .collectLatest { (extensionsState, sourceMode) ->
+                // Batch N: the extensions load on IO now; until they are in, the map holds only
+                // the built-in sources and the manager does not report itself initialized
+                .combine(extensionManager.isInitialized) { state, extensionsReady -> state to extensionsReady }
+                .collectLatest { (state, extensionsReady) ->
+                    val (extensionsState, sourceMode) = state
                     // extensionsState is the SY/KMK Triple: (extensions, enableExhentai, isHentaiEnabled)
                     val (extensions, enableExhentai, isHentaiEnabled) = extensionsState
                     val loadedStubs = mutableListOf<StubSource>()
@@ -162,7 +166,10 @@ class AndroidSourceManager(
                     }
                     // MIKO <--
                     sourcesMapFlow.value = mutableMap
-                    _isInitialized.value = true
+                    // MIKO: batch N, parsers-only needs no extension
+                    if (extensionsReady || sourceMode == SourcePreferences.SourceMode.PARSERS) {
+                        _isInitialized.value = true
+                    }
                     // MIKO -->
                     if (loadedStubs.isNotEmpty()) stubSourceBatches.trySend(loadedStubs)
                     // MIKO <--

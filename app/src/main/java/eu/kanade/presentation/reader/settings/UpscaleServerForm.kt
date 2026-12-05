@@ -10,7 +10,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.outlined.Error
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.WarningAmber
@@ -21,13 +22,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -339,7 +338,6 @@ internal fun serverTestText(test: ServerTestState): String? = when (test) {
 @Composable
 private fun ServerTestResultRow(test: ServerTestState) {
     val text = serverTestText(test) ?: return
-    var showDetails by rememberSaveable { mutableStateOf(false) }
     val result = (test as? ServerTestState.Done)?.result
     val failed = result as? ServerTestResult.Failed
     val problem = result is ServerTestResult.NotReady ||
@@ -379,13 +377,11 @@ private fun ServerTestResultRow(test: ServerTestState) {
                     // Batch K (mockup 12): a problem reads as a bold title (its first sentence)
                     // over a smaller body with what to check
                     val (title, body) = if (problem) splitResultSentence(text) else text to null
+                    // Batch L (mockup 11): the success line is bold too, the address under it
+                    val bold = problem || result is ServerTestResult.Connected
                     Text(
                         text = title,
-                        style = if (problem) {
-                            MaterialTheme.typography.titleSmall
-                        } else {
-                            MaterialTheme.typography.bodyMedium
-                        },
+                        style = if (bold) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyMedium,
                     )
                     if (body != null) Text(text = body, style = MaterialTheme.typography.bodyMedium)
                     val done = test as? ServerTestState.Done
@@ -394,18 +390,7 @@ private fun ServerTestResultRow(test: ServerTestState) {
                     }
                 }
             }
-            // The technical message never replaces the sentence; it is only there on request.
-            val details = failed?.let {
-                listOfNotNull(it.cause.name, it.httpCode?.toString(), it.detail).joinToString(" · ")
-            }
-            if (details != null) {
-                TextButton(onClick = { showDetails = !showDetails }) {
-                    Text(stringResource(MKMR.strings.upscale_setup_details), color = content)
-                }
-                if (showDetails) {
-                    Text(text = details, style = MaterialTheme.typography.bodySmall)
-                }
-            }
+            // Batch L (mockup 12): no "Detalles" here; the technical cause is in Diagnostics
         }
     }
 }
@@ -431,12 +416,13 @@ internal fun splitResultSentence(text: String): Pair<String, String?> {
 private fun resultIcon(test: ServerTestState): Pair<ImageVector, Color> {
     val result = (test as? ServerTestState.Done)?.result
     return when (result) {
-        is ServerTestResult.Connected -> Icons.Outlined.CheckCircle to UpscalingSuccessColor
+        // Batch L (mockups 11, 12): filled marks, as drawn
+        is ServerTestResult.Connected -> Icons.Filled.CheckCircle to UpscalingSuccessColor
         is ServerTestResult.NotReady -> Icons.Outlined.WarningAmber to MaterialTheme.colorScheme.error
         is ServerTestResult.Failed -> if (result.cause == FailCause.NOT_CONFIGURED) {
             Icons.Outlined.Info to MaterialTheme.colorScheme.onSurfaceVariant
         } else {
-            Icons.Outlined.Error to MaterialTheme.colorScheme.error
+            Icons.Filled.Error to MaterialTheme.colorScheme.error
         }
         null -> Icons.Outlined.Info to MaterialTheme.colorScheme.onSurfaceVariant
     }

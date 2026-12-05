@@ -1,12 +1,15 @@
 package eu.kanade.presentation.reader.appbars
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
@@ -103,7 +106,20 @@ fun ReaderBarAction(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
         ) {
-            icon()
+            // Batch L (mockup 07): an active toggle sits on a tonal pill, like a selected
+            // navigation item, so "Mejora" on reads apart from the other buttons
+            Box(
+                modifier = if (checked == true) {
+                    Modifier
+                        .background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(50))
+                        .padding(horizontal = 12.dp, vertical = 2.dp)
+                } else {
+                    Modifier.padding(vertical = 2.dp)
+                },
+                contentAlignment = Alignment.Center,
+            ) {
+                icon()
+            }
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,

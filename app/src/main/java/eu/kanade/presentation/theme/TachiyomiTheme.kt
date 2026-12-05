@@ -44,19 +44,32 @@ import uy.kohesive.injekt.api.get
 fun TachiyomiTheme(
     appTheme: AppTheme? = null,
     amoled: Boolean? = null,
-    // MIKO --> batch K: the reader's chrome is always the dark variant of the theme
-    forceDark: Boolean = false,
-    // MIKO <--
+    content: @Composable () -> Unit,
+) {
+    // MIKO: batch L, the upstream signature stays as it was (binary-safe for code compiled
+    // against it); forceDark has its own overload below
+    TachiyomiTheme(appTheme = appTheme, amoled = amoled, forceDark = false, content = content)
+}
+
+// MIKO --> batch K/L: the reader's chrome is always the dark variant of the theme. A separate
+// overload instead of a new default parameter, so the upstream entry points keep their JVM
+// signature (a stale caller crashed with NoSuchMethodError).
+@Composable
+fun TachiyomiTheme(
+    appTheme: AppTheme?,
+    amoled: Boolean?,
+    forceDark: Boolean,
     content: @Composable () -> Unit,
 ) {
     val uiPreferences = Injekt.get<UiPreferences>()
     BaseTachiyomiTheme(
         appTheme = appTheme ?: uiPreferences.appTheme().get(),
         isAmoled = amoled ?: uiPreferences.themeDarkAmoled().get(),
-        forceDark = forceDark, // MIKO
+        forceDark = forceDark,
         content = content,
     )
 }
+// MIKO <--
 
 // KMK -->
 /** Theme based on Cover */
@@ -66,9 +79,28 @@ fun TachiyomiTheme(
     appTheme: AppTheme? = null,
     amoled: Boolean? = null,
     typography: Typography = MaterialTheme.typography,
-    // MIKO --> batch K: the reader's chrome is always dark, keeping the cover's hue
-    forceDark: Boolean = false,
-    // MIKO <--
+    content: @Composable () -> Unit,
+) {
+    // MIKO: batch L, unchanged signature; the work is in the forceDark overload below
+    TachiyomiTheme(
+        seedColor = seedColor,
+        appTheme = appTheme,
+        amoled = amoled,
+        typography = typography,
+        forceDark = false,
+        content = content,
+    )
+}
+// KMK <--
+
+// MIKO --> batch K/L: the cover-based theme, optionally forced to its dark variant (the reader)
+@Composable
+fun TachiyomiTheme(
+    seedColor: Color?,
+    appTheme: AppTheme? = null,
+    amoled: Boolean? = null,
+    typography: Typography = MaterialTheme.typography,
+    forceDark: Boolean,
     content: @Composable () -> Unit,
 ) {
     if (seedColor == null) {
@@ -76,8 +108,8 @@ fun TachiyomiTheme(
     } else {
         val uiPreferences = Injekt.get<UiPreferences>()
         val isAmoled = amoled ?: uiPreferences.themeDarkAmoled().get()
-        // MIKO --> batch F (rotation ANR): the scheme comes from a process-wide cache instead of
-        // being recomputed by every ComposeView (DynamicMaterialExpressiveTheme with animate = true);
+        // Batch F (rotation ANR): the scheme comes from a process-wide cache instead of being
+        // recomputed by every ComposeView (DynamicMaterialExpressiveTheme with animate = true);
         // a changed seed, brightness, AMOLED or style still gives its own scheme at once.
         val isDark = forceDark || isSystemInDarkTheme()
         val style = uiPreferences.themeCoverBasedStyle().get()
@@ -89,10 +121,9 @@ fun TachiyomiTheme(
             typography = typography,
             content = { ProvideMikoColors(exact = false, content = content) },
         )
-        // MIKO <--
     }
 }
-// KMK <--
+// MIKO <--
 
 @Composable
 fun TachiyomiPreviewTheme(

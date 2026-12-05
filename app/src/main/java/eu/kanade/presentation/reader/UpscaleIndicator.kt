@@ -1,6 +1,7 @@
 package eu.kanade.presentation.reader
 
 import android.os.SystemClock
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -198,6 +199,7 @@ private fun CompactPill(state: IndicatorState, text: IndicatorText, containerCol
     Surface(
         shape = RoundedCornerShape(50),
         color = containerColor,
+        border = problemOutline(state),
         modifier = Modifier
             .height(COMPACT_HEIGHT)
             .widthIn(max = COMPACT_MAX_WIDTH),
@@ -240,6 +242,7 @@ private fun DetailedPanel(
     Surface(
         shape = RoundedCornerShape(12.dp),
         color = containerColor,
+        border = problemOutline(state),
         modifier = Modifier
             .height(DETAILED_HEIGHT)
             .widthIn(max = DETAILED_MAX_WIDTH),
@@ -287,6 +290,15 @@ private fun DetailedPanel(
         }
     }
 }
+
+/** Batch L (mockups V21, V22): an error or offline indicator is outlined in `error`. */
+@Composable
+private fun problemOutline(state: IndicatorState): BorderStroke? =
+    if (state is IndicatorState.Error || state is IndicatorState.ServerOffline) {
+        BorderStroke(1.dp, MaterialTheme.colorScheme.error)
+    } else {
+        null
+    }
 
 /**
  * Batch K (mockups V18, V19): while enhancing without failures the second line starts with the
@@ -435,9 +447,9 @@ internal fun indicatorText(state: IndicatorState): IndicatorText {
         is IndicatorState.ServerOffline -> {
             val title = stringResource(MKMR.strings.upscale_indicator_offline_title)
             val detail = if (state.host.isNotBlank()) {
-                // Batch K (mockup V14): "192.168.1.20:8283 no responde · Revisar"
-                stringResource(MKMR.strings.upscale_indicator_offline_detail, state.host) + " · " +
-                    stringResource(MKMR.strings.upscale_indicator_check)
+                // Batch L (mockup V22): the indicator says only "192.168.1.20:8283 no responde";
+                // the status row adds "· Revisar" (UpscaleStrip)
+                stringResource(MKMR.strings.upscale_indicator_offline_detail, state.host)
             } else {
                 causeText(FailCause.CONNECTION_REFUSED)
             }

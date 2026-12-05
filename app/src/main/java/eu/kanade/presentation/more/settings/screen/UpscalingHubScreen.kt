@@ -16,8 +16,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.outlined.Cloud
-import androidx.compose.material.icons.outlined.CloudDone
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
@@ -513,7 +513,8 @@ class UpscalingHubScreen(
                 )
                 is ServerTestState.Done -> when (val result = server.result) {
                     is ServerTestResult.Connected -> StatusHeadline(
-                        Icons.Outlined.CloudDone,
+                        // Batch L (mockup 11): the filled cloud_done
+                        Icons.Filled.CloudDone,
                         MaterialTheme.mikoColors.success,
                         stringResource(MKMR.strings.upscale_status_connected),
                         if (result.model != null) {

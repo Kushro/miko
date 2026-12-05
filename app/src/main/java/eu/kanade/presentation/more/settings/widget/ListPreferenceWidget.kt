@@ -36,15 +36,24 @@ fun <T> ListPreferenceWidget(
     icon: ImageVector?,
     entries: Map<out T, String>,
     onValueChange: (T) -> Unit,
+    // MIKO --> batch L: the hub row style of Settings › Reader's cover (mockup 18)
+    hubRow: Boolean = false,
+    // MIKO <--
 ) {
     var isDialogShown by remember { mutableStateOf(false) }
 
-    TextPreferenceWidget(
-        title = title,
-        subtitle = subtitle,
-        icon = icon,
-        onPreferenceClick = { isDialogShown = true },
-    )
+    // MIKO -->
+    if (hubRow && icon != null) {
+        SettingsHubRow(title = title, subtitle = subtitle, icon = icon, onClick = { isDialogShown = true })
+    } else {
+        // MIKO <--
+        TextPreferenceWidget(
+            title = title,
+            subtitle = subtitle,
+            icon = icon,
+            onPreferenceClick = { isDialogShown = true },
+        )
+    } // MIKO
 
     if (isDialogShown) {
         AlertDialog(

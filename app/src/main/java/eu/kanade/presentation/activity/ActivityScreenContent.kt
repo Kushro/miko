@@ -169,7 +169,8 @@ private fun ActivityEmpty(modifier: Modifier = Modifier) {
         Spacer(Modifier.height(16.dp))
         Text(
             text = stringResource(MKMR.strings.activity_empty_title),
-            style = MaterialTheme.typography.titleMedium,
+            // Batch L (mockup V03): the headline is about 22 sp
+            style = MaterialTheme.typography.titleLarge,
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(8.dp))

@@ -18,8 +18,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Shape
@@ -90,7 +90,13 @@ enum class MangaCover(val ratio: Float) {
             .aspectRatio(ratio)
             .clip(shape)
             // KMK -->
-            .alpha(if (succeed) alpha else 1f)
+            // MIKO --> batch L (mockups 01, 03): a dimmed cover darkens (a black veil) instead of
+            // fading into the surface; on a light theme the fade washed covers out to white
+            .drawWithContent {
+                drawContent()
+                if (succeed && alpha < 1f) drawRect(Color.Black.copy(alpha = (1f - alpha) * COVER_DIM_STRENGTH))
+            }
+            // MIKO <--
             .background(bgColor ?: CoverPlaceholderColor)
             // KMK <--
             .then(
@@ -245,3 +251,6 @@ internal const val RatioSwitchToPanorama = 0.75f
 
 internal val CoverPlaceholderColor = Color(0x1F888888)
 internal val CoverPlaceholderOnBgColor = Color(0x8F888888)
+
+// MIKO: batch L, how dark a dimmed cover gets: alpha 0.6 → 30 % black, 0.76 (selected) → 18 %
+private const val COVER_DIM_STRENGTH = 0.75f

@@ -23,6 +23,7 @@ import android.view.View
 import android.view.View.LAYER_TYPE_HARDWARE
 import android.view.WindowManager
 import android.widget.Toast
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -141,6 +142,7 @@ import eu.kanade.tachiyomi.util.waifu2x.EnhancementMode
 import eu.kanade.tachiyomi.util.waifu2x.progress.IndicatorState
 import eu.kanade.tachiyomi.util.waifu2x.progress.PauseReason
 import eu.kanade.tachiyomi.util.waifu2x.schedule.UpscaleFrameMonitor
+import exh.source.isEhBasedManga
 import exh.source.isEhBasedSource
 import exh.util.defaultReaderType
 import exh.util.mangaType
@@ -274,7 +276,13 @@ class ReaderActivity : BaseActivity() {
             overridePendingTransition(R.anim.shared_axis_x_push_enter, R.anim.shared_axis_x_push_exit)
         }
 
-        enableEdgeToEdge()
+        // MIKO --> batch L: the reader's bars are always dark (TachiyomiTheme forceDark), so the
+        // system bars' icons are light whatever the app theme ("Claro" drew them dark on dark)
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+        )
+        // MIKO <--
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             window.isNavigationBarContrastEnforced = false
         }
@@ -1005,6 +1013,8 @@ class ReaderActivity : BaseActivity() {
             // SY -->
             isExhToolsVisible = state.ehUtilsVisible,
             onSetExhUtilsVisibility = viewModel::showEhUtils,
+            // MIKO: batch L, the tools strip stays for E-Hentai-based titles; elsewhere it is in "⋮"
+            exhToolsAlwaysShown = state.manga?.isEhBasedManga() == true,
             isAutoScroll = state.autoScroll,
             isAutoScrollEnabled = state.isAutoScrollEnabled,
             onToggleAutoscroll = viewModel::toggleAutoScroll,
