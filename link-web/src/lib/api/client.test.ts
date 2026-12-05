@@ -101,7 +101,7 @@ describe('createApi', () => {
     const got: SourceSearchResultDto[] = []
     await api.search('blue', (r) => got.push(r), { sources: ['1', '2'] })
     expect(got).toEqual([a, b])
-    expect((fetch.mock.calls[0] as unknown as [string])[0]).toBe('/api/v1/search?q=blue&sources=1%2C2')
+    expect((fetch.mock.calls[0] as unknown as [string])[0]).toBe('/api/v1/search?q=blue&sources=1%2C2&perSourceLimit=20')
   })
 })
 
@@ -124,5 +124,52 @@ describe('readNdjson', () => {
     const out: unknown[] = []
     for await (const v of readNdjson(stream)) out.push(v)
     expect(out).toEqual([{ t: 'ñandú' }])
+  })
+})
+
+describe('GET dedupe and revalidation', () => {
+  it('shares one request between overlapping GETs of the same URL, each with its own copy', async () => {
+    let calls = 0
+    const fetch = vi.fn(async () => {
+      calls++
+      await new Promise((r) => setTimeout(r, 5))
+      return json(200, { mangaId: 1, chapters: [] })
+    })
+    const api = createApi(fetch as unknown as typeof globalThis.fetch)
+    const [a, b] = await Promise.all([api.chapters(1), api.chapters(1)])
+    expect(calls).toBe(1)
+    expect(a).toEqual(b)
+    expect(a).not.toBe(b)
+    await api.chapters(1)
+    expect(calls).toBe(2)
+  })
+
+  it('does not share different URLs or writes', async () => {
+    const fetch = vi.fn(async () => json(200, { previous: [] }))
+    const api = createApi(fetch as unknown as typeof globalThis.fetch)
+    await Promise.all([api.chapters(1), api.chapters(1, true), api.restoreRead([]), api.restoreRead([])])
+    expect(fetch).toHaveBeenCalledTimes(4)
+  })
+
+  it('asks the browser to revalidate GETs (ETag / 304) and leaves writes alone', async () => {
+    const inits: RequestInit[] = []
+    const api = createApi((async (_u: string, init: RequestInit) => (inits.push(init), json(200, {}))) as unknown as typeof fetch)
+    await api.library()
+    await api.setRead({ read: true, chapterIds: [1] })
+    expect(inits[0].cache).toBe('no-cache')
+    expect(inits[1].cache).toBeUndefined()
+  })
+
+  it('maps the preset endpoints', async () => {
+    const calls: string[] = []
+    const api = createApi((async (u: string, init: RequestInit) => (calls.push(`${init.method} ${u} ${init.body ?? ''}`), new Response(null, { status: 204 }))) as unknown as typeof fetch)
+    await api.createPreset({ name: 'A', sourceIds: ['1'] })
+    await api.updatePreset('A b', { name: 'C', sourceIds: ['1', '2'] })
+    await api.deletePreset('C')
+    expect(calls).toEqual([
+      'POST /api/v1/presets {"name":"A","sourceIds":["1"]}',
+      'PUT /api/v1/presets/A%20b {"name":"C","sourceIds":["1","2"]}',
+      'DELETE /api/v1/presets/C ',
+    ])
   })
 })

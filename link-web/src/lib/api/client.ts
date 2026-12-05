@@ -20,6 +20,7 @@ import type {
   OkResponse,
   PagesResponse,
   PairRequest,
+  PresetRequest,
   ProgressRequest,
   ProgressResponse,
   ReadStateChangeResponse,
@@ -29,12 +30,15 @@ import type {
   SessionResponse,
   SetCategoriesRequest,
   SetReadRequest,
+  SourcePresetDto,
   SourceSearchResultDto,
   SourcesResponse,
   WebSettingsDto,
 } from './types'
 
 export const API_BASE = '/api/v1'
+/** `GET /search?perSourceLimit`: hits per source (server default 20, max 50). */
+export const DEFAULT_PER_SOURCE_LIMIT = 20
 
 /** The phone answered with a non-2xx status. `body` is the `ErrorResponse` when there was one. */
 export class ApiError extends Error {
@@ -122,6 +126,9 @@ export function createApi(fetchFn: FetchFn = (...args) => globalThis.fetch(...ar
         headers: body === undefined ? { Accept: 'application/json' } : { Accept: 'application/json', 'Content-Type': 'application/json' },
         body: body === undefined ? undefined : JSON.stringify(body),
         credentials: 'same-origin',
+        // Revalidate with the phone every time: it answers If-None-Match with 304 (weak ETag), so
+        // an unchanged library or title costs no body, and nothing stale is ever shown.
+        cache: method === 'GET' ? 'no-cache' : undefined,
         signal: opts.signal,
         keepalive: opts.keepalive,
       })
@@ -139,7 +146,25 @@ export function createApi(fetchFn: FetchFn = (...args) => globalThis.fetch(...ar
     return (text ? JSON.parse(text) : {}) as T
   }
 
-  const get = <T>(path: string, opts?: RequestOptions) => json<T>('GET', path, undefined, opts)
+  /**
+   * GETs of the same URL that overlap share one request (several panes and events asking for the
+   * same thing at once). Each caller parses its own copy, so nobody can mutate another's data.
+   * A call with an abort signal is not shared.
+   */
+  const inflight = new Map<string, Promise<string>>()
+  async function get<T>(path: string, opts?: RequestOptions): Promise<T> {
+    if (opts?.signal) return json<T>('GET', path, undefined, opts)
+    let text = inflight.get(path)
+    if (!text) {
+      text = send('GET', path)
+        .then((res) => res.text())
+        .finally(() => inflight.delete(path))
+      inflight.set(path, text)
+    }
+    const body = await text
+    return (body ? JSON.parse(body) : {}) as T
+  }
+
   const post = <T>(path: string, body?: unknown, opts?: RequestOptions) => json<T>('POST', path, body, opts)
   const put = <T>(path: string, body?: unknown, opts?: RequestOptions) => json<T>('PUT', path, body, opts)
   const del = <T>(path: string, opts?: RequestOptions) => json<T>('DELETE', path, undefined, opts)
@@ -162,10 +187,11 @@ export function createApi(fetchFn: FetchFn = (...args) => globalThis.fetch(...ar
     async search(
       q: string,
       onResult: (r: SourceSearchResultDto) => void,
-      opts: { sources?: string[]; signal?: AbortSignal } = {},
+      opts: { sources?: string[]; signal?: AbortSignal; perSourceLimit?: number } = {},
     ): Promise<void> {
       const params = new URLSearchParams({ q })
       if (opts.sources?.length) params.set('sources', opts.sources.join(','))
+      params.set('perSourceLimit', String(opts.perSourceLimit ?? DEFAULT_PER_SOURCE_LIMIT))
       const res = await send('GET', `/search?${params}`, undefined, { signal: opts.signal })
       if (!res.body) {
         // No streaming support: parse the whole body at once.
@@ -175,6 +201,9 @@ export function createApi(fetchFn: FetchFn = (...args) => globalThis.fetch(...ar
       }
       for await (const line of readNdjson<SourceSearchResultDto>(res.body)) onResult(line)
     },
+    createPreset: (req: PresetRequest) => post<SourcePresetDto>('/presets', req),
+    updatePreset: (name: string, req: PresetRequest) => put<SourcePresetDto>(`/presets/${encodeURIComponent(name)}`, req),
+    deletePreset: (name: string) => del<unknown>(`/presets/${encodeURIComponent(name)}`),
     sourceSearch: (sourceId: string, q: string, page: number, signal?: AbortSignal) =>
       get<SourceSearchResultDto>(`/sources/${encodeURIComponent(sourceId)}/search?${new URLSearchParams({ q, page: String(page) })}`, { signal }),
 

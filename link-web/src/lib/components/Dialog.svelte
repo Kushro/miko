@@ -23,7 +23,7 @@
       return
     }
     if (e.key !== 'Tab') return
-    const items = [...box.querySelectorAll<HTMLElement>('button,input,[tabindex="0"]')].filter((x) => !(x as HTMLButtonElement).disabled)
+    const items = [...box.querySelectorAll<HTMLElement>('button,input,select,summary,[tabindex="0"]')].filter((x) => !(x as HTMLButtonElement).disabled)
     if (!items.length) return
     const i = items.indexOf(document.activeElement as HTMLElement)
     if (e.shiftKey && i <= 0) {
